@@ -1,9 +1,9 @@
-@import url('purple-theme.css?v=20261128-option5-glass-purple');
+@import url('purple-theme.css?v=20261203-soft-lavender');
 /* FRNXUP Option 7 — text wordmark only. The existing logo image is intentionally untouched. */
 :root {
   --frnxup-wordmark-navy: #111a39;
-  --frnxup-wordmark-purple: #8537ef;
-  --frnxup-wordmark-blue: #7c3aed;
+  --frnxup-wordmark-purple: #B99DD8;
+  --frnxup-wordmark-blue: #9272B7;
 }
 .frnxup-wordmark-text {
   display: inline-flex;
@@ -28,8 +28,8 @@
   position: relative;
   display: inline-block;
   margin-inline: 0.025em;
-  color: #7450f4; /* legible fallback when text clipping gradients are unsupported */
-  background: linear-gradient(125deg, var(--frnxup-wordmark-purple) 0%, #8b5cf6 48%, var(--frnxup-wordmark-blue) 100%);
+  color: #9272B7; /* legible fallback when text clipping gradients are unsupported */
+  background: linear-gradient(125deg, var(--frnxup-wordmark-purple) 0%, #A98BCB 48%, var(--frnxup-wordmark-blue) 100%);
   background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -44,7 +44,7 @@
   font-weight: 900;
   letter-spacing: 0;
   line-height: 1;
-  color: #7450f4;
+  color: #9272B7;
   background: linear-gradient(135deg, var(--frnxup-wordmark-purple), var(--frnxup-wordmark-blue));
   background-clip: text;
   -webkit-background-clip: text;

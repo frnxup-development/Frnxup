@@ -1,6 +1,105 @@
-@import url('purple-theme.css?v=20261128-option5-glass-purple');
+@import url('purple-theme.css?v=20261203-soft-lavender');
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap');
-:root{color-scheme:light;--bg:#f5f8ff;--surface:#fff;--surface-2:#f7f9fd;--text:#151c2e;--muted:#7d879b;--line:#e6ecf6;--blue:#7c3aed;--blue-2:#6d28d9;--pink:#ffe8f1;--pink-2:#f4c3d8;--green:#17a876;--red:#e24d68;--shadow:0 12px 36px rgba(35,75,140,.07);--radius:17px;--message-hover:#edf2f9;--message-avatar-bg:#e9eef5;--message-input-bg:#f9fbff;--message-selected-bg:#f2eaff;--message-selected-text:#6d28d9;--message-bubble:#eef2f8;--message-own:#e4efff;--message-link:#7c3aed;--message-outline:#d8e0ec}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh}button,input,textarea,select{font:inherit}button{cursor:pointer}a{color:inherit}img,video{max-width:100%}.dark{color-scheme:dark;--message-hover:#202c3d;--message-avatar-bg:#26354a;--message-input-bg:#0c1422;--message-selected-bg:#34234d;--message-selected-text:#e9ddff;--message-bubble:#1b293a;--message-own:#1c416d;--message-link:#c4b5fd;--message-outline:#26354b;--bg:#080d17;--surface:#111a29;--surface-2:#0c1422;--text:#f4f7ff;--muted:#a0aec3;--line:#26354b;--blue:#a78bfa;--blue-2:#8b5cf6;--pink:#392235;--pink-2:#71405d;--shadow:0 12px 36px #0003}
 
-.auth-state-notice{margin:14px auto;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);font-size:12px;line-height:1.55}.auth-state-notice a{color:var(--blue);font-weight:700}
+:root {
+  color-scheme: light;
+  --bg: #F5F6FC;
+  --surface: #FFFFFF;
+  --surface-2: #FBFAFE;
+  --text: #111111;
+  --muted: #706C78;
+  --line: #E9E5F0;
+  --blue: #9A7ABF;
+  --blue-2: #8161A7;
+  --pink: #F5EDF9;
+  --pink-2: #E9DDF3;
+  --green: #19875B;
+  --red: #D94B62;
+  --shadow: 0 10px 30px rgba(55, 35, 82, .045);
+  --radius: 17px;
+
+  --frnxup-purple: #A98BCB;
+  --frnxup-purple-dark: #684A89;
+  --frnxup-purple-soft: #F1EAF8;
+  --frnxup-purple-line: #E4D8F0;
+
+  --message-hover: #F7F3FA;
+  --message-avatar-bg: #EFE8F6;
+  --message-input-bg: #FBFAFE;
+  --message-selected-bg: #F1EAF8;
+  --message-selected-text: #684A89;
+  --message-bubble: #F3EFF7;
+  --message-own: #EEE7F6;
+  --message-link: #765596;
+  --message-outline: #E4D8F0;
+
+  --fx-blue: #9272B7;
+  --fx-page-blue: #9272B7;
+  --fx-unified-accent: #9272B7;
+  --accent: #9272B7;
+  --frnxup-wordmark-blue: #9272B7;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  min-height: 100vh;
+}
+button, input, textarea, select { font: inherit; }
+button { cursor: pointer; }
+a { color: inherit; }
+img, video { max-width: 100%; }
+
+.dark {
+  color-scheme: dark;
+  --bg: #111019;
+  --surface: #1B1922;
+  --surface-2: #211E2A;
+  --text: #F7F5FA;
+  --muted: #B2AABF;
+  --line: #373140;
+  --blue: #B99DD8;
+  --blue-2: #C9B4E2;
+  --pink: #302637;
+  --pink-2: #49364F;
+  --green: #53B98C;
+  --red: #F07889;
+  --shadow: 0 12px 36px rgba(0, 0, 0, .24);
+
+  --frnxup-purple: #B99DD8;
+  --frnxup-purple-dark: #D8C6EB;
+  --frnxup-purple-soft: #302637;
+  --frnxup-purple-line: #51405F;
+
+  --message-hover: #272330;
+  --message-avatar-bg: #30283A;
+  --message-input-bg: #211E2A;
+  --message-selected-bg: #302637;
+  --message-selected-text: #E6D9F2;
+  --message-bubble: #282330;
+  --message-own: #332940;
+  --message-link: #D0B9E8;
+  --message-outline: #51405F;
+
+  --fx-blue: #B99DD8;
+  --fx-page-blue: #B99DD8;
+  --fx-unified-accent: #B99DD8;
+  --accent: #B99DD8;
+  --frnxup-wordmark-blue: #B99DD8;
+}
+
+.auth-state-notice {
+  margin: 14px auto;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.auth-state-notice a { color: var(--frnxup-purple-dark); font-weight: 700; }
