@@ -10,7 +10,7 @@
     root.classList.toggle('dark', theme === 'dark');
     root.dataset.theme = theme;
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = theme === 'dark' ? '#080d17' : '#f5f8ff';
+    if (meta) meta.content = theme === 'dark' ? '#080d17' : '#F5F6FC';
     return theme;
   };
   apply(read());
