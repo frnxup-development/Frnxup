@@ -49,7 +49,7 @@
     const coverStyle = cover ? `style="background-image:url('${esc(cover)}')"` : '';
     let actions = '';
     if (mode === 'owned') {
-      actions = `<div class="page-primary-control">${page.is_primary ? '<span class=\"page-primary-label\">✓ Primary Page</span>' : page.status === 'active' && page.visibility_mode !== 'hidden' ? `<button class=\"page-primary-set\" type=\"button\" data-make-primary-page=\"${esc(page.id)}\">Make primary Page</button>` : '<span class=\"page-primary-note\">Make this Page public to set it as primary</span>'}</div><div class="page-mini-actions"><button class="page-switch" type="button" data-switch-page="${esc(page.id)}">Switch to Page</button><a class="page-manage" href="/Pages/dashboard.html?id=${encodeURIComponent(page.id)}">Manage Page</a><a class="page-open-public" href="${esc(pageUrl(page))}">View public Page</a></div>`;
+      actions = `<div class="page-primary-control">${page.is_primary ? '<span class=\"page-primary-label\">✓ Primary Page</span>' : page.status === 'active' && page.visibility_mode === 'public' ? `<button class=\"page-primary-set\" type=\"button\" data-make-primary-page=\"${esc(page.id)}\">Make primary Page</button>` : '<span class=\"page-primary-note\">Make this Page public to set it as primary</span>'}</div><div class="page-mini-actions"><button class="page-switch" type="button" data-switch-page="${esc(page.id)}">Switch to Page</button><a class="page-manage" href="/Pages/dashboard.html?id=${encodeURIComponent(page.id)}">Manage Page</a><a class="page-open-public" href="${esc(pageUrl(page))}">View public Page</a></div>`;
     } else {
       actions = `<div class="page-mini-actions"><a class="page-switch" href="${esc(pageUrl(page))}">Open Page</a><button class="page-manage" type="button" data-unfollow-page="${esc(page.id)}">Stop supporting</button></div>`;
     }
@@ -66,6 +66,12 @@
       if (result.error) throw result.error;
       const pages = result.data || [];
       if (!pages.length) { FXStates.empty(host, { title: 'You have not created a Page yet', message: 'Create a public identity for your brand, business or community.' }); return; }
+      const keepSelectorOpen = new URLSearchParams(location.search).get('choose') === '1';
+      const onlyPage = pages.length === 1 ? pages[0] : null;
+      if (onlyPage && !keepSelectorOpen) {
+        location.replace(`/Pages/dashboard.html?id=${encodeURIComponent(onlyPage.id)}`);
+        return;
+      }
       host.innerHTML = (await Promise.all(pages.map(page => buildPageCard(page, 'owned')))).join('');FXStates.loaded(host);
       host.querySelectorAll('[data-switch-page]').forEach(button => button.addEventListener('click', () => {
         FX.setActivePage(button.dataset.switchPage);
