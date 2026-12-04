@@ -42,46 +42,21 @@
 <script src="../js/theme.js"></script>
 <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#07523f">
+  <meta name="theme-color" content="#F5F6FC">
   <title>Your dashboard · Frnxup</title>
   <link rel="stylesheet" href="../Css/app.css">
   <link rel="stylesheet" href="../Css/dashboard.css">
   <link rel="stylesheet" href="../Css/social-life.css?v=20261124-social-life-v1">
 <link rel="stylesheet" href="../Css/frnxup-wordmark.css?v=20261125-option7"></head>
 <body class="user-dashboard">
-  <div data-frnxup-shell aria-hidden="true"></div>
+  <div data-frnxup-shell></div>
 
   <div class="fx-dashboard-app">
-    <aside class="fx-sidebar" id="fx-sidebar" aria-label="Dashboard navigation">
-      <a class="fx-sidebar-brand" href="/index.html" aria-label="FRNXUP home"><img src="/Asset/frnxup-mark.svg" alt=""><span class="frnxup-wordmark-text" role="img" aria-label="FRNXUP"><span class="frnxup-navy">FRN</span><span class="frnxup-x">X</span><span class="frnxup-navy">UP</span></span></a>
-      <nav class="fx-side-nav">
-        <a class="is-active" href="/Dashboard/index.html"><span class="nav-ico">⌂</span>Dashboard</a>
-        <a href="/Dashboard/profile.html"><span class="nav-ico">♙</span>Profile</a>
-        <a href="/Friends/index.html"><span class="nav-ico">♧</span>Friends</a>
-        <a href="/Messages/index.html"><span class="nav-ico">✉</span>Messages <b class="nav-count" id="fx-side-messages">0</b></a>
-        <a href="/Notifications/index.html"><span class="nav-ico">♧</span>Notifications <b class="nav-count" id="fx-side-notifications">0</b></a>
-        <a href="/Rooms/index.html"><span class="nav-ico">▦</span>Groups</a>
-        <a href="/Pages/index.html"><span class="nav-ico">▣</span>Your Pages</a>
-        <a href="/Market/index.html"><span class="nav-ico">🛍</span>Frnxup-Market</a>
-        <a class="fx-edu-sidebar-link" href="/Edu-Afrika/index.html"><span class="nav-ico">🎓</span><span>EDU-AFRIKA</span><span class="fx-edu-nav-badge">EXAM</span></a>
-        <a href="/Posts/saved.html"><span class="nav-ico">▣</span>Saved Posts</a>
-        <a href="/Dashboard/memories.html"><span class="nav-ico">◷</span>Memories</a>
-        <a href="/Dashboard/profile-settings.html"><span class="nav-ico">⚙</span>Settings</a>
-      </nav>
-      <div id="fx-page-mode-card" class="fx-page-mode-card" hidden></div>
-      <div class="fx-sidebar-spacer"></div>
-      <div class="fx-grow-card">
-        <div class="fx-grow-icon">♧</div>
-        <h3>Grow Your Network</h3>
-        <p>Connect · Share · Grow</p>
-        <a href="/Friends/suggestions.html">＋ Invite Friends</a>
-      </div>
-      <button class="fx-logout" id="logout" type="button"><span>⇥</span> Log Out</button>
-    </aside>
+
 
     <div class="fx-main-shell">
       <header class="fx-topbar">
-        <button class="fx-mobile-menu" id="fx-mobile-menu" type="button" aria-label="Open navigation">☰</button>
+        <button class="fx-menu-trigger menu-button" id="fx-menu" data-fx-sidebar-trigger type="button" aria-label="Open navigation" aria-controls="fx-unified-sidebar" aria-expanded="false"><span aria-hidden="true">☰</span></button>
         <form class="fx-search" id="fx-search-form" role="search">
           <span aria-hidden="true">⌕</span>
           <input id="fx-search-input" type="search" placeholder="Search Frnxup..." aria-label="Search Frnxup">
@@ -203,7 +178,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../js/config.js"></script>
   <script src="../js/core.js"></script>
-  <script src="../js/layout.js?v=20261124-social-engagement-v2"></script>
+  <script src="../js/layout.js?v=20261204-unified-sidebar-v2"></script>
   <script src="../js/media-tools.js"></script>
   <script src="../js/user-dashboard.js?v=20261124-social-engagement-v2"></script>
 </body>
