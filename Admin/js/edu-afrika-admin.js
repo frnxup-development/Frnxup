@@ -17,7 +17,7 @@
     const node = $(id);
     if (!node) return;
     node.textContent = text || '';
-    node.style.color = good ? '#a8f0c2' : '#ffb6b6';
+    node.style.color = good ? '#D0B7E1' : '#ffb6b6';
   }
   function setBusy(button,busy,label='Saving…') {
     if (!button) return;

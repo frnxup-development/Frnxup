@@ -12,13 +12,13 @@
     const el = $(id);
     if (el) {
       el.textContent = message || '';
-      el.style.color = good ? '#9cf0b6' : '#ffb8b8';
+      el.style.color = good ? '#CAAEDE' : '#ffb8b8';
     }
     if (id === 'edu-ai-publish-feedback') {
       const topStatus = $('edu-ai-workflow-status');
       if (topStatus) {
         topStatus.textContent = message || '';
-        topStatus.style.color = good ? '#a8f0c2' : '#ffc1a8';
+        topStatus.style.color = good ? '#D0B7E1' : '#ffc1a8';
       }
     }
   }
