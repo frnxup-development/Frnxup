@@ -9,7 +9,17 @@
     ['pcm', 'Nigerian Pidgin'], ['fr', 'Français'], ['es', 'Español'], ['pt', 'Português'],
     ['sw', 'Kiswahili'], ['ar', 'العربية'], ['de', 'Deutsch'], ['it', 'Italiano'],
     ['nl', 'Nederlands'], ['tr', 'Türkçe'], ['hi', 'हिन्दी'], ['ur', 'اردو'],
-    ['ja', '日本語'], ['ru', 'Русский'], ['ko', '한국어'], ['zh-CN', '中文（简体）']
+    ['ja', '日本語'], ['ru', 'Русский'], ['ko', '한국어'], ['zh-CN', '中文（简体）'],
+    ['zh-TW', '中文（繁體）'], ['bn', 'বাংলা'], ['ta', 'தமிழ்'], ['te', 'తెలుగు'],
+    ['mr', 'मराठी'], ['gu', 'ગુજરાતી'], ['pa', 'ਪੰਜਾਬੀ'], ['kn', 'ಕನ್ನಡ'],
+    ['ml', 'മലയാളം'], ['or', 'ଓଡ଼ିଆ'], ['as', 'অসমীয়া'], ['ne', 'नेपाली'],
+    ['si', 'සිංහල'], ['id', 'Bahasa Indonesia'], ['ms', 'Bahasa Melayu'], ['tl', 'Filipino'],
+    ['vi', 'Tiếng Việt'], ['th', 'ไทย'], ['km', 'ភាសាខ្មែរ'], ['lo', 'ລາວ'],
+    ['my', 'မြန်မာ'], ['fa', 'فارسی'], ['he', 'עברית'], ['el', 'Ελληνικά'],
+    ['pl', 'Polski'], ['uk', 'Українська'], ['cs', 'Čeština'], ['sk', 'Slovenčina'],
+    ['hu', 'Magyar'], ['ro', 'Română'], ['bg', 'Български'], ['sr', 'Српски'],
+    ['hr', 'Hrvatski'], ['sv', 'Svenska'], ['no', 'Norsk'], ['da', 'Dansk'],
+    ['fi', 'Suomi'], ['af', 'Afrikaans'], ['zu', 'isiZulu'], ['am', 'አማርኛ']
   ];
 
   // English is the source language. Entries not yet translated remain in English.
@@ -492,7 +502,7 @@
   function setLanguage(code, persist = true) {
     activeLanguage = LANGUAGES.some(([id]) => id === code) ? code : 'en';
     document.documentElement.lang = activeLanguage;
-    document.documentElement.dir = ['ar', 'ur'].includes(activeLanguage) ? 'rtl' : 'ltr';
+    document.documentElement.dir = ['ar', 'ur', 'fa', 'he'].includes(activeLanguage) ? 'rtl' : 'ltr';
     try { localStorage.setItem('frnxup_language', activeLanguage); } catch (_) {}
     document.querySelectorAll('.fx-language-select').forEach(select => { select.value = activeLanguage; });
     translateSubtree(document.documentElement);
