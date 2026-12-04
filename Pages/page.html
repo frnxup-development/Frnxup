@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script src="/js/theme.js?v=20261204-page-experience-v1"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#A98BCB">
+  <meta name="description" content="Discover and support a Frnxup Page.">
+  <title>Frnxup Page</title>
+  <link rel="stylesheet" href="/Css/app.css?v=20261204-page-experience-v1">
+  <link rel="stylesheet" href="/Css/comments.css?v=20261204-page-experience-v1">
+  <link rel="stylesheet" href="/Css/photo-carousel-reactions.css?v=20261204-page-experience-v1">
+  <link rel="stylesheet" href="/Pages/css/page-experience.css?v=20261204-page-rebuild-v2">
+</head>
+<body class="fx-page-experience">
+  <div data-frnxup-shell></div>
+
+  <main class="fx-page-app" id="frnxup-page-app">
+    <div class="fx-page-app-topline">
+      <a href="/Pages/index.html" id="page-back-link">‹ Your Pages</a>
+      <span id="page-mode-label">FRNXUP PAGE</span>
+    </div>
+
+    <section class="fx-page-profile-card" aria-label="Frnxup Page profile">
+      <div class="fx-page-cover" id="page-cover">
+        <img id="page-cover-image" class="fx-page-cover-image" alt="Page cover photo" hidden>
+        <div class="fx-page-cover-placeholder" id="page-cover-placeholder"><span>FRNXUP PAGE</span></div>
+        <button type="button" id="page-change-cover" class="fx-page-cover-edit" data-owner-only hidden>▧ <span>Change cover photo</span></button>
+        <input type="file" id="page-cover-input" accept="image/*" hidden>
+      </div>
+
+      <div class="fx-page-identity">
+        <div class="fx-page-avatar-wrap" id="page-avatar-wrap">
+          <div class="fx-page-avatar-fallback" id="page-avatar-fallback">F</div>
+          <img id="page-avatar-image" class="fx-page-avatar-image" alt="Page profile picture" hidden>
+          <button type="button" id="page-change-avatar" class="fx-page-avatar-edit" data-owner-only hidden aria-label="Change Page profile picture">▧</button>
+          <input type="file" id="page-avatar-input" accept="image/*" hidden>
+        </div>
+
+        <div class="fx-page-identity-copy">
+          <h1 id="page-name">Loading Page…</h1>
+          <div class="fx-page-meta">
+            <span id="page-category">Frnxup Page</span>
+            <span class="fx-page-meta-dot">·</span>
+            <span id="page-supporter-count">Loading supporters…</span>
+            <span class="fx-page-primary-pill" id="page-primary-pill" hidden>Primary Page</span>
+          </div>
+          <p id="page-about-short" class="fx-page-about-short"></p>
+        </div>
+
+        <div class="fx-page-main-actions">
+          <button type="button" class="fx-page-btn fx-page-btn-primary" id="page-support-button" data-visitor-only hidden>＋ Support Page</button>
+          <button type="button" class="fx-page-btn fx-page-btn-primary" id="page-create-post-button" data-owner-only hidden>＋ Create post</button>
+          <button type="button" class="fx-page-btn fx-page-btn-soft" id="page-edit-button" data-owner-only hidden>Edit Page</button>
+          <button type="button" class="fx-page-btn fx-page-btn-soft" id="page-share-button">↗ Share Page</button>
+          <button type="button" class="fx-page-btn fx-page-btn-soft" id="page-manage-supporters-button" data-owner-only hidden>♙ Manage supporters</button>
+          <button type="button" class="fx-page-btn fx-page-btn-soft" id="page-more-button" data-owner-only hidden>••• More</button>
+        </div>
+      </div>
+
+      <div class="fx-page-custom-cta" id="page-custom-cta" hidden></div>
+
+      <nav class="fx-page-tabs" id="page-tabs" role="tablist" aria-label="Page content">
+        <button type="button" class="active" role="tab" aria-selected="true" data-page-tab="all">All</button>
+        <button type="button" role="tab" aria-selected="false" data-page-tab="photos">Photos</button>
+        <button type="button" role="tab" aria-selected="false" data-page-tab="reels">Reels</button>
+        <button type="button" role="tab" aria-selected="false" data-page-tab="mentions">Mentions</button>
+      </nav>
+    </section>
+
+    <div class="fx-page-content-grid">
+      <aside class="fx-page-side-column">
+        <section class="fx-page-card fx-page-about-card">
+          <div class="fx-page-card-heading"><h2>About this Page</h2><span class="fx-page-card-mark">✦</span></div>
+          <p id="page-about-full" class="fx-page-about-full">Loading Page information…</p>
+          <div class="fx-page-info-list">
+            <p id="page-location-row" hidden><span>⌖</span><span id="page-location"></span></p>
+            <p id="page-website-row" hidden><span>↗</span><a id="page-website" target="_blank" rel="noopener noreferrer"></a></p>
+            <p><span>@</span><span id="page-handle"></span></p>
+            <p><span>▣</span><span id="page-category-about"></span></p>
+          </div>
+          <div class="fx-page-owner-tools" data-owner-only hidden>
+            <h3>Page tools</h3>
+            <button type="button" id="page-primary-button" class="fx-page-tool-row">◇ <span>Make primary SUPPORT Page</span></button>
+            <button type="button" id="page-invite-button" class="fx-page-tool-row">＋ <span>Invite friends</span></button>
+            <button type="button" id="page-switch-personal-button" class="fx-page-tool-row">↩ <span>Switch to personal profile</span></button>
+            <button type="button" id="page-settings-button" class="fx-page-tool-row">⚙ <span>Page settings</span></button>
+            <p id="page-primary-help" class="fx-page-help-text">Your primary public Page is the destination of the SUPPORT badge on your posts.</p>
+          </div>
+        </section>
+        <section class="fx-page-card fx-page-support-card">
+          <h2>Community</h2>
+          <p><strong id="page-community-count">—</strong> <span>supporters</span></p>
+          <small id="page-community-copy">People who support this Page are part of its community.</small>
+        </section>
+      </aside>
+
+      <section class="fx-page-feed-column" aria-label="Page timeline">
+        <div class="fx-page-composer" data-owner-only hidden>
+          <div class="fx-page-composer-avatar" id="page-composer-avatar">F</div>
+          <button type="button" id="page-composer-open">Share an update with your supporters…</button>
+        </div>
+        <div class="fx-page-feed-heading">
+          <div><h2 id="page-feed-title">Posts</h2><p id="page-feed-subtitle">Updates shared by this Page</p></div>
+          <span class="fx-page-feed-indicator">●</span>
+        </div>
+        <div id="page-feed" class="fx-page-feed" role="tabpanel" aria-live="polite">
+          <div class="fx-page-loading"><span class="fx-page-spinner"></span><b>Loading Page posts…</b></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Edit Page details -->
+  <div class="fx-page-modal-backdrop" id="page-edit-modal" hidden>
+    <form class="fx-page-modal" id="page-edit-form">
+      <header><div><span class="fx-page-modal-kicker">PAGE PROFILE</span><h2>Edit Page</h2></div><button type="button" class="fx-page-modal-close" data-close-modal aria-label="Close">×</button></header>
+      <label>Page name<input id="edit-page-name" maxlength="80" required></label>
+      <label>Page link<input id="edit-page-slug" maxlength="40" pattern="[a-z0-9-]{3,40}" required><small>Use 3–40 lowercase letters, numbers or hyphens.</small></label>
+      <label>Category<input id="edit-page-category" maxlength="80"></label>
+      <label>About this Page<textarea id="edit-page-about" maxlength="3000" rows="4"></textarea></label>
+      <label>Location<input id="edit-page-location" maxlength="120"></label>
+      <label>Website<input id="edit-page-website" maxlength="240" placeholder="https://example.com"></label>
+      <p class="fx-page-form-message" id="page-edit-message" role="status"></p>
+      <footer><button type="button" class="fx-page-btn fx-page-btn-soft" data-close-modal>Cancel</button><button type="submit" class="fx-page-btn fx-page-btn-primary">Save changes</button></footer>
+    </form>
+  </div>
+
+  <!-- Page settings -->
+  <div class="fx-page-modal-backdrop" id="page-settings-modal" hidden>
+    <form class="fx-page-modal" id="page-settings-form">
+      <header><div><span class="fx-page-modal-kicker">CONTROL YOUR PAGE</span><h2>Page settings</h2></div><button type="button" class="fx-page-modal-close" data-close-modal aria-label="Close">×</button></header>
+      <label class="fx-page-check-row"><input type="checkbox" id="page-show-supporters"> <span>Show supporter count publicly</span></label>
+      <label>Page visibility<select id="page-visibility"><option value="public">Public — anyone can view and support</option><option value="hidden">Hidden — only you can view this Page</option></select></label>
+      <p class="fx-page-settings-note">A hidden Page cannot be selected as the destination of your SUPPORT badge. Your Page posts and supporter records are not deleted when visibility changes.</p>
+      <p class="fx-page-form-message" id="page-settings-message" role="status"></p>
+      <footer><button type="button" class="fx-page-btn fx-page-btn-soft" data-close-modal>Cancel</button><button type="submit" class="fx-page-btn fx-page-btn-primary">Save settings</button></footer>
+    </form>
+  </div>
+
+  <!-- Create Page post -->
+  <div class="fx-page-modal-backdrop" id="page-post-modal" hidden>
+    <form class="fx-page-modal" id="page-post-form">
+      <header><div><span class="fx-page-modal-kicker">SHARE WITH YOUR COMMUNITY</span><h2>Create a post</h2></div><button type="button" class="fx-page-modal-close" data-close-modal aria-label="Close">×</button></header>
+      <label>What's happening?<textarea id="page-post-text" maxlength="5000" rows="5" placeholder="Share an update with your supporters…"></textarea></label>
+      <label>Add photos or a video<input type="file" id="page-post-media" accept="image/*,video/*" multiple><small>Up to 20 photos, or one video Reel.</small></label>
+      <div id="page-post-preview" class="fx-page-upload-preview"></div>
+      <p class="fx-page-form-message" id="page-post-message" role="status"></p>
+      <footer><button type="button" class="fx-page-btn fx-page-btn-soft" data-close-modal>Cancel</button><button type="submit" class="fx-page-btn fx-page-btn-primary" id="page-post-submit">Publish</button></footer>
+    </form>
+  </div>
+
+  <!-- Edit existing post -->
+  <div class="fx-page-modal-backdrop" id="page-post-edit-modal" hidden>
+    <form class="fx-page-modal" id="page-post-edit-form">
+      <header><div><span class="fx-page-modal-kicker">UPDATE YOUR PAGE</span><h2>Edit post</h2></div><button type="button" class="fx-page-modal-close" data-close-modal aria-label="Close">×</button></header>
+      <input type="hidden" id="edit-post-id">
+      <label>Post text<textarea id="edit-post-text" maxlength="5000" rows="5"></textarea></label>
+      <p class="fx-page-form-message" id="page-post-edit-message" role="status"></p>
+      <footer><button type="button" class="fx-page-btn fx-page-btn-soft" data-close-modal>Cancel</button><button type="submit" class="fx-page-btn fx-page-btn-primary">Save post</button></footer>
+    </form>
+  </div>
+
+  <!-- Page insights -->
+  <div class="fx-page-modal-backdrop" id="page-insights-modal" hidden>
+    <section class="fx-page-modal fx-page-insights-modal" role="dialog" aria-modal="true" aria-labelledby="page-insights-title">
+      <header><div><span class="fx-page-modal-kicker">PAGE OVERVIEW</span><h2 id="page-insights-title">Page insights</h2></div><button type="button" class="fx-page-modal-close" data-close-modal aria-label="Close">×</button></header>
+      <div id="page-insights-content" class="fx-page-insights-grid"><div class="fx-page-loading">Loading Page insights…</div></div>
+    </section>
+  </div>
+
+  <!-- Supporter manager -->
+  <div class="fx-page-modal-backdrop" id="page-supporters-modal" hidden>
+    <section class="fx-page-modal fx-page-supporters-modal" role="dialog" aria-modal="true" aria-labelledby="supporters-modal-title">
+      <header><div><span class="fx-page-modal-kicker">YOUR COMMUNITY</span><h2 id="supporters-modal-title">Page supporters</h2></div><button type="button" class="fx-page-modal-close" data-close-modal aria-label="Close">×</button></header>
+      <div id="page-supporters-list" class="fx-page-supporters-list"><div class="fx-page-loading">Loading supporters…</div></div>
+    </section>
+  </div>
+
+  <!-- Invite members -->
+  <div class="fx-page-modal-backdrop" id="page-invite-modal" hidden>
+    <form class="fx-page-modal" id="page-invite-form">
+      <header><div><span class="fx-page-modal-kicker">GROW YOUR COMMUNITY</span><h2>Invite a friend</h2></div><button type="button" class="fx-page-modal-close" data-close-modal aria-label="Close">×</button></header>
+      <label>Frnxup username<input id="page-invite-username" maxlength="24" placeholder="username" autocomplete="off" required></label>
+      <p class="fx-page-form-message" id="page-invite-message" role="status"></p>
+      <footer><button type="button" class="fx-page-btn fx-page-btn-soft" data-close-modal>Cancel</button><button type="submit" class="fx-page-btn fx-page-btn-primary">Send invitation</button></footer>
+    </form>
+  </div>
+
+  <div id="fx-toast" class="toast"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/js/config.js?v=20261204-page-experience-v1"></script>
+  <script src="/js/core.js?v=20261204-page-experience-v1"></script>
+  <script src="/js/layout.js?v=20261204-page-experience-v1"></script>
+  <script src="/js/media-tools.js?v=20261204-page-experience-v1"></script>
+  <script src="/js/post-reactions.js?v=20261204-page-rebuild-v2"></script>
+  <script src="/js/comment-system.js?v=20261204-page-experience-v1"></script>
+  <script src="/Pages/js/page-experience.js?v=20261204-page-rebuild-v2"></script>
+</body>
+</html>
