@@ -11,3 +11,11 @@
 .page-primary-set{border:1px solid var(--frnxup-purple-line);border-radius:999px;background:var(--frnxup-purple-soft);color:var(--frnxup-purple-dark);padding:6px 11px;font-size:12px;font-weight:850}
 .page-primary-set:hover{background:var(--frnxup-control-hover)}
 .page-primary-note{background:var(--surface-2);color:var(--muted);font-weight:650}
+
+/* Single Page dashboard architecture: the index is only a selector and route launcher. */
+.pages-index-top{align-items:center;margin-bottom:14px}
+.pages-index-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 24px;padding:0 0 14px;border-bottom:1px solid var(--line)}
+.pages-index-nav a{display:inline-flex;align-items:center;padding:8px 12px;border:1px solid var(--frnxup-purple-line);border-radius:999px;background:var(--frnxup-purple-soft);color:var(--frnxup-purple-dark);font-size:12px;font-weight:800;text-decoration:none}
+.pages-index-nav a:hover{border-color:var(--frnxup-purple);background:var(--frnxup-purple-line)}
+.pages-index-section{margin-top:0}
+@media(max-width:600px){.pages-index-top{align-items:stretch;flex-direction:column}.pages-index-top .pages-create-link{width:100%;justify-content:center}}
