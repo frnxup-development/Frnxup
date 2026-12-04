@@ -1,34 +1,760 @@
-(() => {const $=FX.qs;const id=new URLSearchParams(location.search).get('id');async function loadRooms(){const host=$('#rooms-list');if(!host)return;if(!FX.client){FXStates.render(host,'configuration');return;}if(host.dataset.fxHasContent!=='true')FXStates.loading(host,{title:'Loading community rooms',message:'Finding active public rooms.'});const q=$('#room-search')?.value.trim();let req=FX.client.from('rooms').select('id,name,description,category,visibility,member_count,created_at').eq('status','active').order('member_count',{ascending:false});if(q)req=req.or(`name.ilike.%${q}%,category.ilike.%${q}%`);const {data,error}=await req.limit(100);if(error){FXStates.fail(host,error,{retry:loadRooms});return;}if(!data?.length){FXStates.empty(host,{title:'No rooms found',message:q?'Try another search term or clear the search.':'There are no public rooms available yet.'});return;}host.innerHTML=(data||[]).map(r=>`<article class="card" style="padding:16px"><div class="avatar lg">#</div><h3 style="font:700 15px Manrope">${FX.esc(r.name)}</h3><p class="muted" style="font-size:11px;line-height:1.5">${FX.esc(r.description||'A Frnxup community room.')}</p><div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0"><span class="tag">${FX.esc(r.category)}</span><span class="tag">${r.member_count||0} members</span><span class="tag">${r.visibility}</span></div><a class="button primary full" href="view.html?id=${r.id}">Open room</a></article>`).join('');FXStates.loaded(host);}
-async function loadRoom(){
- if(!id||!FX.client)return;
- if($('#room-messages')?.dataset.fxHasContent!=='true')FXStates.loading($('#room-messages'),{title:'Loading this room',message:'Checking room details and membership.'});
- if($('#room-members')?.dataset.fxHasContent!=='true')FXStates.loading($('#room-members'),{title:'Loading room members',message:'Retrieving the member list.'});
- const {data:r,error}=await FX.client.from('rooms').select('*').eq('id',id).single();
- if(error){FXStates.fail($('#room-messages'),error,{retry:loadRoom});return}
- $('#room-title').textContent=r.name;$('#room-description').textContent=r.description||r.category;
- const {data:mine,error:mineError}=await FX.client.from('room_members').select('id,status,role').eq('room_id',id).eq('user_id',FX.user?.id||'00000000-0000-0000-0000-000000000000').maybeSingle();
- if(mineError){FXStates.fail($('#room-messages'),mineError,{retry:loadRoom,title:'Room membership could not be checked'});return;}
- const roomMod=mine?.status==='active'&&['owner','moderator'].includes(mine.role);
- const siteAdmin=['owner','admin'].includes(FX.profile?.role);
- const canModerate=roomMod||siteAdmin;
- const {data:mem,error:memberError}=await FX.client.from('room_members').select('user_id,role,profiles(username,display_name)').eq('room_id',id).eq('status','active').limit(100);
- if(memberError){FXStates.fail($('#room-members'),memberError,{retry:loadRoom,title:'Room members could not be loaded'});return;}
- if(!mem?.length)FXStates.empty($('#room-members'),{title:'No members to show',message:'Room members will appear here after people join.'});else {$('#room-members').innerHTML=mem.map(m=>`<div class="row-card" style="padding:8px"><div class="avatar sm">${FX.esc((m.profiles?.display_name||'F').slice(0,1))}</div><div class="grow"><b>${FX.esc(m.profiles?.display_name||m.profiles?.username||'Member')}</b><small>@${FX.esc(m.profiles?.username||'member')} · ${FX.esc(m.role)}</small></div>${canModerate&&m.user_id!==FX.user.id&&m.role!=='owner'?`<button class="button danger" data-room-ban="${m.user_id}">Ban</button><button class="button subtle" data-room-remove="${m.user_id}">Remove</button>`:''}</div>`).join('')||'<div class="empty">No members yet.</div>';FXStates.loaded($('#room-members'));}
- $('#join-room').textContent=mine?.status==='active'?'Joined':mine?.status==='pending'?'Request pending':mine?.status==='banned'?'Access blocked':r.visibility==='private'?'Request to join':'Join room';
- if(mine?.status==='active'){loadRoomMessages();if(!window.frnxupRoomRealtime){window.frnxupRoomRealtime=true;FX.client.channel('frnxup-room-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'room_messages',filter:`room_id=eq.${id}`},()=>loadRoomMessages()).subscribe()}} else {FXStates.empty($('#room-messages'),{title:'Join this room to view its conversation',message:'Room messages are visible to members.'})}
- $('#invite-member').hidden=!canModerate;
- $('#room-moderation').hidden=!canModerate;
- if(canModerate){const pendingHost=$('#room-pending');if(pendingHost?.dataset.fxHasContent!=='true')FXStates.loading(pendingHost,{title:'Loading join requests',message:'Checking requests awaiting moderation.'});const {data:pending,error:pendingError}=await FX.client.from('room_members').select('user_id,profiles(username,display_name)').eq('room_id',id).eq('status','pending').limit(100);if(pendingError)FXStates.fail(pendingHost,pendingError,{retry:loadRoom});else if(!pending?.length)FXStates.empty(pendingHost,{title:'No pending join requests',message:'New requests to join this room will appear here.'});else{pendingHost.innerHTML=pending.map(m=>`<div class="row-card" style="padding:8px"><div class="grow"><b>${FX.esc(m.profiles?.display_name||m.profiles?.username||'Member')}</b><small>Requested to join</small></div><button class="button primary" data-room-approve="${m.user_id}">Approve</button><button class="button subtle" data-room-decline="${m.user_id}">Decline</button></div>`).join('');FXStates.loaded(pendingHost);}}
-}
-async function loadRoomMessages(){
- const host=$('#room-messages');
- if(host.dataset.fxHasContent!=='true')FXStates.loading(host,{title:'Loading room conversation',message:'Fetching messages from this room.'});
- const {data,error}=await FX.client.from('room_messages').select('id,body,created_at,user_id,profiles(username,display_name)').eq('room_id',id).order('created_at',{ascending:true}).limit(150);
- if(error){FXStates.fail(host,error,{retry:loadRoomMessages});return;}
- if(!data?.length){FXStates.empty(host,{title:'Start the conversation',message:'No messages have been posted in this room yet.'});return;}
- host.innerHTML=(data||[]).map(m=>`<article class="fx-room-message" style="padding:10px 12px;background:var(--surface-2);border:1px solid var(--line);border-radius:13px;max-width:96%"><b style="font-size:12px">${FX.esc(m.profiles?.display_name||m.profiles?.username||'Member')}</b><div style="font-size:14px;line-height:1.5;margin-top:4px;overflow-wrap:anywhere">${FX.esc(m.body)}</div><div style="display:flex;align-items:center;gap:12px;margin-top:7px"><small class="muted">${FX.relative(m.created_at)}</small><button type="button" class="button subtle" style="padding:4px 9px;font-size:11px" data-room-comment="${m.id}">Comment / Reply</button></div></article>`).join('');
- FXStates.loaded(host);host.scrollTop=host.scrollHeight;
- if(!host.dataset.fxCommentBound){host.dataset.fxCommentBound='true';host.addEventListener('click',event=>{const button=event.target.closest('[data-room-comment]');if(!button)return;if(!window.FrnxupComments)return FX.toast('Comments are unavailable. Refresh and try again.');window.FrnxupComments.openModal({type:'room',contextId:button.dataset.roomComment,title:'Room comments'});});}
-}
-document.addEventListener('DOMContentLoaded',async()=>{try{await FX.loadUser();await FX.loadProfile();}catch(initError){const host=$('#rooms-list')||$('#room-messages');if(host)FXStates.fail(host,initError,{retry:()=>location.reload(),title:'Rooms could not be initialized'});return;}if(FX.settings.rooms_enabled===false){const host=$('#rooms-list')||$('#room-messages');if(host)FXStates.render(host,'unavailable',{title:'Rooms are temporarily disabled',message:'Frnxup administrators have temporarily turned off community rooms.'});return}if($('#rooms-list')){loadRooms();$('#search-rooms').onclick=loadRooms;$('#create-room').onclick=()=>{if(!FX.user)return location.href='/Auth/index.html';$('#room-modal').classList.add('open')};$('#save-room').onclick=async()=>{try{const {error}=await FX.client.from('rooms').insert({name:$('#room-name').value.trim(),description:$('#room-desc').value.trim(),category:$('#room-cat').value,visibility:$('#room-vis').value,created_by:FX.user.id});if(error)throw error;$('#room-modal').classList.remove('open');FX.toast('Room created.');loadRooms()}catch(e){FX.setMessage('#room-msg',e.message)}};FX.qsa('[data-close]').forEach(b=>b.onclick=()=>$('#room-modal').classList.remove('open'))}if($('#room-title')){if(!FX.user){FXStates.render($('#room-messages'),'auth',{title:'Sign in to join this room',message:'Room conversations are available to signed-in members.',href:'/Auth/index.html?next='+encodeURIComponent(location.pathname+location.search)});$('#join-room').disabled=true;$('#send-room-message').disabled=true;return;}loadRoom();$('#join-room').onclick=async()=>{try{const {error}=await FX.client.rpc('join_room',{p_room_id:id});if(error)throw error;FX.toast('Room membership updated.');loadRoom()}catch(e){FX.toast(e.message)}};$('#send-room-message').onclick=async()=>{const body=$('#room-message').value.trim();if(!body)return;const {error}=await FX.client.from('room_messages').insert({room_id:id,user_id:FX.user.id,body});if(error)FXStates.fail($('#room-messages'),error,{retry:()=>$('#send-room-message').click(),title:'Your message could not be sent'});else{$('#room-message').value='';loadRoomMessages()}};$('#invite-member')?.addEventListener('click',async()=>{const username=prompt('Enter the exact username to invite');if(!username)return;const {data:p}=await FX.client.from('profiles').select('id').ilike('username',username.replace(/^@/,'')).maybeSingle();if(!p)return FX.toast('Member not found or profile is not accessible.');const {error}=await FX.client.rpc('invite_room_member',{p_room_id:id,p_user_id:p.id});FX.toast(error?error.message:'Member invited to the room.');loadRoom()});$('#room-moderation').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;try{if(b.dataset.roomApprove){const {error}=await FX.client.from('room_members').update({status:'active'}).eq('room_id',id).eq('user_id',b.dataset.roomApprove);if(error)throw error;FX.toast('Member approved.')}else if(b.dataset.roomDecline){const {error}=await FX.client.from('room_members').delete().eq('room_id',id).eq('user_id',b.dataset.roomDecline);if(error)throw error;FX.toast('Join request declined.')}else if(b.dataset.roomBan||b.dataset.roomRemove){const target=b.dataset.roomBan||b.dataset.roomRemove;const status=b.dataset.roomBan?'banned':'removed';if(!confirm(b.dataset.roomBan?'Ban this member from the room?':'Remove this member from the room?'))return;const {error}=await FX.client.from('room_members').update({status}).eq('room_id',id).eq('user_id',target);if(error)throw error;FX.toast(b.dataset.roomBan?'Member banned.':'Member removed.')}loadRoom()}catch(err){FX.toast(err.message)}});$('#report-room').onclick=async()=>{const reason=prompt('Why are you reporting this room?');if(reason){const {error}=await FX.client.from('reports').insert({reporter_id:FX.user.id,target_type:'room',target_id:id,reason});FX.toast(error?error.message:'Report submitted.')}}}});
+(() => {
+  'use strict';
+
+  const $ = selector => document.querySelector(selector);
+  const roomId = new URLSearchParams(location.search).get('id');
+  const pageIsRoomList = Boolean($('#rooms-list'));
+  const pageIsRoomView = Boolean($('#room-title'));
+
+  let currentRoom = null;
+  let currentMembership = null;
+  let realtimeChannel = null;
+  let realtimeConnecting = false;
+  let realtimeRetryTimer = null;
+  let realtimeRefreshTimer = null;
+  let messageRefreshTimer = null;
+  let realtimeRetryCount = 0;
+  let realtimeShouldRun = false;
+  let roomLoadPromise = null;
+  let messageLoadPromise = null;
+  let messageLoadQueued = false;
+  let creatingRoom = false;
+  let sendingMessage = false;
+
+  const esc = value => FX.esc(value == null ? '' : String(value));
+
+  function setConnectionStatus(message, state = 'neutral') {
+    const host = $('#room-connection-status');
+    if (!host) return;
+    host.textContent = message;
+    host.dataset.state = state;
+  }
+
+  function setMessageComposerEnabled(enabled) {
+    const input = $('#room-message');
+    const button = $('#send-room-message');
+    const hint = $('#room-compose-hint');
+    if (input) input.disabled = !enabled;
+    if (button) button.disabled = !enabled;
+    if (hint) hint.textContent = enabled
+      ? 'Be respectful and keep the conversation helpful.'
+      : 'Join this Room to participate in the conversation.';
+  }
+
+  function setRoomUnavailable(message) {
+    const host = $('#room-messages');
+    if (host) FXStates.render(host, 'unavailable', { title: 'Room unavailable', message });
+    const join = $('#join-room');
+    if (join) { join.disabled = true; join.textContent = 'Unavailable'; }
+    setMessageComposerEnabled(false);
+    setConnectionStatus('Unavailable', 'error');
+  }
+
+  function safeSearchTerm(value) {
+    return String(value || '').replace(/[,%()]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+  }
+
+  async function loadRooms() {
+    const host = $('#rooms-list');
+    if (!host || !FX.client) return;
+    if (host.dataset.fxHasContent !== 'true') {
+      FXStates.loading(host, { title: 'Loading community Rooms', message: 'Finding active public and joined Rooms.' });
+    }
+
+    const term = safeSearchTerm($('#room-search')?.value);
+    let request = FX.client.from('rooms')
+      .select('id,name,description,category,visibility,member_count,created_at,created_by')
+      .eq('status', 'active')
+      .order('member_count', { ascending: false })
+      .order('created_at', { ascending: false });
+    if (term) request = request.or(`name.ilike.%${term}%,category.ilike.%${term}%`);
+
+    const { data, error } = await request.limit(100);
+    if (error) {
+      FXStates.fail(host, error, { retry: loadRooms, title: 'Rooms could not be loaded' });
+      return;
+    }
+
+    if (!data?.length) {
+      FXStates.empty(host, {
+        title: term ? 'No matching Rooms' : 'No Rooms available yet',
+        message: term ? 'Try a different Room name or category.' : 'Create a Room and start a community conversation.'
+      });
+      return;
+    }
+
+    host.innerHTML = data.map(room => {
+      const visibility = room.visibility === 'private' ? 'Private' : 'Public';
+      const category = room.category || 'General';
+      const count = Number(room.member_count || 0);
+      return `
+        <article class="card fx-room-card">
+          <div class="fx-room-card-top">
+            <div class="fx-room-symbol" aria-hidden="true">#</div>
+            <div class="fx-room-card-title">
+              <h2>${esc(room.name)}</h2>
+              <small>${esc(category)} · ${count.toLocaleString()} ${count === 1 ? 'member' : 'members'}</small>
+            </div>
+          </div>
+          <p class="fx-room-card-description">${esc(room.description || 'A Frnxup community Room.')}</p>
+          <div class="fx-room-card-tags">
+            <span class="tag">${esc(category)}</span>
+            <span class="tag">${visibility}</span>
+          </div>
+          <a class="button primary" href="view.html?id=${encodeURIComponent(room.id)}">Open Room</a>
+        </article>`;
+    }).join('');
+    FXStates.loaded(host);
+  }
+
+  async function loadRoomMembers() {
+    const host = $('#room-members');
+    if (!host || !currentRoom) return;
+    if (currentMembership?.status !== 'active') {
+      FXStates.empty(host, {
+        title: 'Join to see Room members',
+        message: 'The member list is available to people who have joined this Room.'
+      });
+      $('#room-members-count').textContent = '—';
+      return;
+    }
+
+    if (host.dataset.fxHasContent !== 'true') {
+      FXStates.loading(host, { title: 'Loading Room members', message: 'Retrieving the active member list.' });
+    }
+
+    const { data, error } = await FX.client.from('room_members')
+      .select('user_id,role,profiles(username,display_name)')
+      .eq('room_id', roomId)
+      .eq('status', 'active')
+      .order('joined_at', { ascending: true })
+      .limit(100);
+
+    if (error) {
+      FXStates.fail(host, error, { retry: loadRoomMembers, title: 'Room members could not be loaded' });
+      return;
+    }
+
+    const members = data || [];
+    const visibleCount = Number(currentRoom.member_count || members.length || 0);
+    $('#room-members-count').textContent = visibleCount.toLocaleString();
+    $('#room-member-count').textContent = `${visibleCount.toLocaleString()} ${visibleCount === 1 ? 'member' : 'members'}`;
+
+    if (!members.length) {
+      FXStates.empty(host, { title: 'No members to show', message: 'Room members will appear here after people join.' });
+      return;
+    }
+
+    const canModerate = currentMembership?.status === 'active'
+      && (['owner', 'moderator'].includes(currentMembership.role) || ['owner', 'admin'].includes(FX.profile?.role));
+
+    host.innerHTML = members.map(member => {
+      const profile = member.profiles || {};
+      const displayName = profile.display_name || profile.username || 'Member';
+      const initial = (displayName.trim().charAt(0) || 'F').toUpperCase();
+      const actions = canModerate && member.user_id !== FX.user?.id && member.role !== 'owner'
+        ? `<button type="button" class="button danger" data-room-ban="${esc(member.user_id)}">Ban</button><button type="button" class="button subtle" data-room-remove="${esc(member.user_id)}">Remove</button>`
+        : '';
+      return `<div class="row-card fx-room-member"><div class="avatar sm">${esc(initial)}</div><div class="grow"><b>${esc(displayName)}</b><small>@${esc(profile.username || 'member')} · ${esc(member.role)}</small></div>${actions}</div>`;
+    }).join('');
+    FXStates.loaded(host);
+  }
+
+  async function loadPendingRequests() {
+    const host = $('#room-pending');
+    if (!host || currentMembership?.status !== 'active') return;
+    if (host.dataset.fxHasContent !== 'true') {
+      FXStates.loading(host, { title: 'Loading join requests', message: 'Checking requests awaiting moderation.' });
+    }
+
+    const { data, error } = await FX.client.from('room_members')
+      .select('user_id,profiles(username,display_name)')
+      .eq('room_id', roomId)
+      .eq('status', 'pending')
+      .limit(100);
+    if (error) {
+      FXStates.fail(host, error, { retry: loadPendingRequests, title: 'Join requests could not be loaded' });
+      return;
+    }
+    if (!data?.length) {
+      FXStates.empty(host, { title: 'No pending requests', message: 'New requests to join this Room will appear here.' });
+      return;
+    }
+
+    host.innerHTML = data.map(member => {
+      const profile = member.profiles || {};
+      const name = profile.display_name || profile.username || 'Member';
+      return `<div class="row-card fx-room-member"><div class="grow"><b>${esc(name)}</b><small>Requested to join</small></div><button type="button" class="button primary" data-room-approve="${esc(member.user_id)}">Approve</button><button type="button" class="button subtle" data-room-decline="${esc(member.user_id)}">Decline</button></div>`;
+    }).join('');
+    FXStates.loaded(host);
+  }
+
+  async function loadRoomMessages() {
+    const host = $('#room-messages');
+    if (!host || !currentRoom || currentMembership?.status !== 'active') return;
+    if (messageLoadPromise) {
+      messageLoadQueued = true;
+      return messageLoadPromise;
+    }
+
+    messageLoadPromise = (async () => {
+      if (host.dataset.fxHasContent !== 'true') {
+        FXStates.loading(host, { title: 'Loading Room conversation', message: 'Fetching the latest messages.' });
+      }
+      const wasNearBottom = host.scrollHeight - host.scrollTop - host.clientHeight < 90;
+      const { data, error } = await FX.client.from('room_messages')
+        .select('id,body,status,created_at,user_id,profiles(username,display_name)')
+        .eq('room_id', roomId)
+        .eq('status', 'published')
+        .order('created_at', { ascending: false })
+        .limit(150);
+
+      if (error) {
+        FXStates.fail(host, error, { retry: loadRoomMessages, title: 'Room messages could not be loaded' });
+        return;
+      }
+
+      const messages = (data || []).reverse();
+      if (!messages.length) {
+        FXStates.empty(host, { title: 'Start the conversation', message: 'No messages have been posted in this Room yet.' });
+      } else {
+        host.innerHTML = messages.map(message => {
+          const profile = message.profiles || {};
+          const author = profile.display_name || profile.username || 'Member';
+          const created = new Date(message.created_at);
+          const time = Number.isNaN(created.getTime()) ? '' : created.toLocaleString();
+          return `
+            <article class="fx-room-message">
+              <b class="fx-room-message-author">${esc(author)}</b>
+              <div class="fx-room-message-body">${esc(message.body)}</div>
+              <div class="fx-room-message-tools">
+                <time datetime="${esc(message.created_at)}">${esc(FX.relative(message.created_at))}</time>
+                <button type="button" data-room-comment="${esc(message.id)}" aria-label="Comment on message from ${esc(author)}" title="${esc(time)}">Comment / Reply</button>
+              </div>
+            </article>`;
+        }).join('');
+        FXStates.loaded(host);
+        if (wasNearBottom || host.dataset.fxFirstPaint !== 'true') host.scrollTop = host.scrollHeight;
+      }
+      host.dataset.fxFirstPaint = 'true';
+    })();
+
+    try { await messageLoadPromise; }
+    finally {
+      messageLoadPromise = null;
+      if (messageLoadQueued) {
+        messageLoadQueued = false;
+        loadRoomMessages();
+      }
+    }
+  }
+
+  function clearRealtimeTimers() {
+    if (realtimeRetryTimer) clearTimeout(realtimeRetryTimer);
+    if (realtimeRefreshTimer) clearTimeout(realtimeRefreshTimer);
+    if (messageRefreshTimer) clearTimeout(messageRefreshTimer);
+    realtimeRetryTimer = null;
+    realtimeRefreshTimer = null;
+    messageRefreshTimer = null;
+  }
+
+  async function stopRoomRealtime() {
+    realtimeShouldRun = false;
+    clearRealtimeTimers();
+    if (realtimeChannel && FX.client) {
+      const oldChannel = realtimeChannel;
+      realtimeChannel = null;
+      try { await FX.client.removeChannel(oldChannel); } catch (_) { /* The page is already leaving or disconnected. */ }
+    }
+    setConnectionStatus(navigator.onLine === false ? 'Offline' : 'Not connected', navigator.onLine === false ? 'error' : 'neutral');
+  }
+
+  function queueRoomRefresh() {
+    if (realtimeRefreshTimer) return;
+    realtimeRefreshTimer = setTimeout(() => {
+      realtimeRefreshTimer = null;
+      loadRoom().catch(error => FX.toast(error.message || 'Room could not refresh.'));
+    }, 250);
+  }
+
+  function queueMessageRefresh() {
+    if (messageRefreshTimer) return;
+    messageRefreshTimer = setTimeout(() => {
+      messageRefreshTimer = null;
+      loadRoomMessages();
+    }, 120);
+  }
+
+  function scheduleRealtimeReconnect() {
+    if (!realtimeShouldRun || realtimeRetryTimer || navigator.onLine === false) return;
+    const delay = Math.min(30000, 1000 * (2 ** Math.min(realtimeRetryCount, 5)));
+    realtimeRetryCount += 1;
+    setConnectionStatus('Reconnecting…', 'warning');
+    realtimeRetryTimer = setTimeout(() => {
+      realtimeRetryTimer = null;
+      connectRoomRealtime();
+    }, delay);
+  }
+
+  async function connectRoomRealtime() {
+    if (realtimeConnecting) return;
+    realtimeConnecting = true;
+    try {
+      if (!realtimeShouldRun || !FX.client || !roomId || currentMembership?.status !== 'active') return;
+      if (navigator.onLine === false) {
+        setConnectionStatus('Offline — waiting for connection', 'error');
+        return;
+      }
+      if (realtimeRetryTimer) {
+        clearTimeout(realtimeRetryTimer);
+        realtimeRetryTimer = null;
+      }
+      if (realtimeChannel) {
+        const oldChannel = realtimeChannel;
+        realtimeChannel = null;
+        try { await FX.client.removeChannel(oldChannel); } catch (_) { /* A stale channel can be discarded safely. */ }
+      }
+
+      setConnectionStatus('Connecting…', 'neutral');
+      const channel = FX.client.channel(`frnxup-room:${roomId}:${FX.user.id}`)
+        .on('postgres_changes', {
+          event: '*', schema: 'public', table: 'room_messages', filter: `room_id=eq.${roomId}`
+        }, queueMessageRefresh)
+        .on('postgres_changes', {
+          event: '*', schema: 'public', table: 'room_members', filter: `room_id=eq.${roomId}`
+        }, queueRoomRefresh)
+        .on('postgres_changes', {
+          event: 'UPDATE', schema: 'public', table: 'rooms', filter: `id=eq.${roomId}`
+        }, queueRoomRefresh);
+
+      realtimeChannel = channel;
+      channel.subscribe((status) => {
+        if (channel !== realtimeChannel || !realtimeShouldRun) return;
+        if (status === 'SUBSCRIBED') {
+          realtimeRetryCount = 0;
+          setConnectionStatus('Live', 'success');
+          loadRoomMessages();
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          setConnectionStatus('Live connection interrupted', 'warning');
+          scheduleRealtimeReconnect();
+        }
+      });
+    } finally {
+      realtimeConnecting = false;
+    }
+  }
+
+  async function ensureRealtime() {
+    if (currentMembership?.status !== 'active') {
+      await stopRoomRealtime();
+      return;
+    }
+    realtimeShouldRun = true;
+    if (!realtimeChannel && !realtimeRetryTimer) await connectRoomRealtime();
+  }
+
+  async function loadRoom() {
+    if (!roomId || !FX.client) return;
+    if (roomLoadPromise) return roomLoadPromise;
+
+    roomLoadPromise = (async () => {
+      const messageHost = $('#room-messages');
+      const memberHost = $('#room-members');
+      if (messageHost?.dataset.fxHasContent !== 'true') {
+        FXStates.loading(messageHost, { title: 'Loading this Room', message: 'Checking Room details and membership.' });
+      }
+      if (memberHost?.dataset.fxHasContent !== 'true') {
+        FXStates.loading(memberHost, { title: 'Loading Room members', message: 'Checking your Room access.' });
+      }
+
+      const { data: previewRows, error } = await FX.client.rpc('frnxup_room_preview', { p_room_id: roomId });
+      if (error) {
+        FXStates.fail(messageHost, error, { retry: loadRoom, title: 'Room details could not be loaded' });
+        return;
+      }
+      const room = Array.isArray(previewRows) ? previewRows[0] : previewRows;
+      if (!room || room.status !== 'active') {
+        setRoomUnavailable('This Room may have been removed, suspended, or made unavailable.');
+        return;
+      }
+
+      currentRoom = room;
+      document.title = `${room.name} · Frnxup Room`;
+      $('#room-title').textContent = room.name;
+      $('#room-description').textContent = room.description || room.category || 'A Frnxup community Room.';
+      $('#room-visibility-label').textContent = room.visibility === 'private' ? 'Private Room' : 'Public Room';
+      const roomCount = Number(room.member_count || 0);
+      $('#room-member-count').textContent = `${roomCount.toLocaleString()} ${roomCount === 1 ? 'member' : 'members'}`;
+
+      let membership = null;
+      if (FX.user?.id) {
+        const { data, error: membershipError } = await FX.client.from('room_members')
+          .select('room_id,user_id,status,role')
+          .eq('room_id', roomId)
+          .eq('user_id', FX.user.id)
+          .maybeSingle();
+        if (membershipError) {
+          FXStates.fail(messageHost, membershipError, { retry: loadRoom, title: 'Room membership could not be checked' });
+          return;
+        }
+        membership = data || null;
+      }
+      currentMembership = membership;
+
+      const joinButton = $('#join-room');
+      const isActive = membership?.status === 'active';
+      if (joinButton) {
+        joinButton.disabled = isActive || membership?.status === 'pending' || membership?.status === 'banned';
+        if (isActive) joinButton.textContent = '✓ Joined';
+        else if (membership?.status === 'pending') joinButton.textContent = 'Request pending';
+        else if (membership?.status === 'banned') joinButton.textContent = 'Access blocked';
+        else joinButton.textContent = room.visibility === 'private' ? 'Request to join' : 'Join Room';
+      }
+      setMessageComposerEnabled(isActive);
+
+      if (isActive) {
+        await loadRoomMembers();
+        await loadRoomMessages();
+        const canModerate = ['owner', 'moderator'].includes(membership.role)
+          || ['owner', 'admin'].includes(FX.profile?.role);
+        $('#invite-member').hidden = !canModerate;
+        $('#room-moderation').hidden = !canModerate;
+        if (canModerate) await loadPendingRequests();
+        await ensureRealtime();
+      } else {
+        await stopRoomRealtime();
+        FXStates.empty(messageHost, {
+          title: membership?.status === 'banned' ? 'You cannot access this Room' : 'Join this Room to view its conversation',
+          message: membership?.status === 'banned'
+            ? 'The Room moderators have blocked your access.'
+            : room.visibility === 'private'
+              ? 'Request to join. A Room moderator must approve your request before you can read or send messages.'
+              : 'Join this public Room to read messages and take part in the conversation.'
+        });
+        await loadRoomMembers();
+        $('#invite-member').hidden = true;
+        $('#room-moderation').hidden = true;
+      }
+    })();
+
+    try { await roomLoadPromise; }
+    finally { roomLoadPromise = null; }
+  }
+
+  async function joinRoom() {
+    const button = $('#join-room');
+    if (!button || !FX.user?.id || !roomId) {
+      location.href = `/Auth/index.html?next=${encodeURIComponent(location.pathname + location.search)}`;
+      return;
+    }
+    button.disabled = true;
+    const previousText = button.textContent;
+    button.textContent = 'Please wait…';
+    try {
+      const { data, error } = await FX.client.rpc('join_room', { p_room_id: roomId });
+      if (error) throw error;
+      const state = String(data || '').toLowerCase();
+      if (state === 'active') FX.toast('You have joined this Room.');
+      else if (state === 'pending') FX.toast('Your request has been sent to the Room moderators.');
+      else throw new Error('Frnxup could not confirm your Room membership. Refresh and check your Room list.');
+      await loadRoom();
+    } catch (error) {
+      button.disabled = false;
+      button.textContent = previousText;
+      FX.toast(error.message || 'Could not join this Room.');
+    }
+  }
+
+  async function createRoom(event) {
+    event?.preventDefault();
+    if (creatingRoom) return;
+    if (!FX.user?.id) {
+      location.href = `/Auth/index.html?next=${encodeURIComponent(location.pathname + location.search)}`;
+      return;
+    }
+
+    const name = $('#room-name').value.trim();
+    const description = $('#room-desc').value.trim();
+    const category = $('#room-cat').value || 'General';
+    const visibility = $('#room-vis').value === 'private' ? 'private' : 'public';
+    const message = $('#room-msg');
+    const button = $('#save-room');
+
+    if (name.length < 3 || name.length > 60) {
+      message.textContent = 'Room name must be between 3 and 60 characters.';
+      $('#room-name').focus();
+      return;
+    }
+    if (description.length > 500) {
+      message.textContent = 'Description must be 500 characters or fewer.';
+      $('#room-desc').focus();
+      return;
+    }
+
+    creatingRoom = true;
+    button.disabled = true;
+    button.textContent = 'Creating…';
+    message.textContent = 'Creating your Room…';
+    try {
+      const { data, error } = await FX.client.from('rooms').insert({
+        name, description, category, visibility, created_by: FX.user.id
+      }).select('id').single();
+      if (error) throw error;
+      if (!data?.id) throw new Error('Room creation was not confirmed. Refresh the Room list before trying again.');
+      $('#room-modal').classList.remove('open');
+      $('#room-modal').setAttribute('aria-hidden', 'true');
+      $('#room-form').reset();
+      message.textContent = '';
+      FX.toast('Room created. Opening your Room…');
+      location.assign(`view.html?id=${encodeURIComponent(data.id)}`);
+    } catch (error) {
+      message.textContent = error.message || 'Your Room could not be created.';
+      FX.toast(error.message || 'Your Room could not be created.');
+    } finally {
+      creatingRoom = false;
+      button.disabled = false;
+      button.textContent = 'Create Room';
+    }
+  }
+
+  async function sendRoomMessage(event) {
+    event?.preventDefault();
+    if (sendingMessage || currentMembership?.status !== 'active' || !FX.user?.id) return;
+    const input = $('#room-message');
+    const body = input.value.trim();
+    if (!body) return;
+    if (body.length > 3000) {
+      FX.toast('Room messages must be 3,000 characters or fewer.');
+      return;
+    }
+
+    sendingMessage = true;
+    const button = $('#send-room-message');
+    button.disabled = true;
+    try {
+      const { error } = await FX.client.from('room_messages').insert({ room_id: roomId, user_id: FX.user.id, body });
+      if (error) throw error;
+      input.value = '';
+      await loadRoomMessages();
+    } catch (error) {
+      FX.toast(error.message || 'Your message could not be sent.');
+    } finally {
+      sendingMessage = false;
+      button.disabled = false;
+      input.focus();
+    }
+  }
+
+  async function inviteMember() {
+    if (!FX.user?.id || !currentMembership || !['owner', 'moderator'].includes(currentMembership.role) && !['owner', 'admin'].includes(FX.profile?.role)) return;
+    const username = prompt('Enter the exact Frnxup username to invite');
+    if (!username) return;
+    const cleanUsername = username.trim().replace(/^@/, '');
+    if (!cleanUsername) return;
+    try {
+      const { data: profile, error: profileError } = await FX.client.from('profiles')
+        .select('id')
+        .ilike('username', cleanUsername)
+        .maybeSingle();
+      if (profileError) throw profileError;
+      if (!profile?.id) throw new Error('Member not found or profile is not accessible.');
+      const { error } = await FX.client.rpc('invite_room_member', { p_room_id: roomId, p_user_id: profile.id });
+      if (error) throw error;
+      FX.toast('Member invited to the Room.');
+      await loadRoom();
+    } catch (error) {
+      FX.toast(error.message || 'Could not invite this member.');
+    }
+  }
+
+  async function handleModeration(event) {
+    const button = event.target.closest('button');
+    if (!button) return;
+    const approveId = button.dataset.roomApprove;
+    const declineId = button.dataset.roomDecline;
+    const banId = button.dataset.roomBan;
+    const removeId = button.dataset.roomRemove;
+    const targetId = approveId || declineId || banId || removeId;
+    if (!targetId) return;
+
+    try {
+      button.disabled = true;
+      if (approveId) {
+        const { error } = await FX.client.from('room_members').update({ status: 'active' }).eq('room_id', roomId).eq('user_id', approveId);
+        if (error) throw error;
+        FX.toast('Member approved.');
+      } else if (declineId) {
+        const { error } = await FX.client.from('room_members').delete().eq('room_id', roomId).eq('user_id', declineId);
+        if (error) throw error;
+        FX.toast('Join request declined.');
+      } else if (banId || removeId) {
+        const isBan = Boolean(banId);
+        if (!confirm(isBan ? 'Ban this member from the Room?' : 'Remove this member from the Room?')) {
+          button.disabled = false;
+          return;
+        }
+        const { error } = await FX.client.from('room_members')
+          .update({ status: isBan ? 'banned' : 'removed' })
+          .eq('room_id', roomId)
+          .eq('user_id', targetId);
+        if (error) throw error;
+        FX.toast(isBan ? 'Member banned.' : 'Member removed.');
+      }
+      await loadRoom();
+    } catch (error) {
+      button.disabled = false;
+      FX.toast(error.message || 'Room moderation could not be completed.');
+    }
+  }
+
+  async function reportRoom() {
+    if (!FX.user?.id) {
+      location.href = `/Auth/index.html?next=${encodeURIComponent(location.pathname + location.search)}`;
+      return;
+    }
+    const reason = prompt('Why are you reporting this Room?');
+    if (!reason?.trim()) return;
+    try {
+      const { error } = await FX.client.from('reports').insert({
+        reporter_id: FX.user.id,
+        target_type: 'room',
+        target_id: roomId,
+        reason: reason.trim().slice(0, 1000)
+      });
+      if (error) throw error;
+      FX.toast('Room report submitted.');
+    } catch (error) {
+      FX.toast(error.message || 'Your report could not be submitted.');
+    }
+  }
+
+  function openCreateRoomModal() {
+    if (!FX.user?.id) {
+      location.href = `/Auth/index.html?next=${encodeURIComponent(location.pathname + location.search)}`;
+      return;
+    }
+    $('#room-msg').textContent = '';
+    $('#room-modal').classList.add('open');
+    $('#room-modal').setAttribute('aria-hidden', 'false');
+    $('#room-name').focus();
+  }
+
+  function closeCreateRoomModal() {
+    $('#room-modal')?.classList.remove('open');
+    $('#room-modal')?.setAttribute('aria-hidden', 'true');
+  }
+
+  function bindRoomList() {
+    $('#create-room')?.addEventListener('click', openCreateRoomModal);
+    $('#room-form')?.addEventListener('submit', createRoom);
+    $('#search-rooms')?.addEventListener('click', loadRooms);
+    $('#room-search')?.addEventListener('keydown', event => {
+      if (event.key === 'Enter') { event.preventDefault(); loadRooms(); }
+    });
+    let searchTimer = null;
+    $('#room-search')?.addEventListener('input', () => {
+      if (searchTimer) clearTimeout(searchTimer);
+      searchTimer = setTimeout(loadRooms, 280);
+    });
+    FX.qsa('[data-close]').forEach(button => button.addEventListener('click', closeCreateRoomModal));
+    $('#room-modal')?.addEventListener('click', event => {
+      if (event.target.id === 'room-modal') closeCreateRoomModal();
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && $('#room-modal')?.classList.contains('open')) closeCreateRoomModal();
+    });
+  }
+
+  function bindRoomView() {
+    $('#join-room')?.addEventListener('click', joinRoom);
+    $('#room-message-form')?.addEventListener('submit', sendRoomMessage);
+    $('#invite-member')?.addEventListener('click', inviteMember);
+    $('#room-moderation')?.addEventListener('click', handleModeration);
+    $('#report-room')?.addEventListener('click', reportRoom);
+    $('#room-messages')?.addEventListener('click', event => {
+      const button = event.target.closest('[data-room-comment]');
+      if (!button) return;
+      if (!window.FrnxupComments) {
+        FX.toast('Room comments are unavailable. Refresh and try again.');
+        return;
+      }
+      window.FrnxupComments.openModal({ type: 'room', contextId: button.dataset.roomComment, title: 'Room comments' });
+    });
+  }
+
+  async function initialize() {
+    try {
+      if (!FX.client) throw new Error('Frnxup is not connected to Supabase. Check the site configuration.');
+      await FX.loadUser();
+      if (FX.user) await FX.loadProfile();
+      await FX.loadSettings();
+    } catch (error) {
+      const host = $('#rooms-list') || $('#room-messages');
+      if (host) FXStates.fail(host, error, { retry: () => location.reload(), title: 'Rooms could not be initialized' });
+      return;
+    }
+
+    if (FX.settings.rooms_enabled === false) {
+      const host = $('#rooms-list') || $('#room-messages');
+      if (host) FXStates.render(host, 'unavailable', {
+        title: 'Rooms are temporarily disabled',
+        message: 'Frnxup administrators have temporarily turned off community Rooms.'
+      });
+      if ($('#create-room')) $('#create-room').disabled = true;
+      if ($('#join-room')) $('#join-room').disabled = true;
+      return;
+    }
+
+    if (pageIsRoomList) {
+      bindRoomList();
+      await loadRooms();
+      return;
+    }
+
+    if (pageIsRoomView) {
+      bindRoomView();
+      if (!roomId) {
+        setRoomUnavailable('No Room was selected. Return to Rooms and choose a community.');
+        return;
+      }
+      if (!FX.user?.id) {
+        FXStates.render($('#room-messages'), 'auth', {
+          title: 'Sign in to join this Room',
+          message: 'Room conversations are available to signed-in members.',
+          href: `/Auth/index.html?next=${encodeURIComponent(location.pathname + location.search)}`
+        });
+        $('#join-room').disabled = true;
+        setMessageComposerEnabled(false);
+        return;
+      }
+      await loadRoom();
+    }
+  }
+
+  window.addEventListener('online', () => {
+    if (pageIsRoomView && currentMembership?.status === 'active') {
+      realtimeRetryCount = 0;
+      connectRoomRealtime();
+      loadRoomMessages();
+    }
+    if (pageIsRoomList) loadRooms();
+  });
+
+  window.addEventListener('offline', () => {
+    if (pageIsRoomView) setConnectionStatus('Offline — waiting for connection', 'error');
+  });
+
+  window.addEventListener('beforeunload', () => {
+    realtimeShouldRun = false;
+    clearRealtimeTimers();
+    if (realtimeChannel && FX.client) FX.client.removeChannel(realtimeChannel);
+  });
+
+  document.addEventListener('DOMContentLoaded', () => {
+    initialize().catch(error => {
+      const host = $('#rooms-list') || $('#room-messages');
+      if (host) FXStates.fail(host, error, { retry: () => location.reload(), title: 'Rooms could not be initialized' });
+      else FX.toast(error.message || 'Rooms could not be initialized.');
+    });
+  }, { once: true });
 })();
