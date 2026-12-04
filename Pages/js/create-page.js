@@ -141,7 +141,7 @@
       showMessage('Your Page was created successfully. Opening its dashboard…', 'success');
       button.textContent = 'Created';
       // Redirect only after the database confirms a persisted row.
-      window.location.assign(`/Pages/dashboard.html?id=${encodeURIComponent(pageId)}`);
+      window.location.assign(`/Pages/page.html?id=${encodeURIComponent(pageId)}`);
     } catch (error) {
       showMessage(friendlyError(error), 'error', errorDetails(error));
       setBusy(button, false);

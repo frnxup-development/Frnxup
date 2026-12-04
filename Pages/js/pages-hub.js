@@ -2,7 +2,7 @@
   'use strict';
   const $ = (selector, root = document) => root.querySelector(selector);
   const esc = value => FX.esc(value);
-  const pageUrl = page => `${location.origin}/Pages/view.html?slug=${encodeURIComponent(page.slug)}`;
+  const pageUrl = page => `${location.origin}/Pages/page.html?slug=${encodeURIComponent(page.slug)}`;
   const loadingTimeoutMs = 15000;
 
   function withTimeout(promise, label = 'The request') {
@@ -49,7 +49,7 @@
     const coverStyle = cover ? `style="background-image:url('${esc(cover)}')"` : '';
     let actions = '';
     if (mode === 'owned') {
-      actions = `<div class="page-primary-control">${page.is_primary ? '<span class=\"page-primary-label\">✓ Primary Page</span>' : page.status === 'active' && page.visibility_mode === 'public' ? `<button class=\"page-primary-set\" type=\"button\" data-make-primary-page=\"${esc(page.id)}\">Make primary Page</button>` : '<span class=\"page-primary-note\">Make this Page public to set it as primary</span>'}</div><div class="page-mini-actions"><button class="page-switch" type="button" data-switch-page="${esc(page.id)}">Switch to Page</button><a class="page-manage" href="/Pages/dashboard.html?id=${encodeURIComponent(page.id)}">Manage Page</a><a class="page-open-public" href="${esc(pageUrl(page))}">View public Page</a></div>`;
+      actions = `<div class="page-primary-control">${page.is_primary ? '<span class="page-primary-label">✓ Primary Page</span>' : page.status === 'active' && page.visibility_mode === 'public' ? `<button class="page-primary-set" type="button" data-make-primary-page="${esc(page.id)}">Make primary Page</button>` : '<span class="page-primary-note">Make this Page public to set it as primary</span>'}</div><div class="page-mini-actions"><a class="page-switch" href="/Pages/page.html?id=${encodeURIComponent(page.id)}">Open Page</a></div>`;
     } else {
       actions = `<div class="page-mini-actions"><a class="page-switch" href="${esc(pageUrl(page))}">Open Page</a><button class="page-manage" type="button" data-unfollow-page="${esc(page.id)}">Stop supporting</button></div>`;
     }
@@ -69,14 +69,10 @@
       const keepSelectorOpen = new URLSearchParams(location.search).get('choose') === '1';
       const onlyPage = pages.length === 1 ? pages[0] : null;
       if (onlyPage && !keepSelectorOpen) {
-        location.replace(`/Pages/dashboard.html?id=${encodeURIComponent(onlyPage.id)}`);
+        location.replace(`/Pages/page.html?id=${encodeURIComponent(onlyPage.id)}`);
         return;
       }
       host.innerHTML = (await Promise.all(pages.map(page => buildPageCard(page, 'owned')))).join('');FXStates.loaded(host);
-      host.querySelectorAll('[data-switch-page]').forEach(button => button.addEventListener('click', () => {
-        FX.setActivePage(button.dataset.switchPage);
-        location.href = `/Pages/dashboard.html?id=${encodeURIComponent(button.dataset.switchPage)}`;
-      }));
       host.querySelectorAll('[data-make-primary-page]').forEach(button => button.addEventListener('click', async () => {
         button.disabled = true;
         try { const {data,error}=await FX.client.rpc('frnxup_set_primary_page',{p_page_id:button.dataset.makePrimaryPage}); if(error) throw error; if(data!==true && data!=='true') throw new Error('Primary Page was not updated.'); FX.toast('Primary Page updated. Your SUPPORT badge will link here.'); await renderOwnedPages(); }
@@ -279,7 +275,7 @@
         FX.setActivePage(pageId);
         setCreateMessage('Your Page has been created successfully. Opening its dashboard…', 'success');
         button.textContent = 'Created';
-        setTimeout(() => { location.assign(`/Pages/dashboard.html?id=${encodeURIComponent(pageId)}`); }, 450);
+        setTimeout(() => { location.assign(`/Pages/page.html?id=${encodeURIComponent(pageId)}`); }, 450);
       } catch (error) {
         setCreateMessage(explainCreateError(error), 'error');
         FXStates.failInline($('#create-page-message'), error, { retry: () => form.requestSubmit(), title: 'Page creation could not be completed', message: explainCreateError(error) });
