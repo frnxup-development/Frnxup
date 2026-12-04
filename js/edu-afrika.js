@@ -206,7 +206,7 @@
         if (!state.subjects.length) {
           host.innerHTML = '<p class="edu-muted">No published questions are available for this examination yet. Please check again after the EDU-AFRIKA administrators publish the subject question bank.</p>';
         } else {
-          host.innerHTML = state.subjects.map(subject => `<label class="edu-subject-option"><input type="checkbox" value="${FX.esc(subject.code)}" ${Number(subject.unused_question_count||0)<=0?'disabled':''}><span>${FX.esc(subject.name)}<small>${Number(subject.question_count)||0} approved · ${Number(subject.unused_question_count)||0} never-issued</small></span></label>`).join('');
+          host.innerHTML = state.subjects.map(subject => `<label class="edu-subject-option"><input type="checkbox" value="${FX.esc(subject.code)}" ${Number(subject.unused_question_count||0)<=0?'disabled':''}><span>${FX.esc(subject.name)}<small>${Number(subject.question_count)||0} published · ${Number(subject.unused_question_count)||0} available to you · ${Number(subject.new_question_count)||0} new</small></span></label>`).join('');
           host.querySelectorAll('input').forEach(input => input.addEventListener('change', updateSelection));
           applyStudyPath();
         }
@@ -256,7 +256,8 @@
       const isRequired = required.has(subject.code);
       const count = Number(subject.question_count) || 0;
       const fresh = Number(subject.unused_question_count) || 0;
-      return `<label class="edu-subject-option ${isRequired?'is-required':''}"><input type="checkbox" value="${FX.esc(subject.code)}" ${isRequired?'checked disabled':''} ${fresh<=0?'disabled':''}><span>${FX.esc(subject.name)}${isRequired?'<small class="edu-required-tag">REQUIRED</small>':''}<small>${count.toLocaleString()} approved · ${fresh.toLocaleString()} never-issued</small></span></label>`;
+      const newCount = Number(subject.new_question_count) || 0;
+      return `<label class="edu-subject-option ${isRequired?'is-required':''}"><input type="checkbox" value="${FX.esc(subject.code)}" ${isRequired?'checked disabled':''} ${fresh<=0?'disabled':''}><span>${FX.esc(subject.name)}${isRequired?'<small class="edu-required-tag">REQUIRED</small>':''}<small>${count.toLocaleString()} published · ${fresh.toLocaleString()} available to you · ${newCount.toLocaleString()} new</small></span></label>`;
     };
     let rows = '';
     const groupedCodes = new Set();
@@ -265,7 +266,7 @@
       codes.forEach(code=>groupedCodes.add(code));
       const groupSubjects = visible.filter(subject=>codes.includes(subject.code));
       const min = Number(group.min_select||0), max = Number(group.max_select??codes.length);
-      rows += `<section class="edu-subject-group"><div><b>${FX.esc(group.label||'Subject group')}</b><small>Choose ${min===max?min:`${min}–${max}`} subject(s) · ${groupSubjects.length} available in this question bank</small></div><div class="edu-subject-group-options">${groupSubjects.map(renderSubject).join('')||'<p class="edu-muted">No unused published questions are currently available in this group.</p>'}</div></section>`;
+      rows += `<section class="edu-subject-group"><div><b>${FX.esc(group.label||'Subject group')}</b><small>Choose ${min===max?min:`${min}–${max}`} subject(s) · ${groupSubjects.length} available in this question bank</small></div><div class="edu-subject-group-options">${groupSubjects.map(renderSubject).join('')||'<p class="edu-muted">No eligible published questions are currently available in this group.</p>'}</div></section>`;
     }
     const ungrouped = visible.filter(subject=>!groupedCodes.has(subject.code));
     if (ungrouped.length) rows += `${groups.length?'<section class="edu-subject-group"><div><b>Other allowed subjects</b><small>Subject options outside configured groups</small></div>':''}<div class="edu-subject-group-options">${ungrouped.map(renderSubject).join('')}</div>${groups.length?'</section>':''}`;
@@ -328,9 +329,9 @@
       const rows = await rpc('edu_available_topics', {p_exam_code:state.activeExam.code,p_subject_codes:selected,p_programme_id:selectedProgramme()?.id || null});
       if (state.topicKey !== key) return;
       state.topics = Array.isArray(rows) ? rows : [];
-      select.innerHTML = '<option value="">Choose a topic</option>' + state.topics.map(t => `<option value="${FX.esc(t.topic_code)}">${FX.esc(t.topic_name)} · ${Number(t.unused_question_count||0).toLocaleString()} unused</option>`).join('');
+      select.innerHTML = '<option value="">Choose a topic</option>' + state.topics.map(t => `<option value="${FX.esc(t.topic_code)}">${FX.esc(t.topic_name)} · ${Number(t.unused_question_count||0).toLocaleString()} available · ${Number(t.new_question_count||0).toLocaleString()} new</option>`).join('');
       if (state.topics.some(t => t.topic_code === previous)) select.value = previous;
-      if (!state.topics.length) $('edu-selection-message').textContent = 'No unused approved questions are available for these subjects by topic. Ask an administrator to publish more topic-tagged questions.';
+      if (!state.topics.length) $('edu-selection-message').textContent = 'No eligible approved questions are available for these subjects by topic. Ask an administrator to publish more topic-tagged questions.';
       updateSelection();
     } catch (error) {
       if (state.topicKey === key) { state.topicKey = ''; select.innerHTML = '<option value="">Topics could not be loaded</option>'; $('edu-selection-message').textContent = errText(error); }
@@ -358,7 +359,7 @@
     else if (selected.length > 12) issue = 'A maximum of 12 subjects can be selected.';
     else if (!mcq && !gap) issue = 'Choose at least one question format.';
     else if ($('edu-exam-mode')?.value === 'revision' && !$('edu-revision-topic')?.value) issue = state.topics.length ? 'Choose a topic for Revision Mode.' : 'No available topic questions were found for these subjects.';
-    else if (selected.some(code => !(Number(state.subjects.find(x=>x.code===code)?.unused_question_count) > 0))) issue = 'One or more selected subjects have no never-issued questions left. Ask an administrator to publish more questions or choose another subject.';
+    else if (selected.some(code => !(Number(state.subjects.find(x=>x.code===code)?.unused_question_count) > 0))) issue = 'One or more selected subjects have no questions left within your repetition limit. Ask an administrator to publish more questions or choose another subject.';
     $('edu-subject-count').textContent = `${selected.length} selected`;
     $('edu-start-button').disabled = !!state.pendingAttempt || !!issue || !state.password || !exam;
     const count = Number($('edu-question-count').value || 20);
