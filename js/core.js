@@ -107,6 +107,9 @@
   // Every member-facing page is private. Authentication and administration pages remain public entry points.
   function requiresAccountSession(pathname) {
     const path = String(pathname || '/');
+    // Language preferences are safe to configure without signing in. Keep this
+    // page public while still allowing signed-in visitors to sync their choice.
+    if (path === '/language.html' || path.endsWith('/language.html')) return false;
     return !(path === '/Auth' || path.startsWith('/Auth/') || path === '/Admin' || path.startsWith('/Admin/'));
   }
   function loginDestination() {

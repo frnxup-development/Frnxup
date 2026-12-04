@@ -6,7 +6,7 @@
   if (!document.querySelector('script[data-frnxup-language-layer]')) {
     const languageScript = document.createElement('script');
     const layoutScriptUrl = document.currentScript?.src || new URL('js/layout.js', location.origin).href;
-    languageScript.src = new URL('language.js?v=20261204-language-20', layoutScriptUrl).href;
+    languageScript.src = new URL('language.js?v=20261204-language-footer-v2', layoutScriptUrl).href;
     languageScript.async = false;
     languageScript.dataset.frnxupLanguageLayer = '';
     document.head.appendChild(languageScript);

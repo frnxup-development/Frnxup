@@ -263,7 +263,13 @@
   }
 
   function createSelector() {
-    if (document.querySelector('.fx-language-wrap')) return;
+    // The language control exists only on the dedicated language settings page.
+    // Other Frnxup pages still load this layer to apply the saved preference,
+    // but never insert a selector into a header or floating over page content.
+    if (!document.body.classList.contains('fx-language-page')) return;
+    const footerSlot = document.querySelector('[data-frnxup-language-slot]');
+    if (!footerSlot || document.querySelector('.fx-language-wrap')) return;
+
     const wrap = document.createElement('div');
     wrap.className = 'fx-language-wrap';
     wrap.setAttribute('data-no-translate', '');
@@ -275,7 +281,7 @@
     const select = document.createElement('select');
     select.id = 'fx-language-select';
     select.className = 'fx-language-select';
-    select.setAttribute('aria-label', 'Language');
+    select.setAttribute('aria-label', 'Choose your preferred language');
     LANGUAGES.forEach(([code, name]) => {
       const option = document.createElement('option');
       option.value = code;
@@ -285,25 +291,7 @@
     select.value = activeLanguage;
     select.addEventListener('change', () => setLanguage(select.value, true));
     wrap.append(label, select);
-
-    const footerSlot = document.querySelector('[data-frnxup-language-slot]');
-    const visible = selector => selector && getComputedStyle(selector).display !== 'none';
-    const brandHeader = document.querySelector('.brand-header');
-    const topbar = document.querySelector('.fx-topbar');
-    if (footerSlot) {
-      footerSlot.append(wrap);
-    } else if (visible(brandHeader)) {
-      const menuButton = brandHeader.querySelector('.menu-button');
-      if (menuButton) brandHeader.insertBefore(wrap, menuButton);
-      else brandHeader.append(wrap);
-    } else if (visible(topbar)) {
-      const actions = topbar.querySelector('.fx-top-actions');
-      if (actions) actions.prepend(wrap);
-      else topbar.append(wrap);
-    } else {
-      wrap.classList.add('fx-language-floating');
-      document.body.append(wrap);
-    }
+    footerSlot.append(wrap);
   }
 
   function addStyles() {
@@ -311,16 +299,12 @@
     const style = document.createElement('style');
     style.id = 'fx-language-styles';
     style.textContent = `
-      .fx-language-wrap{display:flex;align-items:center;gap:6px;flex:0 0 auto;min-width:0;color:var(--text,#301A40);font:600 12px system-ui,sans-serif}
-      .fx-language-label{font-size:15px;line-height:1;cursor:pointer}
-      .fx-language-select{max-width:145px;min-width:112px;height:36px;padding:0 25px 0 10px;border:1px solid var(--line,#E5DCEB);border-radius:20px;background:var(--surface,#fff);color:var(--text,#301A40);font:600 11px system-ui,sans-serif;outline:none;cursor:pointer}
-      .fx-language-select:focus{border-color:#673888;box-shadow:0 0 0 3px #67388820}
-      .fx-language-floating{position:fixed;top:12px;right:12px;z-index:10020;padding:6px 9px;border:1px solid #E5DCEB;border-radius:24px;background:#fff;box-shadow:0 5px 20px #301A4018;color:#301A40}
-      .fx-language-floating .fx-language-select{border:0;box-shadow:none;max-width:160px}
-      .auth-screen .fx-language-floating{top:12px;right:12px}
-      .fx-topbar .fx-language-wrap{margin-left:auto}
-      @media(max-width:520px){.brand-header .fx-language-wrap{gap:3px;margin-left:auto;margin-right:7px}.brand-header .fx-language-select{min-width:94px;max-width:118px;padding-left:8px;font-size:10px;height:33px}.brand-header .fx-language-label{font-size:13px}.fx-language-floating{top:auto;bottom:12px;right:10px}.auth-screen .fx-language-floating{top:10px;bottom:auto}}
+      .fx-language-wrap{display:flex;align-items:center;gap:10px;min-width:0;color:var(--text,#301A40);font:600 13px system-ui,sans-serif}
+      .fx-language-label{font-size:18px;line-height:1;cursor:pointer}
+      .fx-language-select{display:block;width:100%;min-width:0;min-height:48px;padding:0 42px 0 14px;border:1px solid var(--line,#E5DCEB);border-radius:12px;background:var(--surface-2,#FCFBFD);color:var(--text,#301A40);font:650 14px system-ui,sans-serif;outline:none;cursor:pointer}
+      .fx-language-select:focus{border-color:var(--frnxup-purple,#A98BCB);box-shadow:0 0 0 3px #A98BCB26}
       html[dir="rtl"] .fx-language-wrap{direction:rtl}
+      @media(max-width:520px){.fx-language-wrap{gap:8px}.fx-language-select{min-height:46px;font-size:13px}}
     `;
     document.head.append(style);
   }
