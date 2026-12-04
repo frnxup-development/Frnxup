@@ -11,16 +11,16 @@
   html.classList.add('fx-auth-pending');
   const style = document.createElement('style');
   style.textContent = `
-    html.fx-auth-pending, html.fx-auth-pending body { background: #f7fbfc !important; }
+    html.fx-auth-pending, html.fx-auth-pending body { background: #F9F6FB !important; }
     html.fx-auth-pending body { visibility: hidden !important; }
     html.fx-auth-pending::before {
       content: ''; position: fixed; inset: 0; z-index: 2147483646;
-      background: #f7fbfc url('/Asset/frnxup-mark.svg') center calc(50% - 25px) / 76px 76px no-repeat;
+      background: #F9F6FB url('/Asset/frnxup-mark.svg') center calc(50% - 25px) / 76px 76px no-repeat;
     }
     html.fx-auth-pending::after {
       content: 'Loading'; position: fixed; z-index: 2147483647;
       top: calc(50% + 34px); left: 50%; transform: translateX(-50%);
-      color: #31555d; font: 600 14px system-ui, sans-serif; letter-spacing: .04em;
+      color: #684A89; font: 600 14px system-ui, sans-serif; letter-spacing: .04em;
       animation: frnxup-loading-pulse 1.2s ease-in-out infinite;
     }
     @keyframes frnxup-loading-pulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
@@ -39,10 +39,10 @@
 })();
 </script>
 
-  <script src="/js/theme.js"></script>
+  <script src="/js/theme.js?v=20261204-support-purple-v1"></script>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#07523f"><title>Frnxup-Market · Buy and sell locally</title>
-  <link rel="stylesheet" href="/Css/app.css"><link rel="stylesheet" href="/Market/css/market.css?v=20261204-market-soft-lavender-map-en">
+  <meta name="theme-color" content="#301A3F"><title>Frnxup-Market · Buy and sell locally</title>
+  <link rel="stylesheet" href="/Css/app.css?v=20261204-support-purple-v1"><link rel="stylesheet" href="/Market/css/market.css?v=20261204-support-purple-v1">
 </head>
 <body data-market-page="browse">
   <div data-frnxup-shell></div>
@@ -75,5 +75,5 @@
     <div id="market-toast" class="market-toast" role="status" aria-live="polite"></div>
   </main>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="/js/config.js"></script><script src="/js/core.js"></script><script src="../js/layout.js?v=20261204-single-sidebar-v1"></script><script src="/Market/js/market.js?v=20261204-market-post-replies-map-en"></script>
+  <script src="/js/config.js?v=20261204-support-purple-v1"></script><script src="/js/core.js?v=20261204-support-purple-v1"></script><script src="../js/layout.js?v=20261204-support-purple-v1"></script><script src="/Market/js/market.js?v=20261204-support-purple-v1"></script>
 </body></html>
