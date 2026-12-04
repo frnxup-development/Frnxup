@@ -18,7 +18,7 @@
 .fx-close-post>p{margin:10px 0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
 .fx-close-post .fx-collage,.fx-close-post .fx-media-collage{margin:8px 0;border-radius:10px;overflow:hidden}
 .fx-close-view{display:inline-block;margin-top:8px;color:var(--blue);font-size:11px;font-weight:800;text-decoration:none}
-.fx-birthday-card{display:flex;align-items:center;gap:17px;flex-wrap:wrap;padding:18px 20px;margin:0 0 16px;border-radius:18px;border:1px solid #f0c9df;background:radial-gradient(circle at 5% 15%,#fff 0 7%,transparent 8%),linear-gradient(120deg,#fff3f8,#fff9ea 55%,#f5f0ff);box-shadow:0 10px 30px rgba(180,90,145,.09)}
+.fx-birthday-card{display:flex;align-items:center;gap:17px;flex-wrap:wrap;padding:18px 20px;margin:0 0 16px;border-radius:18px;border:1px solid #f0c9df;background:radial-gradient(circle at 5% 15%,#fff 0 7%,transparent 8%),linear-gradient(120deg,#fff3f8,#fff9ea 55%,#F8F4FB);box-shadow:0 10px 30px rgba(180,90,145,.09)}
 .fx-birthday-card[hidden]{display:none!important}
 .fx-birthday-flower{font-size:36px;letter-spacing:2px;line-height:1.2}
 .fx-birthday-copy{flex:1;min-width:180px}
@@ -31,7 +31,7 @@
 .fx-memories-heading h1{margin:3px 0;font:900 clamp(28px,5vw,38px) Manrope,Arial,sans-serif;color:var(--text)}
 .fx-memories-heading p{margin:0;color:var(--muted);font-size:14px}
 .fx-memories-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.fx-memory-card{min-width:0;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--surface);box-shadow:0 8px 24px rgba(30,60,100,.05)}
+.fx-memory-card{min-width:0;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--surface);box-shadow:0 8px 24px rgba(70, 38, 92, .05)}
 .fx-memory-card-top{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 .fx-memory-flower{font-size:24px}
 .fx-memory-kind{font:850 13px Manrope,Arial,sans-serif;color:var(--blue)}
@@ -40,7 +40,7 @@
 .fx-memory-card .fx-collage,.fx-memory-card .fx-media-collage{margin:10px 0;border-radius:12px;overflow:hidden}
 .fx-memory-card .button{display:inline-flex;margin-top:9px}
 .cancel-request{background:#fff5e8!important;color:#8b4b11!important;border:1px solid #f0d0a9!important}
-.dark .fx-birthday-card{background:linear-gradient(120deg,#382338,#302b21 55%,#28243a);border-color:#704364}
+.dark .fx-birthday-card{background:linear-gradient(120deg,#382338,#302b21 55%,#31243A);border-color:#704364}
 .dark .fx-birthday-copy h2{color:#ffd3ed}.dark .fx-birthday-copy p{color:#efd6e6}
 @media(max-width:700px){.fx-close-grid{grid-template-columns:1fr}.fx-close-circle{padding:13px}.fx-close-post{padding:11px}.fx-birthday-card{align-items:flex-start;gap:10px;padding:15px}.fx-birthday-card .button{width:100%}.fx-memories-grid{grid-template-columns:1fr}}
 .fx-home-suggestion{display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-rows:auto auto auto;align-items:center;column-gap:9px;row-gap:2px;padding:9px 0;border-bottom:1px solid var(--line);min-width:0}

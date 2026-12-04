@@ -1,11 +1,11 @@
 /* FRNXUP SOFT LAVENDER THEME — light, understated accents with white surfaces. */
 :root {
-  --bg: #F5F6FC;
+  --bg: #F9F6FB;
   --surface: #FFFFFF;
-  --surface-2: #FBFAFE;
+  --surface-2: #FCFBFD;
   --text: #111111;
   --muted: #706C78;
-  --line: #E9E5F0;
+  --line: #EBE5F0;
   --frnxup-purple: #A98BCB;
   --frnxup-purple-dark: #684A89;
   --frnxup-purple-soft: #F1EAF8;
@@ -20,12 +20,12 @@
   --frnxup-control-glow: 0 5px 16px rgba(104, 74, 137, .075);
 }
 .dark {
-  --bg: #111019;
-  --surface: #1B1922;
-  --surface-2: #211E2A;
-  --text: #F7F5FA;
-  --muted: #B2AABF;
-  --line: #373140;
+  --bg: #151019;
+  --surface: #1E1922;
+  --surface-2: #251E2A;
+  --text: #F8F5FA;
+  --muted: #B6AABF;
+  --line: #3A3140;
   --frnxup-purple: #B99DD8;
   --frnxup-purple-dark: #D8C6EB;
   --frnxup-purple-soft: #302637;
@@ -328,7 +328,7 @@ svg [stroke="#1765dc"], svg [stroke="#1769e8"] {
 }
 
 
-/* Member dashboard: replace its separate green/blue presentation with the same white and lavender system. */
+/* Member dashboard: replace its separate #A98BCB/#9272B7 presentation with the same white and lavender system. */
 .user-dashboard {
   --fx-green: var(--frnxup-purple) !important;
   --fx-green-deep: var(--frnxup-purple-dark) !important;
@@ -436,3 +436,12 @@ svg [stroke="#1765dc"], svg [stroke="#1769e8"] {
   color: var(--muted) !important;
 }
 .user-dashboard .fx-stat { border-color: var(--line) !important; }
+
+
+/* Page discovery: discreet SUPPORT identity badge beside the member name. */
+.fx-post-author-line{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+.fx-post-author-line>b{min-width:0}
+.fx-post-support-badge,.fx-reels-support-badge{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;padding:3px 9px;border:1px solid var(--frnxup-purple-line);border-radius:999px;background:var(--frnxup-purple-soft);color:var(--frnxup-purple-dark)!important;font-size:10px;line-height:1.35;font-weight:900;letter-spacing:.075em;text-decoration:none!important;white-space:nowrap;vertical-align:middle}
+.fx-post-support-badge:hover,.fx-reels-support-badge:hover{background:var(--frnxup-control-hover);border-color:var(--frnxup-purple);text-decoration:none!important}
+.fx-reels-support-badge{font-size:10px;padding:4px 9px}
+.frnx-page-primary-state{display:block;flex-basis:100%;max-width:240px;color:var(--muted);font-size:12px;line-height:1.4}

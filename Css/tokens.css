@@ -1,19 +1,19 @@
-@import url('purple-theme.css?v=20261203-soft-lavender');
+@import url('purple-theme.css?v=20261204-support-purple-v1');
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap');
 
 :root {
   color-scheme: light;
-  --bg: #F5F6FC;
+  --bg: #F9F6FB;
   --surface: #FFFFFF;
-  --surface-2: #FBFAFE;
+  --surface-2: #FCFBFD;
   --text: #111111;
   --muted: #706C78;
-  --line: #E9E5F0;
+  --line: #EBE5F0;
   --blue: #9A7ABF;
   --blue-2: #8161A7;
   --pink: #F5EDF9;
   --pink-2: #E9DDF3;
-  --green: #19875B;
+  --green: #A98BCB;
   --red: #D94B62;
   --shadow: 0 10px 30px rgba(55, 35, 82, .045);
   --radius: 17px;
@@ -25,7 +25,7 @@
 
   --message-hover: #F7F3FA;
   --message-avatar-bg: #EFE8F6;
-  --message-input-bg: #FBFAFE;
+  --message-input-bg: #FCFBFD;
   --message-selected-bg: #F1EAF8;
   --message-selected-text: #684A89;
   --message-bubble: #F3EFF7;
@@ -56,17 +56,17 @@ img, video { max-width: 100%; }
 
 .dark {
   color-scheme: dark;
-  --bg: #111019;
-  --surface: #1B1922;
-  --surface-2: #211E2A;
-  --text: #F7F5FA;
-  --muted: #B2AABF;
-  --line: #373140;
+  --bg: #151019;
+  --surface: #1E1922;
+  --surface-2: #251E2A;
+  --text: #F8F5FA;
+  --muted: #B6AABF;
+  --line: #3A3140;
   --blue: #B99DD8;
   --blue-2: #C9B4E2;
   --pink: #302637;
   --pink-2: #49364F;
-  --green: #53B98C;
+  --green: #B99DD8;
   --red: #F07889;
   --shadow: 0 12px 36px rgba(0, 0, 0, .24);
 
@@ -75,12 +75,12 @@ img, video { max-width: 100%; }
   --frnxup-purple-soft: #302637;
   --frnxup-purple-line: #51405F;
 
-  --message-hover: #272330;
+  --message-hover: #2B2330;
   --message-avatar-bg: #30283A;
-  --message-input-bg: #211E2A;
+  --message-input-bg: #251E2A;
   --message-selected-bg: #302637;
   --message-selected-text: #E6D9F2;
-  --message-bubble: #282330;
+  --message-bubble: #2B2330;
   --message-own: #332940;
   --message-link: #D0B9E8;
   --message-outline: #51405F;

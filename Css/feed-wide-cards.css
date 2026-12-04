@@ -6,7 +6,7 @@
 #feed-list>.post-card{
   width:100%;min-width:0;padding:0;margin:0 0 14px;overflow:hidden;
   border-radius:14px;background:var(--surface);border:1px solid var(--line);
-  box-shadow:0 3px 14px rgba(20,35,55,.07)
+  box-shadow:0 3px 14px rgba(40, 22, 53, .07)
 }
 #feed-list>.post-card .post-header{padding:15px 18px 9px;gap:11px}
 #feed-list>.post-card .post-header .avatar{width:46px;height:46px}
@@ -40,10 +40,10 @@
 
 /* Ordinary videos remain distinct from Reels and expand edge-to-edge. */
 #feed-list>.post-card .fx-feed-video-card{
-  width:100%;height:auto;max-height:none;aspect-ratio:auto;margin:0;border-radius:0;background:#05070a;overflow:hidden
+  width:100%;height:auto;max-height:none;aspect-ratio:auto;margin:0;border-radius:0;background:#08050A;overflow:hidden
 }
 #feed-list>.post-card .fx-feed-video-card video{
-  display:block;width:100%;height:auto;max-height:90svh;aspect-ratio:auto;object-fit:contain;background:#05070a
+  display:block;width:100%;height:auto;max-height:90svh;aspect-ratio:auto;object-fit:contain;background:#08050A
 }
 #feed-list>.post-card .fx-feed-video-card .fx-feed-video-sound{right:14px;bottom:14px;top:auto}
 

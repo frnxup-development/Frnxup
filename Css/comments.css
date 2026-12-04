@@ -16,7 +16,7 @@
 .fx-comment-node{position:relative;min-width:0;margin:0;padding:0;border:0;background:transparent;border-radius:0;box-shadow:none}
 .fx-comment-node.context-open{z-index:25}
 .fx-comment-row{display:flex;align-items:flex-start;gap:10px;min-width:0}
-.fx-comment-avatar{width:43px;height:43px;flex:0 0 43px;display:grid;place-items:center;overflow:hidden;border-radius:50%;border:1px solid var(--line);background:linear-gradient(135deg,#7b4dff,#198bd8);color:#fff;text-decoration:none;font-size:13px;font-weight:800}
+.fx-comment-avatar{width:43px;height:43px;flex:0 0 43px;display:grid;place-items:center;overflow:hidden;border-radius:50%;border:1px solid var(--line);background:linear-gradient(135deg,#AC81CB,#8146AB);color:#fff;text-decoration:none;font-size:13px;font-weight:800}
 .fx-comment-avatar img{display:block;width:100%;height:100%;object-fit:cover}
 .fx-comment-main{position:relative;flex:1;min-width:0}
 .fx-comment-bubble{position:relative;display:block;max-width:100%;width:max-content;min-width:min(170px,100%);padding:9px 12px 10px;border-radius:20px;background:var(--fx-comment-bubble);color:var(--text);overflow-wrap:anywhere}
@@ -319,7 +319,7 @@ body.fx-comments-open{overflow:hidden}
 /* Fix comment image/GIF loading: the lazy path belongs on the IMG, not only its link. */
 .fx-unified-attachments{display:flex;flex-direction:column;align-items:flex-start;gap:9px;width:100%;max-width:100%;min-width:0}
 .fx-unified-image{display:block;position:relative;width:fit-content;max-width:100%;min-width:0;overflow:hidden;border-radius:13px}
-.fx-unified-image img{display:block;width:auto;height:auto;max-width:100%;max-height:min(58dvh,560px);object-fit:contain;background:#10141c}
+.fx-unified-image img{display:block;width:auto;height:auto;max-width:100%;max-height:min(58dvh,560px);object-fit:contain;background:#17101C}
 .fx-unified-image img[data-fx-lazy-path]:not([data-fx-lazy-ready]){min-width:min(220px,100%);min-height:90px}
 .fx-unified-image small{position:absolute;right:8px;bottom:8px;z-index:1;padding:4px 7px;border-radius:7px;background:#000b;color:#fff;font-size:10px;font-weight:850}
 .fx-unified-video{width:min(560px,100%);max-width:100%;padding:6px}
@@ -346,7 +346,7 @@ body.fx-comments-open{overflow:hidden}
 /* Clickable verified Frnxup @mentions */
 .fx-unified-comment-text .fx-mention-profile-link,
 .fx-unified-mention.fx-mention-profile-link {
-  display:inline; color:var(--accent,#1687f8); font-weight:750; text-decoration:none;
+  display:inline; color:var(--accent,#8F55B9); font-weight:750; text-decoration:none;
   border-radius:4px; padding:0 1px; overflow-wrap:anywhere;
 }
 .fx-unified-comment-text .fx-mention-profile-link:hover,
@@ -380,8 +380,8 @@ body.fx-comments-open{overflow:hidden}
 
 
 /* 2026-11-26: Facebook-style threaded comment sheet across Feed, Rooms, Groups and Pages. */
-.fx-unified-comments{--fx-unified-card:#f0f2f5;border:0;border-radius:0;overflow:visible;background:var(--surface);}
-.dark .fx-unified-comments{--fx-unified-card:#202a38;}
+.fx-unified-comments{--fx-unified-card:#F3F0F5;border:0;border-radius:0;overflow:visible;background:var(--surface);}
+.dark .fx-unified-comments{--fx-unified-card:#2E2038;}
 .fx-unified-comments-head{padding:12px 16px 9px;border-bottom:0;background:var(--surface);}
 .fx-unified-comments-head h2{font-size:17px;font-weight:850;}
 .fx-unified-comments-head small{font-size:13px;line-height:1.35;}
@@ -399,9 +399,9 @@ body.fx-comments-open{overflow:hidden}
 .fx-unified-comment-byline small{font-size:13px;}
 .fx-unified-comment-text,.fx-unified-children .fx-unified-comment-text{font-size:18px;line-height:1.48;font-weight:500;letter-spacing:0;}
 .fx-unified-comment-actions{position:relative;display:flex;align-items:center;gap:15px;min-height:32px;padding:3px 8px 0;}
-.fx-unified-comment-actions button{min-height:30px;padding:2px 0;font-size:15px;font-weight:800;color:#707781;}
+.fx-unified-comment-actions button{min-height:30px;padding:2px 0;font-size:15px;font-weight:800;color:#7A7081;}
 .fx-unified-comment-actions .fx-unified-reply-action{font-size:15px;}
-.fx-unified-comment-actions .fx-unified-react-action{margin-left:auto;width:34px;min-width:34px;height:32px;padding:0;border-radius:50%;font-size:22px;line-height:1;color:#59616c;}
+.fx-unified-comment-actions .fx-unified-react-action{margin-left:auto;width:34px;min-width:34px;height:32px;padding:0;border-radius:50%;font-size:22px;line-height:1;color:#64596C;}
 .fx-unified-comment-actions .fx-unified-more-toggle{width:28px;min-width:28px;height:28px;padding:0;border-radius:50%;font-size:17px;letter-spacing:1px;}
 .fx-unified-inline-reactions{display:inline-flex;align-items:center;gap:3px;max-width:70%;overflow:hidden;}
 .fx-unified-inline-reactions .fx-unified-reaction-chip{padding:1px 3px;border:0;background:transparent;font-size:13px;white-space:nowrap;}
@@ -409,8 +409,8 @@ body.fx-comments-open{overflow:hidden}
 .fx-unified-more-menu[hidden]{display:none;}
 .fx-unified-more-menu button{width:100%;min-height:36px;padding:7px 10px;text-align:left;border-radius:8px;font-size:14px;}
 .fx-unified-more-menu button:hover{background:var(--surface-2);}
-.fx-unified-load-replies{display:flex;align-items:center;justify-content:flex-start;min-height:30px;margin:2px 0 0 51px;padding:2px 8px;border:0;border-radius:8px;background:transparent;color:#66707b;font-size:15px;font-weight:800;text-align:left;}
-.fx-unified-children{gap:13px;margin:9px 0 0 25px;padding:0 0 0 14px;border-left:2px solid #e0e3e8;}
+.fx-unified-load-replies{display:flex;align-items:center;justify-content:flex-start;min-height:30px;margin:2px 0 0 51px;padding:2px 8px;border:0;border-radius:8px;background:transparent;color:#72667B;font-size:15px;font-weight:800;text-align:left;}
+.fx-unified-children{gap:13px;margin:9px 0 0 25px;padding:0 0 0 14px;border-left:2px solid #E5E0E8;}
 .dark .fx-unified-children{border-left-color:var(--line);}
 .fx-unified-children .fx-unified-avatar{width:36px;height:36px;flex-basis:36px;font-size:13px;}
 .fx-unified-children .fx-unified-comment-main{gap:8px;}
@@ -426,7 +426,7 @@ body.fx-comments-open{overflow:hidden}
 .fx-unified-comments-modal{align-items:flex-end;justify-content:center;padding:0;background:#0008;}
 .fx-unified-comments-modal .fx-unified-comments-panel{width:min(780px,100%);height:min(88dvh,940px);max-height:88dvh;min-height:0;border:0;border-radius:24px 24px 0 0;box-shadow:0 -10px 34px #0003;padding-bottom:env(safe-area-inset-bottom);}
 .fx-unified-comments-modal .fx-unified-modal-top{height:34px;min-height:34px;flex:0 0 34px;justify-content:center;padding:0;background:var(--surface);border:0;}
-.fx-unified-comments-modal .fx-unified-modal-top>span{display:block;width:54px;height:5px;border-radius:9px;background:#858b92;opacity:.9;}
+.fx-unified-comments-modal .fx-unified-modal-top>span{display:block;width:54px;height:5px;border-radius:9px;background:#8D8592;opacity:.9;}
 .fx-unified-comments-modal .fx-unified-modal-top button{position:absolute;right:12px;top:3px;width:30px;height:30px;display:grid;place-items:center;border:0;background:transparent;font-size:24px;}
 .fx-unified-comments-modal .fx-unified-comments-panel>[data-fx-modal-content]{display:flex;flex:1 1 auto;min-width:0;min-height:0;overflow:hidden;}
 .fx-unified-comments-modal [data-fx-modal-content]>.fx-unified-comments{display:flex;flex:1 1 auto;flex-direction:column;height:100%;min-width:0;min-height:0;border:0;border-radius:0;overflow:hidden;}
@@ -456,19 +456,19 @@ body.fx-comments-open{overflow:hidden}
 /* Soft lavender Frnxup comments: restrained accents, white cards and dark text. */
 .fx-unified-comments{
   --fx-unified-border:#E9E3F1;
-  --fx-unified-card:#F3EFF9;
+  --fx-unified-card:#F5EFF9;
   --fx-unified-accent:#76549B;
-  color:#17141D;
+  color:#19141D;
   background:#FFFFFF;
 }
 .fx-unified-comments .fx-unified-comments-head,
 .fx-unified-comments .fx-unified-sortbar,
 .fx-unified-comments .fx-unified-composer{background:#FFFFFF;}
-.fx-unified-comments .fx-unified-thread{background:#FBFAFD;}
-.fx-unified-comments .fx-unified-comment-bubble{background:#F1ECF8;color:#17141D;}
+.fx-unified-comments .fx-unified-thread{background:#FCFAFD;}
+.fx-unified-comments .fx-unified-comment-bubble{background:#F3EDF7;color:#19141D;}
 .fx-unified-comments .fx-unified-children{border-left-color:#DED2ED;}
 .fx-unified-comments .fx-unified-comment-byline b,
-.fx-unified-comments .fx-unified-comment-text{color:#17141D;}
+.fx-unified-comments .fx-unified-comment-text{color:#19141D;}
 .fx-unified-comments .fx-unified-comment-actions button:hover,
 .fx-unified-comments .fx-unified-mention,
 .fx-unified-comments .fx-unified-comment-byline small{color:#76549B;}
@@ -476,7 +476,7 @@ body.fx-comments-open{overflow:hidden}
 .fx-unified-comments .fx-unified-load-replies{border-color:#E5DCEF;background:#F4EFFA;color:#69458D;}
 .fx-unified-comments .fx-unified-load-earlier:hover,
 .fx-unified-comments .fx-unified-load-replies:hover{background:#EDE4F6;}
-.fx-unified-comments .fx-unified-compose-top textarea{border-color:#E8E1F0;background:#F7F4FA;color:#17141D;}
+.fx-unified-comments .fx-unified-compose-top textarea{border-color:#E8E1F0;background:#F7F4FA;color:#19141D;}
 .fx-unified-comments .fx-unified-compose-top textarea:focus{border-color:#B99BD5;box-shadow:0 0 0 3px #B99BD526;}
 .fx-unified-comments .fx-unified-send{background:#DCC9EF;color:#43245F;}
 .fx-unified-comments .fx-unified-compose-tools button,
@@ -485,17 +485,17 @@ body.fx-comments-open{overflow:hidden}
 .fx-unified-comments .fx-unified-reply-context button{color:#68468A;}
 .fx-unified-comments .fx-unified-reaction-chip.mine{border-color:#CBB5E0;color:#68468A;background:#F7F2FC;}
 .fx-unified-comments .fx-unified-reaction-tray{border-color:#E8E1F0;background:#FFFFFF;}
-.dark .fx-unified-comments{--fx-unified-border:#3A3045;--fx-unified-card:#282132;--fx-unified-accent:#C8A9E4;background:#17131D;color:#F5F1F8;}
+.dark .fx-unified-comments{--fx-unified-border:#3A3045;--fx-unified-card:#2B2132;--fx-unified-accent:#C8A9E4;background:#19131D;color:#F5F1F8;}
 .dark .fx-unified-comments .fx-unified-comments-head,
 .dark .fx-unified-comments .fx-unified-sortbar,
-.dark .fx-unified-comments .fx-unified-composer{background:#17131D;}
-.dark .fx-unified-comments .fx-unified-thread{background:#1D1825;}
-.dark .fx-unified-comments .fx-unified-comment-bubble{background:#292235;color:#F5F1F8;}
+.dark .fx-unified-comments .fx-unified-composer{background:#19131D;}
+.dark .fx-unified-comments .fx-unified-thread{background:#201825;}
+.dark .fx-unified-comments .fx-unified-comment-bubble{background:#2D2235;color:#F5F1F8;}
 .dark .fx-unified-comments .fx-unified-comment-byline b,
 .dark .fx-unified-comments .fx-unified-comment-text{color:#F5F1F8;}
 .dark .fx-unified-comments .fx-unified-load-earlier,
 .dark .fx-unified-comments .fx-unified-load-replies,
 .dark .fx-unified-comments .fx-unified-compose-tools button,
 .dark .fx-unified-comments .fx-unified-reply-context{border-color:#40364B;background:#2A2234;color:#D9C4EC;}
-.dark .fx-unified-comments .fx-unified-compose-top textarea{border-color:#40364B;background:#211B2A;color:#F5F1F8;}
+.dark .fx-unified-comments .fx-unified-compose-top textarea{border-color:#40364B;background:#241B2A;color:#F5F1F8;}
 .dark .fx-unified-comments .fx-unified-send{background:#D8C0ED;color:#2A183B;}
