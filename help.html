@@ -1,41 +1,73 @@
-<!doctype html><html lang="en"><head>
-<script>
-(() => {
-  const path = location.pathname;
-  const publicEntry = path === '/Auth' || path.startsWith('/Auth/') || path === '/Admin' || path.startsWith('/Admin/');
-  if (publicEntry) return;
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#F9F6FB">
+  <title>Help &amp; Safety · Frnxup</title>
+  <link rel="stylesheet" href="Css/app.css?v=20261204-help-refresh-v1">
+  <link rel="stylesheet" href="Css/support-page.css?v=20261204-help-refresh-v1">
+  <script src="js/theme.js?v=20261204-help-refresh-v1"></script>
+</head>
+<body class="fx-help-body">
+  <div data-frnxup-shell></div>
+  <main class="fx-help-page">
+    <section class="fx-help-hero" aria-labelledby="fx-help-title">
+      <div class="fx-help-hero-glow" aria-hidden="true"></div>
+      <div class="fx-help-hero-copy">
+        <span class="fx-help-eyebrow"><span class="fx-help-eyebrow-dot"></span> FRNXUP SUPPORT CENTRE</span>
+        <h1 id="fx-help-title">Help &amp; safety</h1>
+        <p>Helpful guidance for your account, your community and a safer Frnxup experience.</p>
+        <div class="fx-help-hero-actions">
+          <a class="fx-help-primary-link" href="#help-topics">Explore help topics <span aria-hidden="true">→</span></a>
+          <a class="fx-help-secondary-link" href="mailto:frnxup@gmail.com?subject=Frnxup%20support%20request">Contact support</a>
+        </div>
+      </div>
+      <div class="fx-help-hero-art" aria-hidden="true">
+        <div class="fx-help-art-orbit fx-help-art-orbit-one"></div>
+        <div class="fx-help-art-orbit fx-help-art-orbit-two"></div>
+        <div class="fx-help-art-shield">✓</div>
+        <span class="fx-help-art-spark fx-help-art-spark-one">✦</span>
+        <span class="fx-help-art-spark fx-help-art-spark-two">✧</span>
+      </div>
+      <div class="fx-help-hero-foot"><span>● Account guidance</span><span>● Privacy-first help</span><span>● Community support</span></div>
+    </section>
 
-  const html = document.documentElement;
-  html.classList.add('fx-auth-pending');
-  const style = document.createElement('style');
-  style.textContent = `
-    html.fx-auth-pending, html.fx-auth-pending body { background: #F9F6FB !important; }
-    html.fx-auth-pending body { visibility: hidden !important; }
-    html.fx-auth-pending::before {
-      content: ''; position: fixed; inset: 0; z-index: 2147483646;
-      background: #F9F6FB url('/Asset/frnxup-mark.svg') center calc(50% - 25px) / 76px 76px no-repeat;
-    }
-    html.fx-auth-pending::after {
-      content: 'Loading'; position: fixed; z-index: 2147483647;
-      top: calc(50% + 34px); left: 50%; transform: translateX(-50%);
-      color: #684A89; font: 600 14px system-ui, sans-serif; letter-spacing: .04em;
-      animation: frnxup-loading-pulse 1.2s ease-in-out infinite;
-    }
-    @keyframes frnxup-loading-pulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
-  `;
-  document.head.appendChild(style);
+    <section class="fx-help-section" id="help-topics" aria-labelledby="help-start-title">
+      <div class="fx-help-section-heading">
+        <div><span class="fx-help-kicker">START HERE</span><h2 id="help-start-title">Getting started</h2></div>
+        <p>Quick answers to the things people need most.</p>
+      </div>
+      <div class="fx-help-grid">
+        <a class="fx-help-link-card" href="/Auth/index.html"><span class="fx-help-card-icon">↗</span><span class="fx-help-card-copy"><b>Account access</b><small>Create an account, confirm your email or sign in securely.</small></span><span class="fx-help-card-arrow">→</span></a>
+        <a class="fx-help-link-card" href="/Dashboard/security.html"><span class="fx-help-card-icon">⌑</span><span class="fx-help-card-copy"><b>Account security</b><small>Change your password, review sessions or request account deletion.</small></span><span class="fx-help-card-arrow">→</span></a>
+        <a class="fx-help-link-card" href="/Dashboard/privacy.html"><span class="fx-help-card-icon">◈</span><span class="fx-help-card-copy"><b>Privacy controls</b><small>Manage profile visibility, friend requests, messaging and online status.</small></span><span class="fx-help-card-arrow">→</span></a>
+      </div>
+    </section>
 
-  // Never leave a visitor on an endless loader if a script or auth request fails.
-  window.__frnxupAuthGateTimer = window.setTimeout(() => {
-    if (!html.classList.contains('fx-auth-pending')) return;
-    const next = location.pathname + location.search + location.hash;
-    const login = new URL('/Auth/index.html', location.origin);
-    login.searchParams.set('next', next || '/');
-    login.searchParams.set('sessionCheck', 'timeout');
-    location.replace(login.toString());
-  }, 12000);
-})();
-</script>
+    <section class="fx-help-section" aria-labelledby="help-community-title">
+      <div class="fx-help-section-heading">
+        <div><span class="fx-help-kicker">CONNECT &amp; PARTICIPATE</span><h2 id="help-community-title">Your Frnxup community</h2></div>
+        <p>Find people, join conversations and grow your Page.</p>
+      </div>
+      <div class="fx-help-grid">
+        <a class="fx-help-link-card" href="/Friends/index.html"><span class="fx-help-card-icon">♧</span><span class="fx-help-card-copy"><b>Friends &amp; connections</b><small>Find people, manage requests, block accounts and remove friends.</small></span><span class="fx-help-card-arrow">→</span></a>
+        <a class="fx-help-link-card" href="/Rooms/index.html"><span class="fx-help-card-icon">▤</span><span class="fx-help-card-copy"><b>Community rooms</b><small>Discover public rooms or request access to private rooms.</small></span><span class="fx-help-card-arrow">→</span></a>
+        <a class="fx-help-link-card" href="/Pages/index.html"><span class="fx-help-card-icon">✦</span><span class="fx-help-card-copy"><b>Frnxup Pages</b><small>Create a Page, invite friends and manage your supporters.</small></span><span class="fx-help-card-arrow">→</span></a>
+      </div>
+    </section>
 
-<script src="js/theme.js?v=20261204-support-purple-v1"></script>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Help & Safety · Frnxup</title><link rel="stylesheet" href="Css/app.css?v=20261204-support-purple-v1"></head><body><div data-frnxup-shell></div><main class="page" style="max-width:850px"><div class="page-heading"><div><span class="eyebrow">FRNXUP SUPPORT</span><h1>Help & safety</h1><p>Helpful links for using Frnxup and keeping your account safe.</p></div></div><section class="card" style="padding:20px"><h2 style="font:700 16px Manrope">Getting started</h2><div class="list"><a class="row-card" href="/Auth/index.html"><div class="grow"><b>Account access</b><small>Create an account, confirm your email or sign in securely.</small></div>→</a><a class="row-card" href="/Dashboard/security.html"><div class="grow"><b>Account security</b><small>Change your password, sign out of other sessions or request account deletion.</small></div>→</a><a class="row-card" href="/Dashboard/privacy.html"><div class="grow"><b>Privacy controls</b><small>Manage profile visibility, friend requests, messaging and online status.</small></div>→</a><a class="row-card" href="/Friends/index.html"><div class="grow"><b>Friends</b><small>Find people, manage requests, block accounts and remove friends.</small></div>→</a><a class="row-card" href="/Rooms/index.html"><div class="grow"><b>Community rooms</b><small>Discover public rooms or request access to private rooms.</small></div>→</a></div><div class="divider"></div><h2 style="font:700 16px Manrope">Report a problem</h2><p class="muted" style="font-size:12px;line-height:1.7">Use the Report option on a post or room to send a report to Frnxup moderators. For a suspended account, return to the login page and enter the correct password. Frnxup will display a secure appeal button only after it verifies that the account is suspended. Permanently banned accounts should contact frnxup@gmail.com.</p><a class="button secondary" href="/Auth/index.html">Go to account login</a></section></main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/config.js?v=20261204-support-purple-v1"></script><script src="js/core.js?v=20261204-support-purple-v1"></script><script src="js/layout.js?v=20261204-support-purple-v1"></script></body></html>
+    <section class="fx-help-safety-panel" aria-labelledby="help-safety-title">
+      <div class="fx-help-safety-icon" aria-hidden="true">!</div>
+      <div class="fx-help-safety-copy"><span class="fx-help-kicker">WE’RE HERE TO HELP</span><h2 id="help-safety-title">Report a problem or ask for help</h2><p>Use the Report option on a post or room to alert Frnxup moderators. For account access or other support questions, send a message to the Frnxup support team.</p></div>
+      <a class="fx-help-contact-link" href="mailto:frnxup@gmail.com?subject=Frnxup%20support%20request">Email support <span aria-hidden="true">↗</span></a>
+    </section>
+    <p class="fx-help-footnote">For your safety, never share your password or sign-in codes with anyone.</p>
+  </main>
+  <div id="fx-toast" class="toast"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js?v=20261204-help-refresh-v1"></script>
+  <script src="js/core.js?v=20261204-help-refresh-v1"></script>
+  <script src="js/layout.js?v=20261204-language-60-v1"></script>
+</body>
+</html>
