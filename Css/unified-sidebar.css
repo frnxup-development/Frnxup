@@ -281,3 +281,67 @@ body:not(.user-dashboard) [data-frnxup-shell]:not(.fx-drawer-only-shell) {
   .fx-sidebar-footer { padding-top: 6px; }
   .fx-sidebar-theme, .fx-sidebar-logout { min-height: 36px; }
 }
+
+/* One shared navigation drawer is used on desktop and mobile. */
+.fx-unified-sidebar {
+  width: min(320px, 86vw);
+  max-width: 320px;
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.fx-sidebar-link:hover,
+.fx-sidebar-link:focus-visible,
+.fx-sidebar-theme:hover,
+.fx-sidebar-theme:focus-visible {
+  background: #f3edf9;
+  border-color: #e7dcef;
+  color: #342b3e !important;
+}
+.fx-sidebar-link.is-active {
+  background: #eee5f6;
+  border-color: #dfd1ec;
+  color: #30263a !important;
+}
+.fx-sidebar-link.is-active > svg { stroke: #73558f; }
+.fx-sidebar-link.fx-sidebar-edu { color: #292630 !important; }
+.fx-sidebar-theme svg,
+.fx-sidebar-logout svg,
+.fx-sidebar-auth svg { width: 19px; height: 19px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.fx-sidebar-auth { display: flex; align-items: center; gap: 12px; min-height: 42px; box-sizing: border-box; padding: 8px 10px; border: 1px solid transparent; border-radius: 11px; color: #4a4351 !important; text-decoration: none; font-size: 12px; font-weight: 650; }
+.fx-sidebar-auth:hover { background: #f3edf9; border-color: #e7dcef; }
+.fx-sidebar-auth[hidden] { display: none !important; }
+.fx-sidebar-close { flex: 0 0 auto; }
+.fx-unified-sidebar[aria-hidden="true"] { pointer-events: none; }
+.fx-unified-sidebar.is-open[aria-hidden="false"] { pointer-events: auto; }
+.fx-sidebar-backdrop { cursor: pointer; }
+@media (max-width: 700px) {
+  .fx-unified-sidebar { width: min(320px, 88vw); }
+}
+
+/* The drawer is the only global navigation; retire the old shortcut row. */
+.action-header { display: none !important; }
+.dark .fx-unified-sidebar {
+  background: #ffffff !important;
+  color: #17141d !important;
+  border-right-color: #e8e2ef !important;
+}
+.dark .fx-sidebar-brand,
+.dark .fx-sidebar-account,
+.dark .fx-sidebar-account-copy b,
+.dark .fx-sidebar-link,
+.dark .fx-sidebar-theme,
+.dark .fx-sidebar-auth {
+  color: #292630 !important;
+}
+.dark .fx-sidebar-account { background: #ffffff !important; border-color: #ece6f2 !important; }
+.dark .fx-sidebar-account-copy small,
+.dark .fx-sidebar-label { color: #77717f !important; }
+.dark .fx-sidebar-close { background: #f3eef9 !important; border-color: #e8e0f0 !important; color: #684a89 !important; }
+.dark .fx-sidebar-link:hover,
+.dark .fx-sidebar-link:focus-visible,
+.dark .fx-sidebar-theme:hover,
+.dark .fx-sidebar-theme:focus-visible { background: #f3edf9 !important; border-color: #e7dcef !important; }
+.dark .fx-sidebar-link.is-active { background: #eee5f6 !important; border-color: #dfd1ec !important; }
+.dark .fx-sidebar-logout { color: #925260 !important; }
+
+.fx-sidebar-account[hidden] { display: none !important; }
+.dark .fx-sidebar-account[hidden] { display: none !important; }
