@@ -1,34 +1,33 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <script src="/js/theme.js?v=20261204-support-purple-v1"></script>
+  <script src="/js/theme.js?v=20261204-page-room-repair-v1"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#110916">
   <title>Your Pages · Frnxup</title>
-  <link rel="stylesheet" href="/Css/app.css?v=20261204-support-purple-v1">
-  <link rel="stylesheet" href="/Pages/css/pages.css?v=20261204-support-purple-v1"><link rel="stylesheet" href="/Pages/css/pages-hub.css?v=20261204-support-purple-v1">
+  <link rel="stylesheet" href="/Css/app.css?v=20261204-page-room-repair-v1">
+  <link rel="stylesheet" href="/Pages/css/pages.css?v=20261204-page-room-repair-v1"><link rel="stylesheet" href="/Pages/css/pages-hub.css?v=20261204-page-room-repair-v1">
 </head>
 <body>
   <div data-frnxup-shell></div>
-  <main class="pages-wrap pages-hub">
-    <div class="pages-top">
-      <div><span class="pages-eyebrow">YOUR FRNXUP IDENTITIES</span><h1>Pages</h1><p>Manage the public identities you own on Frnxup.</p></div>
+  <main class="pages-wrap pages-hub pages-index">
+    <header class="pages-top pages-index-top">
+      <div><span class="pages-eyebrow">FRNXUP PAGE WORKSPACE</span><h1>Your Pages</h1><p>Select a Page to open its single management dashboard.</p></div>
       <a class="pages-button primary pages-create-link" href="/Pages/create.html">＋ Create Page</a>
-    </div>
-    <nav class="pages-quick-links" aria-label="Pages navigation">
-      <a class="pages-quick-card" href="/Pages/create.html"><span class="pages-quick-icon">＋</span><span><b>Create Page</b><small>Set up a public identity for your brand or community.</small></span><strong>›</strong></a>
-      <a class="pages-quick-card" href="/Pages/invitations.html"><span class="pages-quick-icon">♧</span><span><b>Invitations</b><small>Review invitations to support other Pages.</small></span><strong>›</strong></a>
-      <a class="pages-quick-card" href="/Pages/followed.html"><span class="pages-quick-icon">▣</span><span><b>Supported Pages</b><small>View and manage Pages you support.</small></span><strong>›</strong></a>
+    </header>
+    <nav class="pages-index-nav" aria-label="Page connections">
+      <a href="/Pages/invitations.html">Invitations</a>
+      <a href="/Pages/followed.html">Pages you support</a>
     </nav>
-    <section class="pages-section">
-      <div class="pages-section-heading"><div><span class="pages-eyebrow">YOUR WORKSPACE</span><h2>Your Pages</h2></div><a class="pages-text-link" href="/Pages/create.html">＋ Create another Page</a></div>
+    <section class="pages-section pages-index-section">
+      <div class="pages-section-heading"><div><span class="pages-eyebrow">PAGE SELECTOR</span><h2>Choose a Page</h2></div></div>
       <div id="owned-pages" class="pages-grid" aria-live="polite"><div class="pages-empty">Loading your Pages…</div></div>
     </section>
   </main>
   <div id="fx-toast" class="toast"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="/js/config.js?v=20261204-support-purple-v1"></script><script src="/js/core.js?v=20261204-support-purple-v1"></script><script src="../js/layout.js?v=20261204-support-purple-v1"></script>
-  <script src="/Pages/js/pages-hub.js?v=20261204-support-purple-v1"></script>
+  <script src="/js/config.js?v=20261204-page-room-repair-v1"></script><script src="/js/core.js?v=20261204-page-room-repair-v1"></script><script src="../js/layout.js?v=20261204-page-room-repair-v1"></script>
+  <script src="/Pages/js/pages-hub.js?v=20261204-page-room-repair-v1"></script>
 </body>
 </html>
