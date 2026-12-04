@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#f7fbfc">
+  <meta name="theme-color" content="#FAF7FC">
   <meta name="description" content="Log in to your Frnxup account.">
   <title>Log in · Frnxup</title>
   <link rel="icon" href="../Asset/frnxup-mark.svg">
-  <link rel="stylesheet" href="../Css/app.css">
-  <link rel="stylesheet" href="../Css/auth.css">
-<link rel="stylesheet" href="../Css/frnxup-wordmark.css?v=20261125-option7"></head>
+  <link rel="stylesheet" href="../Css/app.css?v=20261204-support-purple-v1">
+  <link rel="stylesheet" href="../Css/auth.css?v=20261204-support-purple-v1">
+<link rel="stylesheet" href="../Css/frnxup-wordmark.css?v=20261204-support-purple-v1"></head>
 <body class="auth-screen">
   <main class="auth-layout">
     <a class="auth-brand" href="/Auth/index.html" aria-label="Frnxup login">
@@ -55,9 +55,9 @@
   </main>
   <div class="toast" id="fx-toast"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="../js/config.js"></script>
-  <script src="../js/core.js"></script>
-  <script src="../js/auth.js"></script>
+  <script src="../js/config.js?v=20261204-support-purple-v1"></script>
+  <script src="../js/core.js?v=20261204-support-purple-v1"></script>
+  <script src="../js/auth.js?v=20261204-support-purple-v1"></script>
   <script>
     document.getElementById('auth-year').textContent = new Date().getFullYear();
     if (new URLSearchParams(location.search).get('passwordUpdated') === '1' && window.FX?.setMessage) {
