@@ -38,7 +38,7 @@
 </script>
 
 <script src="/js/theme.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07523f"><title>Sell an item · Frnxup-Market</title>
-<link rel="stylesheet" href="/Css/app.css"><link rel="stylesheet" href="/Market/css/market.css">
+<link rel="stylesheet" href="/Css/app.css"><link rel="stylesheet" href="/Market/css/market.css?v=20261204-market-soft-lavender-map-en">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 </head><body data-market-page="sell"><div data-frnxup-shell></div>
 <main class="market-page market-sell-page"><a class="market-back-link" href="/Market/index.html">← Back to Marketplace</a>
@@ -46,9 +46,9 @@
 <form id="market-sell-form" class="market-sell-layout">
 <section class="market-form-card">
 <div class="market-form-heading"><h2>Item details</h2><span>All fields marked * are required</span></div>
-<label class="market-field">Item title *<input id="listing-title" maxlength="120" required placeholder="e.g. iPhone XR 128GB"></label>
+<label class="market-field">Item title *<input id="listing-title" minlength="4" maxlength="120" required placeholder="e.g. iPhone XR 128GB"></label>
 <label class="market-field">Category *<select id="listing-category" required><option value="">Choose a category</option></select></label>
-<label class="market-field">Description *<textarea id="listing-description" rows="5" maxlength="5000" required placeholder="Describe the item, features, age, included accessories and any defects…"></textarea></label>
+<label class="market-field">Description *<textarea id="listing-description" rows="5" minlength="10" maxlength="5000" required placeholder="Describe the item, features, age, included accessories and any defects…"></textarea></label>
 <div class="market-form-two"><label class="market-field">Price (NGN) *<div class="market-price-input"><span>₦</span><input id="listing-price" type="number" min="1" step="1" required placeholder="150000"></div></label>
 <label class="market-field">Item condition *<select id="listing-condition" required><option value="">Choose condition</option></select></label></div>
 </section>
@@ -72,4 +72,4 @@
 </section>
 </form><div id="market-toast" class="market-toast" role="status" aria-live="polite"></div></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-<script src="/js/config.js"></script><script src="/js/core.js"></script><script src="../js/layout.js?v=20261125-header-routing-fix"></script><script src="/Market/js/market.js"></script></body></html>
+<script src="/js/config.js"></script><script src="/js/core.js"></script><script src="../js/layout.js?v=20261125-header-routing-fix"></script><script src="/Market/js/market.js?v=20261204-market-post-replies-map-en"></script></body></html>
