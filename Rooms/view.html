@@ -1,41 +1,95 @@
-<!doctype html><html><head>
-<script>
-(() => {
-  const path = location.pathname;
-  const publicEntry = path === '/Auth' || path.startsWith('/Auth/') || path === '/Admin' || path.startsWith('/Admin/');
-  if (publicEntry) return;
+<!doctype html>
+<html lang="en">
+<head>
+  <script>
+    (() => {
+      const path = location.pathname;
+      if (path === '/Auth' || path.startsWith('/Auth/') || path === '/Admin' || path.startsWith('/Admin/')) return;
+      const html = document.documentElement;
+      html.classList.add('fx-auth-pending');
+      const style = document.createElement('style');
+      style.textContent = `
+        html.fx-auth-pending, html.fx-auth-pending body { background: #F9F6FB !important; }
+        html.fx-auth-pending body { visibility: hidden !important; }
+        html.fx-auth-pending::before { content: ''; position: fixed; inset: 0; z-index: 2147483646; background: #F9F6FB url('/Asset/frnxup-mark.svg') center calc(50% - 25px) / 76px 76px no-repeat; }
+        html.fx-auth-pending::after { content: 'Loading'; position: fixed; z-index: 2147483647; top: calc(50% + 34px); left: 50%; transform: translateX(-50%); color: #684A89; font: 600 14px system-ui, sans-serif; letter-spacing: .04em; animation: frnxup-loading-pulse 1.2s ease-in-out infinite; }
+        @keyframes frnxup-loading-pulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+      `;
+      document.head.appendChild(style);
+      window.__frnxupAuthGateTimer = window.setTimeout(() => {
+        if (!html.classList.contains('fx-auth-pending')) return;
+        const login = new URL('/Auth/index.html', location.origin);
+        login.searchParams.set('next', location.pathname + location.search + location.hash || '/');
+        login.searchParams.set('sessionCheck', 'timeout');
+        location.replace(login.toString());
+      }, 12000);
+    })();
+  </script>
+  <script src="../js/theme.js?v=20261204-rooms-repair-v1"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#A98BCB">
+  <title>Room chat · Frnxup</title>
+  <link rel="stylesheet" href="../Css/app.css?v=20261204-rooms-repair-v1">
+  <link rel="stylesheet" href="../Css/comments.css?v=20261204-rooms-repair-v1">
+  <link rel="stylesheet" href="../Css/rooms.css?v=20261204-rooms-repair-v1">
+</head>
+<body>
+  <div data-frnxup-shell></div>
+  <main class="page fx-rooms-page">
+    <a href="index.html" class="small fx-room-back">← All Rooms</a>
+    <header class="page-heading fx-room-detail-heading">
+      <div class="fx-room-title-wrap">
+        <span class="eyebrow">FRNXUP COMMUNITY</span>
+        <h1 id="room-title">Room</h1>
+        <p id="room-description">Loading Room details…</p>
+        <div class="fx-room-meta">
+          <span class="tag" id="room-visibility-label">Checking visibility</span>
+          <span class="tag" id="room-member-count">— members</span>
+          <span class="fx-room-connection" id="room-connection-status" aria-live="polite">Connecting…</span>
+        </div>
+      </div>
+      <button class="button primary" id="join-room" type="button">Join Room</button>
+    </header>
 
-  const html = document.documentElement;
-  html.classList.add('fx-auth-pending');
-  const style = document.createElement('style');
-  style.textContent = `
-    html.fx-auth-pending, html.fx-auth-pending body { background: #F9F6FB !important; }
-    html.fx-auth-pending body { visibility: hidden !important; }
-    html.fx-auth-pending::before {
-      content: ''; position: fixed; inset: 0; z-index: 2147483646;
-      background: #F9F6FB url('/Asset/frnxup-mark.svg') center calc(50% - 25px) / 76px 76px no-repeat;
-    }
-    html.fx-auth-pending::after {
-      content: 'Loading'; position: fixed; z-index: 2147483647;
-      top: calc(50% + 34px); left: 50%; transform: translateX(-50%);
-      color: #684A89; font: 600 14px system-ui, sans-serif; letter-spacing: .04em;
-      animation: frnxup-loading-pulse 1.2s ease-in-out infinite;
-    }
-    @keyframes frnxup-loading-pulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
-  `;
-  document.head.appendChild(style);
+    <div class="two-col fx-room-layout">
+      <section class="card fx-room-chat-card" aria-label="Room conversation">
+        <div id="room-messages" class="fx-room-messages" aria-live="polite" aria-busy="true">
+          <div class="empty">Join this Room to view its conversation.</div>
+        </div>
+        <form id="room-message-form" class="fx-room-composer">
+          <label class="sr-only" for="room-message">Write a message</label>
+          <input id="room-message" name="message" maxlength="3000" placeholder="Write a message to the Room…" autocomplete="off" disabled>
+          <button class="button primary" id="send-room-message" type="submit" disabled>Send</button>
+        </form>
+        <p class="fx-room-compose-hint" id="room-compose-hint">Join this Room to participate in the conversation.</p>
+      </section>
 
-  // Never leave a visitor on an endless loader if a script or auth request fails.
-  window.__frnxupAuthGateTimer = window.setTimeout(() => {
-    if (!html.classList.contains('fx-auth-pending')) return;
-    const next = location.pathname + location.search + location.hash;
-    const login = new URL('/Auth/index.html', location.origin);
-    login.searchParams.set('next', next || '/');
-    login.searchParams.set('sessionCheck', 'timeout');
-    location.replace(login.toString());
-  }, 12000);
-})();
-</script>
+      <aside class="aside-col card fx-room-members-card">
+        <div class="fx-room-members-heading">
+          <b>Room members</b>
+          <span id="room-members-count">—</span>
+        </div>
+        <div id="room-members" class="list fx-room-members-list" aria-live="polite">
+          <div class="empty">Members appear here.</div>
+        </div>
+        <button class="button secondary full" id="invite-member" type="button" hidden>Invite member</button>
+        <section id="room-moderation" class="fx-room-moderation" hidden>
+          <div class="divider"></div>
+          <b>Pending join requests</b>
+          <div id="room-pending" class="list" style="margin-top:9px"></div>
+        </section>
+        <button class="button subtle full" id="report-room" type="button">Report Room</button>
+      </aside>
+    </div>
+  </main>
 
-<script src="../js/theme.js?v=20261204-support-purple-v1"></script>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Room chat · Frnxup</title><link rel="stylesheet" href="../Css/app.css?v=20261204-support-purple-v1"><link rel="stylesheet" href="../Css/comments.css?v=20261204-support-purple-v1"></head><body><div data-frnxup-shell></div><main class="page"><a href="index.html" class="small">← All rooms</a><div class="page-heading" style="margin-top:12px"><div><span class="eyebrow">FRNXUP COMMUNITY</span><h1 id="room-title">Room</h1><p id="room-description">Loading room details…</p></div><button class="button primary" id="join-room">Join room</button></div><div class="two-col"><section class="card" style="padding:16px"><div id="room-messages" style="min-height:340px;max-height:60vh;overflow:auto;display:flex;flex-direction:column;gap:10px"><div class="empty">Join the room to view its conversation.</div></div><div class="divider"></div><div class="searchbar"><input id="room-message" placeholder="Write a message to the room…"><button class="button primary" id="send-room-message">Send</button></div></section><aside class="aside-col card" style="padding:16px"><b>Room members</b><div id="room-members" class="list" style="margin-top:12px"><div class="empty">Members appear here.</div></div><button class="button secondary full" id="invite-member" style="margin-top:10px" hidden>Invite member</button><section id="room-moderation" hidden><div class="divider"></div><b>Pending join requests</b><div id="room-pending" class="list" style="margin-top:9px"></div></section><button class="button subtle full" id="report-room" style="margin-top:12px">Report room</button></aside></div></main><div id="fx-toast" class="toast"></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="../js/config.js?v=20261204-support-purple-v1"></script><script src="../js/core.js?v=20261204-support-purple-v1"></script><script src="../js/layout.js?v=20261204-support-purple-v1"></script><script src="../js/comment-system.js?v=20261204-support-purple-v1"></script><script src="../js/rooms.js?v=20261204-support-purple-v1"></script></body></html>
+  <div id="fx-toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../js/config.js?v=20261204-rooms-repair-v1"></script>
+  <script src="../js/core.js?v=20261204-rooms-repair-v1"></script>
+  <script src="../js/layout.js?v=20261204-rooms-repair-v1"></script>
+  <script src="../js/comment-system.js?v=20261204-rooms-repair-v1"></script>
+  <script src="../js/rooms.js?v=20261204-rooms-repair-v1"></script>
+</body>
+</html>

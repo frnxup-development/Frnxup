@@ -1,41 +1,104 @@
-<!doctype html><html><head>
-<script>
-(() => {
-  const path = location.pathname;
-  const publicEntry = path === '/Auth' || path.startsWith('/Auth/') || path === '/Admin' || path.startsWith('/Admin/');
-  if (publicEntry) return;
+<!doctype html>
+<html lang="en">
+<head>
+  <script>
+    (() => {
+      const path = location.pathname;
+      if (path === '/Auth' || path.startsWith('/Auth/') || path === '/Admin' || path.startsWith('/Admin/')) return;
+      const html = document.documentElement;
+      html.classList.add('fx-auth-pending');
+      const style = document.createElement('style');
+      style.textContent = `
+        html.fx-auth-pending, html.fx-auth-pending body { background: #F9F6FB !important; }
+        html.fx-auth-pending body { visibility: hidden !important; }
+        html.fx-auth-pending::before { content: ''; position: fixed; inset: 0; z-index: 2147483646; background: #F9F6FB url('/Asset/frnxup-mark.svg') center calc(50% - 25px) / 76px 76px no-repeat; }
+        html.fx-auth-pending::after { content: 'Loading'; position: fixed; z-index: 2147483647; top: calc(50% + 34px); left: 50%; transform: translateX(-50%); color: #684A89; font: 600 14px system-ui, sans-serif; letter-spacing: .04em; animation: frnxup-loading-pulse 1.2s ease-in-out infinite; }
+        @keyframes frnxup-loading-pulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+      `;
+      document.head.appendChild(style);
+      window.__frnxupAuthGateTimer = window.setTimeout(() => {
+        if (!html.classList.contains('fx-auth-pending')) return;
+        const login = new URL('/Auth/index.html', location.origin);
+        login.searchParams.set('next', location.pathname + location.search + location.hash || '/');
+        login.searchParams.set('sessionCheck', 'timeout');
+        location.replace(login.toString());
+      }, 12000);
+    })();
+  </script>
+  <script src="../js/theme.js?v=20261204-rooms-repair-v1"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#A98BCB">
+  <title>Rooms · Frnxup</title>
+  <link rel="stylesheet" href="../Css/app.css?v=20261204-rooms-repair-v1">
+  <link rel="stylesheet" href="../Css/rooms.css?v=20261204-rooms-repair-v1">
+</head>
+<body>
+  <div data-frnxup-shell></div>
+  <main class="page fx-rooms-page">
+    <header class="page-heading fx-rooms-heading">
+      <div>
+        <span class="eyebrow">FRNXUP COMMUNITY</span>
+        <h1>Rooms</h1>
+        <p>Join conversations built around the things you love.</p>
+      </div>
+      <button class="button primary" id="create-room" type="button">＋ Create a room</button>
+    </header>
 
-  const html = document.documentElement;
-  html.classList.add('fx-auth-pending');
-  const style = document.createElement('style');
-  style.textContent = `
-    html.fx-auth-pending, html.fx-auth-pending body { background: #F9F6FB !important; }
-    html.fx-auth-pending body { visibility: hidden !important; }
-    html.fx-auth-pending::before {
-      content: ''; position: fixed; inset: 0; z-index: 2147483646;
-      background: #F9F6FB url('/Asset/frnxup-mark.svg') center calc(50% - 25px) / 76px 76px no-repeat;
-    }
-    html.fx-auth-pending::after {
-      content: 'Loading'; position: fixed; z-index: 2147483647;
-      top: calc(50% + 34px); left: 50%; transform: translateX(-50%);
-      color: #684A89; font: 600 14px system-ui, sans-serif; letter-spacing: .04em;
-      animation: frnxup-loading-pulse 1.2s ease-in-out infinite;
-    }
-    @keyframes frnxup-loading-pulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
-  `;
-  document.head.appendChild(style);
+    <section class="fx-room-discovery" aria-label="Find a Room">
+      <div class="searchbar fx-room-search">
+        <label class="sr-only" for="room-search">Search Rooms or categories</label>
+        <input id="room-search" type="search" maxlength="80" placeholder="Search Rooms or categories" autocomplete="off">
+        <button class="button secondary" id="search-rooms" type="button">Search</button>
+      </div>
+      <p class="fx-room-hint">Public Rooms are open to everyone. Private Rooms require approval or an invitation.</p>
+    </section>
 
-  // Never leave a visitor on an endless loader if a script or auth request fails.
-  window.__frnxupAuthGateTimer = window.setTimeout(() => {
-    if (!html.classList.contains('fx-auth-pending')) return;
-    const next = location.pathname + location.search + location.hash;
-    const login = new URL('/Auth/index.html', location.origin);
-    login.searchParams.set('next', next || '/');
-    login.searchParams.set('sessionCheck', 'timeout');
-    location.replace(login.toString());
-  }, 12000);
-})();
-</script>
+    <section aria-label="Available Rooms">
+      <div id="rooms-list" class="grid-cards fx-rooms-grid" aria-live="polite" aria-busy="true">
+        <div class="empty">Loading Frnxup Rooms…</div>
+      </div>
+    </section>
+  </main>
 
-<script src="../js/theme.js?v=20261204-support-purple-v1"></script>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rooms · Frnxup</title><link rel="stylesheet" href="../Css/app.css?v=20261204-support-purple-v1"></head><body><div data-frnxup-shell></div><main class="page"><div class="page-heading"><div><span class="eyebrow">FIND YOUR COMMUNITY</span><h1>Rooms</h1><p>Join conversations built around the things you love.</p></div><button class="button primary" id="create-room">＋ Create a room</button></div><div class="searchbar" style="margin-bottom:15px"><input id="room-search" placeholder="Search rooms or categories"><button class="button secondary" id="search-rooms">Search</button></div><div id="rooms-list" class="grid-cards"><div class="empty">Connect your database to explore rooms.</div></div></main><div class="modal-backdrop" id="room-modal"><div class="modal"><div class="modal-head"><h2>Create a community room</h2><button class="close" data-close>×</button></div><div class="field"><label>Room name</label><input id="room-name" maxlength="60"></div><div class="field"><label>Description</label><textarea id="room-desc" maxlength="500"></textarea></div><div class="field"><label>Category</label><select id="room-cat"><option>General</option><option>Education</option><option>Technology</option><option>Business</option><option>Entertainment</option><option>Sports</option><option>Lifestyle</option><option>Relationships</option><option>Arts & Culture</option></select></div><div class="field"><label>Visibility</label><select id="room-vis"><option value="public">Public</option><option value="private">Private</option></select></div><button class="button primary full" id="save-room">Create room</button><p id="room-msg" class="status-line"></p></div></div><div id="fx-toast" class="toast"></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="../js/config.js?v=20261204-support-purple-v1"></script><script src="../js/core.js?v=20261204-support-purple-v1"></script><script src="../js/layout.js?v=20261204-support-purple-v1"></script><script src="../js/rooms.js?v=20261204-support-purple-v1"></script></body></html>
+  <div class="modal-backdrop" id="room-modal" role="dialog" aria-modal="true" aria-labelledby="room-modal-title" aria-hidden="true">
+    <form class="modal fx-room-modal" id="room-form">
+      <div class="modal-head">
+        <h2 id="room-modal-title">Create a community Room</h2>
+        <button class="close" type="button" data-close aria-label="Close">×</button>
+      </div>
+      <div class="field">
+        <label for="room-name">Room name</label>
+        <input id="room-name" name="name" minlength="3" maxlength="60" required autocomplete="off" placeholder="Give your Room a name">
+      </div>
+      <div class="field">
+        <label for="room-desc">Description</label>
+        <textarea id="room-desc" name="description" maxlength="500" placeholder="What is this Room about?"></textarea>
+      </div>
+      <div class="field">
+        <label for="room-cat">Category</label>
+        <select id="room-cat" name="category">
+          <option>General</option><option>Education</option><option>Technology</option><option>Business</option>
+          <option>Entertainment</option><option>Sports</option><option>Lifestyle</option><option>Relationships</option><option>Arts &amp; Culture</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="room-vis">Visibility</label>
+        <select id="room-vis" name="visibility">
+          <option value="public">Public — anyone can join</option>
+          <option value="private">Private — request or invitation required</option>
+        </select>
+      </div>
+      <p id="room-msg" class="status-line" role="status" aria-live="polite"></p>
+      <button class="button primary full" id="save-room" type="submit">Create Room</button>
+    </form>
+  </div>
+
+  <div id="fx-toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../js/config.js?v=20261204-rooms-repair-v1"></script>
+  <script src="../js/core.js?v=20261204-rooms-repair-v1"></script>
+  <script src="../js/layout.js?v=20261204-rooms-repair-v1"></script>
+  <script src="../js/rooms.js?v=20261204-rooms-repair-v1"></script>
+</body>
+</html>
