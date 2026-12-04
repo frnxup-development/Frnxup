@@ -4,11 +4,29 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#A98BCB">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
   <title>Opening Page Reels · Frnxup</title>
-  <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#F6F2F8;color:#684A89;font:700 15px system-ui,sans-serif}a{color:#684A89}</style>
+  <style>html,body{margin:0;min-height:100%;background:#F6F2F8;color:#684A89;font:600 15px system-ui,sans-serif}body{min-height:100vh;display:grid;place-items:center}main{padding:24px;text-align:center}a{color:#684A89;font-weight:800}</style>
+  <script>
+  (() => {
+    'use strict';
+    const params = new URLSearchParams(location.search);
+    const file = location.pathname.split('/').pop().toLowerCase();
+    const defaults = {'all.html':'all','photos.html':'photos','reels.html':'reels','mentions.html':'mentions'};
+    const validTabs = ['all','photos','reels','mentions'];
+    let id = params.get('id');
+    const slug = params.get('slug');
+    let tab = params.get('tab') || defaults[file] || 'reels';
+    if (!id && !slug) { try { id = localStorage.getItem('frnxup_active_page_id'); } catch (_) {} }
+    if (!id && !slug) { location.replace('/Pages/index.html'); return; }
+    const target = new URL('/Pages/page.html', location.origin);
+    if (slug) target.searchParams.set('slug', slug); else target.searchParams.set('id', id);
+    target.searchParams.set('tab', validTabs.includes(tab) ? tab : 'all');
+    location.replace(target.pathname + target.search);
+  })();
+  </script>
 </head>
-<body>
-  <p>Opening Page Reels… <a href="/Pages/index.html">Open Your Pages</a></p>
-  <script src="/Pages/js/page-route-redirect.js?v=20261204-page-rebuild-v2"></script>
-</body>
+<body><main><p>Opening Page Reels…</p><noscript><a href="/Pages/index.html">Open Your Pages</a></noscript></main></body>
 </html>
