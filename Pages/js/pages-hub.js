@@ -33,7 +33,7 @@
   async function getFollowerCount(page) {
     if (page.follower_count_visible === false && page.owner_user_id !== FX.user?.id) return null;
     try {
-      const { data, error } = await withTimeout(FX.client.rpc('frnxup_page_follower_count', { p_page_id: page.id }), 'Loading follower count');
+      const { data, error } = await withTimeout(FX.client.rpc('frnxup_page_follower_count', { p_page_id: page.id }), 'Loading supporter count');
       return error ? null : Number(data || 0);
     } catch (_) { return null; }
   }
@@ -45,13 +45,13 @@
       getFollowerCount(page)
     ]);
     const avatarMarkup = avatar ? `<img src="${esc(avatar)}" alt="${esc(page.name)} profile picture" loading="lazy">` : `<span>${esc((page.name || 'F').slice(0, 1).toUpperCase())}</span>`;
-    const countText = count === null ? 'Follower count hidden' : `${count.toLocaleString()} followers`;
+    const countText = count === null ? 'Supporter count hidden' : `${count.toLocaleString()} supporters`;
     const coverStyle = cover ? `style="background-image:url('${esc(cover)}')"` : '';
     let actions = '';
     if (mode === 'owned') {
-      actions = `<div class="page-mini-actions"><button class="page-switch" type="button" data-switch-page="${esc(page.id)}">Switch to Page</button><a class="page-manage" href="/Pages/dashboard.html?id=${encodeURIComponent(page.id)}">Manage Page</a><a class="page-open-public" href="${esc(pageUrl(page))}">View public Page</a></div>`;
+      actions = `<div class="page-primary-control">${page.is_primary ? '<span class=\"page-primary-label\">✓ Primary Page</span>' : page.status === 'active' && page.visibility_mode !== 'hidden' ? `<button class=\"page-primary-set\" type=\"button\" data-make-primary-page=\"${esc(page.id)}\">Make primary Page</button>` : '<span class=\"page-primary-note\">Make this Page public to set it as primary</span>'}</div><div class="page-mini-actions"><button class="page-switch" type="button" data-switch-page="${esc(page.id)}">Switch to Page</button><a class="page-manage" href="/Pages/dashboard.html?id=${encodeURIComponent(page.id)}">Manage Page</a><a class="page-open-public" href="${esc(pageUrl(page))}">View public Page</a></div>`;
     } else {
-      actions = `<div class="page-mini-actions"><a class="page-switch" href="${esc(pageUrl(page))}">Open Page</a><button class="page-manage" type="button" data-unfollow-page="${esc(page.id)}">Unfollow</button></div>`;
+      actions = `<div class="page-mini-actions"><a class="page-switch" href="${esc(pageUrl(page))}">Open Page</a><button class="page-manage" type="button" data-unfollow-page="${esc(page.id)}">Stop supporting</button></div>`;
     }
     return `<article class="page-mini-card"><div class="page-mini-cover" ${coverStyle}></div><div class="page-mini-body"><div class="page-avatar">${avatarMarkup}</div><div class="page-mini-copy"><b>${esc(page.name)}</b><small>${esc(page.category || 'Frnxup Page')} · ${countText}</small></div></div>${actions}</article>`;
   }
@@ -71,6 +71,11 @@
         FX.setActivePage(button.dataset.switchPage);
         location.href = `/Pages/dashboard.html?id=${encodeURIComponent(button.dataset.switchPage)}`;
       }));
+      host.querySelectorAll('[data-make-primary-page]').forEach(button => button.addEventListener('click', async () => {
+        button.disabled = true;
+        try { const {data,error}=await FX.client.rpc('frnxup_set_primary_page',{p_page_id:button.dataset.makePrimaryPage}); if(error) throw error; if(data!==true && data!=='true') throw new Error('Primary Page was not updated.'); FX.toast('Primary Page updated. Your SUPPORT badge will link here.'); await renderOwnedPages(); }
+        catch(error) { button.disabled=false; FX.toast(error.message||'Could not set primary Page.'); }
+      }));
     } catch (error) {
       showError(host, error, renderOwnedPages);
     }
@@ -83,15 +88,15 @@
     try {
       await requireMember();
       const { data, error } = await withTimeout(FX.client.from('frnxup_page_invitations')
-        .select('id,status,created_at,page:frnxup_pages!frnxup_page_invitations_page_id_fkey(id,name,slug,category,avatar_path,cover_path,owner_user_id,follower_count_visible)')
+        .select('id,status,created_at,page:frnxup_pages!frnxup_page_invitations_page_id_fkey(id,name,slug,category,avatar_path,cover_path,owner_user_id,follower_count_visible,visibility_mode,is_primary,status)')
         .eq('invited_user_id', FX.user.id).eq('status', 'pending').order('created_at', { ascending: false }), 'Loading invitations');
       if (error) throw error;
-      if (!data?.length) { FXStates.empty(host, { title: 'No pending invitations', message: 'When someone invites you to follow their Page, it will appear here.' }); return; }
+      if (!data?.length) { FXStates.empty(host, { title: 'No pending invitations', message: 'When someone invites you to support their Page, it will appear here.' }); return; }
       const cards = await Promise.all(data.map(async invite => {
         const page = invite.page || {};
         const avatar = page.avatar_path ? await FX.mediaUrl(page.avatar_path) : '';
         const photo = avatar ? `<img src="${esc(avatar)}" alt="" loading="lazy">` : `<span>${esc((page.name || 'F').slice(0,1).toUpperCase())}</span>`;
-        return `<article class="page-mini-card page-invite-card"><div class="page-mini-body"><div class="page-avatar">${photo}</div><div class="page-mini-copy"><b>${esc(page.name || 'Frnxup Page')}</b><small>${esc(page.category || 'Frnxup Page')} · Invited ${esc(FX.relative(invite.created_at))}</small></div></div><p class="page-invite-copy">You have been invited to follow this Page.</p><div class="page-mini-actions"><button class="page-switch" type="button" data-accept-invite="${esc(invite.id)}">Accept invitation</button><button class="page-manage" type="button" data-decline-invite="${esc(invite.id)}">Decline</button></div></article>`;
+        return `<article class="page-mini-card page-invite-card"><div class="page-mini-body"><div class="page-avatar">${photo}</div><div class="page-mini-copy"><b>${esc(page.name || 'Frnxup Page')}</b><small>${esc(page.category || 'Frnxup Page')} · Invited ${esc(FX.relative(invite.created_at))}</small></div></div><p class="page-invite-copy">You have been invited to support this Page.</p><div class="page-mini-actions"><button class="page-switch" type="button" data-accept-invite="${esc(invite.id)}">Accept invitation</button><button class="page-manage" type="button" data-decline-invite="${esc(invite.id)}">Decline</button></div></article>`;
       }));
       host.innerHTML = cards.join('');FXStates.loaded(host);
       host.querySelectorAll('[data-accept-invite]').forEach(button => button.addEventListener('click', () => respondToInvitation(button.dataset.acceptInvite, 'accepted', button)));
@@ -115,7 +120,7 @@
       if (error) throw error;
       if (data !== true && data !== 'true') throw new Error('The invitation response was not confirmed. Refresh and check your invitations.');
       FX.toast(status === 'accepted'
-        ? 'Invitation accepted. The Page is now in your Followed Pages.'
+        ? 'Invitation accepted. The Page is now in your Supported Pages.'
         : 'Invitation declined.');
       await renderInvitations();
     } catch (error) {
@@ -127,16 +132,16 @@
   async function renderFollowedPages() {
     const host = $('#followed-pages');
     if (!host) return;
-    FXStates.loading(host, { title: 'Loading followed Pages', message: 'Checking the Pages you follow.' });
+    FXStates.loading(host, { title: 'Loading supported Pages', message: 'Checking the Pages you support.' });
     try {
       await requireMember();
       const { data, error } = await withTimeout(FX.client.from('frnxup_page_followers')
         .select('page_id,created_at,page:frnxup_pages!frnxup_page_followers_page_id_fkey(id,name,slug,category,avatar_path,cover_path,owner_user_id,follower_count_visible,status)')
-        .eq('user_id', FX.user.id).order('created_at', { ascending: false }), 'Loading followed Pages');
+        .eq('user_id', FX.user.id).order('created_at', { ascending: false }), 'Loading supported Pages');
       if (error) throw error;
       const pages = (data || []).map(row => row.page).filter(page => page && page.status === 'active');
       if (!pages.length) {
-        FXStates.empty(host, { title: 'You are not following any Pages yet', message: 'Accept an invitation or follow a Page when you visit it.' });
+        FXStates.empty(host, { title: 'You are not supporting any Pages yet', message: 'Accept an invitation or support a Page when you visit it.' });
         return;
       }
       host.innerHTML = (await Promise.all(pages.map(page => buildPageCard(page, 'followed')))).join('');FXStates.loaded(host);
@@ -147,16 +152,16 @@
   }
 
   async function unfollowPage(pageId, button) {
-    if (!confirm('Unfollow this Page? You can follow it again later.')) return;
+    if (!confirm('Stop supporting this Page? You can support it again later.')) return;
     button.disabled = true;
     try {
       const { error } = await FX.client.from('frnxup_page_followers').delete().eq('page_id', pageId).eq('user_id', FX.user.id);
       if (error) throw error;
-      FX.toast('You unfollowed this Page.');
+      FX.toast('You stopped supporting this Page.');
       await renderFollowedPages();
     } catch (error) {
       button.disabled = false;
-      FX.toast(error.message || 'Could not unfollow this Page.');
+      FX.toast(error.message || 'Could not update Page support.');
     }
   }
 
