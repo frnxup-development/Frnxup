@@ -46,3 +46,5 @@ body.fx-language-page {
   .fx-language-card { border-radius: 17px; }
   .fx-language-page-footer { padding-inline: 15px; }
 }
+
+.fx-language-translation-note { margin: 13px 0 0; padding: 12px 13px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface-2); color: var(--muted); font: 500 10px/1.65 'DM Sans', sans-serif; }
