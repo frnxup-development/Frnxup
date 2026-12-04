@@ -31,6 +31,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (/reaction|like/.test(value)) return { icon: '👍', kind: 'reaction' };
     if (/comment|mention/.test(value)) return { icon: '💬', kind: 'comment' };
     if (/friend/.test(value)) return { icon: '👥', kind: 'friend' };
+    if (/page_support|page_follow/.test(value)) return { icon: '✦', kind: 'page' };
     if (/upload|photo|video|post/.test(value)) return { icon: '▣', kind: 'media' };
     if (/room|group/.test(value)) return { icon: '▤', kind: 'community' };
     if (/message/.test(value)) return { icon: '✉', kind: 'message' };
@@ -46,6 +47,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (item.target_type === 'memory') return '/Dashboard/memories.html';
     if (item.target_type === 'profile' && item.target_id) return `/Dashboard/profile.html?id=${encodeURIComponent(item.target_id)}`;
     if (item.target_type === 'post' && item.target_id) return `/Posts/view.html?id=${encodeURIComponent(item.target_id)}`;
+    if (item.target_type === 'page' && item.target_id) return `/Pages/view.html?id=${encodeURIComponent(item.target_id)}`;
     if (item.target_type === 'status') return '/index.html';
     if (item.target_type === 'room' && item.target_id) return `/Rooms/view.html?id=${encodeURIComponent(item.target_id)}`;
     if (item.target_type === 'conversation' && item.target_id) return `/Messages/chat.html?id=${encodeURIComponent(item.target_id)}`;
@@ -58,6 +60,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (/post_reaction/.test(type)) return 'reacted to your post.';
     if (/post_comment/.test(type)) return body && !/^someone commented/i.test(body) ? `commented on your post: “${body}”` : 'commented on your post.';
     if (/comment_mention/.test(type)) return body ? `mentioned you in a comment: “${body}”` : 'mentioned you in a comment.';
+    if (/page_support|page_follow/.test(type)) return 'started supporting your Frnxup Page.';
     if (/friend_request_response/.test(type)) return 'responded to your friend request.';
     if (/friend_request/.test(type)) return 'sent you a friend request.';
     if (/new_upload|profile_photo/.test(type)) return 'shared a new photo or video.';

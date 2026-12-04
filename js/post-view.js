@@ -7,7 +7,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   async function loadPost() {
     const postHost = $('#post-detail');if(postHost.dataset.fxHasContent!=='true')FXStates.loading(postHost,{title:'Loading post',message:'Fetching the post and its media.'});
     const { data: post, error } = await FX.client.from('posts')
-      .select('id,user_id,page_id,body,media_path,media_type,visibility,location_label,status,created_at,profiles!posts_user_id_fkey(username,display_name),post_reactions(user_id,reaction),repost_of')
+      .select('id,user_id,page_id,body,media_path,media_type,visibility,location_label,status,created_at,profiles!posts_user_id_fkey(username,display_name,avatar_path),post_reactions(user_id,reaction),repost_of')
       .eq('id', postId).eq('status', 'published').maybeSingle();
     if (error) { FXStates.fail(postHost,error,{retry:loadPost}); return; }
     if (!post) { FXStates.render(postHost,'unavailable',{title:'This post is unavailable',message:'It may have been removed, made private or is no longer accessible.'}); return; }
@@ -26,17 +26,21 @@ document.addEventListener('DOMContentLoaded', async () => {
       : (window.FXMediaTools?.collage(media,galleryKey,'Post media') || '');
     const myReaction = post.post_reactions?.find(reaction => reaction.user_id === FX.user?.id)?.reaction || '';
     const name = post.profiles?.display_name || post.profiles?.username || 'Frnxup member';
-    let authorPage=null;
-    if(post.page_id){const {data,error:pageError}=await FX.client.from('frnxup_pages').select('name,slug,avatar_path').eq('id',post.page_id).maybeSingle();if(pageError){FXStates.fail(postHost,pageError,{retry:loadPost,title:'Page author information could not be loaded'});return;}authorPage=data||null;}
-    else {const {data,error:pageError}=await FX.client.from('frnxup_pages').select('name,slug,avatar_path').eq('owner_user_id',post.user_id).eq('status','active').order('created_at',{ascending:false}).limit(1).maybeSingle();if(pageError){FXStates.fail(postHost,pageError,{retry:loadPost,title:'Page author information could not be loaded'});return;}authorPage=data||null;}
-    const shownName=post.page_id?(authorPage?.name||name):name;
-    const authorHref=authorPage?`/Pages/view.html?slug=${encodeURIComponent(authorPage.slug)}`:`/Dashboard/profile.html?id=${encodeURIComponent(post.user_id)}`;
-    const authorAvatar=authorPage?.avatar_path?await FX.mediaUrl(authorPage.avatar_path):'';
+    const {data:authorPage,error:pageError}=await FX.client.from('frnxup_pages')
+      .select('name,slug,is_primary,avatar_path,status,visibility_mode')
+      .eq('owner_user_id',post.user_id).eq('status','active').eq('visibility_mode','public')
+      .order('is_primary',{ascending:false}).order('created_at',{ascending:false})
+      .limit(1).maybeSingle();
+    if(pageError){FXStates.fail(postHost,pageError,{retry:loadPost,title:'Page support information could not be loaded'});return;}
+    const authorHref=`/Dashboard/profile.html?id=${encodeURIComponent(post.user_id)}`;
+    const supportHref=authorPage?`/Pages/view.html?slug=${encodeURIComponent(authorPage.slug)}`:'';
+    const supportBadge=authorPage?`<a class="fx-post-support-badge" href="${supportHref}" aria-label="Open ${FX.esc(name)}’s Frnxup Page" title="Open Frnxup Page">SUPPORT</a>`:'';
+    const authorAvatar=post.profiles?.avatar_path?await FX.mediaUrl(post.profiles.avatar_path):'';
     const engagement=window.FXPostReactions?.markup(post.id,post.post_reactions||[],commentsResult.data?.length||0)||`<div class="post-actions"><button data-comment="${post.id}">Comments</button></div>`;
     postHost.innerHTML = `<article class="card post-card" data-post="${post.id}" data-owner="${post.user_id}" data-my-reaction="${FX.esc(myReaction)}">
       <div class="post-header">
-        <a class="avatar" href="${authorHref}">${authorAvatar?`<img src="${FX.esc(authorAvatar)}" alt="">`:FX.esc(shownName.slice(0, 2).toUpperCase())}</a>
-        <div class="post-head-copy"><b><a href="${authorHref}">${FX.esc(shownName)}</a></b><small>${post.page_id?'Frnxup Page':`@${FX.esc(post.profiles?.username || 'member')}`} · ${FX.esc(FX.relative(post.created_at))} · ${FX.esc(post.visibility)}</small>${authorPage?`<a class="fx-post-page-badge" href="${authorHref}">▣ ${FX.esc(authorPage.name)} · Frnxup Page</a>`:''}</div>
+        <a class="avatar" href="${authorHref}">${authorAvatar?`<img src="${FX.esc(authorAvatar)}" alt="">`:FX.esc(name.slice(0, 2).toUpperCase())}</a>
+        <div class="post-head-copy"><b><a href="${authorHref}">${FX.esc(name)}</a> ${supportBadge}</b><small>@${FX.esc(post.profiles?.username || 'member')} · ${FX.esc(FX.relative(post.created_at))} · ${FX.esc(post.visibility)}</small></div>
         <button class="post-more" data-post-menu="${post.id}" aria-label="Post options" title="Post options">•••</button>
       </div>
       ${post.body ? `<div class="post-text">${FX.esc(post.body)}</div>` : ''}
