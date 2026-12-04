@@ -1,5 +1,16 @@
 (() => {
   const shell = document.querySelector('[data-frnxup-shell]');
+
+  // Load the saved-language layer on every page using the shared layout so a
+  // preference selected in the home footer continues across Frnxup navigation.
+  if (!document.querySelector('script[data-frnxup-language-layer]')) {
+    const languageScript = document.createElement('script');
+    const layoutScriptUrl = document.currentScript?.src || new URL('js/layout.js', location.origin).href;
+    languageScript.src = new URL('language.js?v=20261204-language-20', layoutScriptUrl).href;
+    languageScript.async = false;
+    languageScript.dataset.frnxupLanguageLayer = '';
+    document.head.appendChild(languageScript);
+  }
   if (!shell) return;
 
   // Resolve shared navigation routes from this app's own folder. This keeps
@@ -18,21 +29,21 @@
     const styleLink = document.createElement('link');
     styleLink.id = 'fx-unified-sidebar-css';
     styleLink.rel = 'stylesheet';
-    styleLink.href = `${appHref('/Css/unified-sidebar.css')}?v=20261204-one-sidebar`;
+    styleLink.href = `${appHref('/Css/unified-sidebar.css')}?v=20261204-home-shell-v1`;
     document.head.appendChild(styleLink);
   }
 
   const icons = {
     home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
     friends: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M16 5.5a3 3 0 0 1 0 5.8M18 14a5 5 0 0 1 3 4.6V20"/>',
-    messages: '<path d="M20.5 11.5a8.5 8.5 0 0 1-9 8.5 9.7 9.7 0 0 1-4-.8L3 21l1.5-4A8.3 8.3 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.5 8.5 0 0 1 8.5 8.5Z"/><path d="M7 12h.01M12 12h.01M17 12h.01"/>',
+    messages: '<path d="M12 3.2c-5 0-9 3.5-9 8.2 0 2.6 1.3 4.9 3.5 6.4V21l3.2-1.7c.7.2 1.5.3 2.3.3 5 0 9-3.5 9-8.2s-4-8.2-9-8.2Z"/><path d="m7.3 13.6 3.4-3.6 2.4 2.2 3.6-2.3-3.4 3.6-2.4-2.2-3.6 2.3Z"/>',
     rooms: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 9h8M8 13h5M8 17h3"/>',
     notifications: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
     reel: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3zM7 5l3-3M14 5l3-3M7 19l3 3M14 19l3 3"/>',
     market: '<path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2M9 12h.01M15 12h.01"/>',
     profile: '<circle cx="12" cy="8" r="3.5"/><path d="M4 21a8 8 0 0 1 16 0"/>',
     edit: '<path d="m15 5 4 4M4 20l4.2-.9L19 8.3a2.1 2.1 0 0 0-3-3L5.2 16.1 4 20Z"/>',
-    pages: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+    pages: '<path d="M4 10h16v10H4z"/><path d="m3 10 1.5-6h15L21 10"/><path d="M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M9 20v-5h6v5"/>',
     memory: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     education: '<path d="m3 9 9-5 9 5-9 5-9-5Z"/><path d="M7 11v5c3.2 2.5 6.8 2.5 10 0v-5M21 9v6"/>',
     privacy: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>',
@@ -44,17 +55,16 @@
   };
   const icon = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${icons[name] || ''}</svg>`;
 
-  // Keep the existing compact shortcut row on standard pages. The dashboard
-  // has its own search/action bar, so its hidden legacy header is not injected
-  // (this also prevents duplicate hamburger IDs and duplicate menu buttons).
+  // The home feed uses the compact six-destination shortcut row. The dashboard
+  // has its own search/action bar, so its legacy header is not injected (this
+  // also prevents duplicate hamburger IDs and duplicate menu buttons).
   const headerLinks = [
     ['Home', '/index.html', 'home'],
     ['Friends', '/Friends/index.html', 'friends'],
     ['Messages', '/Messages/index.html', 'messages'],
-    ['Rooms', '/Rooms/index.html', 'rooms'],
+    ['Reels', '/Reels/index.html', 'reel'],
     ['Notifications', '/Notifications/index.html', 'notifications'],
-    ['Create Reel', '/Reels/index.html?create=1', 'reel'],
-    ['Frnxup Market', '/Market/index.html', 'market']
+    ['Pages', '/Pages/index.html', 'pages']
   ];
   const current = location.pathname;
   const activeFor = (key) => {
@@ -64,7 +74,7 @@
     if (key === 'rooms') return current.startsWith(routePath('/Rooms/'));
     if (key === 'notifications') return current.startsWith(routePath('/Notifications/'));
     if (key === 'reel') return current.startsWith(routePath('/Reels/'));
-    if (key === 'market') return current.startsWith(routePath('/Market/'));
+    if (key === 'pages') return current.startsWith(routePath('/Pages/'));
     return false;
   };
 
@@ -78,9 +88,8 @@
       </header>
       <header class="action-header">
         <nav class="action-nav" aria-label="Main shortcuts">
-          ${headerLinks.map(([label, url, key]) => `<a class="action-link ${activeFor(key) ? 'selected' : ''}" href="${appHref(url)}" title="${label}" aria-label="${label}">${icon(key)}${key==='friends'?'<span class="fx-nav-badge" id="fx-nav-friends-badge" hidden></span>':key==='notifications'?'<span class="fx-nav-badge" id="fx-nav-notifications-badge" hidden></span>':''}</a>`).join('')}
+          ${headerLinks.map(([label, url, key]) => `<a class="action-link ${activeFor(key) ? 'selected' : ''}" href="${appHref(url)}" title="${label}" aria-label="${label}" ${activeFor(key) ? 'aria-current="page"' : ''}>${icon(key)}${key==='friends'?'<span class="fx-nav-badge" id="fx-nav-friends-badge" hidden></span>':key==='messages'?'<span class="fx-nav-badge" id="fx-nav-messages-badge" hidden></span>':key==='notifications'?'<span class="fx-nav-badge" id="fx-nav-notifications-badge" hidden></span>':''}</a>`).join('')}
         </nav>
-        <a class="dashboard-icon" href="${appHref('/Dashboard/index.html')}" title="User dashboard" aria-label="User dashboard">${icon('profile')}</a>
       </header>`;
   }
 
@@ -379,6 +388,7 @@
       setTopCount('fx-top-notifications', notificationCount.count);
     }
     if (!messageCount.error) {
+      setBadge('fx-nav-messages-badge', messageCount.count, 'messages');
       setBadge('fx-sidebar-messages-badge', messageCount.count, 'messages');
       setTopCount('fx-top-messages', messageCount.count);
     }

@@ -6,8 +6,10 @@
 
   const LANGUAGES = [
     ['en', 'English'], ['yo', 'Yorùbá'], ['ha', 'Hausa'], ['ig', 'Igbo'],
-    ['fr', 'Français'], ['ar', 'العربية'], ['pt', 'Português'], ['es', 'Español'],
-    ['sw', 'Kiswahili'], ['pcm', 'Nigerian Pidgin'], ['ko', '한국어'], ['zh-CN', '中文（简体）']
+    ['pcm', 'Nigerian Pidgin'], ['fr', 'Français'], ['es', 'Español'], ['pt', 'Português'],
+    ['sw', 'Kiswahili'], ['ar', 'العربية'], ['de', 'Deutsch'], ['it', 'Italiano'],
+    ['nl', 'Nederlands'], ['tr', 'Türkçe'], ['hi', 'हिन्दी'], ['ur', 'اردو'],
+    ['ja', '日本語'], ['ru', 'Русский'], ['ko', '한국어'], ['zh-CN', '中文（简体）']
   ];
 
   // English is the source language. Entries not yet translated remain in English.
@@ -81,6 +83,34 @@
   };
 
 
+  Object.assign(D, {
+    de: {
+      'Home':'Startseite','Friends':'Freunde','Messages':'Nachrichten','Reels':'Reels','Notifications':'Benachrichtigungen','Pages':'Seiten','Home feed':'Startseite','YOUR PEOPLE. YOUR PLACE.':'DEINE MENSCHEN. DEIN ORT.','Catch up with friends and communities.':'Bleib mit Freunden und Communities in Kontakt.','Explore rooms ↗':'Räume entdecken ↗','What\'s on your mind?':'Was geht dir durch den Kopf?','Add to your post':'Zu deinem Beitrag hinzufügen','Photo':'Foto','Video':'Video','Camera':'Kamera','Create Reel':'Reel erstellen','Poll':'Umfrage','Location':'Standort','Stories & status':'Stories & Status','Add status':'Status hinzufügen','People you may know':'Personen, die du kennen könntest','Discover people and grow your circle.':'Entdecke Menschen und erweitere deinen Kreis.','See all':'Alle anzeigen','Choose your preferred language':'Wähle deine bevorzugte Sprache','Local date & time':'Lokales Datum und Uhrzeit','Help & support':'Hilfe und Support','Privacy & security':'Datenschutz und Sicherheit','All feeds':'Alle Beiträge','Latest':'Neueste'
+    },
+    it: {
+      'Home':'Home','Friends':'Amici','Messages':'Messaggi','Reels':'Reel','Notifications':'Notifiche','Pages':'Pagine','Home feed':'Feed principale','YOUR PEOPLE. YOUR PLACE.':'LA TUA GENTE. IL TUO POSTO.','Catch up with friends and communities.':'Resta in contatto con amici e comunità.','Explore rooms ↗':'Esplora le stanze ↗','What\'s on your mind?':'A cosa stai pensando?','Add to your post':'Aggiungi al tuo post','Photo':'Foto','Video':'Video','Camera':'Fotocamera','Create Reel':'Crea un Reel','Poll':'Sondaggio','Location':'Posizione','Stories & status':'Storie e stati','Add status':'Aggiungi stato','People you may know':'Persone che potresti conoscere','Discover people and grow your circle.':'Scopri persone e amplia la tua rete.','See all':'Mostra tutto','Choose your preferred language':'Scegli la tua lingua preferita','Local date & time':'Data e ora locali','Help & support':'Aiuto e supporto','Privacy & security':'Privacy e sicurezza','All feeds':'Tutti i feed','Latest':'Più recenti'
+    },
+    nl: {
+      'Home':'Startpagina','Friends':'Vrienden','Messages':'Berichten','Reels':'Reels','Notifications':'Meldingen','Pages':'Pagina’s','Home feed':'Startoverzicht','YOUR PEOPLE. YOUR PLACE.':'JOUW MENSEN. JOUW PLEK.','Catch up with friends and communities.':'Blijf op de hoogte van vrienden en communities.','Explore rooms ↗':'Ontdek kamers ↗','What\'s on your mind?':'Wat houdt je bezig?','Add to your post':'Toevoegen aan je bericht','Photo':'Foto','Video':'Video','Camera':'Camera','Create Reel':'Reel maken','Poll':'Peiling','Location':'Locatie','Stories & status':'Verhalen en status','Add status':'Status toevoegen','People you may know':'Mensen die je misschien kent','Discover people and grow your circle.':'Ontdek mensen en breid je netwerk uit.','See all':'Alles bekijken','Choose your preferred language':'Kies je voorkeurstaal','Local date & time':'Lokale datum en tijd','Help & support':'Hulp en ondersteuning','Privacy & security':'Privacy en beveiliging','All feeds':'Alle feeds','Latest':'Nieuwste'
+    },
+    tr: {
+      'Home':'Ana sayfa','Friends':'Arkadaşlar','Messages':'Mesajlar','Reels':'Reels','Notifications':'Bildirimler','Pages':'Sayfalar','Home feed':'Ana akış','YOUR PEOPLE. YOUR PLACE.':'İNSANLARIN. YERİN.','Catch up with friends and communities.':'Arkadaşların ve topluluklarla bağlantıda kal.','Explore rooms ↗':'Odaları keşfet ↗','What\'s on your mind?':'Aklından neler geçiyor?','Add to your post':'Gönderine ekle','Photo':'Fotoğraf','Video':'Video','Camera':'Kamera','Create Reel':'Reel oluştur','Poll':'Anket','Location':'Konum','Stories & status':'Hikâyeler ve durum','Add status':'Durum ekle','People you may know':'Tanıyor olabileceğin kişiler','Discover people and grow your circle.':'Yeni kişiler keşfet ve çevreni genişlet.','See all':'Tümünü gör','Choose your preferred language':'Tercih ettiğin dili seç','Local date & time':'Yerel tarih ve saat','Help & support':'Yardım ve destek','Privacy & security':'Gizlilik ve güvenlik','All feeds':'Tüm akışlar','Latest':'En yeni'
+    },
+    hi: {
+      'Home':'होम','Friends':'दोस्त','Messages':'संदेश','Reels':'रील्स','Notifications':'सूचनाएँ','Pages':'पेज','Home feed':'होम फ़ीड','YOUR PEOPLE. YOUR PLACE.':'आपके लोग। आपकी जगह।','Catch up with friends and communities.':'दोस्तों और समुदायों से जुड़े रहें।','Explore rooms ↗':'रूम देखें ↗','What\'s on your mind?':'आपके मन में क्या है?','Add to your post':'अपनी पोस्ट में जोड़ें','Photo':'फ़ोटो','Video':'वीडियो','Camera':'कैमरा','Create Reel':'रील बनाएँ','Poll':'मतदान','Location':'स्थान','Stories & status':'स्टोरी और स्टेटस','Add status':'स्टेटस जोड़ें','People you may know':'वे लोग जिन्हें आप जान सकते हैं','Discover people and grow your circle.':'नए लोगों से जुड़ें और अपना नेटवर्क बढ़ाएँ।','See all':'सभी देखें','Choose your preferred language':'अपनी पसंदीदा भाषा चुनें','Local date & time':'स्थानीय दिनांक और समय','Help & support':'सहायता और समर्थन','Privacy & security':'गोपनीयता और सुरक्षा','All feeds':'सभी फ़ीड','Latest':'नवीनतम'
+    },
+    ur: {
+      'Home':'ہوم','Friends':'دوست','Messages':'پیغامات','Reels':'ریلز','Notifications':'اطلاعات','Pages':'صفحات','Home feed':'ہوم فیڈ','YOUR PEOPLE. YOUR PLACE.':'آپ کے لوگ۔ آپ کی جگہ۔','Catch up with friends and communities.':'دوستوں اور کمیونٹیز سے جڑے رہیں۔','Explore rooms ↗':'رومز دیکھیں ↗','What\'s on your mind?':'آپ کے ذہن میں کیا ہے؟','Add to your post':'اپنی پوسٹ میں شامل کریں','Photo':'تصویر','Video':'ویڈیو','Camera':'کیمرہ','Create Reel':'ریل بنائیں','Poll':'رائے شماری','Location':'مقام','Stories & status':'اسٹوریز اور اسٹیٹس','Add status':'اسٹیٹس شامل کریں','People you may know':'وہ لوگ جنہیں آپ جان سکتے ہیں','Discover people and grow your circle.':'نئے لوگوں سے ملیں اور اپنا حلقہ بڑھائیں۔','See all':'سب دیکھیں','Choose your preferred language':'اپنی پسندیدہ زبان منتخب کریں','Local date & time':'مقامی تاریخ اور وقت','Help & support':'مدد اور معاونت','Privacy & security':'رازداری اور تحفظ','All feeds':'تمام فیڈز','Latest':'تازہ ترین'
+    },
+    ja: {
+      'Home':'ホーム','Friends':'友達','Messages':'メッセージ','Reels':'リール','Notifications':'通知','Pages':'ページ','Home feed':'ホームフィード','YOUR PEOPLE. YOUR PLACE.':'あなたの人々。あなたの場所。','Catch up with friends and communities.':'友達やコミュニティの最新情報をチェックしましょう。','Explore rooms ↗':'ルームを見る ↗','What\'s on your mind?':'今、何を考えていますか？','Add to your post':'投稿に追加','Photo':'写真','Video':'動画','Camera':'カメラ','Create Reel':'リールを作成','Poll':'投票','Location':'場所','Stories & status':'ストーリーとステータス','Add status':'ステータスを追加','People you may know':'知り合いかもしれない人','Discover people and grow your circle.':'新しい人とつながり、輪を広げましょう。','See all':'すべて表示','Choose your preferred language':'希望する言語を選択','Local date & time':'現地の日付と時刻','Help & support':'ヘルプとサポート','Privacy & security':'プライバシーとセキュリティ','All feeds':'すべてのフィード','Latest':'最新'
+    },
+    ru: {
+      'Home':'Главная','Friends':'Друзья','Messages':'Сообщения','Reels':'Клипы','Notifications':'Уведомления','Pages':'Страницы','Home feed':'Лента','YOUR PEOPLE. YOUR PLACE.':'ВАШИ ЛЮДИ. ВАШЕ МЕСТО.','Catch up with friends and communities.':'Будьте в курсе новостей друзей и сообществ.','Explore rooms ↗':'Найти комнаты ↗','What\'s on your mind?':'О чём вы думаете?','Add to your post':'Добавить к публикации','Photo':'Фото','Video':'Видео','Camera':'Камера','Create Reel':'Создать клип','Poll':'Опрос','Location':'Местоположение','Stories & status':'Истории и статус','Add status':'Добавить статус','People you may know':'Возможно, вы знакомы','Discover people and grow your circle.':'Знакомьтесь и расширяйте круг общения.','See all':'Показать все','Choose your preferred language':'Выберите предпочитаемый язык','Local date & time':'Местные дата и время','Help & support':'Помощь и поддержка','Privacy & security':'Конфиденциальность и безопасность','All feeds':'Все публикации','Latest':'Сначала новые'
+    }
+  });
+
+
   const EXTRA = {
     yo: {
       'WELCOME BACK':'Ẹ kú àbọ̀','JOIN THE COMMUNITY':'DARAPỌ̀ MỌ́ ÀWỌN ÈNÌYÀN','Log in to Frnxup':'Wọlé sí Frnxup','Create your account':'Ṣẹ̀dá àkọọ́lẹ̀ rẹ','Sign in with your registered email address or username.':'Wọlé pẹ̀lú ímeèlì tàbí orúkọ aṣàmúlò tí o fi forúkọ sílẹ̀.','Set up your Frnxup account to connect, express and rise.':'Ṣètò àkọọ́lẹ̀ Frnxup rẹ láti bá ènìyàn sọ̀rọ̀, láti fi ara rẹ hàn àti láti gbèrú.','Don\'t have a Frnxup account?':'Ṣé o kò ní àkọọ́lẹ̀ Frnxup?','Already have a Frnxup account?':'Ṣé o ti ní àkọọ́lẹ̀ Frnxup tẹ́lẹ̀?','Only members with a valid sign-in session can enter Frnxup.':'Àwọn ọmọ ẹgbẹ́ tí wọ́n bá ti wọlé ní ààbò nìkan ló lè wọ Frnxup.','Your account is protected by secure sign-in and session checks.':'A ń dáàbò bo àkọọ́lẹ̀ rẹ pẹ̀lú ìwọlé ààbò àti àyẹ̀wò ìpàdé.','Use a unique password with at least 8 characters. Keep your login details private.':'Lo ọ̀rọ̀ aṣínà pàtàkì tó ní ó kéré tán àmì mẹ́jọ. Pa àlàyé ìwọlé rẹ mọ́ fúnra rẹ.','letters, numbers and underscore':'Àwọn lẹ́tà, nọ́ńbà àti àmì ìsàlẹ̀','At least 8 characters':'Ó kéré tán àmì mẹ́jọ','Communities & rooms':'Àwọn àwùjọ àti yàrá','Find people':'Wá àwọn ènìyàn','Saved posts':'Àwọn ìtẹ̀jáde tí a fi pamọ́','Privacy & security':'Ìpamọ́ àti ààbò','Help and support':'Ìrànlọ́wọ́ àti àtìlẹ́yìn','Switch appearance':'Yí ìrísí padà'
@@ -116,6 +146,36 @@
       'WELCOME BACK':'欢迎回来','JOIN THE COMMUNITY':'加入社区','Log in to Frnxup':'登录 Frnxup','Create your account':'创建你的账号','Sign in with your registered email address or username.':'使用你注册的电子邮箱或用户名登录。','Set up your Frnxup account to connect, express and rise.':'设置 Frnxup 账号，与他人联系、表达自己并不断成长。','Don\'t have a Frnxup account?':'还没有 Frnxup 账号？','Already have a Frnxup account?':'已经拥有 Frnxup 账号？','Only members with a valid sign-in session can enter Frnxup.':'只有拥有有效登录会话的会员才能进入 Frnxup。','Your account is protected by secure sign-in and session checks.':'你的账号受到安全登录和会话检查的保护。','Use a unique password with at least 8 characters. Keep your login details private.':'请使用至少 8 位的专属密码，并妥善保管登录信息。','letters, numbers and underscore':'字母、数字和下划线','At least 8 characters':'至少 8 个字符','Communities & rooms':'社区和聊天室','Find people':'寻找用户','Saved posts':'已保存的动态','Privacy & security':'隐私与安全','Help and support':'帮助与支持','Switch appearance':'切换外观'
     }
   };
+  Object.assign(EXTRA.yo, {
+    'Add to your post':'Fi kún ìtẹ̀jáde rẹ', 'Camera':'Kámẹ́rà', 'Create Reel':'Ṣẹ̀dá Reel',
+    'Stories & status':'Ìtàn àti ipò', 'People you may know':'Àwọn ènìyàn tí o lè mọ̀',
+    'Discover people and grow your circle.':'Ṣàwárí àwọn ènìyàn kí o sì mú àjọṣe rẹ gbòòrò.',
+    'Choose your preferred language':'Yan èdè tí o fẹ́', 'Local date & time':'Ọjọ́ àti àkókò agbègbè',
+    'Help & support':'Ìrànlọ́wọ́ àti àtìlẹ́yìn', 'Pages':'Àwọn ojú-ìwé'
+  });
+  Object.assign(EXTRA.ha, {
+    'Add to your post':'Ƙara wa ga rubutunka', 'Camera':'Kyamara', 'Create Reel':'Ƙirƙiri Reel',
+    'Stories & status':'Labari da matsayi', 'People you may know':'Mutanen da za ka iya sani',
+    'Discover people and grow your circle.':'Nemo mutane kuma faɗaɗa abokanka.',
+    'Choose your preferred language':'Zaɓi harshen da ka fi so', 'Local date & time':'Kwanan wata da lokacin yankinka',
+    'Help & support':'Taimako da tallafi', 'Pages':'Shafuka'
+  });
+  Object.assign(EXTRA.ig, {
+    'Add to your post':'Tinye na mbipụta gị', 'Camera':'Igwefoto', 'Create Reel':'Mepụta Reel',
+    'Stories & status':'Akụkọ na ọnọdụ', 'People you may know':'Ndị ị nwere ike ịma',
+    'Discover people and grow your circle.':'Chọpụta ndị mmadụ ma gbasaa ndị ị maara.',
+    'Choose your preferred language':'Họrọ asụsụ masịrị gị', 'Local date & time':'Ụbọchị na oge mpaghara',
+    'Help & support':'Enyemaka na nkwado', 'Pages':'Peeji'
+  });
+  Object.assign(EXTRA.pcm, {
+    'Home':'Home', 'Friends':'Friends', 'Messages':'Messages', 'Reels':'Reels', 'Notifications':'Notifications', 'Pages':'Pages',
+    'Add to your post':'Add to your post', 'Camera':'Camera', 'Create Reel':'Create Reel',
+    'Stories & status':'Stories and status', 'People you may know':'People wey you fit sabi',
+    'Discover people and grow your circle.':'Meet new people and grow your circle.',
+    'Choose your preferred language':'Choose the language wey you prefer', 'Local date & time':'Your local date and time',
+    'Help & support':'Help and support'
+  });
+
   Object.entries(EXTRA).forEach(([language, entries]) => Object.assign(D[language], entries));
 
   const byCode = Object.fromEntries(LANGUAGES.map(([code, name]) => [code, name]));
@@ -186,10 +246,11 @@
   function setLanguage(code, persist = true) {
     activeLanguage = LANGUAGES.some(([id]) => id === code) ? code : 'en';
     document.documentElement.lang = activeLanguage === 'zh-CN' ? 'zh-CN' : activeLanguage;
-    document.documentElement.dir = activeLanguage === 'ar' ? 'rtl' : 'ltr';
+    document.documentElement.dir = ['ar', 'ur'].includes(activeLanguage) ? 'rtl' : 'ltr';
     try { localStorage.setItem('frnxup_language', activeLanguage); } catch (_) {}
     document.querySelectorAll('.fx-language-select').forEach(select => { select.value = activeLanguage; });
     translateSubtree(document.body);
+    document.dispatchEvent(new CustomEvent('frnxup:languagechange', { detail: { language: activeLanguage } }));
     if (persist && window.FX?.client) {
       (async () => {
         try {
@@ -225,10 +286,13 @@
     select.addEventListener('change', () => setLanguage(select.value, true));
     wrap.append(label, select);
 
+    const footerSlot = document.querySelector('[data-frnxup-language-slot]');
     const visible = selector => selector && getComputedStyle(selector).display !== 'none';
     const brandHeader = document.querySelector('.brand-header');
     const topbar = document.querySelector('.fx-topbar');
-    if (visible(brandHeader)) {
+    if (footerSlot) {
+      footerSlot.append(wrap);
+    } else if (visible(brandHeader)) {
       const menuButton = brandHeader.querySelector('.menu-button');
       if (menuButton) brandHeader.insertBefore(wrap, menuButton);
       else brandHeader.append(wrap);
