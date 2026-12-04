@@ -2,33 +2,57 @@
   const shell = document.querySelector('[data-frnxup-shell]');
   if (!shell) return;
 
-  // Resolve every shared-header destination from this app's own folder.
-  // This keeps navigation inside Frnxup even when the project is deployed
-  // below a domain subpath (for example, /Frnxup-main/).
+  // Resolve shared navigation routes from this app's own folder. This keeps
+  // links correct when Frnxup is deployed below a domain subpath.
   const scriptUrl = document.currentScript && document.currentScript.src;
   const appRoot = scriptUrl
     ? new URL('../', scriptUrl)
     : new URL('/', location.origin);
   const appHref = (path) => new URL(String(path || '').replace(/^\/+/, ''), appRoot).href;
   const routePath = (path) => new URL(String(path || '').replace(/^\/+/, ''), appRoot).pathname;
+  const isDashboard = document.body.classList.contains('user-dashboard');
+
+  // Load the one drawer stylesheet centrally so every page using this layout
+  // receives the same navigation without adding a second page-specific menu.
+  if (!document.getElementById('fx-unified-sidebar-css')) {
+    const styleLink = document.createElement('link');
+    styleLink.id = 'fx-unified-sidebar-css';
+    styleLink.rel = 'stylesheet';
+    styleLink.href = `${appHref('/Css/unified-sidebar.css')}?v=20261204-one-sidebar`;
+    document.head.appendChild(styleLink);
+  }
 
   const icons = {
     home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
     friends: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M16 5.5a3 3 0 0 1 0 5.8M18 14a5 5 0 0 1 3 4.6V20"/>',
     messages: '<path d="M20.5 11.5a8.5 8.5 0 0 1-9 8.5 9.7 9.7 0 0 1-4-.8L3 21l1.5-4A8.3 8.3 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.5 8.5 0 0 1 8.5 8.5Z"/><path d="M7 12h.01M12 12h.01M17 12h.01"/>',
     rooms: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 9h8M8 13h5M8 17h3"/>',
-    horn: '<path d="M3 10v4a2 2 0 0 0 2 2h2l10 4V4L7 8H5a2 2 0 0 0-2 2Z"/><path d="M7 16l2 5h4l-2-4M20 9l2-2M20 15l2 2"/>',
-    profile: '<circle cx="12" cy="8" r="3.5"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    notifications: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
     reel: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3zM7 5l3-3M14 5l3-3M7 19l3 3M14 19l3 3"/>',
-    market: '<path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2M9 12h.01M15 12h.01"/>'
+    market: '<path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2M9 12h.01M15 12h.01"/>',
+    profile: '<circle cx="12" cy="8" r="3.5"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    edit: '<path d="m15 5 4 4M4 20l4.2-.9L19 8.3a2.1 2.1 0 0 0-3-3L5.2 16.1 4 20Z"/>',
+    pages: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+    memory: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    education: '<path d="m3 9 9-5 9 5-9 5-9-5Z"/><path d="M7 11v5c3.2 2.5 6.8 2.5 10 0v-5M21 9v6"/>',
+    privacy: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>',
+    help: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.3 1.8c-1.2 1.1-1.9 1.4-1.9 3M12 17h.01"/>',
+    theme: '<path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z"/>',
+    logout: '<path d="M10 17l5-5-5-5M15 12H3M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/>',
+    login: '<path d="M14 17l5-5-5-5M19 12H7M12 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6"/>',
+    close: '<path d="m6 6 12 12M18 6 6 18"/>'
   };
-  const icon = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${icons[name]}</svg>`;
-  const links = [
+  const icon = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${icons[name] || ''}</svg>`;
+
+  // Keep the existing compact shortcut row on standard pages. The dashboard
+  // has its own search/action bar, so its hidden legacy header is not injected
+  // (this also prevents duplicate hamburger IDs and duplicate menu buttons).
+  const headerLinks = [
     ['Home', '/index.html', 'home'],
     ['Friends', '/Friends/index.html', 'friends'],
     ['Messages', '/Messages/index.html', 'messages'],
     ['Rooms', '/Rooms/index.html', 'rooms'],
-    ['Notifications', '/Notifications/index.html', 'horn'],
+    ['Notifications', '/Notifications/index.html', 'notifications'],
     ['Create Reel', '/Reels/index.html?create=1', 'reel'],
     ['Frnxup Market', '/Market/index.html', 'market']
   ];
@@ -38,48 +62,288 @@
     if (key === 'friends') return current.startsWith(routePath('/Friends/'));
     if (key === 'messages') return current.startsWith(routePath('/Messages/'));
     if (key === 'rooms') return current.startsWith(routePath('/Rooms/'));
-    if (key === 'horn') return current.startsWith(routePath('/Notifications/'));
+    if (key === 'notifications') return current.startsWith(routePath('/Notifications/'));
     if (key === 'reel') return current.startsWith(routePath('/Reels/'));
     if (key === 'market') return current.startsWith(routePath('/Market/'));
     return false;
   };
 
-  shell.innerHTML = `
-    <header class="brand-header">
-      <a class="brand" href="${appHref('/index.html')}"><img src="${appHref('/Asset/frnxup-mark.svg')}" alt=""><span>Frnxup</span></a>
-      <button class="menu-button" id="fx-menu" aria-label="Open menu" title="Menu">☰</button>
-      <nav class="menu-popover" id="fx-menu-pop" aria-label="More navigation">
-        <a href="${appHref('/Rooms/index.html')}">Communities &amp; rooms</a>
-        <a href="${appHref('/Friends/index.html')}">Find people</a>
-        <a href="${appHref('/Posts/saved.html')}">Saved posts</a>
-        <a href="${appHref('/Dashboard/memories.html')}">Your memories</a>
-        <a href="${appHref('/Dashboard/index.html')}">Your dashboard</a>
-        <a href="${appHref('/Pages/index.html')}">Your Pages</a>
-        <a href="${appHref('/Market/index.html')}">Frnxup-Market</a>
-        <a href="${appHref('/Dashboard/privacy.html')}">Privacy &amp; security</a>
-        <a href="${appHref('/help.html')}">Help and support</a>
-        <button type="button" data-theme-toggle aria-pressed="false">Switch appearance</button>
-        <a href="${appHref('/Auth/index.html')}">Log in / Sign up</a>
-      </nav>
-    </header>
-    <header class="action-header">
-      <nav class="action-nav" aria-label="Main actions">
-        ${links.map(([label, url, key]) => `<a class="action-link ${activeFor(key) ? 'selected' : ''}" href="${appHref(url)}" title="${label}" aria-label="${label}">${icon(key)}${key==='friends'?'<span class="fx-nav-badge" id="fx-nav-friends-badge" hidden></span>':key==='horn'?'<span class="fx-nav-badge" id="fx-nav-notifications-badge" hidden></span>':''}</a>`).join('')}
-      </nav>
-      <a class="dashboard-icon" href="${appHref('/Dashboard/index.html')}" title="User dashboard" aria-label="User dashboard">${icon('profile')}</a>
-    </header>`;
-
-  if (!document.getElementById('fx-header-badge-style')) {
-    const badgeStyle = document.createElement('style');
-    badgeStyle.id = 'fx-header-badge-style';
-    badgeStyle.textContent = '.action-link{position:relative}.action-link .fx-nav-badge{display:grid!important;place-items:center;position:absolute;top:5px;right:2px;min-width:18px;height:18px;padding:0 4px;border:2px solid #242526;border-radius:999px;background:#ed334c;color:#fff;font:800 10px/1 Manrope,Arial,sans-serif;box-sizing:border-box;z-index:2}.action-link .fx-nav-badge[hidden]{display:none!important}@media(max-width:700px){.action-link .fx-nav-badge{top:4px;right:0;min-width:17px;height:17px;font-size:9px}}';
-    document.head.appendChild(badgeStyle);
+  if (isDashboard) {
+    shell.replaceChildren();
+  } else {
+    shell.innerHTML = `
+      <header class="brand-header">
+        <a class="brand" href="${appHref('/index.html')}"><img src="${appHref('/Asset/frnxup-mark.svg')}" alt=""><span>Frnxup</span></a>
+        <button class="menu-button fx-menu-trigger" id="fx-global-menu-trigger" data-fx-sidebar-trigger type="button" aria-label="Open navigation" aria-controls="fx-unified-sidebar" aria-expanded="false"><span aria-hidden="true">☰</span></button>
+      </header>
+      <header class="action-header">
+        <nav class="action-nav" aria-label="Main shortcuts">
+          ${headerLinks.map(([label, url, key]) => `<a class="action-link ${activeFor(key) ? 'selected' : ''}" href="${appHref(url)}" title="${label}" aria-label="${label}">${icon(key)}${key==='friends'?'<span class="fx-nav-badge" id="fx-nav-friends-badge" hidden></span>':key==='notifications'?'<span class="fx-nav-badge" id="fx-nav-notifications-badge" hidden></span>':''}</a>`).join('')}
+        </nav>
+        <a class="dashboard-icon" href="${appHref('/Dashboard/index.html')}" title="User dashboard" aria-label="User dashboard">${icon('profile')}</a>
+      </header>`;
   }
 
-  document.getElementById('fx-menu')?.addEventListener('click', () => document.getElementById('fx-menu-pop')?.classList.toggle('open'));
-  document.addEventListener('click', (event) => {
-    const pop = document.getElementById('fx-menu-pop');
-    if (pop && !pop.contains(event.target) && event.target.id !== 'fx-menu') pop.classList.remove('open');
+  const sidebar = document.createElement('aside');
+  sidebar.id = 'fx-unified-sidebar';
+  sidebar.className = 'fx-unified-sidebar';
+  sidebar.setAttribute('aria-label', 'Frnxup navigation');
+  sidebar.setAttribute('aria-hidden', 'true');
+  sidebar.inert = true;
+  sidebar.innerHTML = `
+    <div class="fx-sidebar-head">
+      <a class="fx-sidebar-brand" href="${appHref('/index.html')}"><img src="${appHref('/Asset/frnxup-mark.svg')}" alt=""><span>Frnxup</span></a>
+      <button class="fx-sidebar-close" type="button" aria-label="Close navigation">×</button>
+    </div>
+    <a class="fx-sidebar-account" id="fx-sidebar-account" href="${appHref('/Dashboard/profile.html')}" hidden>
+      <span class="fx-sidebar-avatar" id="fx-sidebar-avatar">F</span>
+      <span class="fx-sidebar-account-copy"><b id="fx-sidebar-name">Frnxup member</b><small id="fx-sidebar-handle">View your profile</small></span>
+      ${icon('profile')}
+    </a>
+    <nav class="fx-sidebar-scroll" aria-label="Sidebar links">
+      <div class="fx-sidebar-group">
+        <span class="fx-sidebar-label">Main menu</span>
+        <a class="fx-sidebar-link" data-sidebar-route="home" href="${appHref('/index.html')}">${icon('home')}<span>Home</span></a>
+        <a class="fx-sidebar-link" data-sidebar-route="friends" href="${appHref('/Friends/index.html')}">${icon('friends')}<span>Friends</span><span class="fx-sidebar-badge" id="fx-sidebar-friends-badge" hidden></span></a>
+        <a class="fx-sidebar-link" data-sidebar-route="messages" href="${appHref('/Messages/index.html')}">${icon('messages')}<span>Messages</span><span class="fx-sidebar-badge" id="fx-sidebar-messages-badge" hidden></span></a>
+        <a class="fx-sidebar-link" data-sidebar-route="rooms" href="${appHref('/Rooms/index.html')}">${icon('rooms')}<span>Rooms</span></a>
+        <a class="fx-sidebar-link" data-sidebar-route="notifications" href="${appHref('/Notifications/index.html')}">${icon('notifications')}<span>Notifications</span><span class="fx-sidebar-badge" id="fx-sidebar-notifications-badge" hidden></span></a>
+        <a class="fx-sidebar-link" data-sidebar-route="reels" href="${appHref('/Reels/index.html')}">${icon('reel')}<span>Reels</span></a>
+        <a class="fx-sidebar-link" data-sidebar-route="market" href="${appHref('/Market/index.html')}">${icon('market')}<span>Frnxup Market</span></a>
+      </div>
+      <div class="fx-sidebar-group">
+        <span class="fx-sidebar-label">Your Frnxup</span>
+        <a class="fx-sidebar-link" data-sidebar-route="dashboard" href="${appHref('/Dashboard/index.html')}">${icon('profile')}<span>Dashboard</span></a>
+        <a class="fx-sidebar-link" data-sidebar-route="profile" href="${appHref('/Dashboard/profile.html')}">${icon('profile')}<span>Your profile</span></a>
+        <a class="fx-sidebar-link" data-sidebar-route="profile-settings" href="${appHref('/Dashboard/profile-settings.html')}">${icon('edit')}<span>Edit profile</span></a>
+        <a class="fx-sidebar-link" data-sidebar-route="pages" href="${appHref('/Pages/index.html')}">${icon('pages')}<span>Your Pages</span></a>
+        <a class="fx-sidebar-link" data-sidebar-route="memories" href="${appHref('/Dashboard/memories.html')}">${icon('memory')}<span>Your memories</span></a>
+      </div>
+      <div class="fx-sidebar-group">
+        <span class="fx-sidebar-label">Learning &amp; support</span>
+        <a class="fx-sidebar-link fx-sidebar-edu" data-sidebar-route="education" href="${appHref('/Edu-Afrika/index.html')}">${icon('education')}<span>EDU-AFRIKA</span></a>
+        <a class="fx-sidebar-link" data-sidebar-route="privacy" href="${appHref('/Dashboard/privacy.html')}">${icon('privacy')}<span>Privacy &amp; security</span></a>
+        <a class="fx-sidebar-link" data-sidebar-route="help" href="${appHref('/help.html')}">${icon('help')}<span>Help &amp; support</span></a>
+      </div>
+    </nav>
+    <div class="fx-sidebar-footer">
+      <button class="fx-sidebar-theme" type="button" data-theme-toggle aria-pressed="false">${icon('theme')}<span>Switch appearance</span></button>
+      <a class="fx-sidebar-link fx-sidebar-auth" id="fx-sidebar-login" href="${appHref('/Auth/index.html')}">${icon('login')}<span>Log in / Sign up</span></a>
+      <button class="fx-sidebar-logout" id="fx-sidebar-logout" type="button" hidden>${icon('logout')}<span>Sign out</span></button>
+    </div>`;
+
+  const backdrop = document.createElement('div');
+  backdrop.className = 'fx-sidebar-backdrop';
+  backdrop.id = 'fx-sidebar-backdrop';
+  backdrop.hidden = true;
+  backdrop.setAttribute('aria-hidden', 'true');
+  document.body.append(backdrop, sidebar);
+
+  // Set the active state for links in the shared sidebar.
+  const sidebarRoutes = {
+    home: () => current === appRoot.pathname || current === routePath('/index.html'),
+    friends: () => current.startsWith(routePath('/Friends/')),
+    messages: () => current.startsWith(routePath('/Messages/')),
+    rooms: () => current.startsWith(routePath('/Rooms/')),
+    notifications: () => current.startsWith(routePath('/Notifications/')),
+    reels: () => current.startsWith(routePath('/Reels/')),
+    market: () => current.startsWith(routePath('/Market/')),
+    dashboard: () => current === routePath('/Dashboard/index.html'),
+    profile: () => current === routePath('/Dashboard/profile.html'),
+    'profile-settings': () => current === routePath('/Dashboard/profile-settings.html'),
+    pages: () => current.startsWith(routePath('/Pages/')),
+    memories: () => current === routePath('/Dashboard/memories.html'),
+    education: () => current.startsWith(routePath('/Edu-Afrika/')),
+    privacy: () => current === routePath('/Dashboard/privacy.html') || current === routePath('/Dashboard/security.html'),
+    help: () => current === routePath('/help.html')
+  };
+  sidebar.querySelectorAll('[data-sidebar-route]').forEach((link) => {
+    const route = link.dataset.sidebarRoute;
+    if (sidebarRoutes[route]?.()) {
+      link.classList.add('is-active');
+      link.setAttribute('aria-current', 'page');
+    }
+  });
+
+  const triggers = [...document.querySelectorAll('[data-fx-sidebar-trigger]')];
+  // The member dashboard owns its search bar and visible hamburger. Attach it
+  // to this same drawer; do not add another header/menu button to that page.
+  if (isDashboard) {
+    const dashboardTrigger = document.querySelector('.user-dashboard .fx-topbar .fx-menu-trigger');
+    if (dashboardTrigger && !triggers.includes(dashboardTrigger)) {
+      dashboardTrigger.setAttribute('data-fx-sidebar-trigger', '');
+      dashboardTrigger.setAttribute('aria-controls', 'fx-unified-sidebar');
+      dashboardTrigger.setAttribute('aria-expanded', 'false');
+      triggers.push(dashboardTrigger);
+    }
+  }
+
+  let isOpen = false;
+  let ownsHistoryEntry = false;
+  let pendingNavigation = null;
+  let lastTrigger = null;
+
+  function setTriggersExpanded(expanded) {
+    triggers.forEach((trigger) => {
+      trigger.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+      trigger.setAttribute('aria-label', expanded ? 'Close navigation' : 'Open navigation');
+    });
+  }
+
+  function openSidebar(trigger) {
+    if (isOpen) return;
+    isOpen = true;
+    lastTrigger = trigger || lastTrigger;
+    sidebar.classList.add('is-open');
+    sidebar.setAttribute('aria-hidden', 'false');
+    sidebar.inert = false;
+    backdrop.hidden = false;
+    backdrop.setAttribute('aria-hidden', 'false');
+    backdrop.classList.add('is-open');
+    document.body.classList.add('fx-sidebar-open');
+    setTriggersExpanded(true);
+    try {
+      window.history.pushState({ ...(window.history.state || {}), fxSidebarOpen: true }, '', window.location.href);
+      ownsHistoryEntry = true;
+    } catch (_) { ownsHistoryEntry = false; }
+    sidebar.querySelector('.fx-sidebar-close')?.focus({ preventScroll: true });
+  }
+
+  function closeSidebar(fromHistory = false, restoreFocus = true) {
+    if (!isOpen) return;
+    isOpen = false;
+    sidebar.classList.remove('is-open');
+    sidebar.setAttribute('aria-hidden', 'true');
+    sidebar.inert = true;
+    backdrop.classList.remove('is-open');
+    backdrop.setAttribute('aria-hidden', 'true');
+    backdrop.hidden = true;
+    document.body.classList.remove('fx-sidebar-open');
+    setTriggersExpanded(false);
+    const removeHistoryEntry = ownsHistoryEntry && !fromHistory;
+    ownsHistoryEntry = false;
+    if (removeHistoryEntry) {
+      try { window.history.back(); } catch (_) {}
+    }
+    if (restoreFocus && lastTrigger?.isConnected) lastTrigger.focus({ preventScroll: true });
+  }
+
+  triggers.forEach((trigger) => trigger.addEventListener('click', (event) => {
+    event.preventDefault();
+    if (isOpen) closeSidebar();
+    else openSidebar(trigger);
+  }));
+  sidebar.querySelector('.fx-sidebar-close')?.addEventListener('click', () => closeSidebar());
+  backdrop.addEventListener('click', () => closeSidebar());
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && isOpen) {
+      event.preventDefault();
+      closeSidebar();
+    }
+  });
+  window.addEventListener('popstate', () => {
+    if (pendingNavigation) {
+      const destination = pendingNavigation;
+      pendingNavigation = null;
+      window.location.assign(destination);
+      return;
+    }
+    if (isOpen) closeSidebar(true);
+  });
+
+  // Remove the temporary drawer history entry before following a link, so
+  // the phone's Back button does not land on a stale duplicate page state.
+  sidebar.addEventListener('click', (event) => {
+    const link = event.target.closest('a[href]');
+    if (!link) return;
+    const modified = event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target === '_blank';
+    if (modified) return;
+    if (ownsHistoryEntry) {
+      event.preventDefault();
+      pendingNavigation = link.href;
+      closeSidebar(true, false);
+      ownsHistoryEntry = false;
+      try { window.history.back(); } catch (_) { window.location.assign(link.href); }
+      window.setTimeout(() => {
+        if (pendingNavigation) {
+          const destination = pendingNavigation;
+          pendingNavigation = null;
+          window.location.assign(destination);
+        }
+      }, 180);
+    } else {
+      closeSidebar(true, false);
+    }
+  });
+
+  function setBadge(elementId, count, description) {
+    const node = document.getElementById(elementId);
+    if (!node) return;
+    const value = Number(count || 0);
+    node.textContent = value > 99 ? '99+' : String(value);
+    node.hidden = value < 1;
+    node.setAttribute('aria-label', value ? `${value} unread ${description}` : `No unread ${description}`);
+  }
+
+  function setTopCount(elementId, count) {
+    const node = document.getElementById(elementId);
+    if (!node) return;
+    const value = Number(count || 0);
+    node.textContent = value > 99 ? '99+' : String(value);
+  }
+
+  async function refreshSidebarIdentity() {
+    if (!window.FX?.client || !window.FX?.user) return;
+    try {
+      const profile = await FX.loadProfile?.() || FX.profile || {};
+      const account = document.getElementById('fx-sidebar-account');
+      const nameNode = document.getElementById('fx-sidebar-name');
+      const handleNode = document.getElementById('fx-sidebar-handle');
+      const avatarNode = document.getElementById('fx-sidebar-avatar');
+      const name = profile.display_name || profile.username || FX.user.email || 'Frnxup member';
+      if (nameNode) nameNode.textContent = name;
+      if (handleNode) handleNode.textContent = profile.username ? `@${profile.username}` : 'View your profile';
+      if (avatarNode) {
+        avatarNode.replaceChildren();
+        const initial = String(name).trim().charAt(0).toUpperCase() || 'F';
+        avatarNode.textContent = initial;
+        if (profile.avatar_path && FX.mediaUrl) {
+          try {
+            const avatarUrl = await FX.mediaUrl(profile.avatar_path);
+            if (avatarUrl) {
+              const image = document.createElement('img');
+              image.src = avatarUrl;
+              image.alt = '';
+              image.onerror = () => { avatarNode.replaceChildren(); avatarNode.textContent = initial; };
+              avatarNode.replaceChildren(image);
+            }
+          } catch (_) { /* Keep the member's initial as a safe fallback. */ }
+        }
+      }
+      if (account) account.hidden = false;
+    } catch (_) { /* Navigation must remain available if profile data is offline. */ }
+  }
+
+  function updateSidebarAuthState(isSignedIn) {
+    const login = document.getElementById('fx-sidebar-login');
+    const logout = document.getElementById('fx-sidebar-logout');
+    if (login) login.hidden = !!isSignedIn;
+    if (logout) logout.hidden = !isSignedIn;
+  }
+
+  document.getElementById('fx-sidebar-logout')?.addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    if (!window.FX?.client) return;
+    button.disabled = true;
+    try {
+      try { await FX.trackActivity?.('sign_out', 'auth', location.pathname); } catch (_) {}
+      const { error } = await FX.client.auth.signOut();
+      if (error) throw error;
+      window.location.href = appHref('/index.html');
+    } catch (error) {
+      button.disabled = false;
+      FX.toast?.(error.message || 'Unable to sign out. Please try again.');
+    }
   });
 
   let headerBadgeTimer = null;
@@ -89,24 +353,43 @@
   };
 
   async function refreshHeaderBadges() {
-    if (!window.FX?.client) return;
+    if (!window.FX?.client) {
+      updateSidebarAuthState(false);
+      return;
+    }
     try { await FX.loadUser(); } catch (_) { return; }
-    if (!FX.user) return;
+    if (!FX.user) {
+      updateSidebarAuthState(false);
+      return;
+    }
+    updateSidebarAuthState(true);
     const uid = FX.user.id;
-    const [friendCount, notificationCount] = await Promise.all([
-      FX.client.from('friend_requests').select('id', {count:'exact',head:true}).eq('receiver_id',uid).eq('status','pending'),
-      FX.client.from('notifications').select('id', {count:'exact',head:true}).eq('user_id',uid).is('read_at',null)
+    const [friendCount, notificationCount, messageCount] = await Promise.all([
+      FX.client.from('friend_requests').select('id', { count: 'exact', head: true }).eq('receiver_id', uid).eq('status', 'pending'),
+      FX.client.from('notifications').select('id', { count: 'exact', head: true }).eq('user_id', uid).is('read_at', null),
+      FX.client.from('message_receipts').select('id', { count: 'exact', head: true }).eq('user_id', uid).is('read_at', null)
     ]);
-    const setBadge = (selector, count) => {
-      const node = document.querySelector(selector);
-      if (!node) return;
-      const value = Number(count || 0);
-      node.textContent = value > 99 ? '99+' : String(value);
-      node.hidden = value < 1;
-      node.setAttribute('aria-label', value ? `${value} new ${selector.includes('friends') ? 'friend requests' : 'notifications'}` : 'No new alerts');
-    };
-    if (!friendCount.error) setBadge('#fx-nav-friends-badge', friendCount.count);
-    if (!notificationCount.error) setBadge('#fx-nav-notifications-badge', notificationCount.count);
+    if (!friendCount.error) {
+      setBadge('fx-nav-friends-badge', friendCount.count, 'friend requests');
+      setBadge('fx-sidebar-friends-badge', friendCount.count, 'friend requests');
+    }
+    if (!notificationCount.error) {
+      setBadge('fx-nav-notifications-badge', notificationCount.count, 'notifications');
+      setBadge('fx-sidebar-notifications-badge', notificationCount.count, 'notifications');
+      setTopCount('fx-top-notifications', notificationCount.count);
+    }
+    if (!messageCount.error) {
+      setBadge('fx-sidebar-messages-badge', messageCount.count, 'messages');
+      setTopCount('fx-top-messages', messageCount.count);
+    }
+    refreshSidebarIdentity();
+  }
+
+  if (!document.getElementById('fx-header-badge-style')) {
+    const badgeStyle = document.createElement('style');
+    badgeStyle.id = 'fx-header-badge-style';
+    badgeStyle.textContent = '.action-link{position:relative}.action-link .fx-nav-badge{display:grid!important;place-items:center;position:absolute;top:5px;right:2px;min-width:18px;height:18px;padding:0 4px;border:2px solid #242526;border-radius:999px;background:#ed334c;color:#fff;font:800 10px/1 Manrope,Arial,sans-serif;box-sizing:border-box;z-index:2}.action-link .fx-nav-badge[hidden]{display:none!important}@media(max-width:700px){.action-link .fx-nav-badge{top:4px;right:0;min-width:17px;height:17px;font-size:9px}}';
+    document.head.appendChild(badgeStyle);
   }
 
   document.addEventListener('DOMContentLoaded', async () => {
@@ -118,21 +401,24 @@
         window.setInterval(refreshHeaderBadges, 45000);
         try {
           FX.client.channel(`fx-header-alerts-${FX.user.id}`)
-            .on('postgres_changes',{event:'*',schema:'public',table:'notifications',filter:`user_id=eq.${FX.user.id}`},scheduleHeaderBadgeRefresh)
-            .on('postgres_changes',{event:'*',schema:'public',table:'friend_requests',filter:`receiver_id=eq.${FX.user.id}`},scheduleHeaderBadgeRefresh)
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${FX.user.id}` }, scheduleHeaderBadgeRefresh)
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'friend_requests', filter: `receiver_id=eq.${FX.user.id}` }, scheduleHeaderBadgeRefresh)
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'message_receipts', filter: `user_id=eq.${FX.user.id}` }, scheduleHeaderBadgeRefresh)
             .subscribe();
         } catch (_) {}
+      } else {
+        updateSidebarAuthState(false);
       }
 
-      const activeId = FX.activePageId();
+      const activeId = FX.activePageId?.();
       if (!FX.user || !activeId || !shell) return;
-      const { data: activePage } = await FX.client.from('frnxup_pages').select('id,name').eq('id', activeId).eq('owner_user_id', FX.user.id).eq('status','active').maybeSingle();
+      const { data: activePage } = await FX.client.from('frnxup_pages').select('id,name').eq('id', activeId).eq('owner_user_id', FX.user.id).eq('status', 'active').maybeSingle();
       if (!activePage) { FX.setActivePage(null); return; }
       const banner = document.createElement('div');
       banner.className = 'fx-active-page-banner';
       banner.innerHTML = `<span>Posting as <b>${FX.esc(activePage.name)}</b></span><a href="${appHref('/Pages/dashboard.html')}?id=${encodeURIComponent(activePage.id)}">Open Page</a><button type="button">Switch to personal account</button>`;
       banner.querySelector('button').addEventListener('click', () => { FX.setActivePage(null); location.reload(); });
       shell.insertAdjacentElement('afterend', banner);
-    } catch (_) { /* A page-mode helper must never block navigation. */ }
+    } catch (_) { /* A navigation helper must never block the page. */ }
   });
 })();

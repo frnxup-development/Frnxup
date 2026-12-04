@@ -42,9 +42,7 @@
     $('#fx-stat-groups').textContent = groups === null ? '—' : countLabel(groups);
     $('#fx-stat-unread').textContent = alerts === null ? '—' : countLabel(alerts);
     $('#fx-top-notifications').textContent = alerts === null ? '—' : countLabel(alerts);
-    $('#fx-side-notifications').textContent = alerts === null ? '—' : countLabel(alerts);
     $('#fx-top-messages').textContent = messages === null ? '—' : countLabel(messages);
-    $('#fx-side-messages').textContent = messages === null ? '—' : countLabel(messages);
     let stateHost = $('#fx-stats-state');
     if (countQueryErrors.length) {
       if (!stateHost) { stateHost = document.createElement('div'); stateHost.id = 'fx-stats-state'; $('.fx-stats')?.insertAdjacentElement('afterend', stateHost); }
@@ -312,16 +310,7 @@
     $('#fx-close-modal').addEventListener('click', closePostModal);
     $('#fx-post-modal').addEventListener('click', event => {if (event.target.id === 'fx-post-modal') closePostModal();});
     $('#fx-post-form').addEventListener('submit', createPost);
-    $('#fx-mobile-menu').addEventListener('click', () => $('#fx-sidebar').classList.toggle('mobile-open'));
-    document.addEventListener('click', event => {
-      if (window.matchMedia('(max-width:700px)').matches && !$('#fx-sidebar').contains(event.target) && event.target.id !== 'fx-mobile-menu') $('#fx-sidebar').classList.remove('mobile-open');
-    });
-    $('#logout').addEventListener('click', async () => {
-      await FX.trackActivity('sign_out','auth',location.pathname);
-      const {error} = await FX.client.auth.signOut();
-      if (error) FX.toast(error.message);
-      else location.href = '/index.html';
-    });
+    // Navigation drawer and sign-out controls are owned by js/layout.js.
     $('#fx-search-form').addEventListener('submit', event => {
       event.preventDefault();
       const query = $('#fx-search-input').value.trim();
