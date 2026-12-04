@@ -319,6 +319,12 @@ body:not(.user-dashboard) [data-frnxup-shell]:not(.fx-drawer-only-shell) {
 
 /* The drawer is the only global navigation; retire the old shortcut row. */
 .action-header { display: none !important; }
+
+/* The home feed uses Header Two as its six-icon quick navigation. */
+body.fx-home-page .action-header { display: flex !important; }
+body.fx-home-page [data-frnxup-shell] {
+  height: calc(var(--fx-header-one-height, 70px) + var(--fx-header-two-height, 60px)) !important;
+}
 .dark .fx-unified-sidebar {
   background: #ffffff !important;
   color: #19141D !important;

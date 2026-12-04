@@ -1,0 +1,273 @@
+/* Home feed header, compact composer actions and footer. Theme colors are token-driven. */
+body.fx-home-page .action-header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: var(--fx-header-two-height, 60px) !important;
+  padding: 0 clamp(8px, 3vw, 24px) !important;
+  background: var(--surface, #fff) !important;
+  border-bottom: 1px solid var(--line, #ebe5f0) !important;
+  box-shadow: 0 5px 16px rgba(35, 22, 47, .045) !important;
+}
+body.fx-home-page .action-nav {
+  display: grid !important;
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  align-items: stretch !important;
+  width: min(680px, 100%) !important;
+  height: 100% !important;
+  gap: clamp(4px, 1.2vw, 14px) !important;
+  margin: 0 auto !important;
+}
+body.fx-home-page .action-link {
+  position: relative !important;
+  display: grid !important;
+  place-items: center !important;
+  min-width: 0 !important;
+  height: calc(100% - 8px) !important;
+  align-self: center !important;
+  padding: 0 !important;
+  border: 1px solid transparent !important;
+  border-radius: 13px !important;
+  color: #A98BCB !important;
+  text-decoration: none !important;
+  transition: background .16s ease, border-color .16s ease, color .16s ease, transform .16s ease !important;
+}
+body.fx-home-page .action-link svg {
+  display: block !important;
+  width: clamp(23px, 3vw, 29px) !important;
+  height: clamp(23px, 3vw, 29px) !important;
+  fill: none !important;
+  stroke: currentColor !important;
+  stroke-width: 1.85 !important;
+  stroke-linecap: round !important;
+  stroke-linejoin: round !important;
+}
+body.fx-home-page .action-link:hover,
+body.fx-home-page .action-link:focus-visible {
+  background: var(--frnxup-purple-soft, #f1eaf8) !important;
+  border-color: var(--frnxup-purple-line, #e4d8f0) !important;
+  color: var(--frnxup-purple-dark, #684a89) !important;
+  outline: none !important;
+}
+body.fx-home-page .action-link.selected {
+  background: var(--frnxup-purple-soft, #f1eaf8) !important;
+  border-color: var(--frnxup-purple-line, #e4d8f0) !important;
+  color: var(--frnxup-purple-dark, #684a89) !important;
+}
+body.fx-home-page .action-link.selected:after {
+  content: "" !important;
+  position: absolute !important;
+  left: 27% !important;
+  right: 27% !important;
+  bottom: -1px !important;
+  height: 2px !important;
+  border-radius: 3px 3px 0 0 !important;
+  background: var(--frnxup-purple, #a98bcb) !important;
+}
+body.fx-home-page .action-link .fx-nav-badge {
+  position: absolute !important;
+  top: 2px !important;
+  right: max(1px, calc(50% - 24px)) !important;
+  display: grid !important;
+  place-items: center !important;
+  min-width: 17px !important;
+  height: 17px !important;
+  box-sizing: border-box !important;
+  padding: 0 4px !important;
+  border: 2px solid var(--surface, #fff) !important;
+  border-radius: 999px !important;
+  background: #D94B65 !important;
+  color: #fff !important;
+  font: 800 9px/1 Manrope, Arial, sans-serif !important;
+  z-index: 2 !important;
+}
+body.fx-home-page .action-link .fx-nav-badge[hidden] { display: none !important; }
+
+/* Composer actions stay tucked away until the member asks to add something. */
+.fx-home-composer .composer-top { min-width: 0; }
+.fx-composer-tools-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 12px 0 0 50px;
+  min-width: 0;
+}
+.fx-composer-tools-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 7px 12px;
+  border: 1px solid var(--frnxup-purple-line, #e4d8f0);
+  border-radius: 11px;
+  background: var(--frnxup-purple-soft, #f1eaf8);
+  color: var(--frnxup-purple-dark, #684a89);
+  font: 750 12px/1.2 Manrope, 'DM Sans', sans-serif;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease;
+}
+.fx-composer-tools-toggle:hover,
+.fx-composer-tools-toggle:focus-visible,
+.fx-composer-tools-toggle.is-expanded {
+  background: var(--frnxup-control-hover, #ece2f5);
+  border-color: var(--frnxup-purple, #a98bcb);
+  outline: none;
+}
+.fx-composer-tools-plus { font-size: 19px; line-height: 1; }
+.fx-composer-tools-chevron { margin-left: 4px; font-size: 15px; transition: transform .16s ease; }
+.fx-composer-tools-toggle.is-expanded .fx-composer-tools-chevron { transform: rotate(180deg); }
+.fx-composer-tools-note {
+  overflow: hidden;
+  color: var(--muted, #8a7897);
+  font: 500 10px/1.35 'DM Sans', sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fx-home-composer .composer-tools {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 11px 0 0 50px;
+  padding: 0;
+}
+.fx-home-composer .composer-tools[hidden] { display: none !important; }
+.fx-composer-tool {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 43px;
+  box-sizing: border-box;
+  padding: 8px 9px;
+  border: 1px solid var(--line, #ebe5f0) !important;
+  border-radius: 10px;
+  background: var(--surface-2, #fcfbfd) !important;
+  color: var(--text, #251432) !important;
+  font: 700 12px/1.2 Manrope, 'DM Sans', sans-serif !important;
+  text-decoration: none !important;
+  cursor: pointer;
+  transition: border-color .16s ease, background .16s ease, color .16s ease;
+}
+.fx-composer-tool:hover,
+.fx-composer-tool:focus-visible {
+  border-color: var(--frnxup-purple, #a98bcb) !important;
+  background: var(--frnxup-purple-soft, #f1eaf8) !important;
+  color: var(--frnxup-purple-dark, #684a89) !important;
+  outline: none;
+}
+.fx-composer-tool-icon {
+  flex: 0 0 auto;
+  color: var(--frnxup-purple, #a98bcb);
+  font-size: 16px;
+  line-height: 1;
+}
+
+/* Footer follows the active light/dark page palette rather than forcing white. */
+.fx-home-footer {
+  margin-top: 28px;
+  padding: 23px clamp(14px, 4vw, 30px) calc(22px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line, #ebe5f0);
+  background: var(--surface, #fff);
+  color: var(--text, #251432);
+}
+.fx-home-footer-main,
+.fx-home-footer-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  width: min(1180px, 100%);
+  margin: 0 auto;
+}
+.fx-home-footer-main { padding-bottom: 15px; }
+.fx-footer-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  color: var(--text, #251432) !important;
+  font: 800 18px/1 Manrope, sans-serif;
+  letter-spacing: -.4px;
+  text-decoration: none;
+}
+.fx-footer-brand img { width: 30px; height: 30px; object-fit: contain; }
+.fx-footer-tagline { margin: 0 auto 0 0; color: var(--muted, #8a7897); font: 500 11px/1.4 'DM Sans', sans-serif; }
+.fx-footer-language { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.fx-footer-language-label,
+.fx-footer-clock-wrap > span { color: var(--muted, #8a7897); font: 650 11px/1.4 'DM Sans', sans-serif; }
+.fx-footer-language-slot { min-width: 0; }
+.fx-home-footer .fx-language-wrap { gap: 7px; }
+.fx-home-footer .fx-language-label { display: none; }
+.fx-home-footer .fx-language-select {
+  min-width: 160px;
+  max-width: 210px;
+  height: 38px;
+  border: 1px solid var(--line, #ebe5f0);
+  border-radius: 10px;
+  background: var(--surface-2, #fcfbfd);
+  color: var(--text, #251432);
+  font: 650 11px/1.2 'DM Sans', sans-serif;
+}
+.fx-home-footer-bottom {
+  flex-wrap: wrap;
+  padding-top: 14px;
+  border-top: 1px solid var(--line, #ebe5f0);
+}
+.fx-footer-links { display: flex; flex-wrap: wrap; gap: 13px; }
+.fx-footer-links a {
+  color: var(--muted, #8a7897) !important;
+  font: 600 10px/1.4 'DM Sans', sans-serif;
+  text-decoration: none;
+}
+.fx-footer-links a:hover { color: var(--frnxup-purple-dark, #684a89) !important; }
+.fx-footer-clock-wrap { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.fx-footer-clock-wrap time { color: var(--text, #251432); font: 650 10px/1.4 'DM Sans', sans-serif; }
+.fx-footer-copyright { color: var(--muted, #8a7897); font: 500 10px/1.4 'DM Sans', sans-serif; }
+
+.dark .fx-home-footer { background: var(--surface, #1e1922); border-color: var(--line, #3a3140); }
+.dark .fx-footer-brand { color: var(--text, #f8f5fa) !important; }
+.dark .fx-home-footer .fx-language-select {
+  border-color: var(--line, #3a3140);
+  background: var(--surface-2, #251e2a);
+  color: var(--text, #f8f5fa);
+}
+
+@media (min-width: 1200px) {
+  body.fx-sidebar-pinned.fx-home-page .action-header {
+    left: 280px !important;
+    width: calc(100% - 280px) !important;
+  }
+}
+@media (max-width: 700px) {
+  body.fx-home-page .action-header { padding: 0 7px !important; }
+  body.fx-home-page .action-nav { width: 100% !important; gap: 3px !important; }
+  body.fx-home-page .action-link { height: calc(100% - 8px) !important; border-radius: 10px !important; }
+  body.fx-home-page .action-link svg { width: 26px !important; height: 26px !important; }
+  body.fx-home-page .action-link .fx-nav-badge {
+    top: 1px !important;
+    right: max(0px, calc(50% - 22px)) !important;
+    min-width: 16px !important;
+    height: 16px !important;
+    font-size: 8px !important;
+  }
+  .fx-composer-tools-row { margin-left: 0; }
+  .fx-home-composer .composer-tools { margin-left: 0; }
+  .fx-composer-tools-note { font-size: 9px; }
+  .fx-home-footer { margin-top: 18px; padding: 19px 14px calc(22px + env(safe-area-inset-bottom, 0px)); }
+  .fx-home-footer-main { align-items: flex-start; flex-wrap: wrap; gap: 10px 14px; }
+  .fx-footer-tagline { flex: 1 1 calc(100% - 145px); align-self: center; }
+  .fx-footer-language { flex: 1 1 100%; align-items: flex-start; justify-content: space-between; }
+  .fx-home-footer .fx-language-select { min-width: 150px; max-width: 58vw; }
+  .fx-home-footer-bottom { display: grid; grid-template-columns: 1fr; justify-items: start; gap: 10px; }
+  .fx-footer-links { gap: 15px; }
+}
+@media (max-width: 380px) {
+  .fx-composer-tools-note { display: none; }
+  .fx-home-composer .composer-tools { gap: 6px; }
+  .fx-composer-tool { gap: 5px; padding-inline: 5px; font-size: 11px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-composer-tools-toggle, .fx-composer-tools-chevron, body.fx-home-page .action-link, .fx-composer-tool { transition: none !important; }
+}
