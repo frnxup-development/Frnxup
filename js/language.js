@@ -170,10 +170,20 @@
   Object.assign(EXTRA.pcm, {
     'Home':'Home', 'Friends':'Friends', 'Messages':'Messages', 'Reels':'Reels', 'Notifications':'Notifications', 'Pages':'Pages',
     'Add to your post':'Add to your post', 'Camera':'Camera', 'Create Reel':'Create Reel',
-    'Stories & status':'Stories and status', 'People you may know':'People wey you fit sabi',
-    'Discover people and grow your circle.':'Meet new people and grow your circle.',
+    'Stories & status':'Story and status', 'People you may know':'People wey you fit sabi',
+    'Discover people and grow your circle.':'Meet people make your circle grow.',
     'Choose your preferred language':'Choose the language wey you prefer', 'Local date & time':'Your local date and time',
-    'Help & support':'Help and support'
+    'Help & support':'Help and support', "What's on your mind?":'Wetin dey your mind?', 
+    'Write a comment...':'Write your comment...', 'Write a comment…':'Write your comment…',
+    'No posts yet':'Nobody don post anything yet', 'No results found':'We no find anything',
+    'See all':'See all', 'View all':'View all', 'Load more':'Show more', 'Show more':'Show more',
+    'Add photo':'Add photo', 'Upload photo':'Upload photo', 'Create post':'Create post',
+    'Publish post':'Post am now', 'Comment':'Comment', 'Share':'Share', 'Send':'Send',
+    'Search':'Search', 'Cancel':'Cancel', 'Save':'Save', 'Delete':'Delete', 'Edit':'Edit',
+    'Poll':'Poll', 'Location':'Location', 'Video':'Video', 'Photo':'Photo', 'Post':'Post',
+    'Log in':'Enter', 'Log out':'Comot', 'Sign up':'Register', 'Password':'Password',
+    'Email address':'Email address', 'Username':'Username', 'Your feed':'Your feed',
+    'Add status':'Add status', 'Send message':'Send message', 'Back':'Go back'
   });
 
   Object.entries(EXTRA).forEach(([language, entries]) => Object.assign(D[language], entries));
@@ -182,23 +192,242 @@
   const isAdmin = /^\/Admin(?:\/|$)/i.test(location.pathname);
   if (isAdmin || document.documentElement.hasAttribute('data-no-language')) return;
 
+  // Keep the original English source separately from the displayed translation.
+  // This makes switching languages reversible and prevents translated text from
+  // becoming the source for the next language.
   const textBase = new WeakMap();
   const textLast = new WeakMap();
   const attrBase = new WeakMap();
   const attrLast = new WeakMap();
-  const skipSelector = 'script,style,noscript,svg,code,pre,textarea,[contenteditable="true"],[data-no-translate],.fx-language-wrap,.post-card,.post-content,.comment-item,.comment-body,.chat-message,.message-bubble,.user-generated,.market-card,.listing-card,.profile-bio,.fx-profile-copy';
+  const textSkipSelector = 'script,style,noscript,svg,code,pre,textarea,[contenteditable="true"],[data-no-translate],.fx-language-wrap,.chat-message,.message-bubble,.private-conversation,.conversation-message,.dm-message,.user-name,.member-name,.author-name,.profile-name,.username,[data-user-name],.message-author,.message-row-copy > b,.message-row-copy > span,.fx-room-message-body,.fx-room-message-author,.suggestion-name';
+  const translatedAttributes = [
+    'placeholder', 'title', 'aria-label', 'aria-description', 'aria-placeholder',
+    'alt', 'label', 'aria-valuetext', 'aria-roledescription', 'data-tooltip', 'data-title', 'data-placeholder', 'data-bs-title',
+    'data-original-title'
+  ];
+
   let activeLanguage = 'en';
   let observer = null;
-
+  let queue = new Map();
+  let queueScheduled = false;
+  let flushing = false;
+  const translationCaches = new Map();
+  const unavailableUntil = new Map();
+  const cachePrefix = 'frnxup_translation_cache_v3_';
+  const MAX_CACHE_ENTRIES = 700;
   const clean = value => String(value ?? '').replace(/\s+/g, ' ').trim();
-  const translate = (value, lang = activeLanguage) => {
-    const key = clean(value);
-    return D[lang]?.[key] || key;
+  const byCodeName = code => byCode[code] || 'English';
+  const hasLetters = value => /\p{L}/u.test(String(value || ''));
+  const preserveSpaces = (source, translated) => {
+    const leading = (String(source).match(/^\s*/) || [''])[0];
+    const trailing = (String(source).match(/\s*$/) || [''])[0];
+    return `${leading}${translated}${trailing}`;
   };
-  const isSkipped = node => !!node.parentElement?.closest(skipSelector);
+
+  function getCache(language) {
+    if (translationCaches.has(language)) return translationCaches.get(language);
+    const cache = new Map();
+    try {
+      const raw = localStorage.getItem(cachePrefix + language);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          Object.entries(parsed).slice(-MAX_CACHE_ENTRIES).forEach(([source, translated]) => {
+            if (typeof translated === 'string') cache.set(source, translated);
+          });
+        }
+      }
+    } catch (_) {}
+    translationCaches.set(language, cache);
+    return cache;
+  }
+
+  function saveCache(language) {
+    try {
+      const cache = getCache(language);
+      const entries = Array.from(cache.entries()).slice(-MAX_CACHE_ENTRIES);
+      localStorage.setItem(cachePrefix + language, JSON.stringify(Object.fromEntries(entries)));
+    } catch (_) { /* Cache is optional; translation still works for this visit. */ }
+  }
+
+  function canMachineTranslate(source, language) {
+    const value = clean(source);
+    if (!value || language === 'en' || language === 'pcm' || !hasLetters(value)) return false;
+    if (value.length < 2 || value.length > 1800) return false;
+    if (/^(https?:\/\/|www\.)/i.test(value) || /^[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}$/.test(value)) return false;
+    if (/^[\d\s.,:/+()#%-]+$/.test(value)) return false;
+    return true;
+  }
+
+  function applyMachineText(node, source, language, translated, fallback) {
+    if (!node || activeLanguage !== language) return;
+    if ((node.nodeValue || '') !== fallback) return;
+    const value = preserveSpaces(source, translated || clean(source));
+    if (node.nodeValue !== value) node.nodeValue = value;
+    textLast.set(node, value);
+  }
+
+  function applyMachineAttribute(element, name, source, language, translated, fallback) {
+    if (!element || activeLanguage !== language) return;
+    if ((element.getAttribute(name) || '') !== fallback) return;
+    const value = translated || clean(source);
+    if (element.getAttribute(name) !== value) element.setAttribute(name, value);
+    let lastState = attrLast.get(element);
+    if (!lastState) { lastState = {}; attrLast.set(element, lastState); }
+    lastState[name] = value;
+  }
+
+  function enqueueMachineTranslation(language, source, apply) {
+    const value = clean(source);
+    if (!canMachineTranslate(value, language)) return;
+    const cached = getCache(language).get(value);
+    if (cached !== undefined) {
+      apply(cached);
+      return;
+    }
+    const unavailable = unavailableUntil.get(language) || 0;
+    if (Date.now() < unavailable) return;
+    const key = `${language}\u0000${value}`;
+    let item = queue.get(key);
+    if (!item) {
+      item = { language, source: value, applications: [] };
+      queue.set(key, item);
+    }
+    item.applications.push(apply);
+    if (!queueScheduled) {
+      queueScheduled = true;
+      window.setTimeout(() => {
+        queueScheduled = false;
+        flushTranslationQueue().catch(() => {});
+      }, 110);
+    }
+  }
+
+  function flattenStrings(value, out = []) {
+    if (typeof value === 'string') out.push(value);
+    else if (Array.isArray(value)) value.forEach(part => flattenStrings(part, out));
+    return out;
+  }
+
+  function parseGoogleBatch(payload, count) {
+    const flat = flattenStrings(payload).filter(value => value !== '');
+    if (flat.length === count) return flat;
+    // The dictionary endpoint can return a translation/source pair for each q.
+    const even = flat.filter((_, index) => index % 2 === 0);
+    if (even.length === count) return even;
+    const odd = flat.filter((_, index) => index % 2 === 1);
+    if (odd.length === count) return odd;
+    return null;
+  }
+
+  async function fetchWithTimeout(url) {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 10000);
+    try {
+      return await fetch(url, {
+        method: 'GET', mode: 'cors', credentials: 'omit',
+        headers: { Accept: 'application/json,text/plain,*/*' },
+        signal: controller.signal
+      });
+    } finally {
+      window.clearTimeout(timeout);
+    }
+  }
+
+  async function requestGoogleBatch(language, phrases) {
+    let lastError = null;
+    for (const host of ['https://translate.googleapis.com', 'https://clients5.google.com']) {
+      try {
+        const url = new URL('/translate_a/t', host);
+        url.searchParams.set('client', 'dict-chrome-ex');
+        url.searchParams.set('sl', 'en');
+        url.searchParams.set('tl', language);
+        phrases.forEach(phrase => url.searchParams.append('q', phrase));
+        const response = await fetchWithTimeout(url.toString());
+        if (!response.ok) throw new Error(`Translation service returned ${response.status}`);
+        const payload = await response.json();
+        const results = parseGoogleBatch(payload, phrases.length);
+        if (!results || results.length !== phrases.length) throw new Error('Unexpected translation response');
+        return results.map((value, index) => clean(value) || phrases[index]);
+      } catch (error) { lastError = error; }
+    }
+    throw lastError || new Error('Translation service unavailable');
+  }
+
+  async function requestGoogleSingle(language, phrase) {
+    const url = new URL('https://translate.googleapis.com/translate_a/single');
+    url.searchParams.set('client', 'gtx');
+    url.searchParams.set('sl', 'en');
+    url.searchParams.set('tl', language);
+    url.searchParams.append('dt', 't');
+    url.searchParams.set('q', phrase);
+    const response = await fetchWithTimeout(url.toString());
+    if (!response.ok) throw new Error(`Translation service returned ${response.status}`);
+    const payload = await response.json();
+    const segments = Array.isArray(payload?.[0]) ? payload[0] : [];
+    const result = segments.map(segment => Array.isArray(segment) ? String(segment[0] || '') : '').join('');
+    if (!result.trim()) throw new Error('Empty translation');
+    return clean(result);
+  }
+
+  async function translateBatch(language, phrases) {
+    try {
+      return await requestGoogleBatch(language, phrases);
+    } catch (_) {
+      // Older browser builds and some language pairs return only one item per
+      // request; retry individually before marking the provider unavailable.
+      return await Promise.all(phrases.map(phrase => requestGoogleSingle(language, phrase)));
+    }
+  }
+
+  async function flushTranslationQueue() {
+    if (flushing) return;
+    flushing = true;
+    try {
+      while (queue.size) {
+        const first = queue.values().next().value;
+        const language = first.language;
+        const batch = [];
+        let chars = 0;
+        for (const [key, item] of queue.entries()) {
+          if (item.language !== language) continue;
+          if (batch.length >= 24 || (batch.length && chars + item.source.length > 3200)) break;
+          batch.push([key, item]);
+          chars += item.source.length;
+        }
+        if (!batch.length) break;
+        batch.forEach(([key]) => queue.delete(key));
+        try {
+          const translated = await translateBatch(language, batch.map(([, item]) => item.source));
+          const cache = getCache(language);
+          batch.forEach(([, item], index) => {
+            const result = clean(translated[index] || item.source);
+            cache.set(item.source, result);
+            item.applications.forEach(apply => {
+              try { apply(result); } catch (_) {}
+            });
+          });
+          saveCache(language);
+        } catch (error) {
+          // A provider outage must not break page controls or navigation.
+          unavailableUntil.set(language, Date.now() + 3 * 60 * 1000);
+          console.warn('[Frnxup translation] Automatic translation is temporarily unavailable for', language, error);
+        }
+      }
+    } finally {
+      flushing = false;
+      if (queue.size && !queueScheduled) {
+        queueScheduled = true;
+        window.setTimeout(() => {
+          queueScheduled = false;
+          flushTranslationQueue().catch(() => {});
+        }, 250);
+      }
+    }
+  }
 
   function translateTextNode(node) {
-    if (!node || isSkipped(node)) return;
+    if (!node || node.nodeType !== Node.TEXT_NODE || node.parentElement?.closest(textSkipSelector)) return;
     const current = node.nodeValue || '';
     const last = textLast.get(node);
     let base = textBase.get(node);
@@ -207,17 +436,23 @@
       textBase.set(node, base);
     }
     const key = clean(base);
-    const leading = (base.match(/^\s*/) || [''])[0];
-    const trailing = (base.match(/\s*$/) || [''])[0];
-    const result = D[activeLanguage]?.[key] ? `${leading}${D[activeLanguage][key]}${trailing}` : base;
-    if (current !== result) node.nodeValue = result;
-    textLast.set(node, result);
+    if (!key) return;
+    const dictionaryValue = D[activeLanguage]?.[key];
+    const cachedValue = dictionaryValue ? undefined : getCache(activeLanguage).get(key);
+    const fallback = dictionaryValue ? preserveSpaces(base, dictionaryValue) : (cachedValue !== undefined ? preserveSpaces(base, cachedValue) : base);
+    if (current !== fallback) node.nodeValue = fallback;
+    textLast.set(node, fallback);
+    if (!dictionaryValue && cachedValue === undefined) {
+      const language = activeLanguage;
+      enqueueMachineTranslation(language, key, result => applyMachineText(node, base, language, result, fallback));
+    }
   }
 
   function translateAttributes(element) {
-    if (!(element instanceof Element) || element.matches(skipSelector)) return;
-    const names = ['placeholder', 'title', 'aria-label'];
-    if (element instanceof HTMLInputElement && ['button','submit','reset'].includes(element.type)) names.push('value');
+    if (!(element instanceof Element)) return;
+    if (element.matches('script,style,noscript,svg,code,pre') || element.closest('[data-no-translate],.fx-language-wrap,.chat-message,.message-bubble,.private-conversation,.conversation-message,.dm-message')) return;
+    const names = [...translatedAttributes];
+    if (element instanceof HTMLInputElement && ['button', 'submit', 'reset'].includes(element.type)) names.push('value');
     for (const name of names) {
       if (!element.hasAttribute(name)) continue;
       const current = element.getAttribute(name) || '';
@@ -226,46 +461,58 @@
       let lastState = attrLast.get(element);
       if (!lastState) { lastState = {}; attrLast.set(element, lastState); }
       if (state[name] === undefined || current !== lastState[name]) state[name] = current;
-      const key = clean(state[name]);
-      const result = D[activeLanguage]?.[key] || state[name];
-      if (current !== result) element.setAttribute(name, result);
-      lastState[name] = result;
+      const base = state[name];
+      const key = clean(base);
+      if (!key) continue;
+      const dictionaryValue = D[activeLanguage]?.[key];
+      const cachedValue = dictionaryValue ? undefined : getCache(activeLanguage).get(key);
+      const fallback = dictionaryValue || (cachedValue !== undefined ? cachedValue : base);
+      if (current !== fallback) element.setAttribute(name, fallback);
+      lastState[name] = fallback;
+      if (!dictionaryValue && cachedValue === undefined) {
+        const language = activeLanguage;
+        enqueueMachineTranslation(language, key, result => applyMachineAttribute(element, name, base, language, result, fallback));
+      }
     }
   }
 
-  function translateSubtree(root = document) {
+  function translateSubtree(root = document.documentElement) {
     if (!root) return;
     if (root.nodeType === Node.ELEMENT_NODE) translateAttributes(root);
+    if (root.nodeType === Node.TEXT_NODE) {
+      translateTextNode(root);
+      return;
+    }
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     let node;
     while ((node = walker.nextNode())) translateTextNode(node);
     if (root.querySelectorAll) root.querySelectorAll('*').forEach(translateAttributes);
   }
 
-  function languageLabel(code) { return byCode[code] || 'English'; }
   function setLanguage(code, persist = true) {
     activeLanguage = LANGUAGES.some(([id]) => id === code) ? code : 'en';
-    document.documentElement.lang = activeLanguage === 'zh-CN' ? 'zh-CN' : activeLanguage;
+    document.documentElement.lang = activeLanguage;
     document.documentElement.dir = ['ar', 'ur'].includes(activeLanguage) ? 'rtl' : 'ltr';
     try { localStorage.setItem('frnxup_language', activeLanguage); } catch (_) {}
     document.querySelectorAll('.fx-language-select').forEach(select => { select.value = activeLanguage; });
-    translateSubtree(document.body);
-    document.dispatchEvent(new CustomEvent('frnxup:languagechange', { detail: { language: activeLanguage } }));
+    translateSubtree(document.documentElement);
+    document.dispatchEvent(new CustomEvent('frnxup:languagechange', {
+      detail: { language: activeLanguage, languageName: byCodeName(activeLanguage), machineTranslation: activeLanguage !== 'en' }
+    }));
     if (persist && window.FX?.client) {
       (async () => {
         try {
           const { data } = await FX.client.auth.getSession();
           const user = data?.session?.user;
           if (user) await FX.client.auth.updateUser({ data: { ...(user.user_metadata || {}), preferred_language: activeLanguage } });
-        } catch (_) { /* local preference remains saved when cloud sync is unavailable */ }
+        } catch (_) { /* Local preference remains saved when cloud sync is unavailable. */ }
       })();
     }
   }
 
   function createSelector() {
-    // The language control exists only on the dedicated language settings page.
-    // Other Frnxup pages still load this layer to apply the saved preference,
-    // but never insert a selector into a header or floating over page content.
+    // The selector exists only on the dedicated language page. Other pages
+    // apply the member's saved preference without inserting controls in headers.
     if (!document.body.classList.contains('fx-language-page')) return;
     const footerSlot = document.querySelector('[data-frnxup-language-slot]');
     if (!footerSlot || document.querySelector('.fx-language-wrap')) return;
@@ -282,9 +529,9 @@
     select.id = 'fx-language-select';
     select.className = 'fx-language-select';
     select.setAttribute('aria-label', 'Choose your preferred language');
-    LANGUAGES.forEach(([code, name]) => {
+    LANGUAGES.forEach(([languageCode, name]) => {
       const option = document.createElement('option');
-      option.value = code;
+      option.value = languageCode;
       option.textContent = name;
       select.append(option);
     });
@@ -314,6 +561,8 @@
     try { stored = localStorage.getItem('frnxup_language'); } catch (_) {}
     if (stored && byCode[stored]) return stored;
     try {
+      // config/core scripts normally finish before DOMContentLoaded; when they
+      // are not present, the device preference still works without a session.
       const session = await window.FX?.client?.auth?.getSession();
       const preferred = session?.data?.session?.user?.user_metadata?.preferred_language;
       if (preferred && byCode[preferred]) return preferred;
@@ -322,7 +571,7 @@
   }
 
   function startObserver() {
-    if (observer || !document.body) return;
+    if (observer || !document.documentElement) return;
     observer = new MutationObserver(records => {
       for (const record of records) {
         if (record.type === 'characterData') translateTextNode(record.target);
@@ -333,7 +582,10 @@
         });
       }
     });
-    observer.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['placeholder','title','aria-label','value'] });
+    observer.observe(document.documentElement, {
+      childList: true, subtree: true, characterData: true, attributes: true,
+      attributeFilter: [...translatedAttributes, 'value']
+    });
   }
 
   async function start() {

@@ -4,11 +4,12 @@
   const status = document.getElementById('fx-language-status');
   if (year) year.textContent = String(new Date().getFullYear());
 
-  const selectedName = () => {
+  const updateStatus = () => {
     const select = document.getElementById('fx-language-select');
-    return select?.selectedOptions?.[0]?.textContent || 'your selected language';
+    const languageName = select?.selectedOptions?.[0]?.textContent || 'your selected language';
+    // Keep the source message in English so the shared page translator can
+    // translate it normally instead of translating an already translated phrase.
+    if (status) status.textContent = `Your preferred language is now ${languageName}.`;
   };
-  document.addEventListener('frnxup:languagechange', () => {
-    if (status) status.textContent = `Your preferred language is now ${selectedName()}.`;
-  });
+  document.addEventListener('frnxup:languagechange', updateStatus);
 })();

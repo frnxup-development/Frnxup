@@ -7,3 +7,18 @@ window.FRNXUP_CONFIG = {
   SITE_NAME: 'Frnxup',
   MEDIA_BUCKET: 'frnxup-media'
 };
+
+
+// Load the same saved-language layer throughout the public Frnxup site. Admin
+// routes are excluded by the language layer itself, and no header selector is added.
+(() => {
+  if (!document || /^\/Admin(?:\/|$)/i.test(location.pathname)) return;
+  if (document.querySelector('script[data-frnxup-language-layer]')) return;
+  const current = document.currentScript;
+  const base = current?.src || new URL('js/config.js', location.origin).href;
+  const script = document.createElement('script');
+  script.src = new URL('language.js?v=20261204-language-fullpage-v3', base).href;
+  script.async = false;
+  script.dataset.frnxupLanguageLayer = '';
+  document.head.appendChild(script);
+})();
