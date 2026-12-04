@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="/Css/comments.css?v=20261204-page-room-repair-v1">
   <link rel="stylesheet" href="/Pages/css/pages.css?v=20261204-page-room-repair-v1">
   <link rel="stylesheet" href="/Pages/css/page-actions.css?v=20261204-page-room-repair-v1">
-  <link rel="stylesheet" href="/Pages/css/facebook-pages.css?v=20261204-page-room-repair-v1">
+  <link rel="stylesheet" href="/Pages/css/facebook-pages.css?v=20261204-page-tabs-purple-v2">
 </head>
 <body class="fx-facebook-pages fx-page-public">
   <div class="frnx-page-screen">
@@ -41,27 +41,12 @@
           </div>
         </div>
         <div id="public-page-cta-host" class="frnx-page-custom-cta"></div>
-        <nav class="frnx-page-tabs" id="public-page-tabs" aria-label="Page content">
-          <a class="active" data-page-media-route="all" href="/Pages/all.html">All</a>
-          <a data-page-media-route="photos" href="/Pages/photos.html">Photos</a>
-          <a data-page-media-route="reels" href="/Pages/reels.html">Reels</a>
-          <a data-page-media-route="mentions" href="/Pages/mentions.html">Mentions</a>
+        <nav class="frnx-page-tabs" id="public-page-tabs" aria-label="Page content" role="tablist">
+          <a class="active" role="tab" aria-selected="true" aria-controls="public-page-posts" data-page-media-route="all" href="#public-page-posts">All</a>
+          <a role="tab" aria-selected="false" aria-controls="public-page-posts" data-page-media-route="photos" href="#public-page-posts">Photos</a>
+          <a role="tab" aria-selected="false" aria-controls="public-page-posts" data-page-media-route="reels" href="#public-page-posts">Reels</a>
+          <a role="tab" aria-selected="false" aria-controls="public-page-posts" data-page-media-route="mentions" href="#public-page-posts">Mentions</a>
         </nav>
-        <script>
-          (() => {
-            const params = new URLSearchParams(location.search);
-            const key = params.has('slug') ? 'slug' : (params.has('id') ? 'id' : '');
-            const value = key ? params.get(key) : '';
-            if (!key || !value) return;
-            const files = { all: 'all.html', photos: 'photos.html', reels: 'reels.html', mentions: 'mentions.html' };
-            document.querySelectorAll('#public-page-tabs [data-page-media-route]').forEach(link => {
-              const route = files[link.dataset.pageMediaRoute] || files.all;
-              link.href = `/Pages/${route}?${key}=${encodeURIComponent(value)}`;
-            });
-            const media = document.getElementById('public-page-media-open');
-            if (media) media.href = `/Pages/all.html?${key}=${encodeURIComponent(value)}`;
-          })();
-        </script>
       </section>
 
       <div class="frnx-page-content-layout">
@@ -76,8 +61,8 @@
         </aside>
         <section class="frnx-page-main" aria-label="Page posts">
           <div id="public-page-stories"></div>
-          <div class="frnx-page-feed-heading"><h2>Posts</h2><span>Latest updates from this Page</span></div>
-          <div class="frnx-page-feed" id="public-page-posts"><div class="pages-empty">Loading page posts…</div></div>
+          <div class="frnx-page-feed-heading"><h2 id="page-feed-heading-title">Posts</h2><span>Latest updates from this Page</span></div>
+          <div class="frnx-page-feed" id="public-page-posts" role="tabpanel" aria-live="polite"><div class="pages-empty">Loading page posts…</div></div>
         </section>
       </div>
     </main>
@@ -86,11 +71,11 @@
   <div id="fx-toast" class="toast"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/js/config.js?v=20261204-page-room-repair-v1"></script>
-  <script src="/js/core.js?v=20261204-page-room-repair-v1"></script>
+  <script src="/js/core.js?v=20261204-soft-purple-states-v2"></script>
   <script src="../js/layout.js?v=20261204-page-room-repair-v1"></script>
   <script src="/js/media-tools.js?v=20261204-page-room-repair-v1"></script>
   <script src="/js/comment-system.js?v=20261204-page-room-repair-v1"></script>
-  <script src="/Pages/js/pages.js?v=20261204-page-room-repair-v1"></script>
+  <script src="/Pages/js/pages.js?v=20261204-page-tabs-purple-v2"></script>
   <script src="/Pages/js/page-public-tools.js?v=20261204-page-room-repair-v1"></script>
 </body>
 </html>

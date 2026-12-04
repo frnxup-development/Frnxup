@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="/Css/app.css?v=20261204-page-room-repair-v1">
   <link rel="stylesheet" href="/Css/comments.css?v=20261204-page-room-repair-v1">
   <link rel="stylesheet" href="/Pages/css/pages.css?v=20261204-page-room-repair-v1">
-  <link rel="stylesheet" href="/Pages/css/facebook-pages.css?v=20261204-page-room-repair-v1">
+  <link rel="stylesheet" href="/Pages/css/facebook-pages.css?v=20261204-page-tabs-purple-v2">
 </head>
 <body class="fx-facebook-pages fx-page-owner">
   <div class="frnx-page-screen">
@@ -48,25 +48,12 @@
             <button class="pages-button secondary" id="page-switch-personal" type="button">↩ Personal profile</button>
           </div>
         </div>
-        <nav class="frnx-page-tabs" id="page-content-tabs" aria-label="Page content">
-          <a class="active" data-page-media-route="all" href="/Pages/all.html">All</a>
-          <a data-page-media-route="photos" href="/Pages/photos.html">Photos</a>
-          <a data-page-media-route="reels" href="/Pages/reels.html">Reels</a>
-          <a data-page-media-route="mentions" href="/Pages/mentions.html">Mentions</a>
+        <nav class="frnx-page-tabs" id="page-content-tabs" aria-label="Page content" role="tablist">
+          <a class="active" role="tab" aria-selected="true" aria-controls="page-posts" data-page-media-route="all" href="#page-posts">All</a>
+          <a role="tab" aria-selected="false" aria-controls="page-posts" data-page-media-route="photos" href="#page-posts">Photos</a>
+          <a role="tab" aria-selected="false" aria-controls="page-posts" data-page-media-route="reels" href="#page-posts">Reels</a>
+          <a role="tab" aria-selected="false" aria-controls="page-posts" data-page-media-route="mentions" href="#page-posts">Mentions</a>
         </nav>
-        <script>
-          (() => {
-            const id = new URLSearchParams(location.search).get('id');
-            if (!id) return;
-            const files = { all: 'all.html', photos: 'photos.html', reels: 'reels.html', mentions: 'mentions.html' };
-            document.querySelectorAll('#page-content-tabs [data-page-media-route]').forEach(link => {
-              const key = link.dataset.pageMediaRoute;
-              link.href = `/Pages/${files[key] || files.all}?id=${encodeURIComponent(id)}`;
-            });
-            const media = document.getElementById('page-media-open');
-            if (media) media.href = `/Pages/all.html?id=${encodeURIComponent(id)}`;
-          })();
-        </script>
       </section>
 
       <div class="frnx-page-content-layout">
@@ -90,8 +77,8 @@
         </aside>
         <section class="frnx-page-main" aria-label="Page posts">
           <a class="frnx-page-media-open" id="page-media-open" href="/Pages/all.html" hidden>View all Page media</a>
-          <div class="frnx-page-feed-heading"><h2>Posts</h2><span>Updates shared by this Page</span></div>
-          <div class="frnx-page-feed" id="page-posts"><div class="pages-empty">Loading page posts…</div></div>
+          <div class="frnx-page-feed-heading"><h2 id="page-feed-heading-title">Posts</h2><span>Updates shared by this Page</span></div>
+          <div class="frnx-page-feed" id="page-posts" role="tabpanel" aria-live="polite"><div class="pages-empty">Loading page posts…</div></div>
         </section>
       </div>
     </main>
@@ -125,11 +112,11 @@
   <div id="fx-toast" class="toast"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/js/config.js?v=20261204-page-room-repair-v1"></script>
-  <script src="/js/core.js?v=20261204-page-room-repair-v1"></script>
+  <script src="/js/core.js?v=20261204-soft-purple-states-v2"></script>
   <script src="../js/layout.js?v=20261204-page-room-repair-v1"></script>
   <script src="/js/media-tools.js?v=20261204-page-room-repair-v1"></script>
   <script src="/js/comment-system.js?v=20261204-page-room-repair-v1"></script>
-  <script src="/Pages/js/pages.js?v=20261204-page-room-repair-v1"></script>
+  <script src="/Pages/js/pages.js?v=20261204-page-tabs-purple-v2"></script>
   <script src="/Pages/js/page-action-router.js?v=20261204-page-room-repair-v1"></script>
 </body>
 </html>
