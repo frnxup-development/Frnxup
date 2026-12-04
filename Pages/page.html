@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="/Css/app.css?v=20261204-page-experience-v1">
   <link rel="stylesheet" href="/Css/comments.css?v=20261204-page-experience-v1">
   <link rel="stylesheet" href="/Css/photo-carousel-reactions.css?v=20261204-page-experience-v1">
-  <link rel="stylesheet" href="/Pages/css/page-experience.css?v=20261204-page-rebuild-v3-style-recovery">
+  <link rel="stylesheet" href="/Pages/css/page-experience.css?v=20261204-page-invite-discovery-v1">
   <!-- Built-in fallback: keeps the unified Page styled if the separate CSS asset is unavailable. -->
   <style id="fx-page-experience-fallback">
 :root{--fx-page-purple:#A98BCB;--fx-page-purple-deep:#684A89;--fx-page-lilac:#F1EAF8;--fx-page-lilac-2:#E8DDF2;--fx-page-border:#E5DCEC;--fx-page-bg:#F6F2F8;--blue:#684A89;--blue-2:#8A6AAF;--fx-page-ink:#211D25;--fx-page-muted:#716B78;--fx-page-white:#fff}
@@ -128,9 +128,6 @@
 .fx-page-supporter-copy strong{font-size:13px;overflow-wrap:anywhere}
 .fx-page-supporter-copy small{color:#8A8290;font-size:11px}
 .fx-page-supporter-row button{border:1px solid var(--fx-page-border);border-radius:9px;background:var(--fx-page-lilac);color:var(--fx-page-purple-deep);padding:7px 9px;font-size:11px;font-weight:800;cursor:pointer}
-.fx-page-more-menu{position:absolute;right:0;top:calc(100% + 7px);z-index:20;min-width:205px;padding:7px;border:1px solid var(--fx-page-border);border-radius:13px;background:#fff;box-shadow:0 10px 30px rgba(28,16,38,.14)}
-.fx-page-more-menu a,.fx-page-more-menu button{display:block;width:100%;padding:10px;border:0;border-radius:8px;background:transparent;color:#574B62;text-align:left;text-decoration:none;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
-.fx-page-more-menu a:hover,.fx-page-more-menu button:hover{background:var(--fx-page-lilac)}
 @media(max-width:900px){.fx-page-identity{grid-template-columns:100px minmax(0,1fr);gap:13px;padding-inline:18px}.fx-page-avatar-wrap{width:98px;height:98px;margin-top:-38px}.fx-page-main-actions{grid-column:1/-1;max-width:none;justify-content:flex-start;padding-bottom:2px}.fx-page-content-grid{grid-template-columns:minmax(0,1fr)}.fx-page-side-column{grid-template-columns:repeat(2,minmax(0,1fr))}.fx-page-owner-tools{grid-column:1/-1}}
 @media(max-width:600px){.fx-page-app{width:calc(100% - 16px);margin:12px auto 42px}.fx-page-app-topline{margin-bottom:10px}.fx-page-cover{height:168px}.fx-page-cover-edit{right:9px;bottom:9px;padding:8px 10px;font-size:11px}.fx-page-cover-edit span{max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fx-page-identity{grid-template-columns:1fr;gap:7px;padding:0 13px 13px}.fx-page-avatar-wrap{width:88px;height:88px;margin-top:-35px;margin-left:4px;border-width:4px}.fx-page-avatar-fallback{font-size:32px}.fx-page-identity-copy{padding:0 2px}.fx-page-identity-copy h1{font-size:25px;margin-bottom:6px}.fx-page-meta{font-size:12px;gap:6px}.fx-page-about-short{font-size:12px;margin-top:6px}.fx-page-main-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:4px 0 0}.fx-page-btn{min-height:39px;padding:8px 9px;font-size:12px}.fx-page-custom-cta{padding:0 13px 13px}.fx-page-tabs{padding:0 7px;gap:0}.fx-page-tabs button{min-width:70px;padding:13px 12px 11px;font-size:12px}.fx-page-content-grid{gap:11px;margin-top:11px}.fx-page-side-column{grid-template-columns:1fr;gap:11px}.fx-page-card{padding:16px;border-radius:16px}.fx-page-card h2{font-size:17px}.fx-page-feed-column{gap:11px}.fx-page-composer{padding:11px;border-radius:14px}.fx-page-composer button{padding:10px 12px;font-size:12px}.fx-page-feed-heading{padding:0 2px}.fx-page-feed-heading h2{font-size:18px}.fx-page-feed-card{padding:13px;border-radius:15px}.fx-page-modal{padding:17px;border-radius:17px}.fx-page-modal>header h2{font-size:21px}.fx-page-modal-backdrop{padding:9px}}
 @media(prefers-reduced-motion:reduce){.fx-page-spinner{animation:none}.fx-page-btn{transition:none}}
@@ -160,6 +157,8 @@
 .fx-page-post-author-line a.fx-page-author-link{color:inherit;text-decoration:none}
 .fx-page-post-author-line a.fx-page-author-link:hover{text-decoration:underline;text-decoration-color:var(--fx-page-purple)}
 
+/* Inline fallback for the owner invite panel when the Page stylesheet is unavailable. */
+.fx-page-invite-discovery{padding:18px;overflow:hidden}.fx-page-invite-heading{display:flex;justify-content:space-between;gap:10px}.fx-page-invite-heading h2{margin:0 0 5px;font-size:17px}.fx-page-invite-heading p{margin:0;color:var(--fx-page-muted);font-size:11px;line-height:1.5}.fx-page-invite-heading-mark{width:31px;height:31px;display:grid;place-items:center;border-radius:10px;background:var(--fx-page-lilac);color:var(--fx-page-purple-deep);font-size:21px}.fx-page-invite-tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:15px 0 11px;padding:4px;border-radius:12px;background:var(--fx-page-bg)}.fx-page-invite-tabs button{border:0;border-radius:9px;background:transparent;padding:9px 5px;color:var(--fx-page-muted);font:inherit;font-size:10px;font-weight:850}.fx-page-invite-tabs button.active{background:var(--fx-page-white);color:var(--fx-page-purple-deep)}.fx-page-invite-tabs button span{margin-left:3px;padding:2px 5px;border-radius:9px;background:var(--fx-page-lilac);color:var(--fx-page-purple-deep)}.fx-page-invite-search{display:flex;align-items:center;gap:8px;margin-bottom:10px;padding:0 11px;border:1px solid var(--fx-page-border);border-radius:11px;background:var(--fx-page-white)}.fx-page-invite-search input{width:100%;min-width:0;height:39px;border:0;outline:0;background:transparent;color:var(--fx-page-ink);font:inherit;font-size:11px}.fx-page-invite-candidates{display:grid;gap:7px;max-height:410px;overflow:auto}.fx-page-invite-person{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:9px;padding:8px;border:1px solid var(--fx-page-border);border-radius:12px;background:var(--fx-page-white)}.fx-page-invite-avatar{width:36px;height:36px;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:var(--fx-page-lilac-2);color:var(--fx-page-purple-deep);font-size:12px;font-weight:900}.fx-page-invite-avatar img{width:100%;height:100%;object-fit:cover}.fx-page-invite-person-copy{display:grid;gap:3px;min-width:0}.fx-page-invite-person-copy b{overflow:hidden;color:var(--fx-page-ink);font-size:11px;text-overflow:ellipsis;white-space:nowrap}.fx-page-invite-person-copy small{color:var(--fx-page-muted);font-size:9px}.fx-page-invite-person button,.fx-page-invite-state{min-height:30px;padding:0 9px;border:1px solid var(--fx-page-border);border-radius:9px;background:var(--fx-page-lilac);color:var(--fx-page-purple-deep);font:inherit;font-size:9px;font-weight:850}.fx-page-invite-state{display:inline-flex;align-items:center}.fx-page-invite-state.is-supporting{background:#EAF6EE;color:#287446}.fx-page-invite-footer{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:11px;border-top:1px solid var(--fx-page-border)}.fx-page-invite-footer a,.fx-page-invite-footer button{border:0;background:transparent;color:var(--fx-page-purple-deep);font:inherit;font-size:10px;font-weight:850;text-decoration:none}.fx-page-invite-empty{padding:18px 10px;border:1px dashed var(--fx-page-border);border-radius:11px;color:var(--fx-page-muted);font-size:10px;line-height:1.55;text-align:center}.fx-page-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
   </style>
 </head>
 <body class="fx-page-experience">
@@ -204,7 +203,7 @@
           <button type="button" class="fx-page-btn fx-page-btn-soft" id="page-edit-button" data-owner-only hidden>Edit Page</button>
           <button type="button" class="fx-page-btn fx-page-btn-soft" id="page-share-button">↗ Share Page</button>
           <button type="button" class="fx-page-btn fx-page-btn-soft" id="page-manage-supporters-button" data-owner-only hidden>♙ Manage supporters</button>
-          <button type="button" class="fx-page-btn fx-page-btn-soft" id="page-more-button" data-owner-only hidden>••• More</button>
+          <a class="fx-page-btn fx-page-btn-soft" id="page-more-button" href="/Pages/more.html" data-owner-only hidden>••• More</a>
         </div>
       </div>
 
@@ -242,6 +241,19 @@
           <h2>Community</h2>
           <p><strong id="page-community-count">—</strong> <span>supporters</span></p>
           <small id="page-community-copy">People who support this Page are part of its community.</small>
+        </section>
+        <section class="fx-page-card fx-page-invite-discovery" id="page-invite-discovery" data-owner-only hidden aria-labelledby="page-invite-discovery-title">
+          <div class="fx-page-invite-heading">
+            <div><h2 id="page-invite-discovery-title">Invite friends to support</h2><p>Invite people you know and discover members who may like this Page.</p></div>
+            <span class="fx-page-invite-heading-mark" aria-hidden="true">＋</span>
+          </div>
+          <div class="fx-page-invite-tabs" role="tablist" aria-label="Choose people to invite">
+            <button type="button" class="active" data-page-invite-group="friends" role="tab" aria-selected="true">Available friends <span id="page-invite-friends-count">—</span></button>
+            <button type="button" data-page-invite-group="suggested" role="tab" aria-selected="false">Suggested <span id="page-invite-suggested-count">—</span></button>
+          </div>
+          <label class="fx-page-invite-search"><span class="fx-page-sr-only">Search friends</span><span aria-hidden="true">⌕</span><input id="page-invite-search" type="search" placeholder="Search by name or username" autocomplete="off"></label>
+          <div id="page-invite-candidates" class="fx-page-invite-candidates" aria-live="polite"><div class="fx-page-loading">Loading your friends and suggestions…</div></div>
+          <div class="fx-page-invite-footer"><a href="/Friends/suggestions.html">Discover more people <span aria-hidden="true">→</span></a><button type="button" id="page-manual-invite-button">Invite by username</button></div>
         </section>
       </aside>
 
@@ -341,10 +353,10 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/js/config.js?v=20261204-page-experience-v1"></script>
   <script src="/js/core.js?v=20261204-page-experience-v1"></script>
-  <script src="/js/layout.js?v=20261204-page-experience-v1"></script>
+  <script src="/js/layout.js?v=20261204-language-60-v1"></script>
   <script src="/js/media-tools.js?v=20261204-page-experience-v1"></script>
   <script src="/js/post-reactions.js?v=20261204-page-rebuild-v2"></script>
   <script src="/js/comment-system.js?v=20261204-page-experience-v1"></script>
-  <script src="/Pages/js/frnxup-page.js?v=20261204-frnxup-page-v1"></script>
+  <script src="/Pages/js/frnxup-page.js?v=20261204-page-invite-discovery-v1"></script>
 </body>
 </html>
