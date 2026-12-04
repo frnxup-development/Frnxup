@@ -39,17 +39,17 @@
     return String(count);
   }
 
-  function authorData(post, profiles, pages) {
-    if (post.page_id && pages.has(post.page_id)) {
-      const page = pages.get(post.page_id);
-      return { name: page.name || 'Frnxup Page', handle: `@${page.slug || 'page'}`, avatar: page.avatar_url || '', link: `/Pages/view.html?slug=${encodeURIComponent(page.slug || '')}`, kind: 'page', id: page.id, canFollow: page.owner_user_id !== FX.user.id };
-    }
+  function authorData(post, profiles, primaryPagesByOwner) {
     const profile = profiles.get(post.user_id) || {};
+    const supportPage = primaryPagesByOwner.get(post.user_id) || null;
     return {
+      // A Page-associated post is still authored by its member. Keep the member's
+      // identity in the post header and expose the Page only through SUPPORT.
       name: profile.display_name || profile.username || 'Frnxup member',
       handle: profile.username ? `@${profile.username}` : 'Frnxup member',
       avatar: profile.avatar_url || '',
       link: `/Dashboard/profile.html?id=${encodeURIComponent(post.user_id)}`,
+      supportLink: supportPage ? `/Pages/view.html?slug=${encodeURIComponent(supportPage.slug || '')}` : '',
       kind: 'user',
       id: post.user_id,
       canFollow: post.user_id !== FX.user.id
@@ -99,11 +99,10 @@
       if (!posts.length) { showEmpty(); return; }
 
       const postIds = posts.map((post) => post.id);
-      const userIds = [...new Set(posts.filter((post) => !post.page_id).map((post) => post.user_id).filter(Boolean))];
-      const pageIds = [...new Set(posts.map((post) => post.page_id).filter(Boolean))];
+      const userIds = [...new Set(posts.map((post) => post.user_id).filter(Boolean))];
       const [profilesResult, pagesResult, mediaResult, reactionsResult, commentsResult, viewsResult] = await Promise.all([
         userIds.length ? FX.client.from('profiles').select('id,username,display_name,avatar_path').in('id', userIds) : Promise.resolve({ data: [], error: null }),
-        pageIds.length ? FX.client.from('frnxup_pages').select('id,owner_user_id,name,slug,avatar_path').in('id', pageIds) : Promise.resolve({ data: [], error: null }),
+        userIds.length ? FX.client.from('frnxup_pages').select('id,owner_user_id,name,slug,avatar_path,status,visibility_mode,is_primary,created_at').in('owner_user_id', userIds).eq('status', 'active').eq('visibility_mode', 'public').order('created_at', { ascending: false }) : Promise.resolve({ data: [], error: null }),
         FX.client.from('post_media').select('post_id,media_path,media_type,sort_order').in('post_id', postIds).order('sort_order', { ascending: true }),
         FX.client.from('post_reactions').select('post_id,user_id').in('post_id', postIds),
         FX.client.from('post_comments').select('post_id').eq('status', 'published').in('post_id', postIds),
@@ -116,9 +115,11 @@
       const pageRows = pagesResult.data || [];
       const mediaRows = mediaResult.data || [];
       const profileAvatars = await Promise.all(profileRows.map((profile) => profile.avatar_path ? FX.mediaUrl(profile.avatar_path) : ''));
-      const pageAvatars = await Promise.all(pageRows.map((page) => page.avatar_path ? FX.mediaUrl(page.avatar_path) : ''));
       const profiles = new Map(profileRows.map((profile, index) => [profile.id, { ...profile, avatar_url: profileAvatars[index] }]));
-      const pages = new Map(pageRows.map((page, index) => [page.id, { ...page, avatar_url: pageAvatars[index] }]));
+      const primaryPagesByOwner = new Map();
+      pageRows.forEach((page) => {
+        if (!primaryPagesByOwner.has(page.owner_user_id) || page.is_primary) primaryPagesByOwner.set(page.owner_user_id, page);
+      });
       const mediaByPost = new Map();
       mediaRows.forEach((row) => {
         if (!mediaByPost.has(row.post_id)) mediaByPost.set(row.post_id, []);
@@ -146,21 +147,14 @@
 
       // User follow table is introduced by the included migration. If it has not
       // yet been applied, playback still works and follow actions show a clear error.
-      const followIds = [...new Set(normalized.filter((post) => !post.page_id && post.user_id !== FX.user.id).map((post) => post.user_id))];
-      const pageFollowIds = [...new Set(normalized.filter((post) => post.page_id).map((post) => post.page_id))];
+      const followIds = [...new Set(normalized.filter((post) => post.user_id !== FX.user.id).map((post) => post.user_id))];
       let followingUsers = new Set();
-      let followingPages = new Set();
       if (followIds.length) {
         const result = await FX.client.from('user_follows').select('following_id').eq('follower_id', FX.user.id).in('following_id', followIds);
         if (!result.error) followingUsers = new Set((result.data || []).map((row) => row.following_id));
       }
-      if (pageFollowIds.length) {
-        const result = await FX.client.from('frnxup_page_followers').select('page_id').eq('user_id', FX.user.id).in('page_id', pageFollowIds);
-        if (!result.error) followingPages = new Set((result.data || []).map((row) => row.page_id));
-      }
-
       reels = normalized.map((post, index) => {
-        const creator = authorData(post, profiles, pages);
+        const creator = authorData(post, profiles, primaryPagesByOwner);
         return {
           ...post,
           url: urls[index],
@@ -169,7 +163,7 @@
           liked: (likedByPost.get(post.id) || []).includes(FX.user.id),
           comments: commentCounts.get(post.id) || 0,
           views: viewCounts.get(post.id) || 0,
-          following: creator.kind === 'page' ? followingPages.has(creator.id) : followingUsers.has(creator.id)
+          following: followingUsers.has(creator.id)
         };
       }).filter((post) => post.url);
 
@@ -204,9 +198,11 @@
       const avatar = reel.creator.avatar
         ? `<img src="${esc(reel.creator.avatar)}" alt="">`
         : esc((reel.creator.name || 'F').slice(0, 1).toUpperCase());
-      const followButton = reel.creator.canFollow
-        ? `<button class="fx-reels-follow ${reel.following ? 'following' : ''}" type="button" data-follow-kind="${reel.creator.kind}" data-follow-id="${esc(reel.creator.id)}">${reel.following ? 'Following ✓' : 'Follow'}</button>`
-        : '';
+      const followButton = reel.creator.supportLink
+        ? `<a class="fx-reels-support-badge" href="${esc(reel.creator.supportLink)}" aria-label="Open this member's Frnxup Page">SUPPORT</a>`
+        : reel.creator.canFollow
+          ? `<button class="fx-reels-follow ${reel.following ? 'following' : ''}" type="button" data-follow-kind="member" data-follow-id="${esc(reel.creator.id)}">${reel.following ? 'Following ✓' : 'Follow'}</button>`
+          : '';
       return `<article class="fx-reels-slide" data-reel-id="${esc(reel.id)}" data-reel-index="${index}">
         <video class="fx-reels-video" data-reel-video="${esc(reel.id)}" src="${esc(reel.url)}" playsinline loop muted preload="metadata" aria-label="Reel video"></video>
         <div class="fx-reels-video-shade"></div>
