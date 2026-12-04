@@ -1,5 +1,5 @@
 /* Facebook-inspired Frnxup Page experience: familiar profile cover, identity row, tabs and two-column content. */
-:root{--fx-page-blue:#8E52B8;--fx-page-bg:#F3F0F5;--fx-page-card:#fff;--fx-page-text:#1F1C21;--fx-page-muted:#68656B;--fx-page-line:#DEDAE1;}
+:root{--fx-page-purple:#9272B7;--fx-page-blue:var(--fx-page-purple);--fx-page-soft:#F1EAF8;--fx-page-bg:#F6F2F8;--fx-page-card:#fff;--fx-page-text:#1F1C21;--fx-page-muted:#716A78;--fx-page-line:#E7DEED;}
 .fx-facebook-pages [hidden]{display:none!important}
 body.fx-facebook-pages{background:var(--fx-page-bg)!important;color:var(--fx-page-text)!important;min-height:100vh}
 .fx-facebook-pages .frnx-page-screen{background:var(--fx-page-bg);color:var(--fx-page-text);min-height:100vh;padding-bottom:48px}
@@ -149,3 +149,34 @@ body[data-page-media-filter="photos"] .page-media-post-head small,body[data-page
 @media(prefers-reduced-motion:no-preference){.fx-facebook-pages a,.fx-facebook-pages button{transition:background-color .15s ease,color .15s ease,border-color .15s ease}}
 
 .frnx-page-owner-actions .frnx-page-primary-state{margin-top:-5px}
+
+
+/* Unified Page tabs: switch content in place, keeping one cover/profile dashboard visible. */
+.fx-facebook-pages .frnx-page-tabs a[role="tab"]{cursor:pointer;outline-offset:-3px}
+.fx-facebook-pages .frnx-page-tabs a.active{background:transparent;color:var(--fx-page-purple);border-bottom-color:var(--fx-page-purple)}
+.fx-facebook-pages .frnx-page-tabs a:focus-visible{outline:2px solid var(--fx-page-purple);border-radius:8px}
+.fx-facebook-pages .frnx-page-content-layout{background:transparent}
+.fx-facebook-pages .frnx-page-screen,.fx-facebook-pages .frnx-page-content-wrap{background:var(--fx-page-bg)}
+.fx-facebook-pages .frnx-page-panel,.fx-facebook-pages .frnx-page-profile-card{box-shadow:0 2px 10px rgba(88,58,112,.045)}
+.fx-facebook-pages .frnx-page-cover-controls{max-width:calc(100% - 24px);overflow:hidden}
+.fx-facebook-pages .frnx-page-cover-controls button{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx-facebook-pages .frnx-page-owner-actions .pages-button.secondary{background:var(--fx-page-soft);color:#654A7D;border:1px solid #E5D9EF}
+.fx-facebook-pages .frnx-page-owner-actions .pages-button.primary,.fx-facebook-pages .frnx-page-follow-btn{background:var(--fx-page-purple)}
+.fx-facebook-pages .frnx-page-followers-panel,.fx-facebook-pages .frnx-page-personal{background:#fff}
+.fx-facebook-pages .frnx-page-feed{min-width:0}
+.fx-facebook-pages .frnx-page-feed .page-tab-post-media{min-width:0}
+.fx-facebook-pages .frnx-page-feed .page-tab-post-media img,.fx-facebook-pages .frnx-page-feed .page-tab-post-media video{max-width:100%;height:auto;display:block}
+.fx-facebook-pages .frnx-page-feed[data-page-tab="photos"],.fx-facebook-pages .frnx-page-feed[data-page-tab="reels"]{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fx-facebook-pages .frnx-page-feed[data-page-tab="photos"] .post-header,.fx-facebook-pages .frnx-page-feed[data-page-tab="reels"] .post-header{padding:10px 11px 0}
+.fx-facebook-pages .frnx-page-feed[data-page-tab="photos"] .post-text,.fx-facebook-pages .frnx-page-feed[data-page-tab="reels"] .post-text{padding:8px 11px;font-size:13px}
+.fx-facebook-pages .frnx-page-feed[data-page-tab="photos"] .page-tab-post-media img{width:100%;aspect-ratio:1/1;object-fit:cover}
+.fx-facebook-pages .frnx-page-feed[data-page-tab="reels"] .page-tab-post-media video{width:100%;aspect-ratio:9/16;object-fit:cover;background:#17121C}
+.fx-facebook-pages .frnx-page-feed[data-page-tab="photos"] .page-tab-post-media video{display:none}
+.fx-facebook-pages .frnx-page-feed[data-page-tab="reels"] .page-tab-post-media img{display:none}
+@media(max-width:560px){
+  .fx-facebook-pages .frnx-page-cover-controls{right:10px;bottom:10px}
+  .fx-facebook-pages .frnx-page-cover-controls button{padding:8px 10px;font-size:12px}
+  .fx-facebook-pages .frnx-page-cover-controls button span{font-size:0}
+  .fx-facebook-pages .frnx-page-cover-controls button span:after{content:"Edit cover";font-size:12px}
+  .fx-facebook-pages .frnx-page-feed[data-page-tab="photos"],.fx-facebook-pages .frnx-page-feed[data-page-tab="reels"]{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+}
