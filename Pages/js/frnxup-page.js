@@ -14,7 +14,12 @@
   let activeTab = 'all';
   let feedRequest = 0;
   let postCache = new Map();
-  let moreMenu = null;
+  let inviteGroups = { friends: [], suggested: [] };
+  let inviteStatuses = new Map();
+  let supportingIds = new Set();
+  let activeInviteGroup = 'friends';
+  let inviteSearch = '';
+
 
   const canonicalUrl = currentPage => `${location.origin}/Pages/page.html?slug=${encodeURIComponent(currentPage.slug)}`;
   const profileUrl = userId => `/Dashboard/profile.html?id=${encodeURIComponent(userId)}`;
@@ -151,6 +156,8 @@
       $('#page-website').textContent = page.website;
     }
     $('#page-primary-pill').hidden = !(isOwner && page.is_primary);
+    const moreLink = $('#page-more-button');
+    if (moreLink) moreLink.href = `/Pages/more.html?id=${encodeURIComponent(page.id)}`;
     setOwnerVisibility();
     updateSupporterCount();
     renderCustomCta();
@@ -621,6 +628,111 @@
     }
   }
 
+  async function createPageInvitation(userId) {
+    const {error} = await FX.client.from('frnxup_page_invitations').upsert({
+      page_id: page.id, invited_user_id: userId, invited_by: FX.user.id, status: 'pending'
+    }, {onConflict: 'page_id,invited_user_id'});
+    if (error) throw error;
+    inviteStatuses.set(userId, 'pending');
+  }
+
+  async function loadInviteCandidates() {
+    const host = $('#page-invite-candidates');
+    if (!host || !isOwner || !FX.user) return;
+    FXStates.loading(host, {title:'Finding people to invite', message:'Loading your friends and suggested members.'});
+    try {
+      const [friendsResult, suggestionsResult, supportersResult, invitationsResult] = await Promise.all([
+        FX.client.from('friendships').select('user_a,user_b').or(`user_a.eq.${FX.user.id},user_b.eq.${FX.user.id}`).limit(100),
+        FX.client.rpc('frnxup_friend_suggestions', {p_limit:30}),
+        FX.client.from('frnxup_page_followers').select('user_id').eq('page_id', page.id),
+        FX.client.from('frnxup_page_invitations').select('invited_user_id,status').eq('page_id', page.id).eq('invited_by', FX.user.id)
+      ]);
+      if (friendsResult.error) throw friendsResult.error;
+      if (suggestionsResult.error) throw suggestionsResult.error;
+      if (supportersResult.error) throw supportersResult.error;
+      if (invitationsResult.error) throw invitationsResult.error;
+
+      const friendIds = [...new Set((friendsResult.data || []).map(row => row.user_a === FX.user.id ? row.user_b : row.user_a).filter(Boolean))];
+      const suggestedRows = (suggestionsResult.data || []).filter(row => row?.id && row.id !== FX.user.id && !friendIds.includes(row.id));
+      const allIds = [...new Set([...friendIds, ...suggestedRows.map(row => row.id)])];
+      const profilesResult = allIds.length
+        ? await FX.client.from('profiles').select('id,username,display_name,avatar_path').in('id', allIds)
+        : {data:[], error:null};
+      if (profilesResult.error) throw profilesResult.error;
+      const profileMap = new Map((profilesResult.data || []).map(profile => [profile.id, profile]));
+      const imageRows = await Promise.all((profilesResult.data || []).map(async profile => {
+        let avatarUrl = '';
+        try { avatarUrl = profile.avatar_path ? await FX.mediaUrl(profile.avatar_path) : ''; } catch (_) {}
+        return [profile.id, avatarUrl];
+      }));
+      const avatarMap = new Map(imageRows);
+      const prepare = profile => ({...profile, avatarUrl:avatarMap.get(profile.id) || ''});
+      inviteGroups.friends = friendIds.map(id => profileMap.get(id)).filter(Boolean).map(prepare)
+        .sort((a,b) => (a.display_name || a.username || '').localeCompare(b.display_name || b.username || ''));
+      inviteGroups.suggested = suggestedRows.map(row => profileMap.get(row.id) || row).filter(profile => profile.id)
+        .map(prepare);
+      supportingIds = new Set((supportersResult.data || []).map(row => row.user_id));
+      inviteStatuses = new Map((invitationsResult.data || []).map(row => [row.invited_user_id, row.status]));
+      renderInviteCandidates();
+    } catch (error) {
+      FXStates.fail(host, error, {retry:loadInviteCandidates, title:'Friend suggestions could not be loaded'});
+    }
+  }
+
+  function renderInviteCandidates() {
+    const host = $('#page-invite-candidates');
+    if (!host) return;
+    const friends = inviteGroups.friends || [];
+    const suggested = inviteGroups.suggested || [];
+    const friendsCount = $('#page-invite-friends-count');
+    const suggestedCount = $('#page-invite-suggested-count');
+    if (friendsCount) friendsCount.textContent = String(friends.length);
+    if (suggestedCount) suggestedCount.textContent = String(suggested.length);
+    $$('[data-page-invite-group]').forEach(button => {
+      const active = button.dataset.pageInviteGroup === activeInviteGroup;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    const source = activeInviteGroup === 'suggested' ? suggested : friends;
+    const term = inviteSearch.trim().toLowerCase();
+    const visible = source.filter(profile => !term || `${profile.display_name || ''} ${profile.username || ''}`.toLowerCase().includes(term));
+    if (!visible.length) {
+      const message = term ? 'No matches. Try another name or username.'
+        : activeInviteGroup === 'friends' ? 'Your accepted Frnxup friends will appear here. Find more people from the suggestions list.'
+        : 'There are no new friend suggestions right now. Check back again soon.';
+      host.innerHTML = `<div class="fx-page-invite-empty">${esc(message)}</div>`;
+      FXStates.loaded(host);
+      return;
+    }
+    host.innerHTML = visible.map(profile => {
+      const name = profile.display_name || profile.username || 'Frnxup member';
+      const avatar = profile.avatarUrl
+        ? `<img src="${esc(profile.avatarUrl)}" alt="" loading="lazy" decoding="async">`
+        : esc(name.slice(0,1).toUpperCase());
+      const status = inviteStatuses.get(profile.id);
+      let action = '';
+      if (supportingIds.has(profile.id)) action = '<span class="fx-page-invite-state is-supporting">Supporting</span>';
+      else if (status === 'pending') action = '<span class="fx-page-invite-state">Invitation sent</span>';
+      else action = `<button type="button" data-page-invite-candidate="${esc(profile.id)}">Invite</button>`;
+      return `<article class="fx-page-invite-person"><a class="fx-page-invite-avatar" href="${profileUrl(profile.id)}" aria-label="View ${esc(name)}'s profile">${avatar}</a><span class="fx-page-invite-person-copy"><b>${esc(name)}</b><small>@${esc(profile.username || 'member')}</small></span>${action}</article>`;
+    }).join('');
+    FXStates.loaded(host);
+  }
+
+  async function inviteCandidate(userId, button) {
+    if (!userId || !isOwner) return;
+    button.disabled = true;
+    try {
+      await createPageInvitation(userId);
+      renderInviteCandidates();
+      const profile = [...inviteGroups.friends, ...inviteGroups.suggested].find(item => item.id === userId);
+      showToast(`Invitation sent to @${profile?.username || 'your friend'}.`);
+    } catch (error) {
+      button.disabled = false;
+      showToast(error.message || 'The invitation could not be sent.');
+    }
+  }
+
   async function sendInvitation(event) {
     event.preventDefault();
     const username = $('#page-invite-username').value.trim().replace(/^@/, '').toLowerCase();
@@ -634,12 +746,10 @@
       if (lookupError) throw lookupError;
       if (!friend) throw new Error('That Frnxup username was not found.');
       if (friend.id === FX.user.id) throw new Error('You cannot invite yourself.');
-      const {error} = await FX.client.from('frnxup_page_invitations').upsert({
-        page_id: page.id, invited_user_id: friend.id, invited_by: FX.user.id, status: 'pending'
-      }, {onConflict: 'page_id,invited_user_id'});
-      if (error) throw error;
+      await createPageInvitation(friend.id);
       $('#page-invite-username').value = '';
       closeModal($('#page-invite-modal'));
+      renderInviteCandidates();
       showToast(`Invitation sent to @${friend.username}.`);
     } catch (error) { message.textContent = error.message || 'Invitation could not be sent.'; }
     finally { submit.disabled = false; }
@@ -791,29 +901,6 @@
     }
   }
 
-  function toggleMoreMenu() {
-    if (moreMenu) { moreMenu.remove(); moreMenu = null; return; }
-    moreMenu = document.createElement('div');
-    moreMenu.className = 'fx-page-more-menu';
-    moreMenu.innerHTML = `
-      <a href="/Pages/actions.html?id=${encodeURIComponent(page.id)}">All Page tools</a>
-      <a href="/Pages/activity-log.html?id=${encodeURIComponent(page.id)}">Page activity log</a>
-      <a href="/Pages/invitations.html">Page invitations</a>
-      <button type="button" data-open-page-insights>Page insights</button>
-      <button type="button" data-open-page-settings>Page settings</button>`;
-    $('#page-more-button').insertAdjacentElement('afterend', moreMenu);
-    moreMenu.addEventListener('click', event => {
-      if (event.target.closest('[data-open-page-settings]')) { moreMenu.remove(); moreMenu = null; openSettings(); }
-      if (event.target.closest('[data-open-page-insights]')) { moreMenu.remove(); moreMenu = null; showModal('page-insights-modal'); loadInsights(); }
-    });
-  }
-
-  function closeMoreMenuOutside(event) {
-    if (moreMenu && !moreMenu.contains(event.target) && event.target !== $('#page-more-button')) {
-      moreMenu.remove(); moreMenu = null;
-    }
-  }
-
   function bindModalClosers() {
     $$('.fx-page-modal-backdrop').forEach(backdrop => {
       backdrop.addEventListener('click', event => { if (event.target === backdrop) closeModal(backdrop); });
@@ -822,7 +909,6 @@
     document.addEventListener('keydown', event => {
       if (event.key === 'Escape') {
         $$('.fx-page-modal-backdrop:not([hidden])').forEach(closeModal);
-        if (moreMenu) { moreMenu.remove(); moreMenu = null; }
       }
     });
   }
@@ -843,10 +929,29 @@
     $('#page-primary-button').addEventListener('click', makePrimary);
     $('#page-switch-personal-button').addEventListener('click', () => { FX.setActivePage(null); location.href = '/Dashboard/index.html'; });
     $('#page-manage-supporters-button').addEventListener('click', () => { showModal('page-supporters-modal'); renderSupporters(); });
-    $('#page-invite-button').addEventListener('click', () => { $('#page-invite-message').textContent = ''; $('#page-invite-username').value = ''; showModal('page-invite-modal'); });
+    $('#page-invite-button').addEventListener('click', () => {
+      $('#page-invite-discovery')?.scrollIntoView({behavior:'smooth', block:'start'});
+      activeInviteGroup = 'friends';
+      renderInviteCandidates();
+    });
+    $('#page-manual-invite-button').addEventListener('click', () => {
+      $('#page-invite-message').textContent = '';
+      $('#page-invite-username').value = '';
+      showModal('page-invite-modal');
+    });
     $('#page-invite-form').addEventListener('submit', sendInvitation);
-    $('#page-more-button').addEventListener('click', toggleMoreMenu);
-    document.addEventListener('click', closeMoreMenuOutside);
+    $('#page-invite-candidates').addEventListener('click', event => {
+      const button = event.target.closest('[data-page-invite-candidate]');
+      if (button) inviteCandidate(button.dataset.pageInviteCandidate, button);
+    });
+    $$('[data-page-invite-group]').forEach(button => button.addEventListener('click', () => {
+      activeInviteGroup = button.dataset.pageInviteGroup;
+      renderInviteCandidates();
+    }));
+    $('#page-invite-search').addEventListener('input', event => {
+      inviteSearch = event.target.value || '';
+      renderInviteCandidates();
+    });
     $('#page-post-media').addEventListener('change', previewPostMedia);
     $('#page-post-form').addEventListener('submit', createPost);
     $('#page-post-edit-form').addEventListener('submit', saveEditedPost);
@@ -891,7 +996,14 @@
         showToast(error.message || 'Your Page support status could not be checked.');
         updateSupportButton();
       });
-      await Promise.all([supportTask, renderFeed(activeTab)]);
+      const inviteTask = isOwner ? loadInviteCandidates() : Promise.resolve();
+      await Promise.all([supportTask, renderFeed(activeTab), inviteTask]);
+      if (isOwner) {
+        const panel = params.get('panel');
+        if (panel === 'insights') { showModal('page-insights-modal'); await loadInsights(); }
+        else if (panel === 'settings') openSettings();
+        else if (panel === 'invite') $('#page-invite-discovery')?.scrollIntoView({behavior:'smooth', block:'start'});
+      }
     } catch (error) {
       const host = $('#page-feed');
       $('#page-name').textContent = 'Page unavailable';
