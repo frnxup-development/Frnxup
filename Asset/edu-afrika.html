@@ -11,7 +11,7 @@
   <aside class="admin-side"><a class="brand" href="../Admin/index.html"><img src="../Asset/frnxup-mark.svg">Frnxup</a><small>PLATFORM CONTROL CENTRE</small><nav><a href="../Admin/index.html">▦ Overview</a><a href="../Admin/control-room.html">⌘ Action control room</a><a href="../Admin/edu-afrika.html" class="active">🎓 EDU-AFRIKA</a></nav><div class="side-foot">FRNXUP ADMIN<br><span>Privileged actions are logged.</span></div></aside>
   <main class="admin-main">
     <header><div><small>FRNXUP / LEARNING & EXAMINATIONS</small><h1>EDU-AFRIKA EXAM AUTOMATION ROOM</h1><p>Build the approved question bank used to assemble randomized student practice examinations.</p></div><button id="admin-refresh" type="button">↻ Refresh</button></header>
-    <div class="edu-admin-notice"><b>How question automation works</b><span>Admins create, import, review and publish questions here. The database builds each candidate's paper from their examination, verified course / stream / trade / module, selected subjects, question formats and mode. A global one-time delivery ledger prevents the same normalized question content from being issued to another attempt; if the unused pool is too small, the system refuses the paper instead of reusing questions. Answer keys stay private until submission.</span></div>
+    <div class="edu-admin-notice"><b>How question automation works</b><span>Admins create, import, review and publish questions here. The database builds each candidate's paper from their examination, verified course / stream / trade / module, selected subjects, question formats and mode. Only structurally valid, active and published questions can enter student papers. New-to-the-student questions are preferred; an administrator can set a per-examination repeat limit for each learner. Every learner has a separate delivery history. Answer keys stay private until submission.</span></div>
     <section class="stats-grid edu-admin-stats" id="edu-admin-stats"><article><small>Student accounts</small><b>—</b><span>EDU-AFRIKA registrations</span></article><article><small>Question bank</small><b>—</b><span>All authored questions</span></article><article><small>Active questions</small><b>—</b><span>Available for test generation</span></article><article><small>Practice attempts</small><b>—</b><span>Student examination attempts</span></article></section>
 
     <section class="admin-panel edu-coverage-panel">
@@ -227,6 +227,6 @@
   </main>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../js/config.js?v=20261204-support-purple-v1"></script><script src="../js/core.js?v=20261204-support-purple-v1"></script>
-  <script src="../Admin/js/edu-afrika-admin.js?v=20261204-support-purple-v1"></script><script src="../Admin/js/edu-afrika-ai-production.js?v=20261204-support-purple-v1"></script><script src="../Admin/js/admin.js?v=20261204-support-purple-v1"></script>
+  <script src="../Admin/js/edu-afrika-admin.js?v=20261204-edu-question-repair-v1"></script><script src="../Admin/js/edu-afrika-ai-production.js?v=20261204-edu-question-repair-v1"></script><script src="../Admin/js/admin.js?v=20261204-support-purple-v1"></script>
 </body>
 </html>
