@@ -132,12 +132,12 @@
     host.innerHTML=files.map((file,i)=>{const url=URL.createObjectURL(file);host._urls.push(url);return `<div class="market-preview-tile"><img src="${url}" alt="Selected item photo ${i+1}"><button type="button" data-remove-photo="${i}" aria-label="Remove photo">×</button></div>`}).join('');
   }
   async function reverseGeocode(lat,lon) {
-    try { const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}`);if(!r.ok)return '';const d=await r.json();const a=d.address||{};return [a.suburb||a.neighbourhood||a.village||a.town||a.city,a.state,a.country].filter(Boolean).join(', ')||d.display_name||''; } catch(_){return ''}
+    try { const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=en&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}`);if(!r.ok)return '';const d=await r.json();const a=d.address||{};return [a.suburb||a.neighbourhood||a.village||a.town||a.city,a.state,a.country].filter(Boolean).join(', ')||d.display_name||''; } catch(_){return ''}
   }
   function initMap() {
     const host=$('#market-location-map'); if(!host||!window.L)return;
     const map=L.map(host,{scrollWheelZoom:false}).setView([9.082,8.675],6);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:'&copy; OpenStreetMap contributors &copy; CARTO'}).addTo(map);
     let marker=null;
     async function pin(lat,lon,label='') {
       $('#listing-latitude').value=String(lat);$('#listing-longitude').value=String(lon);
@@ -147,7 +147,7 @@
     }
     map.on('click',e=>pin(e.latlng.lat,e.latlng.lng));
     $('#market-map-current').addEventListener('click',()=>{if(!navigator.geolocation){toast('Location services are not available in this browser.');return}navigator.geolocation.getCurrentPosition(async p=>{const {latitude,longitude}=p.coords;map.setView([latitude,longitude],14);await pin(latitude,longitude)},()=>toast('Could not read your location. You can tap the map to choose manually.'),{enableHighAccuracy:true,timeout:10000})});
-    $('#market-map-find').addEventListener('click',async()=>{const term=$('#market-map-search').value.trim();if(!term){toast('Enter a place to search for.');return}const btn=$('#market-map-find');btn.disabled=true;try{const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(term)}`);const arr=await r.json();if(!arr.length)throw new Error('Place not found. Try a nearby town or landmark.');const p=arr[0],lat=Number(p.lat),lon=Number(p.lon);map.setView([lat,lon],14);await pin(lat,lon,p.display_name.split(',').slice(0,3).join(', '))}catch(err){toast(err.message)}finally{btn.disabled=false}});
+    $('#market-map-find').addEventListener('click',async()=>{const term=$('#market-map-search').value.trim();if(!term){toast('Enter a place to search for.');return}const btn=$('#market-map-find');btn.disabled=true;try{const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&accept-language=en&addressdetails=1&limit=1&q=${encodeURIComponent(term)}`);const arr=await r.json();if(!arr.length)throw new Error('Place not found. Try a nearby town or landmark.');const p=arr[0],lat=Number(p.lat),lon=Number(p.lon);map.setView([lat,lon],14);await pin(lat,lon,p.display_name.split(',').slice(0,3).join(', '))}catch(err){toast(err.message)}finally{btn.disabled=false}});
     setTimeout(()=>map.invalidateSize(),220);
   }
   async function initSell() {
@@ -156,20 +156,73 @@
     initMap();
     $('#listing-photos').addEventListener('change',()=>{const files=[...$('#listing-photos').files];if(files.length>10||files.some(f=>!f.type.startsWith('image/')||f.size>15*1024*1024)){toast('Choose up to 10 images, each no larger than 15 MB.');$('#listing-photos').value='';renderPhotoPreview([]);return}renderPhotoPreview(files)});
     $('#listing-photo-preview').addEventListener('click',e=>{const btn=e.target.closest('[data-remove-photo]');if(!btn)return;const dt=new DataTransfer();[...$('#listing-photos').files].forEach((f,i)=>{if(i!==Number(btn.dataset.removePhoto))dt.items.add(f)});$('#listing-photos').files=dt.files;renderPhotoPreview([...dt.files])});
-    $('#market-sell-form').addEventListener('submit',async e=>{e.preventDefault();const files=[...$('#listing-photos').files];const message=$('#market-sell-message');const button=$('#market-publish');
-      if(files.length<2){message.textContent='Please upload at least 2 item photographs.';return}
-      if(!$('#listing-latitude').value||!$('#listing-longitude').value||!$('#listing-location').value.trim()){message.textContent='Choose the item location on the map before publishing.';return}
-      if(!FX.enabled('market_enabled')){message.textContent='Frnxup-Market is temporarily disabled by administrators.';return}
-      button.disabled=true;message.textContent='Uploading photographs and publishing your listing…';let uploaded=[],listingId=null;
+    $('#market-sell-form').addEventListener('submit',async e=>{
+      e.preventDefault();
+      const files=[...$('#listing-photos').files], message=$('#market-sell-message'), button=$('#market-publish');
+      const title=$('#listing-title').value.trim(), description=$('#listing-description').value.trim();
+      const price=Number($('#listing-price').value), locationName=$('#listing-location').value.trim();
+      const latitude=Number($('#listing-latitude').value), longitude=Number($('#listing-longitude').value);
+      const failValidation=text=>{message.textContent=text;message.dataset.kind='error';};
+      if(title.length<4||title.length>120){failValidation('Item title must contain between 4 and 120 characters.');return}
+      if(description.length<10||description.length>5000){failValidation('Description must contain between 10 and 5,000 characters.');return}
+      if(!Number.isFinite(price)||price<=0){failValidation('Enter a valid price greater than zero.');return}
+      if(files.length<2||files.length>10){failValidation('Please select at least 2 and no more than 10 item photographs.');return}
+      if(files.some(file=>!file.type.startsWith('image/')||file.size>15*1024*1024)){failValidation('Use JPG, PNG, WEBP or GIF images, each no larger than 15 MB.');return}
+      if(!Number.isFinite(latitude)||!Number.isFinite(longitude)||!locationName){failValidation('Choose the item location on the English-language map before publishing.');return}
+      if(!FX.enabled('market_enabled')){failValidation('Frnxup-Market is temporarily disabled by administrators.');return}
+      if(!FX.enabled('uploads_enabled')){failValidation('Marketplace photo uploads are currently disabled by administrators. Please contact the Frnxup team.');return}
+
+      const originalLabel=button.textContent;
+      button.disabled=true;button.textContent='Publishing…';
+      message.textContent='Preparing your listing…';let uploaded=[],listingId=null;
       try{
-        const {data:listing,error}=await FX.client.from('market_listings').insert({seller_id:user.id,title:$('#listing-title').value.trim(),description:$('#listing-description').value.trim(),category:$('#listing-category').value,price:Number($('#listing-price').value),condition:$('#listing-condition').value,location_name:$('#listing-location').value.trim(),latitude:Number($('#listing-latitude').value),longitude:Number($('#listing-longitude').value),status:'draft'}).select('id').single();
+        const {data:listing,error}=await FX.client.from('market_listings').insert({
+          seller_id:user.id,title,description,category:$('#listing-category').value,price,
+          condition:$('#listing-condition').value,location_name:locationName,latitude,longitude,status:'draft'
+        }).select('id').single();
         if(error)throw error;listingId=listing.id;
-        for(let i=0;i<files.length;i++){const path=await FX.upload(files[i],'market');uploaded.push(path);}
+        for(let i=0;i<files.length;i++){
+          message.textContent=`Uploading photograph ${i+1} of ${files.length}…`;
+          button.textContent=`Uploading ${i+1}/${files.length}`;
+          const path=await FX.upload(files[i],'market');uploaded.push(path);
+        }
+        message.textContent='Saving photographs to your listing…';
         const records=uploaded.map((path,i)=>({listing_id:listingId,seller_id:user.id,storage_path:path,sort_order:i+1}));
-        const {error:mediaError}=await FX.client.from('market_listing_media').insert(records);if(mediaError)throw mediaError;
-        const {error:publishError}=await FX.client.from('market_listings').update({status:'published'}).eq('id',listingId);if(publishError)throw publishError;
-        toast('Your item is now listed on Frnxup-Market.');location.href=`/Market/item.html?id=${encodeURIComponent(listingId)}`;
-      }catch(err){if(listingId)await FX.client.from('market_listings').delete().eq('id',listingId);if(uploaded.length)await FX.client.storage.from('frnxup-media').remove(uploaded);FXStates.failUpload(message,err,{retry:()=>$('#market-sell-form').requestSubmit()});button.disabled=false}
+        const {error:mediaError}=await FX.client.from('market_listing_media').insert(records);
+        if(mediaError)throw mediaError;
+        message.textContent='Publishing your item…';
+        const {data:published,error:publishError}=await FX.client.from('market_listings').update({status:'published'})
+          .eq('id',listingId).eq('seller_id',user.id).select('id,status').single();
+        if(publishError)throw publishError;
+        if(!published||published.status!=='published')throw new Error('Frnxup could not confirm that your item was published. Please check My listings before trying again.');
+        toast('Your item is now listed on Frnxup-Market.');
+        location.href=`/Market/item.html?id=${encodeURIComponent(listingId)}`;
+      }catch(err){
+        // Remove an incomplete draft and any uploaded files so a retry does not
+        // leave broken or duplicate marketplace records behind.
+        let cleanupIssue='';
+        if(listingId){
+          try {
+            const cleanup=await FX.client.from('market_listings').delete().eq('id',listingId).eq('seller_id',user.id);
+            if(cleanup.error)cleanupIssue=cleanup.error.message;
+          } catch(cleanupError) { cleanupIssue=cleanupError.message || 'Draft listing cleanup failed.'; }
+        }
+        if(uploaded.length){
+          try {
+            const removal=await FX.client.storage.from('frnxup-media').remove(uploaded);
+            if(removal.error)cleanupIssue=[cleanupIssue,removal.error.message].filter(Boolean).join(' · ');
+          } catch(removalError) { cleanupIssue=[cleanupIssue,removalError.message || 'Photo cleanup failed.'].filter(Boolean).join(' · '); }
+        }
+        if(cleanupIssue)console.warn('Marketplace failed-listing cleanup needs review:',cleanupIssue);
+        FXStates.failUpload(message,err,{
+          title:'Your Marketplace item could not be published',
+          message:cleanupIssue?'The listing failed and Frnxup could not remove every temporary upload. Please contact support before retrying.':'Your listing was not published. Check the details below, then retry.',
+          showDetail:true,
+          retry:cleanupIssue?null:()=>$('#market-sell-form').requestSubmit()
+        });
+      }finally{
+        button.disabled=false;button.textContent=originalLabel;
+      }
     });
   }
   async function contactSeller(type) {
