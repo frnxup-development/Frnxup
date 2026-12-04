@@ -51,6 +51,7 @@
     $('edu-logo-exam').innerHTML = optionsHTML(exams,'code','name','Choose an examination');
     $('edu-coverage-exam').innerHTML = optionsHTML(examOptions,'code','name','Choose an examination');
     if (examOptions.length) $('edu-coverage-exam').value = examOptions[0].code;
+    if ($('edu-reuse-exam')) { $('edu-reuse-exam').innerHTML = optionsHTML(examOptions,'code','name','Choose an examination'); if (examOptions.length) $('edu-reuse-exam').value = examOptions[0].code; }
     $('edu-programme-exam').innerHTML = optionsHTML(examOptions,'code','name','Choose examination');
     $('edu-ai-exam').innerHTML = optionsHTML(examOptions,'code','name','Choose examination');
     $('edu-blueprint-exam').innerHTML = optionsHTML(examOptions,'code','name','Choose examination');
@@ -76,17 +77,57 @@
     const entries = [
       ['Students',data?.students,'EDU-AFRIKA registrations'],
       ['Question bank',data?.questions,'All stored questions'],
-      ['Published',data?.published_questions ?? data?.active_questions,'Available to students'],
-      ['Awaiting review',data?.pending_review,'Drafts and imported items'],
-      ['AI drafts',data?.ai_drafts,'AI-assisted practice items'],
-      ['Programmes',data?.published_programmes ?? data?.programmes,'Verified course / module paths'],
+      ['Questions generated',data?.generated_questions,'Accepted AI-generated questions'],
+      ['Drafts',data?.draft_questions,'Not yet submitted for review'],
+      ['Awaiting review',data?.review_questions,'Academic review queue'],
+      ['Approved · unpublished',data?.approved_questions,'Ready for publication checks'],
+      ['Published · deliverable',data?.published_questions,'Valid questions available to students'],
+      ['Blocked by syllabus',data?.blocked_questions,'Approved AI questions awaiting mapping verification'],
+      ['Rejected',data?.rejected_questions,'Not eligible for student delivery'],
+      ['Invalid published',data?.invalid_published_questions,'Legacy rows excluded from student delivery'],
+      ['Never issued',data?.unused_questions,'Published questions not yet served to any learner'],
+      ['Questions issued',data?.question_deliveries,'Per-student, per-exam delivery records'],
       ['Active exams',data?.active_attempts,'Currently in progress'],
-      ['Question reports',data?.open_reports,'Awaiting administrator review'],
-      ['Questions issued',data?.question_deliveries,'Questions reserved for candidate attempts'],
-      ['Unused unique questions',data?.unused_questions,'Never-issued question content']
+      ['Question reports',data?.open_reports,'Awaiting administrator review']
     ];
-    entries.splice(8,0,['Topics',data?.topics,'Syllabus and revision topics']);
+    entries.splice(12,0,['Topics',data?.topics,'Syllabus and revision topics']);
     $('edu-admin-stats').innerHTML = entries.map(([label,value,caption])=>`<article><small>${esc(label)}</small><b>${Number(value||0).toLocaleString()}</b><span>${esc(caption)}</span></article>`).join('');
+  }
+
+  async function loadQuestionReuseSettings() {
+    const exam = $('edu-reuse-exam')?.value;
+    const select = $('edu-reuse-limit');
+    if (!exam || !select) return;
+    select.disabled = true;
+    try {
+      const {data,error}=await FX.client.from('edu_question_reuse_settings')
+        .select('max_deliveries_per_student').eq('exam_code',exam).maybeSingle();
+      if (error) throw error;
+      select.value = String(data?.max_deliveries_per_student || 2);
+      const note=$('edu-reuse-feedback');
+      if(note) note.textContent = `Current policy for ${exam}: maximum ${select.value} delivery/deliveries of each question to one learner.`;
+    } catch(error) {
+      const note=$('edu-reuse-feedback');
+      if(note) note.textContent = `Repetition settings unavailable: ${error.message || 'Apply the EDU-AFRIKA question repair migration.'}`;
+    } finally { select.disabled=false; }
+  }
+
+  async function saveQuestionReuseSettings() {
+    const exam=$('edu-reuse-exam')?.value;
+    const limit=Number($('edu-reuse-limit')?.value);
+    const note=$('edu-reuse-feedback');
+    const button=$('edu-reuse-save');
+    if(!exam || !Number.isInteger(limit) || limit<1 || limit>10){if(note)note.textContent='Choose an examination and a repetition limit from 1 to 10.';return;}
+    if(button){button.disabled=true;button.textContent='Saving…';}
+    try{
+      const {error}=await FX.client.from('edu_question_reuse_settings').upsert({
+        exam_code:exam,max_deliveries_per_student:limit,updated_by:FX.user?.id||null,updated_at:new Date().toISOString()
+      },{onConflict:'exam_code'});
+      if(error)throw error;
+      if(note)note.textContent=`Saved: each learner can receive the same ${exam} question at most ${limit} time(s). Fresh questions are preferred first.`;
+      await loadCoverage();
+    }catch(error){if(note)note.textContent=`Could not save repetition policy: ${error.message||'Unknown error'}`;}
+    finally{if(button){button.disabled=false;button.textContent='Save repetition policy';}}
   }
 
   async function loadCoverage() {
@@ -94,18 +135,21 @@
     const host=$('edu-coverage-table');
     if(!host){console.warn('[EDU-AFRIKA] Question coverage panel is not present in this page version.');return;}
     if(!examCode){host.innerHTML='<p class="edu-admin-empty">Choose an examination to inspect its question supply.</p>';return;}
-    host.innerHTML='<p class="edu-admin-empty">Loading live question coverage…</p>';
+    host.innerHTML='<p class="edu-admin-empty">Checking published student-delivery eligibility…</p>';
     try{
       const {data,error}=await FX.client.rpc('edu_admin_question_coverage',{p_exam_code:examCode});
       if(error)throw error;
       const rows=Array.isArray(data)?data:[];
-      if(!rows.length){host.innerHTML='<p class="edu-admin-empty">No coverage records were returned. Check that the latest EDU-AFRIKA SQL migrations have been installed.</p>';return;}
-      host.innerHTML=`<table class="admin-table"><thead><tr><th>Course / combination</th><th>Subject</th><th>Published unique</th><th>Never issued</th><th>Supply status</th></tr></thead><tbody>${rows.map(r=>{
-        const unused=Number(r.unused_count)||0;const published=Number(r.published_count)||0;
-        const status=!r.programme_verified?['Draft · verify first','is-empty']:!r.programme_active?['Verified · unpublished','is-empty']:unused>=400?['400+ available','is-ready']:unused>=100?['Building pool','is-building']:unused>0?['Limited supply','is-low']:['Needs questions','is-empty'];
-        return `<tr><td>${esc(r.programme_name||'General question pool')}<small>${r.programme_verified?'Verified':'Not verified'} · ${r.programme_active?'Published':'Not published'}</small></td><td><b>${esc(r.subject_name||r.subject_code)}</b><small>${esc(r.subject_code)}</small></td><td>${published.toLocaleString()}</td><td><b>${unused.toLocaleString()}</b></td><td><span class="edu-coverage-status ${status[1]}">${status[0]}</span></td></tr>`;
-      }).join('')}</tbody></table>`;
-    }catch(error){host.innerHTML=`<p class="edu-admin-empty">Coverage could not be loaded: ${esc(error.message||'Unknown error')}. Run the latest EDU-AFRIKA reporting migration (part 03).</p>`;}
+      if(!rows.length){host.innerHTML='<p class="edu-admin-empty">No coverage records were returned. Check that the EDU-AFRIKA question repair migration has been installed.</p>';return;}
+      host.innerHTML=`<table class="admin-table"><thead><tr><th>Course / combination</th><th>Subject</th><th>Total</th><th>AI generated</th><th>Draft</th><th>Awaiting review</th><th>Approved</th><th>Published & deliverable</th><th>Never issued</th><th>Ever issued</th><th>Rejected</th><th>Blocked</th><th>Invalid published</th><th>Student delivery check</th><th>Per-student cap</th></tr></thead><tbody>${rows.map(r=>{
+        const never=Number(r.never_issued_count ?? r.unused_count)||0;
+        const ever=Number(r.ever_issued_count)||0;
+        const published=Number(r.published_count)||0;
+        const ready=!!r.student_delivery_ready;
+        const status=!r.programme_verified?['Course mapping not verified','is-empty']:!r.programme_active?['Course mapping inactive','is-empty']:published>0&&ready?['Eligible for student delivery','is-ready']:['No valid published questions','is-empty'];
+        return `<tr><td>${esc(r.programme_name||'General question pool')}<small>${r.programme_verified?'Verified':'Not verified'} · ${r.programme_active?'Active':'Inactive'}</small></td><td><b>${esc(r.subject_name||r.subject_code)}</b><small>${esc(r.subject_code)}</small></td><td>${Number(r.total_questions||0).toLocaleString()}</td><td>${Number(r.generated_count||0).toLocaleString()}</td><td>${Number(r.draft_count||0).toLocaleString()}</td><td>${Number(r.review_count||0).toLocaleString()}</td><td>${Number(r.approved_count||0).toLocaleString()}</td><td><b>${published.toLocaleString()}</b><small>Available to new learners</small></td><td>${never.toLocaleString()}</td><td>${ever.toLocaleString()}</td><td>${Number(r.rejected_count||0).toLocaleString()}</td><td>${Number(r.blocked_count||0).toLocaleString()}</td><td>${Number(r.invalid_published_count||0).toLocaleString()}</td><td><span class="edu-coverage-status ${status[1]}">${status[0]}</span></td><td>${Number(r.repeat_limit)||2}×</td></tr>`;
+      }).join('')}</tbody></table><p class="edu-syllabus-hint">The delivery check uses the same active, published, structurally-valid and verified-AI-mapping criteria as the student exam engine. “Never issued” is a bank-wide historical count; availability for an individual learner is calculated from that learner’s own history.</p>`;
+    }catch(error){host.innerHTML=`<p class="edu-admin-empty">Coverage could not be loaded: ${esc(error.message||'Unknown error')}. Apply the latest EDU-AFRIKA question repair migration.</p>`;}
   }
 
   async function loadPerformanceAnalytics() {
@@ -170,7 +214,7 @@
 
   async function fetchQuestions() {
     const from=questionPage*questionPageSize;
-    const {data,error,count}=await getQuestionBankQuery('id,question_text,subject_code,exam_codes,question_type,options,correct_answer,accepted_answers,explanation,marks,difficulty,is_active,review_status,source_type,source_year,source_reference,topic_code,programme_ids,ai_syllabus_mapping_id,ai_syllabus_verification_status,created_at',true).range(from,from+questionPageSize-1);
+    const {data,error,count}=await getQuestionBankQuery('id,question_text,subject_code,exam_codes,question_type,options,correct_answer,accepted_answers,explanation,marks,difficulty,is_active,review_status,source_type,source_year,source_reference,topic_code,programme_ids,ai_syllabus_mapping_id,ai_syllabus_verification_status,ai_reviewed_by,created_at',true).range(from,from+questionPageSize-1);
     if(error) throw error;
     questionTotal=Number(count||0);
     const lastPage=Math.max(0,Math.ceil(questionTotal/questionPageSize)-1);
@@ -212,7 +256,9 @@
       const examNames=(q.exam_codes||[]).map(examLabel).join(', ');
       const status=`<span class="edu-admin-status ${q.review_status==='published'&&q.is_active?'':'is-off'}">${esc((q.review_status||'draft').toUpperCase())}${q.is_active?' · ACTIVE':''}</span>`;
       const isAiDraft=q.source_type==='ai_draft';
-      const stageAction=`<button type="button" data-edu-action="draft" data-id="${esc(q.id)}">Draft</button><button type="button" data-edu-action="review" data-id="${esc(q.id)}">Review</button>${q.review_status==='published'&&q.is_active?`<button type="button" data-edu-action="unpublish" data-id="${esc(q.id)}">Unpublish</button>`:`<button type="button" class="edu-publish-row" data-edu-action="publish" data-id="${esc(q.id)}">Publish</button>`}`;
+      const needsApproval=!q.is_active&&(q.review_status!=='approved'||(isAiDraft&&!q.ai_reviewed_by));
+      const publishBlocked=q.review_status!=='approved'||(isAiDraft&&!q.ai_reviewed_by);
+      const stageAction=`<button type="button" data-edu-action="draft" data-id="${esc(q.id)}">Draft</button><button type="button" data-edu-action="review" data-id="${esc(q.id)}">Review</button>${needsApproval?`<button type="button" data-edu-action="approve" data-id="${esc(q.id)}">${q.review_status==='approved'?'Record approval':'Approve'}</button>`:''}${q.review_status==='published'&&q.is_active?`<button type="button" data-edu-action="unpublish" data-id="${esc(q.id)}">Unpublish</button>`:`<button type="button" class="edu-publish-row" data-edu-action="publish" data-id="${esc(q.id)}" ${publishBlocked?'disabled title="Approve the question and record an AI reviewer before publishing"':''}>Publish</button>`}`;
       return `<tr><td><input type="checkbox" class="edu-bank-row-select" data-question-id="${esc(q.id)}" aria-label="Select question" ${selectedQuestionIds.has(q.id)?'checked':''}></td><td class="edu-question-cell"><b>${esc(short)}</b><small>${esc(q.difficulty)} · ${esc(q.question_type==='mcq'?'Multiple choice':'Fill in the gap')} · ${esc(q.source_type||'admin_authored')} ${q.source_year?'· '+esc(q.source_year):''}${isAiDraft?' · AI draft':''}</small></td><td>${esc(subjectLabel(q.subject_code))}<small>${esc(q.topic_code||'')}</small></td><td>${(q.programme_ids||[]).length?esc((q.programme_ids||[]).map(id=>programmes.find(p=>p.id===id)?.programme_name||'Programme').join(', ')):'General'}</td><td>${esc(examNames)}</td><td>${Number(q.marks).toLocaleString()}</td><td>${status}</td><td><div class="edu-row-actions"><button type="button" data-edu-action="edit" data-id="${esc(q.id)}">Edit</button>${stageAction}<button type="button" class="is-danger" data-edu-action="delete" data-id="${esc(q.id)}">Delete</button></div></td></tr>`;
     }).join('');
     const first=questionTotal?questionPage*questionPageSize+1:0, last=Math.min(questionTotal,(questionPage+1)*questionPageSize);
@@ -222,18 +268,59 @@
     updateQuestionSelectionUI();
   }
 
+
+  async function fetchVerifiedQuestionMappingIds(rows) {
+    const aiRows=(rows||[]).filter(q=>q.source_type==='ai_draft'&&q.ai_syllabus_mapping_id);
+    const ids=[...new Set(aiRows.map(q=>q.ai_syllabus_mapping_id))];
+    const mapRows=[];
+    for(let offset=0;offset<ids.length;offset+=150){
+      const page=ids.slice(offset,offset+150);
+      const {data,error}=await FX.client.from('edu_subject_topic_exam_map')
+        .select('id,is_active,verification_status,subject_code,exam_code,topic_id').in('id',page);
+      if(error)throw error;
+      mapRows.push(...(data||[]));
+    }
+    const topicIds=[...new Set(mapRows.map(m=>m.topic_id).filter(Boolean))];
+    const topicRows=[];
+    for(let offset=0;offset<topicIds.length;offset+=150){
+      const page=topicIds.slice(offset,offset+150);
+      const {data,error}=await FX.client.from('edu_subject_topics')
+        .select('id,subject_code,topic_code,is_active').in('id',page);
+      if(error)throw error;
+      topicRows.push(...(data||[]));
+    }
+    const mapById=new Map(mapRows.map(m=>[m.id,m]));
+    const topicById=new Map(topicRows.map(t=>[t.id,t]));
+    const verified=new Set();
+    aiRows.forEach(q=>{
+      const m=mapById.get(q.ai_syllabus_mapping_id);
+      const t=m&&topicById.get(m.topic_id);
+      const verifiedStatus=['reviewed','official_source_verified'].includes(String(m?.verification_status||'').toLowerCase());
+      const examMatch=Array.isArray(q.exam_codes)&&q.exam_codes.includes(m?.exam_code);
+      if(m?.is_active&&verifiedStatus&&m.subject_code===q.subject_code&&examMatch&&t?.is_active&&t.subject_code===q.subject_code&&t.topic_code===q.topic_code){
+        verified.add(m.id);
+      }
+    });
+    return verified;
+  }
+
   async function publishQuestionRecords(records, skipReview, feedbackId='edu-bank-publish-feedback') {
-    const candidates=(records||[]).filter(q=>['draft','review','approved'].includes(q.review_status));
-    const eligible=skipReview?candidates:candidates.filter(q=>q.review_status==='approved');
-    const skipped=Math.max(0,candidates.length-eligible.length);
+    const candidates=(records||[]).filter(q=>!q.is_active&&['draft','review','approved'].includes(q.review_status));
+    let eligible=skipReview?candidates:candidates.filter(q=>q.review_status==='approved');
+    let skipped=Math.max(0,candidates.length-eligible.length);
+    if(eligible.length){
+      const verified=await fetchVerifiedQuestionMappingIds(eligible);
+      eligible=eligible.filter(q=>q.source_type!=='ai_draft'||((skipReview||!!q.ai_reviewed_by)&&q.ai_syllabus_mapping_id&&verified.has(q.ai_syllabus_mapping_id)));
+      skipped=candidates.length-eligible.length;
+    }
     if(!eligible.length){
-      feedback(feedbackId,skipReview?'No unpublished, non-rejected questions were found in this selection.':'No Draft, Review or Approved questions are available in this selection. Check the status filter or select all Drafts across the bank.',false);
+      feedback(feedbackId,skipReview?'No unpublished, non-rejected questions were found in this selection.':'No questions meet the publication requirements. Approve them (or explicitly authorize direct release) and ensure every AI question has an active, verified mapping matching its subject, examination and topic.',false);
       return;
     }
     const warning=skipReview
-      ? '\n\nDIRECT RELEASE IS ENABLED: these questions may not have been manually reviewed or syllabus-verified. Check that they are suitable for students.'
-      : '\n\nOnly questions already marked Approved will be published.';
-    if(!window.confirm(`Publish ${eligible.length.toLocaleString()} question(s) to the EDU-AFRIKA student page?${skipped?`\n${skipped.toLocaleString()} question(s) will be skipped.`:''}${warning}\n\nStudents will see the questions after refreshing EDU-AFRIKA. This does not start an examination.`)){
+      ? '\n\nDIRECT RELEASE IS ENABLED: manual approval is being bypassed, but AI syllabus mapping verification remains mandatory. Only proceed after an administrator has checked and authorized these questions.'
+      : '\n\nOnly Approved questions will be published. AI-generated questions must also have an active, subject/exam/topic-matched mapping marked Reviewed or Official source verified.';
+    if(!window.confirm(`Publish ${eligible.length.toLocaleString()} question(s) to the EDU-AFRIKA student page?${skipped?`\n${skipped.toLocaleString()} question(s) will be skipped.`:''}${warning}\n\nThe delivery check will refresh after publication. This does not start an examination.`)){
       feedback(feedbackId,'Publication cancelled. No questions were changed.',false); return;
     }
     bankPublishBusy=true;
@@ -244,26 +331,27 @@
     try{
       const batchSize=100;
       for(let offset=0;offset<eligible.length;offset+=batchSize){
-        const ids=eligible.slice(offset,offset+batchSize).map(q=>q.id);
-        const {data,error}=await FX.client.from('edu_questions').update({review_status:'published',is_active:true,updated_at:new Date().toISOString()}).in('id',ids).in('review_status',skipReview?['draft','review','approved']:['approved']).select('id');
+        const batch=eligible.slice(offset,offset+batchSize);
+        const ids=batch.map(q=>q.id);
+        const {data,error}=await FX.client.from('edu_questions')
+          .update({review_status:'published',is_active:true,publication_override:skipReview,publication_override_by:skipReview?(FX.user?.id||null):null,publication_override_at:skipReview?new Date().toISOString():null,updated_at:new Date().toISOString()})
+          .in('id',ids).eq('is_active',false).in('review_status',skipReview?['draft','review','approved']:['approved']).select('id');
         if(error)throw error;
         published+=(data||[]).length;
         feedback(feedbackId,`Publishing questions… ${published.toLocaleString()} of ${eligible.length.toLocaleString()}.`,true);
       }
       eligible.forEach(q=>selectedQuestionIds.delete(q.id));
-      if(published===eligible.length){
-        feedback(feedbackId,`Success: ${published.toLocaleString()} question(s) are now active for students. ${skipped.toLocaleString()} question(s) were skipped.`,true);
-      }else{
-        feedback(feedbackId,`Published ${published.toLocaleString()} of ${eligible.length.toLocaleString()} selected question(s). The remaining records may have changed status or could not be updated. Refresh the bank and check their current status before retrying.`,false);
-      }
-      await Promise.all([fetchQuestions(),loadStats()]);
+      await Promise.all([fetchQuestions(),loadStats(),loadCoverage()]);
       window.dispatchEvent(new CustomEvent('eduAiReviewUpdated'));
+      feedback(feedbackId,published===eligible.length
+        ? `Success: ${published.toLocaleString()} question(s) published. ${skipped.toLocaleString()} skipped. Live student-delivery coverage has been refreshed.`
+        : `Published ${published.toLocaleString()} of ${eligible.length.toLocaleString()}. Refresh the bank and check any rows whose status changed.`,published===eligible.length);
     }catch(error){
       feedback(feedbackId,`${published.toLocaleString()} question(s) were published before the error: ${error.message||'Unknown error'}. Refresh the bank and retry remaining questions.`,false);
     }finally{
       bankPublishBusy=false;
-      if(button){button.textContent='PUBLISH TO STUDENTS';button.disabled=selectedQuestionIds.size===0;}
-      if(allButton){allButton.textContent='Publish all matching filters';allButton.disabled=false;}
+      if(button){button.textContent='PUBLISH SELECTED (APPROVED)';button.disabled=selectedQuestionIds.size===0;}
+      if(allButton){allButton.textContent='Publish approved matching filters';allButton.disabled=false;}
       updateQuestionSelectionUI();
     }
   }
@@ -274,20 +362,20 @@
       const ids=[...selectedQuestionIds]; const records=[];
       for(let offset=0;offset<ids.length;offset+=300){
         const page=ids.slice(offset,offset+300);
-        const {data,error}=await FX.client.from('edu_questions').select('id,is_active,review_status,source_type').in('id',page);
+        const {data,error}=await FX.client.from('edu_questions').select('id,is_active,review_status,source_type,ai_syllabus_mapping_id,ai_reviewed_by,subject_code,exam_codes,topic_code').in('id',page);
         if(error)throw error; records.push(...(data||[]));
       }
       await publishQuestionRecords(records,!!$('edu-bank-skip-review')?.checked);
     }catch(error){feedback('edu-bank-publish-feedback',error.message||'Could not load the selected questions.');}
   }
 
-  async function fetchAllDraftQuestionRows() {
+  async function fetchAllUnpublishedQuestionRows() {
     const all=[];
     const pageSize=500;
     for(let offset=0;;offset+=pageSize){
       const {data,error}=await FX.client.from('edu_questions')
-        .select('id,is_active,review_status,source_type')
-        .eq('review_status','draft')
+        .select('id,is_active,review_status,source_type,ai_syllabus_mapping_id,ai_reviewed_by,subject_code,exam_codes,topic_code')
+        .eq('is_active',false).in('review_status',['draft','review','approved'])
         .order('created_at',{ascending:false}).range(offset,offset+pageSize-1);
       if(error)throw error;
       const page=data||[];all.push(...page);
@@ -301,16 +389,16 @@
     const button=$('edu-bank-select-all-drafts');
     if(button){button.disabled=true;button.textContent='Finding all drafts…';}
     try{
-      const drafts=await fetchAllDraftQuestionRows();
+      const drafts=await fetchAllUnpublishedQuestionRows();
       selectedQuestionIds.clear();
       drafts.forEach(q=>selectedQuestionIds.add(q.id));
       updateQuestionSelectionUI();
       renderQuestions();
       feedback('edu-bank-publish-feedback',drafts.length
-        ? `${drafts.length.toLocaleString()} unpublished draft question(s) selected across the full bank. Choose PUBLISH SELECTED DRAFTS to send them to students.`
-        : 'There are no questions with Draft status to select.',!!drafts.length);
+        ? `${drafts.length.toLocaleString()} unpublished question(s) selected across the full bank. Choose PUBLISH SELECTED UNPUBLISHED to send them to students.`
+        : 'There are no unpublished questions to select.',!!drafts.length);
     }catch(error){feedback('edu-bank-publish-feedback',error.message||'Could not collect all draft questions.');}
-    finally{if(button){button.disabled=bankPublishBusy;button.textContent='SELECT ALL DRAFTS';}}
+    finally{if(button){button.disabled=bankPublishBusy;button.textContent='SELECT ALL UNPUBLISHED';}}
   }
 
   async function publishSelectedDraftQuestions() {
@@ -319,12 +407,12 @@
       const ids=[...selectedQuestionIds];const records=[];
       for(let offset=0;offset<ids.length;offset+=300){
         const page=ids.slice(offset,offset+300);
-        const {data,error}=await FX.client.from('edu_questions').select('id,is_active,review_status,source_type').in('id',page);
+        const {data,error}=await FX.client.from('edu_questions').select('id,is_active,review_status,source_type,ai_syllabus_mapping_id,ai_reviewed_by,subject_code,exam_codes,topic_code').in('id',page);
         if(error)throw error;records.push(...(data||[]));
       }
-      const drafts=records.filter(q=>q.review_status==='draft');
-      if(!drafts.length){feedback('edu-bank-publish-feedback','The current selection contains no Draft-status questions. Use SELECT ALL DRAFTS or select Draft rows.');return;}
-      await publishQuestionRecords(drafts,true);
+      const drafts=records.filter(q=>!q.is_active&&['draft','review','approved'].includes(q.review_status));
+      if(!drafts.length){feedback('edu-bank-publish-feedback','The current selection contains no unpublished questions. Select Draft, Review or Approved rows.');return;}
+      await publishQuestionRecords(drafts,!!$('edu-bank-skip-review')?.checked);
     }catch(error){feedback('edu-bank-publish-feedback',error.message||'Could not load the selected draft questions.');}
   }
 
@@ -333,11 +421,11 @@
     const button=$('edu-bank-publish-all-drafts');
     if(button){button.disabled=true;button.textContent='Collecting all drafts…';}
     try{
-      const drafts=await fetchAllDraftQuestionRows();
-      if(!drafts.length){feedback('edu-bank-publish-feedback','There are no questions with Draft status to publish.');return;}
-      await publishQuestionRecords(drafts,true);
+      const drafts=await fetchAllUnpublishedQuestionRows();
+      if(!drafts.length){feedback('edu-bank-publish-feedback','There are no unpublished Draft, Review or Approved questions to publish.');return;}
+      await publishQuestionRecords(drafts,!!$('edu-bank-skip-review')?.checked);
     }catch(error){feedback('edu-bank-publish-feedback',error.message||'Could not collect all draft questions.');}
-    finally{if(button&&!bankPublishBusy){button.disabled=false;button.textContent='PUBLISH ALL DRAFTS TO STUDENTS';}}
+    finally{if(button&&!bankPublishBusy){button.disabled=false;button.textContent='PUBLISH ALL UNPUBLISHED TO STUDENTS';}}
   }
 
   async function publishAllMatchingBankQuestions() {
@@ -345,7 +433,7 @@
     const button=$('edu-bank-publish-filtered');
     try{
       if(button){button.disabled=true;button.textContent='Collecting all matching questions…';}
-      const records=await fetchQuestionRowsForCurrentFilters('id,is_active,review_status,source_type');
+      const records=await fetchQuestionRowsForCurrentFilters('id,is_active,review_status,source_type,ai_syllabus_mapping_id,ai_reviewed_by,subject_code,exam_codes,topic_code');
       if(!records.length){feedback('edu-bank-publish-feedback','No questions match the filters currently applied. Use SHOW ALL SAVED to clear them, or use PUBLISH ALL DRAFTS TO STUDENTS to publish drafts across the entire bank.');return;}
       await publishQuestionRecords(records,!!$('edu-bank-skip-review')?.checked);
     }catch(error){feedback('edu-bank-publish-feedback',error.message||'Could not load matching questions.');}
@@ -522,7 +610,7 @@
     const publish=$('edu-question-active').checked;
     const existingQuestion=id?questions.find(x=>x.id===id):null;
     const isAiDraft=existingQuestion?.source_type==='ai_draft';
-    const payload={question_text:prompt,subject_code:subject,exam_codes:examCodes,question_type:type,options,correct_answer:correct,accepted_answers:type==='fill_gap'?$('edu-accepted-fill').value.split('|').map(x=>x.trim()).filter(Boolean):[],explanation:$('edu-question-explanation').value.trim(),marks:Number($('edu-question-marks').value),difficulty:$('edu-question-difficulty').value,is_active:isAiDraft?false:publish,review_status:isAiDraft?'review':publish?'published':'draft',source_type:isAiDraft?'ai_draft':$('edu-question-source-type').value,source_year:Number($('edu-question-year').value)||null,source_reference:$('edu-question-source-reference').value.trim(),topic_code:$('edu-question-topic').value.trim(),programme_ids:selectedValues($('edu-question-programmes')),updated_at:new Date().toISOString(),...(isAiDraft?{ai_reviewed_by:null,ai_reviewed_at:null}:{})};
+    const payload={question_text:prompt,subject_code:subject,exam_codes:examCodes,question_type:type,options,correct_answer:correct,accepted_answers:type==='fill_gap'?$('edu-accepted-fill').value.split('|').map(x=>x.trim()).filter(Boolean):[],explanation:$('edu-question-explanation').value.trim(),marks:Number($('edu-question-marks').value),difficulty:$('edu-question-difficulty').value,is_active:false,review_status:isAiDraft?'review':publish?'approved':'draft',source_type:isAiDraft?'ai_draft':$('edu-question-source-type').value,source_year:Number($('edu-question-year').value)||null,source_reference:$('edu-question-source-reference').value.trim(),topic_code:$('edu-question-topic').value.trim(),programme_ids:selectedValues($('edu-question-programmes')),updated_at:new Date().toISOString(),...(isAiDraft?{ai_reviewed_by:null,ai_reviewed_at:null}:{}) ,publication_override:false,publication_override_by:null,publication_override_at:null};
     if(!Number.isFinite(payload.marks)||payload.marks<=0){feedback('edu-question-feedback','Enter a valid mark value greater than zero.');return;}
     const button=$('edu-question-save');setBusy(button,true,id?'Updating…':'Saving…');feedback('edu-question-feedback','');
     try{
@@ -531,7 +619,7 @@
       else result=await FX.client.from('edu_questions').insert({...payload,created_by:FX.user.id});
       if(result.error)throw result.error;
       resetQuestionForm();
-      await Promise.all([fetchQuestions(),loadStats()]);
+      await Promise.all([fetchQuestions(),loadStats(),loadCoverage()]);
       feedback('edu-question-feedback',id?'Question updated successfully.':'Question added to the bank.',true);
       if(isAiDraft) window.dispatchEvent(new CustomEvent('eduAiReviewUpdated'));
       notify(id?'Question updated.':'Question added to the question bank.');
@@ -550,29 +638,27 @@
     button.disabled=true;
     try{
       let payload;
-      if(action==='toggle') payload={is_active:!q.is_active,updated_at:new Date().toISOString()};
-      else if(action==='draft') payload={review_status:'draft',is_active:false,updated_at:new Date().toISOString(),...(q.source_type==='ai_draft'?{ai_reviewed_by:null,ai_reviewed_at:null}:{})};
-      else if(action==='review') payload={review_status:'review',is_active:false,updated_at:new Date().toISOString(),...(q.source_type==='ai_draft'?{ai_reviewed_by:null,ai_reviewed_at:null}:{})};
+      if(action==='toggle') payload={is_active:!q.is_active,publication_override:false,publication_override_by:null,publication_override_at:null,updated_at:new Date().toISOString()};
+      else if(action==='draft') payload={review_status:'draft',is_active:false,updated_at:new Date().toISOString(),...(q.source_type==='ai_draft'?{ai_reviewed_by:null,ai_reviewed_at:null}:{}),publication_override:false,publication_override_by:null,publication_override_at:null};
+      else if(action==='review') payload={review_status:'review',is_active:false,updated_at:new Date().toISOString(),...(q.source_type==='ai_draft'?{ai_reviewed_by:null,ai_reviewed_at:null}:{}),publication_override:false,publication_override_by:null,publication_override_at:null};
       else if(action==='publish'){
+        if(q.review_status!=='approved')throw new Error('Approve this question before publishing it to students.');
         if(q.source_type==='ai_draft'){
-          if(!q.ai_syllabus_mapping_id)throw new Error('This AI draft has no linked examination-topic mapping. Use the bulk direct-publish option only when an administrator authorizes bypassing this check.');
-          const {data:mapping,error:mappingError}=await FX.client.from('edu_subject_topic_exam_map').select('is_active,verification_status').eq('id',q.ai_syllabus_mapping_id).maybeSingle();
-          if(mappingError)throw mappingError;
-          if(!mapping?.is_active||!['reviewed','official_source_verified'].includes(String(mapping.verification_status||'').toLowerCase()))throw new Error('Verify the topic-to-examination mapping first, or use the explicit bulk direct-publish option.');
+          if(!q.ai_syllabus_mapping_id)throw new Error('This AI draft has no linked examination-topic mapping. Link it to the correct syllabus topic before publishing.');
+          const verifiedIds=await fetchVerifiedQuestionMappingIds([q]);
+          if(!verifiedIds.has(q.ai_syllabus_mapping_id))throw new Error('Verify that the topic-to-examination mapping is active and matches this subject, exam and topic before publishing.');
         }
         payload={review_status:'published',is_active:true,updated_at:new Date().toISOString()};
       }
-      else if(action==='approve') payload=q.source_type==='ai_draft'&&['draft','review'].includes(q.review_status)
-        ? {review_status:'approved',is_active:false,ai_reviewed_by:FX.user.id,ai_reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()}
-        : {review_status:'published',is_active:true,updated_at:new Date().toISOString()};
-      else if(action==='unpublish') payload={review_status:'approved',is_active:false,updated_at:new Date().toISOString()};
+      else if(action==='approve') payload={review_status:'approved',is_active:false,...(q.source_type==='ai_draft'?{ai_reviewed_by:FX.user.id,ai_reviewed_at:new Date().toISOString()}:{}),publication_override:false,publication_override_by:null,publication_override_at:null,updated_at:new Date().toISOString()};
+      else if(action==='unpublish') payload={review_status:'approved',is_active:false,publication_override:false,publication_override_by:null,publication_override_at:null,updated_at:new Date().toISOString()};
       let result;
       if(action==='delete') result=await FX.client.from('edu_questions').delete().eq('id',q.id);
       else result=await FX.client.from('edu_questions').update(payload).eq('id',q.id);
       if(result.error)throw result.error;
-      await Promise.all([fetchQuestions(),loadStats()]);
+      await Promise.all([fetchQuestions(),loadStats(),loadCoverage()]);
       if(q.source_type==='ai_draft') window.dispatchEvent(new CustomEvent('eduAiReviewUpdated'));
-      notify(action==='delete'?'Question deleted.':action==='publish'?'Question published to students.':action==='draft'?'Question saved as an inactive draft.':action==='review'?'Question moved to the review queue.':action==='approve'?(q.source_type==='ai_draft'&&['draft','review'].includes(q.review_status)?'AI draft approved and kept inactive.':'Question approved and published.'):action==='unpublish'?'Question removed from student delivery.':`Question ${q.is_active?'deactivated':'activated'}.`);
+      notify(action==='delete'?'Question deleted.':action==='publish'?'Question published to students.':action==='draft'?'Question saved as an inactive draft.':action==='review'?'Question moved to the review queue.':action==='approve'?'Question approved and kept inactive until publication.':action==='unpublish'?'Question removed from student delivery.':`Question ${q.is_active?'deactivated':'activated'}.`);
     }catch(error){notify(error.message||'Unable to update this question.');}
     finally{button.disabled=false;}
   }
@@ -929,7 +1015,7 @@
       await loadTopics();
       clearQuestionBankFilters();
       await Promise.all([loadProgrammes(),loadStats(),fetchQuestions()]);
-      await Promise.all([loadBlueprints(),loadReports(),loadCoverage(),loadPerformanceAnalytics()]);
+      await Promise.all([loadBlueprints(),loadReports(),loadCoverage(),loadPerformanceAnalytics(),loadQuestionReuseSettings()]);
       $('edu-question-type').addEventListener('change',toggleQuestionFields);
       $('edu-question-subject').addEventListener('change',()=>refreshQuestionTopicOptions(''));
       $('edu-exam-checks').addEventListener('change',()=>refreshQuestionProgrammeOptions(selectedValues($('edu-question-programmes'))));
@@ -965,6 +1051,8 @@
       $('edu-programme-table').addEventListener('click',programmeAction);
       $('edu-programme-import-form').addEventListener('submit',importProgrammesCSV);
       $('edu-coverage-exam').addEventListener('change',loadCoverage);
+      $('edu-reuse-exam')?.addEventListener('change',loadQuestionReuseSettings);
+      $('edu-reuse-save')?.addEventListener('click',saveQuestionReuseSettings);
       $('edu-coverage-refresh').addEventListener('click',loadCoverage);
       $('edu-programme-template').addEventListener('click',downloadProgrammeTemplate);
       $('edu-ai-form').addEventListener('submit',generateAIDrafts);
@@ -981,5 +1069,5 @@
       throw error;
     }
   };
-  window.refreshEduAfrikaAdmin = async function(){await Promise.all([loadStats(),fetchQuestions(),loadProgrammes(),loadBlueprints(),loadReports(),loadTopics(),loadCoverage(),loadPerformanceAnalytics()]);notify('EDU-AFRIKA data refreshed.');};
+  window.refreshEduAfrikaAdmin = async function(){await Promise.all([loadStats(),fetchQuestions(),loadProgrammes(),loadBlueprints(),loadReports(),loadTopics(),loadCoverage(),loadPerformanceAnalytics(),loadQuestionReuseSettings()]);notify('EDU-AFRIKA data refreshed.');};
 })();
