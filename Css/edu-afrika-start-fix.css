@@ -1,0 +1,7 @@
+/* EDU-AFRIKA Start CBT reliability patch */
+.edu-start-cbt{width:100%;min-height:54px;margin-top:12px;font-size:15px;font-weight:800;letter-spacing:.1px;background:linear-gradient(135deg,#765795,#63447f);color:#fff;box-shadow:0 8px 22px rgba(100,68,127,.17)}
+.edu-start-cbt:hover:not(:disabled){filter:brightness(1.04);transform:translateY(-1px)}
+.edu-start-cbt:disabled{opacity:.48;cursor:not-allowed;box-shadow:none}
+#edu-question-cap-hint{margin:7px 0 12px;padding:9px 11px;border-radius:10px;background:#f7f2fa;color:#6d5a7b;font-size:12px;line-height:1.5}
+#edu-selection-message{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:680px){.edu-start-cbt{min-height:56px;font-size:14px}}
