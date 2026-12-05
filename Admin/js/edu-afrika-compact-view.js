@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const STORAGE_KEY = 'eduAfrikaCompactPanelState.v1';
+  const STORAGE_KEY = 'eduAfrikaCompactPanelState.v2';
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
@@ -56,7 +56,7 @@
 
     panel.classList.add('edu-compact-panel');
     panel.dataset.compactReady = 'true';
-    const defaultOpen = panel.classList.contains('edu-ai-production-panel') || panel.classList.contains('edu-ai-review-panel');
+    const defaultOpen = false;
     const open = Object.prototype.hasOwnProperty.call(state, key) ? !!state[key] : defaultOpen;
     setPanelOpen(panel, open, false);
   }
@@ -99,15 +99,21 @@
     toolbar.className = 'edu-compact-toolbar';
     toolbar.setAttribute('aria-label', 'EDU-AFRIKA quick navigation and view controls');
     toolbar.innerHTML = `
-      <div class="edu-compact-toolbar-label"><b>SMART VIEW</b><span>Collapse sections to keep the workspace tidy.</span></div>
+      <div class="edu-compact-toolbar-label"><b>SMART VIEW</b><span>Open only the workspace you need; sections stay compact between visits.</span></div>
       <div class="edu-compact-toolbar-actions">
         <button type="button" data-edu-panels="expand">Expand all</button>
         <button type="button" data-edu-panels="collapse">Collapse all</button>
         <a href="#edu-ai-form">＋ Generate</a>
         <a href="#edu-ai-review-queue">✓ Review drafts</a>
-        <a href="#edu-topic-form">▤ Syllabus topics</a>
+        <a href="#edu-question-table">▤ Question bank</a>
+        <a href="#edu-topic-form">Syllabus topics</a>
+        <a href="#edu-coverage-table">Coverage</a>
       </div>`;
     header.insertAdjacentElement('afterend', toolbar);
+    const status = document.createElement('span');
+    status.id = 'edu-ai-workflow-status';
+    status.textContent = 'Choose Generate, Review, Bank or Topics to jump to a workspace';
+    toolbar.querySelector('.edu-compact-toolbar-actions')?.appendChild(status);
     toolbar.addEventListener('click', event => {
       const action = event.target.closest('[data-edu-panels]');
       if (action) {

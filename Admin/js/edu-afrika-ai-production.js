@@ -164,24 +164,27 @@
     updateBulkPublishButton();
   }
 
-  function isVerifiedSyllabusMapping(mapping) {
-    const status = String(mapping?.verification_status || '').toLowerCase();
-    return !!mapping?.is_active && ['reviewed', 'official_source_verified'].includes(status);
-  }
-
   function updateBulkPublishButton() {
     const button = $('edu-ai-publish-approved');
     if (!button) return;
-    const selectedCount = selectedAiQuestionIds.size;
-    const allCount = document.querySelectorAll('#edu-ai-review-queue .edu-ai-review-item').length;
-    const count = selectedCount || allCount;
+    const items = [...document.querySelectorAll('#edu-ai-review-queue .edu-ai-review-item')];
+    const selectedItems = items.filter(item => {
+      const box = $('[data-ai-select-id]', item);
+      return box && selectedAiQuestionIds.has(box.dataset.aiSelectId);
+    });
+    const approvedCount = items.filter(item => item.dataset.canPublish === 'true').length;
+    const directReleaseEnabled = !!$('edu-ai-skip-review')?.checked;
+    const selectedEligible = selectedItems.filter(item => directReleaseEnabled || item.dataset.canPublish === 'true').length;
+    const count = selectedItems.length ? selectedEligible : approvedCount;
     button.disabled = publishBusy || count === 0;
-    button.textContent = publishBusy ? 'Publishing…' : `PUBLISH TO STUDENTS${count ? ` (${count.toLocaleString()})` : ''}`;
-    button.title = selectedCount
-      ? 'Publishes the selected AI drafts.'
-      : 'With no draft selected, publishes all eligible unpublished AI drafts, including records beyond the current filter.';
+    button.textContent = publishBusy ? 'Publishing…' : selectedItems.length
+      ? `PUBLISH SELECTED TO STUDENTS${count ? ` (${count.toLocaleString()})` : ''}`
+      : `PUBLISH APPROVED TO STUDENTS${count ? ` (${count.toLocaleString()})` : ''}`;
+    button.title = selectedItems.length
+      ? 'Publishes the selected approved questions, or directly releases selected drafts when the administrator override is enabled.'
+      : 'Publishes all approved unpublished AI questions across the complete question bank. Select draft/review items to use direct release.';
     const status = $('edu-ai-workflow-status');
-    if (status && !status.textContent) status.textContent = `${allCount.toLocaleString()} unpublished AI draft(s) available`;
+    if (status && !status.textContent) status.textContent = `${items.length.toLocaleString()} unpublished AI draft(s) available`;
   }
 
   async function fetchAllUnpublishedAIDrafts() {
@@ -201,40 +204,6 @@
     return all;
   }
 
-  async function fetchVerifiedMappingIds(rows) {
-    const verified = new Set();
-    const ids = [...new Set(rows.map(q => q.ai_syllabus_mapping_id).filter(Boolean))];
-    const mappings = [];
-    for (let offset = 0; offset < ids.length; offset += 150) {
-      const page = ids.slice(offset, offset + 150);
-      const { data, error } = await FX.client.from('edu_subject_topic_exam_map')
-        .select('id,is_active,verification_status,subject_code,exam_code,topic_id').in('id', page);
-      if (error) throw error;
-      mappings.push(...(data || []));
-    }
-    const topicIds = [...new Set(mappings.map(m => m.topic_id).filter(Boolean))];
-    const topics = [];
-    for (let offset = 0; offset < topicIds.length; offset += 150) {
-      const page = topicIds.slice(offset, offset + 150);
-      const { data, error } = await FX.client.from('edu_subject_topics')
-        .select('id,subject_code,topic_code,is_active').in('id', page);
-      if (error) throw error;
-      topics.push(...(data || []));
-    }
-    const mappingById = new Map(mappings.map(m => [m.id, m]));
-    const topicById = new Map(topics.map(t => [t.id, t]));
-    rows.forEach(q => {
-      const mapping = mappingById.get(q.ai_syllabus_mapping_id);
-      const topic = mapping && topicById.get(mapping.topic_id);
-      const examMatches = Array.isArray(q.exam_codes) && q.exam_codes.includes(mapping?.exam_code);
-      if (isVerifiedSyllabusMapping(mapping) && mapping.subject_code === q.subject_code && examMatches &&
-          topic?.is_active && topic.subject_code === q.subject_code && topic.topic_code === q.topic_code) {
-        verified.add(mapping.id);
-      }
-    });
-    return verified;
-  }
-
   async function publishApprovedDraftsToStudents() {
     const button = $('edu-ai-publish-approved');
     const feedbackId = 'edu-ai-publish-feedback';
@@ -246,24 +215,35 @@
     try {
       const allDrafts = await fetchAllUnpublishedAIDrafts();
       const selected = [...selectedAiQuestionIds];
-      const chosen = selected.length ? allDrafts.filter(q => selectedAiQuestionIds.has(q.id)) : allDrafts;
-      const skipReview = !!$('edu-ai-skip-review')?.checked;
+      // Without an explicit selection, the main button publishes approved questions only.
+      // Selecting unapproved rows while direct release is enabled is the intentional override.
+      const chosen = selected.length
+        ? allDrafts.filter(q => selectedAiQuestionIds.has(q.id))
+        : allDrafts.filter(q => q.review_status === 'approved' && !!q.ai_reviewed_by);
+      const directReleaseEnabled = !!$('edu-ai-skip-review')?.checked;
+      const directRelease = selected.length > 0 && directReleaseEnabled &&
+        chosen.some(q => q.review_status !== 'approved' || !q.ai_reviewed_by);
       if (!chosen.length) {
-        setFeedback(feedbackId, selected.length ? 'The selected questions are no longer unpublished. Refresh the queue and select them again.' : 'There are no unpublished AI drafts available to send.', false);
+        setFeedback(feedbackId, selected.length
+          ? 'The selected questions are no longer unpublished. Refresh the queue and select them again.'
+          : 'No approved unpublished AI questions are waiting to be published. Select draft/review questions to use the enabled direct-release option.', false);
         return;
       }
-      const approvalEligible = skipReview ? chosen : chosen.filter(q => q.review_status === 'approved' && !!q.ai_reviewed_by);
-      const verifiedIds = await fetchVerifiedMappingIds(approvalEligible);
-      const eligible = approvalEligible.filter(q => q.ai_syllabus_mapping_id && verifiedIds.has(q.ai_syllabus_mapping_id));
+      const approvalEligible = directRelease
+        ? chosen
+        : chosen.filter(q => q.review_status === 'approved' && !!q.ai_reviewed_by);
+      // Mapping verification is intentionally not a publication requirement. The question
+      // must still have a usable subject/examination destination and pass database QC.
+      const eligible = approvalEligible.filter(q => !!q.subject_code && Array.isArray(q.exam_codes) && q.exam_codes.length > 0);
       const skipped = chosen.length - eligible.length;
       if (!eligible.length) {
-        setFeedback(feedbackId, `${chosen.length.toLocaleString()} draft(s) found, but none meets the publication requirements. Approve questions (or explicitly enable direct release) and verify active, matching subject/exam/topic mappings first.`, false);
+        setFeedback(feedbackId, `${chosen.length.toLocaleString()} selected question(s) cannot be published because their subject or examination destination is missing. Syllabus verification is not required.`, false);
         return;
       }
       const examSummary = [...new Set(eligible.flatMap(q => q.exam_codes || []))].sort().join(', ');
-      const warning = skipReview
-        ? '\n\nDIRECT RELEASE IS ENABLED. Manual approval is being bypassed, but every AI question must still have an active, verified mapping matching its subject, examination and topic.'
-        : '\n\nOnly approved questions with active, verified subject/exam/topic syllabus mappings will be published.';
+      const warning = directRelease
+        ? '\n\nDIRECT RELEASE IS ENABLED. Manual approval is being bypassed for the selected draft/review questions; this action is recorded. Syllabus verification is not required. Structural question checks still apply.'
+        : '\n\nOnly questions with a recorded approval will be published. Syllabus verification is not required.';
       const confirmed = window.confirm(
         `Publish ${eligible.length.toLocaleString()} AI question(s) to the EDU-AFRIKA student page?\n\n` +
         `${skipped.toLocaleString()} selected question(s) will be skipped.${warning}\n\n` +
@@ -275,14 +255,14 @@
         return;
       }
       const batchSize = 100;
-      const allowedStatuses = skipReview ? ['draft', 'review', 'approved'] : ['approved'];
+      const allowedStatuses = directRelease ? ['draft', 'review', 'approved'] : ['approved'];
       for (let offset = 0; offset < eligible.length; offset += batchSize) {
         const batch = eligible.slice(offset, offset + batchSize).map(q => q.id);
         const { data, error } = await FX.client.from('edu_questions').update({
           review_status: 'published', is_active: true,
-          publication_override: skipReview,
-          publication_override_by: skipReview ? (FX.user?.id || null) : null,
-          publication_override_at: skipReview ? new Date().toISOString() : null,
+          publication_override: directRelease,
+          publication_override_by: directRelease ? (FX.user?.id || null) : null,
+          publication_override_at: directRelease ? new Date().toISOString() : null,
           updated_at: new Date().toISOString()
         }).in('id', batch).eq('source_type', 'ai_draft').eq('is_active', false).in('review_status', allowedStatuses).select('id');
         if (error) throw error;
@@ -314,27 +294,29 @@
       updateBulkPublishButton();
       return;
     }
+    const directReleaseEnabled = !!$('edu-ai-skip-review')?.checked;
     host.innerHTML = rows.map(q => {
       const flags = Array.isArray(q.ai_quality_flags) ? q.ai_quality_flags : [];
       const options = optionText(q);
-      const syllabusStatus = String(q.current_syllabus_verification_status || q.ai_syllabus_verification_status || 'draft').replace(/_/g, ' ').toUpperCase();
-      const mappingVerified = typeof q.current_syllabus_mapping_valid === 'boolean' ? q.current_syllabus_mapping_valid : (!!q.current_syllabus_mapping_active && ['reviewed','official_source_verified'].includes(String(q.current_syllabus_verification_status || '').toLowerCase()));
-      const canPublish = q.review_status === 'approved' && !!q.ai_reviewed_by && mappingVerified;
+      const syllabusStatus = String(q.current_syllabus_verification_status || q.ai_syllabus_verification_status || 'not required').replace(/_/g, ' ').toUpperCase();
+      const canPublish = q.review_status === 'approved' && !!q.ai_reviewed_by;
       const sourceCandidate = q.current_syllabus_source_url || q.ai_syllabus_source_url || '';
       const safeSyllabusUrl = /^https?:\/\//i.test(String(sourceCandidate)) ? String(sourceCandidate) : '';
-      const syllabusSource = safeSyllabusUrl ? `<a href="${esc(safeSyllabusUrl)}" target="_blank" rel="noopener noreferrer">Open syllabus source ↗</a>` : '<span>No official source URL recorded</span>';
+      const syllabusSource = safeSyllabusUrl ? `<a href="${esc(safeSyllabusUrl)}" target="_blank" rel="noopener noreferrer">Optional syllabus reference ↗</a>` : '<span>Syllabus verification is not required for publication</span>';
       const exams = (q.exam_codes || []).join(', ');
       const searchable = [q.question_text, q.subject_code, exams, q.topic_code, q.correct_answer, q.ai_provider_code].join(' ').toLowerCase();
-      const quickAction = q.review_status==='draft'
+      const quickAction = q.review_status === 'draft'
         ? `<button type="button" class="edu-ai-quick-action" data-ai-review-action="review" data-id="${esc(q.id)}">Send to review</button>`
-        : q.review_status==='review'
+        : q.review_status === 'review'
           ? `<button type="button" class="edu-ai-quick-action" data-ai-review-action="approve" data-id="${esc(q.id)}">Approve question</button>`
           : canPublish
             ? `<button type="button" class="edu-ai-quick-action is-publish" data-ai-review-action="publish" data-id="${esc(q.id)}">Publish to students</button>`
-            : `<button type="button" class="edu-ai-quick-action" disabled title="${q.review_status==='approved'?'Verify the subject, examination and topic mapping first':'Approve the question before publishing'}">${q.review_status==='approved'&&!q.ai_reviewed_by?'Record approval first':q.review_status==='approved'?'Awaiting syllabus verification':'Approval required'}</button>`;
-      const actions = `<button type="button" data-ai-review-action="edit" data-id="${esc(q.id)}">Edit</button><button type="button" data-ai-review-action="draft" data-id="${esc(q.id)}">Save as draft</button><button type="button" data-ai-review-action="review" data-id="${esc(q.id)}">Send to review</button>${q.review_status!=='approved'||!q.ai_reviewed_by?`<button type="button" data-ai-review-action="approve" data-id="${esc(q.id)}">Approve</button>`:''}${canPublish?`<button type="button" data-ai-review-action="publish" data-id="${esc(q.id)}">Publish to students</button>`:'<button type="button" disabled title="Only an approved question with an active verified syllabus mapping can be published">Approval / syllabus verification required</button>'}<button type="button" class="is-danger" data-ai-review-action="reject" data-id="${esc(q.id)}">Reject</button>`;
+            : `<button type="button" class="edu-ai-quick-action" data-ai-review-action="approve" data-id="${esc(q.id)}">Record approval</button>`;
+      const directAction = directReleaseEnabled && !canPublish
+        ? `<button type="button" class="edu-ai-direct-action" data-ai-review-action="direct_publish" data-id="${esc(q.id)}">Direct release to students</button>` : '';
+      const actions = `<button type="button" data-ai-review-action="edit" data-id="${esc(q.id)}">Edit</button><button type="button" data-ai-review-action="draft" data-id="${esc(q.id)}">Save as draft</button><button type="button" data-ai-review-action="review" data-id="${esc(q.id)}">Send to review</button>${!canPublish?`<button type="button" data-ai-review-action="approve" data-id="${esc(q.id)}">Approve</button>`:''}${canPublish?`<button type="button" class="edu-publish-row" data-ai-review-action="publish" data-id="${esc(q.id)}">Publish to students</button>`:''}${directAction}<button type="button" class="is-danger" data-ai-review-action="reject" data-id="${esc(q.id)}">Reject</button>`;
       const statusLabel = String(q.review_status || 'draft').toUpperCase();
-      return `<div class="edu-ai-review-item" data-review-status="${esc(q.review_status || 'draft')}" data-search="${esc(searchable)}"><label class="edu-ai-review-select"><input type="checkbox" class="edu-ai-review-select-box" data-ai-select-id="${esc(q.id)}" ${selectedAiQuestionIds.has(q.id)?'checked':''}><span>Select</span></label><details class="edu-ai-review-card"><summary class="edu-ai-review-summary"><span class="edu-ai-review-summary-main"><span class="edu-ai-review-summary-meta"><span class="edu-admin-status ${q.review_status === 'approved' ? '' : 'is-off'}">${esc(statusLabel)}</span><b>${esc(q.subject_code)} · ${esc(exams)}</b><small>${esc(q.topic_code || 'No topic')} · ${esc(q.difficulty || '—')}</small></span><strong>${esc(q.question_text)}</strong></span><span class="edu-ai-review-summary-actions">${quickAction}</span><small class="edu-ai-review-summary-date">${esc(q.ai_provider_code || 'AI')} · ${esc(q.created_at || '')}</small></summary><div class="edu-ai-review-content"><p>${esc(options)}</p><div class="edu-ai-review-answer"><b>Proposed answer: ${esc(q.correct_answer)}</b><span>Explanation: ${esc(q.explanation || 'No explanation supplied')}</span><small>Topic: ${esc(q.topic_code || '—')} · Difficulty: ${esc(q.difficulty || '—')} · Marks: ${Number(q.marks || 0)}</small></div><div class="edu-ai-syllabus-verification"><b>Topic-to-examination mapping: ${esc(syllabusStatus)}</b>${syllabusSource}</div><div class="edu-ai-quality-flags"><b>Quality-control flags</b>${flags.length ? flags.map(flag => `<span>${esc(flag)}</span>`).join('') : '<span>No flags recorded; human review is optional only when the direct-publish option is enabled.</span>'}</div><footer class="edu-row-actions">${actions}</footer></div></details></div>`;
+      return `<div class="edu-ai-review-item" data-can-publish="${canPublish ? 'true' : 'false'}" data-review-status="${esc(q.review_status || 'draft')}" data-search="${esc(searchable)}"><label class="edu-ai-review-select"><input type="checkbox" class="edu-ai-review-select-box" data-ai-select-id="${esc(q.id)}" ${selectedAiQuestionIds.has(q.id)?'checked':''}><span>Select</span></label><details class="edu-ai-review-card"><summary class="edu-ai-review-summary"><span class="edu-ai-review-summary-main"><span class="edu-ai-review-summary-meta"><span class="edu-admin-status ${q.review_status === 'approved' ? '' : 'is-off'}">${esc(statusLabel)}</span><b>${esc(q.subject_code)} · ${esc(exams)}</b><small>${esc(q.topic_code || 'No topic')} · ${esc(q.difficulty || '—')}</small></span><strong>${esc(q.question_text)}</strong></span><span class="edu-ai-review-summary-actions">${quickAction}</span><small class="edu-ai-review-summary-date">${esc(q.ai_provider_code || 'AI')} · ${esc(q.created_at || '')}</small></summary><div class="edu-ai-review-content"><p>${esc(options)}</p><div class="edu-ai-review-answer"><b>Proposed answer: ${esc(q.correct_answer)}</b><span>Explanation: ${esc(q.explanation || 'No explanation supplied')}</span><small>Topic: ${esc(q.topic_code || '—')} · Difficulty: ${esc(q.difficulty || '—')} · Marks: ${Number(q.marks || 0)}</small></div><div class="edu-ai-syllabus-verification"><b>Syllabus metadata: ${esc(syllabusStatus)} · informational only</b>${syllabusSource}</div><div class="edu-ai-quality-flags"><b>Quality-control flags</b>${flags.length ? flags.map(flag => `<span>${esc(flag)}</span>`).join('') : '<span>No automated quality flags recorded. Academic approval is recommended before normal publication.</span>'}</div><footer class="edu-row-actions">${actions}</footer></div></details></div>`;
     }).join('');
     applyReviewFilters();
     updateBulkPublishButton();
@@ -348,7 +330,7 @@
     const pageSize = 200;
     for (let offset = 0; ; offset += pageSize) {
       const { data, error } = await FX.client.from('edu_questions')
-        .select('id,question_text,subject_code,exam_codes,question_type,options,correct_answer,explanation,marks,difficulty,topic_code,review_status,is_active,ai_reviewed_by,ai_quality_flags,ai_provider_code,ai_model,ai_syllabus_verification_status,ai_syllabus_source_url,ai_syllabus_mapping_id,created_at')
+        .select('id,question_text,subject_code,exam_codes,question_type,options,correct_answer,explanation,marks,difficulty,topic_code,review_status,is_active,ai_reviewed_by,ai_quality_flags,ai_provider_code,ai_model,ai_syllabus_verification_status,ai_syllabus_source_url,created_at')
         .eq('source_type','ai_draft').eq('is_active',false).in('review_status',['draft','review','approved'])
         .order('created_at',{ascending:false}).range(offset,offset+pageSize-1);
       if (error) throw error;
@@ -356,22 +338,13 @@
       rows.push(...page);
       if (page.length < pageSize) break;
     }
-    const mappingIds=[...new Set(rows.map(q=>q.ai_syllabus_mapping_id).filter(Boolean))];
-    const mappingRows=[];
-    for(let offset=0;offset<mappingIds.length;offset+=150){
-      const ids=mappingIds.slice(offset,offset+150);
-      const mappingResult=await FX.client.from('edu_subject_topic_exam_map').select('id,is_active,verification_status,source_url').in('id',ids);
-      if(mappingResult.error)throw mappingResult.error;
-      mappingRows.push(...(mappingResult.data||[]));
-    }
-    const byId=new Map(mappingRows.map(m=>[m.id,m]));
-    const verifiedIds=await fetchVerifiedMappingIds(rows);
     const liveIds=new Set(rows.map(q=>q.id));
     [...selectedAiQuestionIds].forEach(id=>{if(!liveIds.has(id))selectedAiQuestionIds.delete(id);});
-    renderReviewQueue(rows.map(q=>{
-      const mapping=byId.get(q.ai_syllabus_mapping_id);
-      return {...q,current_syllabus_verification_status:mapping?.verification_status||q.ai_syllabus_verification_status||'draft',current_syllabus_mapping_active:!!mapping?.is_active,current_syllabus_mapping_valid:!!mapping&&verifiedIds.has(mapping.id),current_syllabus_source_url:mapping?.source_url||q.ai_syllabus_source_url||''};
-    }));
+    renderReviewQueue(rows.map(q=>({
+      ...q,
+      current_syllabus_verification_status:q.ai_syllabus_verification_status||'not required',
+      current_syllabus_source_url:q.ai_syllabus_source_url||''
+    })));
   }
 
   function editInQuestionBank(id, text, status) {
@@ -402,16 +375,20 @@
     const { data: question, error: loadError } = await FX.client.from('edu_questions').select('id,question_text,subject_code,exam_codes,topic_code,review_status,ai_syllabus_mapping_id,ai_reviewed_by').eq('id',id).single();
     if (loadError) { window.alert(loadError.message); return; }
     if (action === 'edit') { editInQuestionBank(id, question.question_text, question.review_status); return; }
-    if(action==='publish'){
-      if(question.review_status!=='approved'||!question.ai_reviewed_by){window.alert('Record academic approval for this question first. It must remain inactive until approval is complete.');return;}
-      if(!question.ai_syllabus_mapping_id){window.alert('This AI draft has no linked examination-topic mapping. Re-generate it after mapping the topic.');return;}
-      const verifiedIds=await fetchVerifiedMappingIds([question]);
-      if(!verifiedIds.has(question.ai_syllabus_mapping_id)){window.alert('Publishing is blocked until the linked syllabus mapping is active, verified and matches the question subject, examination and topic.');return;}
+    if(action==='publish' && (question.review_status!=='approved' || !question.ai_reviewed_by)){
+      window.alert('Approve this question first. After approval, use Publish to students. Syllabus verification is not required.');return;
+    }
+    if((action==='publish' || action==='direct_publish') && (!question.subject_code || !Array.isArray(question.exam_codes) || !question.exam_codes.length)){
+      window.alert('Assign this question to a subject and at least one examination before publishing. Syllabus verification is not required.');return;
+    }
+    if(action==='direct_publish' && !$('edu-ai-skip-review')?.checked){
+      window.alert('Enable the administrator direct-release option first.');return;
     }
     if (action === 'draft' && !window.confirm('Move this question back to Draft? It will remain inactive and unavailable to students.')) return;
     if (action === 'review' && !window.confirm('Send this question to the review queue? It will remain inactive until approved and published.')) return;
-    if (action === 'approve' && !window.confirm('Approve this question after checking its wording, options, answer and explanation? It will remain inactive until published.')) return;
-    if (action === 'publish' && !window.confirm('Publish this approved question to students? It will become active and eligible for future student examinations.')) return;
+    if (action === 'approve' && !window.confirm('Approve this question after checking its wording, options, answer and explanation? It will remain inactive until you select Publish to students. Syllabus verification is not required.')) return;
+    if (action === 'publish' && !window.confirm('Publish this approved question to students now? It will become active and eligible for future student examinations.')) return;
+    if (action === 'direct_publish' && !window.confirm('DIRECT RELEASE: Publish this selected AI question to students without the normal approval step? This administrator override will be recorded. Syllabus verification is not required.')) return;
     if (action === 'reject' && !window.confirm('Reject this AI-generated draft? It will remain in the bank but cannot be delivered to students.')) return;
     button.disabled = true;
     try {
@@ -425,12 +402,14 @@
             ? { review_status:'approved', is_active:false, ai_reviewed_by:actorId, ai_reviewed_at:reviewedAt, publication_override:false, publication_override_by:null, publication_override_at:null, updated_at:reviewedAt }
             : action === 'publish'
               ? { review_status:'published', is_active:true, ai_reviewed_by:actorId, ai_reviewed_at:reviewedAt, publication_override:false, publication_override_by:null, publication_override_at:null, updated_at:reviewedAt }
-              : { review_status:'rejected', is_active:false, ai_reviewed_by:actorId, ai_reviewed_at:reviewedAt, publication_override:false, publication_override_by:null, publication_override_at:null, updated_at:reviewedAt };
+              : action === 'direct_publish'
+                ? { review_status:'published', is_active:true, publication_override:true, publication_override_by:actorId, publication_override_at:reviewedAt, updated_at:reviewedAt }
+                : { review_status:'rejected', is_active:false, ai_reviewed_by:actorId, ai_reviewed_at:reviewedAt, publication_override:false, publication_override_by:null, publication_override_at:null, updated_at:reviewedAt };
       const { error } = await FX.client.from('edu_questions').update(patch).eq('id',id);
       if (error) throw error;
       await Promise.all([loadReviewQueue(), loadHistory()]);
       if (typeof window.refreshEduAfrikaAdmin === 'function') window.refreshEduAfrikaAdmin().catch(() => {});
-      setFeedback('edu-ai-provider-feedback', action === 'publish' ? 'Question published to the student-eligible bank.' : action === 'approve' ? 'Question approved; it remains inactive until separately published.' : action === 'review' ? 'Question sent to the review queue.' : action === 'draft' ? 'Question saved as an inactive draft.' : 'Question rejected and kept inactive.', true);
+      setFeedback('edu-ai-provider-feedback', action === 'publish' ? 'Question published to students.' : action === 'direct_publish' ? 'Question directly released to students. The administrator override has been recorded.' : action === 'approve' ? 'Question approved. Use Publish to students to release it; syllabus verification is not required.' : action === 'review' ? 'Question sent to the review queue.' : action === 'draft' ? 'Question saved as an inactive draft.' : 'Question rejected and kept inactive.', true);
     } catch (error) { window.alert(error.message || 'Unable to update this question.'); }
     finally { button.disabled = false; }
   }
@@ -488,6 +467,7 @@
     $('edu-ai-clear-selection')?.addEventListener('click',()=>{
       selectedAiQuestionIds.clear();document.querySelectorAll('#edu-ai-review-queue [data-ai-select-id]').forEach(box=>{box.checked=false;});updateBulkPublishButton();
     });
+    $('edu-ai-skip-review')?.addEventListener('change',()=>loadReviewQueue().catch(e=>setFeedback('edu-ai-provider-feedback',e.message)));
     $('edu-ai-review-search')?.addEventListener('input',applyReviewFilters);
     $('edu-ai-review-filter')?.addEventListener('change',applyReviewFilters);
     $('edu-ai-review-refresh')?.addEventListener('click',()=>loadReviewQueue().catch(e=>setFeedback('edu-ai-provider-feedback',e.message)));
