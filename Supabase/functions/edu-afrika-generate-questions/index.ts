@@ -155,10 +155,41 @@ async function providerRequest(provider: Provider, config: any, apiKey: string, 
   return { text: extractContent(payload), usage: extractUsage(payload), model: payload?.model || config.model };
 }
 function parseJsonText(text: string) {
-  const cleaned = text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+  const cleaned = String(text || '').replace(/^\s*```(?:json)?\s*/i, '').replace(/\s*```\s*$/, '').trim();
   const start = cleaned.indexOf('{'); const end = cleaned.lastIndexOf('}');
-  if (start < 0 || end <= start) throw new Error('The provider did not return a JSON object. Try another model or a smaller batch.');
-  return JSON.parse(cleaned.slice(start, end + 1));
+  if (start < 0 || end <= start) throw new Error('The provider did not return a JSON object.');
+  const candidate = cleaned.slice(start, end + 1);
+  try { return JSON.parse(candidate); } catch (originalError) {
+    // Salvage only complete, independently valid question objects. This handles
+    // providers that append a malformed/truncated final item to an otherwise
+    // valid questions array; it never attempts to guess or rewrite answer text.
+    const key = /["']questions["']\s*:\s*\[/i.exec(candidate);
+    if (!key) throw originalError;
+    const arrayStart = candidate.indexOf('[', key.index + key[0].lastIndexOf('['));
+    const recovered: any[] = [];
+    let objectStart = -1, depth = 0, inString = false, escaped = false;
+    for (let i = arrayStart + 1; i < candidate.length; i++) {
+      const ch = candidate[i];
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (ch === '\\') escaped = true;
+        else if (ch === '"') inString = false;
+        continue;
+      }
+      if (ch === '"') { inString = true; continue; }
+      if (ch === '{') { if (depth === 0) objectStart = i; depth++; continue; }
+      if (ch === '}') {
+        depth--;
+        if (depth === 0 && objectStart >= 0) {
+          try { const item = JSON.parse(candidate.slice(objectStart, i + 1)); if (item && typeof item === 'object' && !Array.isArray(item)) recovered.push(item); } catch (_) { /* discard malformed item */ }
+          objectStart = -1;
+        }
+      }
+      if (ch === ']' && depth === 0) break;
+    }
+    if (recovered.length) return { questions: recovered, _partial_json_recovery: true };
+    throw originalError;
+  }
 }
 function words(text: string) { return new Set(normalize(text).replace(/[^\p{L}\p{N}]+/gu, ' ').split(' ').filter(x => x.length > 2)); }
 function similarity(a: string, b: string) {
@@ -484,6 +515,19 @@ Deno.serve(async (req) => {
       if (response.text.trim()) {
         try { parsed = parseJsonText(response.text); returned = Array.isArray(parsed?.questions) ? parsed.questions : []; }
         catch (parseError) { firstEmptyReason += ` Recovery JSON parse: ${(parseError as Error).message}`; }
+      }
+    }
+    // Last-resort single-question request: many providers truncate long JSON
+    // arrays even after halving. A one-item response sharply limits output size.
+    if (!returned.length && generationCount > 1) {
+      generationCount = 1;
+      const singleSystem = system.replace(/Return exactly \d+ objects\./, 'Return exactly 1 object. Add no commentary, markdown, or trailing commas. Keep every string concise and escape quotation marks inside strings.');
+      const singlePrompt = userPrompt.replace(/Requested questions: \d+\./, 'Requested questions: 1.');
+      generationMessages = [ { role:'system', content:singleSystem }, { role:'user', content:singlePrompt } ];
+      response = await providerRequest(provider, config, apiKey, generationMessages, 2200);
+      if (response.text.trim()) {
+        try { parsed = parseJsonText(response.text); returned = Array.isArray(parsed?.questions) ? parsed.questions : []; }
+        catch (parseError) { firstEmptyReason += ` Single-question JSON parse: ${(parseError as Error).message}`; }
       }
     }
     if (!returned.length) throw new Error(`The AI provider returned no usable questions after a smaller-batch recovery attempt. Initial response: ${firstEmptyReason || 'empty or missing questions array'}. Try another configured model or reduce the requested batch size.`);
