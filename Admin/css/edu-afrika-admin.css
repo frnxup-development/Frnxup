@@ -129,3 +129,33 @@
 #edu-bank-publish-all-drafts{border-color:#8B4EB6;background:linear-gradient(135deg,#371E49,#4A2863);color:#fff;font-weight:900}
 .edu-bank-bulk-right button:disabled,#edu-bank-select-all-drafts:disabled{opacity:.48;cursor:not-allowed}
 @media(max-width:700px){.edu-bank-bulk-right{display:grid;grid-template-columns:1fr}.edu-bank-bulk-right button{width:100%;min-height:40px}}
+
+
+/* EDU-AFRIKA smart workspace navigation and explicit direct release */
+.edu-compact-toolbar{top:8px;gap:8px;padding:9px 10px}
+.edu-compact-toolbar-label span{max-width:300px;line-height:1.35}
+.edu-compact-toolbar-actions{min-width:0;flex:1;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:thin;padding-bottom:2px}
+.edu-compact-toolbar-actions>*{flex:0 0 auto;white-space:nowrap}
+.edu-compact-toolbar-actions #edu-ai-workflow-status{flex:1 0 100%;min-width:210px;white-space:normal;line-height:1.35}
+.edu-compact-panel{scroll-margin-top:92px}
+.edu-compact-panel:not(.is-compact-open){padding-bottom:0}
+.edu-ai-direct-action{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:7px 10px;border:1px solid #A36A32;border-radius:8px;background:#3B2918;color:#FFE3B8;font:900 10px 'DM Sans',sans-serif;cursor:pointer}
+.edu-ai-direct-action:hover{background:#52371E;border-color:#D39A56}
+.edu-row-actions .edu-ai-direct-action{background:#3B2918;border-color:#A36A32;color:#FFE3B8}
+.edu-ai-syllabus-verification{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.edu-ai-syllabus-verification>b{color:#E4D5EE}
+.edu-ai-syllabus-verification>span{color:#BCAACB;font-size:9px}
+.edu-skip-review-option{border-color:#8A6433;background:#302316}
+.edu-skip-review-option input{accent-color:#DDA45E}
+@media(max-width:650px){
+  .edu-compact-toolbar{position:sticky;top:0;z-index:40;display:block;padding:8px;margin-bottom:10px}
+  .edu-compact-toolbar-label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
+  .edu-compact-toolbar-label span{max-width:none;font-size:9px}
+  .edu-compact-toolbar-actions{display:flex;width:100%;overflow-x:auto;gap:6px;padding:0 0 3px}
+  .edu-compact-toolbar-actions>*{flex:0 0 auto}
+  .edu-compact-toolbar-actions #edu-ai-workflow-status{display:none}
+  .edu-compact-panel>.panel-head{align-items:center}
+  .edu-compact-panel>.panel-head>div{min-width:0}
+  .edu-compact-toggle{margin-left:auto;min-width:72px}
+  .edu-ai-direct-action{width:100%}
+}
