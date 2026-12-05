@@ -23,3 +23,85 @@
 .edu-subject-group>div:first-child small{font-size:12px;opacity:.78}
 .edu-subject-group-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px}
 @media(max-width:520px){.edu-subject-group-options{grid-template-columns:1fr}}
+
+
+/* 05 Dec 2026 · Professional CBT workspace: soft lavender, clear navigation and focus layout. */
+.edu-selection-extra,.edu-exam-settings{margin:13px 0;padding:12px 13px;border:1px solid #E6DEED;border-radius:12px;background:#FBF9FD}
+.edu-selection-extra>summary,.edu-exam-settings>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;list-style:none;cursor:pointer;color:#50366A;font-size:11px;font-weight:800}
+.edu-selection-extra>summary::-webkit-details-marker,.edu-exam-settings>summary::-webkit-details-marker{display:none}
+.edu-selection-extra>summary:after,.edu-exam-settings>summary:after{content:'＋';font-size:15px;color:#80639A}
+.edu-selection-extra[open]>summary:after,.edu-exam-settings[open]>summary:after{content:'−'}
+.edu-selection-extra summary span,.edu-exam-settings summary span{margin-left:auto;color:#8A7B96;font-size:9px;font-weight:600;text-align:right}
+.edu-selection-extra .edu-label,.edu-exam-settings .edu-label{margin-top:13px}
+.edu-selection-extra .edu-path-note{margin:8px 0 0}
+.edu-exam-settings{margin-top:16px}
+.edu-start-cbt{min-height:52px;margin-top:8px!important;border-radius:12px;font-size:13px;letter-spacing:.1px;background:linear-gradient(115deg,#573875,#765596);box-shadow:0 8px 18px rgba(87,56,117,.16)}
+.edu-start-hint{margin:8px 2px 0;color:#857991;font-size:9px;line-height:1.5;text-align:center}
+.edu-exam-page-action .edu-button{padding:8px 12px;min-height:35px;font-size:10px}
+.edu-afrika-page.edu-exam-active{background:#F2EDF7}
+.edu-exam-active .edu-topbar{position:sticky;top:0;z-index:25;height:62px;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);box-shadow:0 3px 16px rgba(54,35,69,.06)}
+.edu-exam-active .edu-hero,.edu-exam-active .edu-footer{display:none!important}
+.edu-exam-active .edu-shell{width:min(1320px,calc(100% - 28px));margin:16px auto 30px}
+.edu-exam-active #edu-exam-view{padding:clamp(16px,2.6vw,30px);border:1px solid #E2D7EA;border-radius:20px;background:linear-gradient(145deg,#FCFAFE 0%,#F5F0F9 100%);box-shadow:0 12px 38px rgba(58,37,75,.07)}
+.edu-exam-active .edu-exam-top{align-items:center;padding-bottom:15px;border-bottom:1px solid #E9E1EF}
+.edu-exam-active .edu-exam-top .edu-eyebrow{color:#8566A0}
+.edu-exam-active .edu-exam-top h2{color:#30203D;font-size:clamp(20px,2.3vw,27px)}
+.edu-exam-active .edu-exam-top p{color:#776B81}
+.edu-exam-active .edu-timer{min-width:116px;padding:9px 14px;border:1px solid #E1D3EB;background:#F0E8F6}
+.edu-exam-active .edu-timer span{color:#75558E}
+.edu-exam-active .edu-timer b{color:#4B3061}
+.edu-exam-active .edu-timer.is-low{border-color:#E8B9B9;background:#FFF0F0}
+.edu-exam-active .edu-progress-track{height:7px;margin:15px 0 19px;background:#E9E1EF}
+.edu-exam-active .edu-progress-track span{background:linear-gradient(90deg,#654481,#A88BC1)}
+.edu-exam-active .edu-exam-layout{grid-template-columns:225px minmax(0,1fr);gap:18px;align-items:start}
+.edu-exam-active .edu-question-nav{position:sticky;top:80px;max-height:calc(100vh - 100px);overflow:auto;padding:15px;border-color:#E3D9EB;border-radius:14px;background:#FAF7FC}
+.edu-exam-active .edu-question-nav>b{color:#4C365F;font-size:12px}
+.edu-exam-active .edu-question-nav>div:first-of-type{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.edu-exam-active .edu-question-nav button{position:relative;min-height:35px;aspect-ratio:1;border-color:#E3DCE9;border-radius:9px;background:#fff;color:#71677A;font-size:10px;transition:background .15s,border-color .15s,transform .15s}
+.edu-exam-active .edu-question-nav button:hover{transform:translateY(-1px);border-color:#BCA8CC}
+.edu-exam-active .edu-question-nav button.is-current{outline:2px solid #C8B4D8;border-color:#765694;background:#F1EAF6;color:#4A2F61}
+.edu-exam-active .edu-question-nav button.is-answered{border-color:#B8A4C9;background:#EDE5F4;color:#4B3261}
+.edu-exam-active .edu-question-nav button.is-flagged{border-color:#D8B56A;background:#FFF8E8;color:#74551E}
+.edu-exam-active .edu-question-nav button i{position:absolute;top:-5px;right:-3px;font-size:10px;font-style:normal;color:#B17B25}
+.edu-question-legend{display:grid;gap:6px;margin-top:13px;padding-top:12px;border-top:1px solid #EBE4F0}
+.edu-question-legend span{display:flex;align-items:center;gap:7px;color:#796F83;font-size:9px}
+.edu-question-legend i{width:10px;height:10px;border:1px solid #D7CFDF;border-radius:3px;background:#fff}
+.edu-question-legend i.answered{border-color:#B8A4C9;background:#EDE5F4}
+.edu-question-legend i.flagged{border-color:#D8B56A;background:#FFF0C9}
+.edu-exam-active .edu-question-stage{min-width:0;padding:2px 0}
+.edu-exam-active .edu-question-meta{align-items:center;gap:10px;color:#685A75}
+.edu-flag-question{min-height:34px;margin-left:auto;padding:7px 11px;border:1px solid #DED3E8;background:#F5F0F9;color:#604578;font-size:9px}
+.edu-flag-question.is-flagged{border-color:#E4CB91;background:#FFF8E9;color:#795B20}
+.edu-exam-active .edu-question-card{min-height:260px;margin-top:12px;padding:clamp(20px,3vw,34px);border-color:#E7DEEE;border-radius:16px;background:#fff;box-shadow:0 8px 25px rgba(57,37,75,.045)}
+.edu-exam-active .edu-question-card .edu-question-subject{color:#795C94;font-size:10px}
+.edu-exam-active .edu-question-card h3{color:#2F2438;font-size:clamp(16px,1.7vw,20px);line-height:1.65}
+.edu-exam-active .edu-answer-option{min-height:52px;align-items:center;padding:14px 16px;border-color:#E8E1ED;border-radius:11px;background:#FCFAFD;color:#413649;font-size:13px;transition:background .15s,border-color .15s}
+.edu-exam-active .edu-answer-option:has(input:checked){border-color:#A88BBE;background:#F3EDF8;box-shadow:0 0 0 2px rgba(127,93,154,.08)}
+.edu-exam-active .edu-answer-option input{width:17px;height:17px;flex:0 0 17px;accent-color:#684783}
+.edu-exam-active .edu-question-controls{margin-top:16px}
+.edu-exam-active .edu-question-controls .edu-button-primary{width:auto;min-width:112px;background:#684783}
+.edu-exam-active .edu-question-controls .edu-button-quiet{min-width:112px;background:#F1ECF5;border-color:#E2D8EA;color:#59456B}
+.edu-exam-active .edu-submit-row{margin-top:17px;border-top-color:#EAE3EF}
+.edu-exam-active .edu-submit-row span{color:#766B80;font-size:10px;font-weight:700}
+.edu-exam-active .edu-button-submit{background:#77538E;border-radius:10px}
+.edu-exam-active .edu-save-note{color:#684783}
+@media(max-width:760px){
+  .edu-exam-active .edu-shell{width:calc(100% - 16px);margin:8px auto 18px}
+  .edu-exam-active #edu-exam-view{padding:13px;border-radius:14px}
+  .edu-exam-active .edu-exam-layout{grid-template-columns:1fr;gap:12px}
+  .edu-exam-active .edu-question-nav{order:1}
+  .edu-exam-active .edu-question-stage{order:2}
+  .edu-exam-active .edu-question-nav{position:sticky;top:68px;z-index:10;max-height:145px;padding:10px;background:rgba(250,247,252,.97);backdrop-filter:blur(8px)}
+  .edu-exam-active .edu-question-nav>div:first-of-type{grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;max-height:70px;overflow:auto}
+  .edu-exam-active .edu-question-nav button{min-height:29px;border-radius:7px}
+  .edu-question-legend{display:flex;flex-wrap:wrap;gap:11px;margin-top:8px;padding-top:7px}
+  .edu-exam-active .edu-exam-top{gap:9px}
+  .edu-exam-active .edu-timer{min-width:91px;padding:7px 8px}
+  .edu-exam-active .edu-timer b{font-size:19px}
+  .edu-exam-active .edu-question-card{min-height:220px;padding:17px}
+  .edu-exam-active .edu-question-card h3{font-size:15px}
+  .edu-exam-active .edu-answer-option{padding:11px 12px;font-size:12px}
+  .edu-exam-active .edu-question-controls .edu-button{min-width:0;padding:10px 12px}
+  .edu-exam-active .edu-submit-row{align-items:flex-start;flex-direction:column}
+  .edu-exam-active .edu-submit-row .edu-button{width:100%}
+}
