@@ -424,6 +424,41 @@
     }
   }
 
+  function availableQuestionCount(selected = selectedSubjects()) {
+    return selected.reduce((total, code) => {
+      const subject = state.subjects.find(row => row.code === code);
+      return total + Math.max(0, Number(subject?.unused_question_count) || 0);
+    }, 0);
+  }
+
+  function syncQuestionCountToAvailability(selected = selectedSubjects()) {
+    const select = $('edu-question-count');
+    const hint = $('edu-question-cap-hint');
+    if (!select) return availableQuestionCount(selected);
+    const available = availableQuestionCount(selected);
+    select.querySelectorAll('option[data-available-count="true"]').forEach(option => option.remove());
+    if (!available) {
+      if (hint) hint.textContent = selected.length ? 'No published questions are currently available for this selection.' : 'Choose a subject to see how many published questions are available.';
+      return 0;
+    }
+    const current = Math.max(1, Number(select.value) || 20);
+    if (current > available) {
+      let option = [...select.options].find(item => Number(item.value) === available);
+      if (!option) {
+        option = document.createElement('option');
+        option.value = String(available);
+        option.dataset.availableCount = 'true';
+        option.textContent = `${available} available question${available === 1 ? '' : 's'}`;
+        select.add(option, select.options[0] || null);
+      }
+      select.value = String(available);
+      if (hint) hint.textContent = `Only ${available} published question${available === 1 ? ' is' : 's are'} available for your selected subject${selected.length === 1 ? '' : 's'}. Your CBT will use all ${available}.`;
+    } else if (hint) {
+      hint.textContent = `${available} published question${available === 1 ? '' : 's'} available. Your selected paper size is ${current}.`;
+    }
+    return available;
+  }
+
   function updateSelection() {
     const selected = selectedSubjects();
     const mcq = $('edu-type-mcq').checked;
@@ -447,12 +482,22 @@
     else if ($('edu-exam-mode')?.value === 'revision' && !$('edu-revision-topic')?.value) issue = state.topics.length ? 'Choose a topic for Revision Mode.' : 'No available topic questions were found for these subjects.';
     else if (selected.some(code => !(Number(state.subjects.find(x=>x.code===code)?.unused_question_count) > 0))) issue = 'One or more selected subjects have no questions left within your repetition limit. Ask an administrator to publish more questions or choose another subject.';
     $('edu-subject-count').textContent = `${selected.length} selected`;
-    $('edu-start-button').disabled = !!state.pendingAttempt || !!issue || !state.sessionToken || !exam;
+    const availableCount = syncQuestionCountToAvailability(selected);
+    if (selected.length && availableCount < selected.length && !issue) issue = 'The selected subjects do not have enough published questions to create an examination.';
+    const hasActiveAttempt = !!state.pendingAttempt?.attempt_id;
+    // An unfinished attempt takes precedence over the current selection state:
+    // the student must always be able to reopen it from the prominent CBT button.
+    $('edu-start-button').disabled = hasActiveAttempt ? false : (!!issue || !exam);
+    if (!$('edu-start-button').dataset.originalLabel && !$('edu-start-button').dataset.starting) {
+      $('edu-start-button').textContent = hasActiveAttempt ? 'Resume current CBT →' : 'Start CBT — answer questions →';
+    }
     const count = Number($('edu-question-count').value || 20);
     if (count > 400) $('edu-question-count').value = '400';
     updateExamPageLink();
-    $('edu-selection-message').textContent = issue;
-    if ($('edu-exam-mode')?.value === 'revision') loadRevisionTopics();
+    $('edu-selection-message').textContent = hasActiveAttempt
+      ? 'You have an unfinished examination. Select Resume current CBT to continue where you stopped.'
+      : issue;
+    if ($('edu-exam-mode')?.value === 'revision' && !hasActiveAttempt) loadRevisionTopics();
   }
 
   async function checkActiveAttempt() {
@@ -462,8 +507,9 @@
         $('edu-resume-banner').hidden = false;
         $('edu-resume-caption').textContent = `${examName(data.exam_code)} · ${data.question_count} questions · started ${formatDate(data.started_at)}`;
         state.pendingAttempt = data;
-        $('edu-start-button').disabled = true;
-        $('edu-selection-message').textContent = 'Resume or submit your unfinished examination before starting another test.';
+        $('edu-start-button').disabled = false;
+        $('edu-start-button').textContent = 'Resume current CBT →';
+        $('edu-selection-message').textContent = 'You have an unfinished examination. Select Resume current CBT to continue where you stopped.';
       } else {
         $('edu-resume-banner').hidden = true;
         state.pendingAttempt = null;
@@ -510,54 +556,87 @@
     } catch (error) { host.innerHTML = `<p class="edu-muted">${FX.esc(errText(error))}</p>`; if(topicHost)topicHost.innerHTML='<p class="edu-muted">Topic analytics are unavailable until the latest EDU-AFRIKA database migration is installed.</p>'; }
   }
 
-  function openDedicatedExamPage(attemptId) {
-    if (!attemptId) throw new Error('The examination was created but no attempt ID was returned. Please use Resume exam from your student workspace.');
-    try { sessionStorage.setItem('edu-afrika-current-attempt', String(attemptId)); } catch (_) {}
-    // The exam page restores the short-lived server-issued EDU token and loads
-    // this student's active attempt through the protected database RPC.
-    window.location.assign(`/Edu-Afrika/exam.html?attempt=${encodeURIComponent(attemptId)}`);
+  function openDedicatedExamPage(attemptId, startParams = null) {
+    let url = '/Edu-Afrika/exam-questions-interface.html';
+    if (attemptId) {
+      try { sessionStorage.setItem('edu-afrika-current-attempt', String(attemptId)); } catch (_) {}
+      url += `?attempt=${encodeURIComponent(attemptId)}`;
+    } else if (startParams instanceof URLSearchParams) {
+      url += `?${startParams.toString()}`;
+    } else {
+      throw new Error('Choose an examination and subject before opening the question interface.');
+    }
+    // The dedicated CBT page owns attempt creation and question rendering. Any
+    // database issue is reported there instead of leaving the Start button idle.
+    window.location.assign(url);
   }
 
   async function startExam() {
+    const button = $('edu-start-button');
+    if (button.dataset.starting === 'true') return;
+    // An unfinished attempt always wins over a new selection and must remain
+    // reachable, even if an older page version left the button disabled.
+    if (state.pendingAttempt?.attempt_id) {
+      button.disabled = false;
+      openDedicatedExamPage(state.pendingAttempt.attempt_id);
+      return;
+    }
+    if (button.disabled) {
+      const issue = $('edu-selection-message').textContent || 'Choose an examination and at least one eligible subject first.';
+      if (issue) toast(issue);
+      return;
+    }
+    $('edu-selection-message').textContent = '';
+
+    // Restore the server-issued EDU token before navigation. Only the opaque
+    // token is persisted; the student's EDU password is never stored.
     if (!state.sessionToken) {
       try {
         const restored = await validateAndRestoreEduSession();
         if (!restored) {
-          $('edu-selection-message').textContent = 'Your EDU-AFRIKA session has expired. Sign in again to start this examination; your selected exam and subjects will remain on this page.';
+          $('edu-selection-message').textContent = 'Your EDU-AFRIKA session needs sign-in. Your exam and subject choices are still selected; sign in below, then press Start CBT again.';
+          $('edu-login-panel').hidden = false;
+          $('edu-login-panel').scrollIntoView({behavior:'smooth',block:'center'});
+          $('edu-login-password')?.focus();
           return;
         }
       } catch (sessionError) {
-        $('edu-selection-message').textContent = `EDU-AFRIKA could not verify your session: ${errText(sessionError)}. Please retry without leaving this page.`;
+        $('edu-selection-message').textContent = `Your secure EDU-AFRIKA session could not be checked: ${errText(sessionError)}. Please sign in again below; your selected exam and subjects will remain on this page.`;
+        $('edu-login-panel').hidden = false;
+        $('edu-login-panel').scrollIntoView({behavior:'smooth',block:'center'});
         return;
       }
     }
+
     const selected = selectedSubjects();
+    const availableCount = availableQuestionCount(selected);
+    const configuredCount = Math.max(1, Number($('edu-question-count').value || 20));
+    const requestedCount = Math.min(configuredCount, availableCount);
     const types = [$('edu-type-mcq').checked?'mcq':null,$('edu-type-gap').checked?'fill_gap':null].filter(Boolean);
-    const count = Number($('edu-question-count').value || 20);
     if (!selected.length || selected.length > 12) { $('edu-selection-message').textContent = 'Select between one and twelve subjects, within your exam combination rules.'; return; }
     if (!types.length) { $('edu-selection-message').textContent = 'Choose at least one question format.'; return; }
-    const button = $('edu-start-button');
-    setBusy(button, true, 'Building your test…');
-    $('edu-selection-message').textContent = '';
-    try {
-      const timerEnabled = $('edu-question-timer-toggle').checked;
-      localStorage.setItem('edu-afrika-question-timer', timerEnabled ? 'on' : 'off');
-      const data = await rpc('edu_start_exam', {p_password:state.sessionToken,p_exam_code:$('edu-exam-type').value,p_subject_codes:selected,p_types:types,p_question_count:Math.min(400, count),p_question_timer_enabled:timerEnabled,p_programme_id:$('edu-programme-select')?.value || null,p_exam_mode:$('edu-exam-mode')?.value || 'practice',p_topic_code:$('edu-exam-mode')?.value === 'revision' ? $('edu-revision-topic')?.value || null : null});
-      if (!data?.questions?.length) throw new Error('The question bank returned an empty examination.');
-      if (Number(data.question_count) < count) toast(`Only ${data.question_count} questions were allocated for this test.`);
-      if (data.allocation_note) toast(data.allocation_note);
-      openDedicatedExamPage(data.attempt_id);
-    } catch (error) {
-      const detail = errText(error);
-      $('edu-selection-message').textContent = detail;
-      if (/session is no longer valid|session.*expired|correct EDU-AFRIKA password/i.test(detail)) {
-        clearEduSession();
-        $('edu-selection-message').textContent = `${detail} Your exam selection is still here. Sign in again, then press Start CBT.`;
-        $('edu-login-panel').hidden = false;
-        $('edu-login-panel').scrollIntoView({behavior:'smooth',block:'center'});
-      }
+    if (!availableCount || requestedCount < selected.length) {
+      $('edu-selection-message').textContent = 'There are not enough published questions for the selected subjects yet. Ask the EDU-AFRIKA administrator to publish more questions.';
+      return;
     }
-    finally { setBusy(button, false); updateSelection(); }
+
+    const timerEnabled = $('edu-question-timer-toggle').checked;
+    try { localStorage.setItem('edu-afrika-question-timer', timerEnabled ? 'on' : 'off'); } catch (_) {}
+    const startParams = new URLSearchParams();
+    startParams.set('start','1');
+    startParams.set('exam',$('edu-exam-type').value);
+    startParams.set('subjects',JSON.stringify(selected));
+    startParams.set('count',String(requestedCount));
+    startParams.set('types',types.join(','));
+    startParams.set('timer',timerEnabled?'1':'0');
+    startParams.set('programme',$('edu-programme-select')?.value || '');
+    startParams.set('mode',$('edu-exam-mode')?.value || 'practice');
+    startParams.set('topic',$('edu-exam-mode')?.value === 'revision' ? ($('edu-revision-topic')?.value || '') : '');
+
+    button.dataset.starting = 'true';
+    setBusy(button,true,'Opening your exam questions…');
+    $('edu-selection-message').textContent = `Opening your dedicated CBT interface with ${requestedCount} published question${requestedCount === 1 ? '' : 's'}…`;
+    openDedicatedExamPage(null,startParams);
   }
 
   function launchAttempt(data) {
