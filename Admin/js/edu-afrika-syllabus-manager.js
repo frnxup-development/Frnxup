@@ -37,47 +37,37 @@
     const rows=subjects.filter(s=>s.is_active).map(s=>{
       const subjectTopics=topics.filter(t=>t.subject_code===s.code&&t.is_active);
       const mapped=maps.filter(m=>m.exam_code===exam&&m.subject_code===s.code&&m.is_active&&subjectTopics.some(t=>t.id===m.topic_id));
-      const reviewed=mapped.filter(m=>m.verification_status==='reviewed').length;
-      const official=mapped.filter(m=>m.verification_status==='official_source_verified').length;
-      const draft=mapped.filter(m=>m.verification_status==='draft').length;
-      return {name:s.name,code:s.code,total:subjectTopics.length,mapped:mapped.length,reviewed,official,draft};
+      const missing=Math.max(0,subjectTopics.length-mapped.length);
+      return {name:s.name,code:s.code,total:subjectTopics.length,mapped:mapped.length,missing};
     });
     const covered=rows.filter(r=>r.mapped>0).length;
     const totalTopics=rows.reduce((a,r)=>a+r.total,0), mappedTopics=rows.reduce((a,r)=>a+r.mapped,0);
-    host.innerHTML=`<div class="edu-syllabus-summary"><article><small>Subjects in catalogue</small><b>${rows.length}</b></article><article><small>Subjects mapped to ${esc(exam)}</small><b>${covered}</b></article><article><small>Active topics</small><b>${totalTopics.toLocaleString()}</b></article><article><small>Active mappings</small><b>${mappedTopics.toLocaleString()}</b></article></div><div class="table-wrap"><table class="admin-table"><thead><tr><th>Subject</th><th>Topics</th><th>Mapped</th><th>Reviewed</th><th>Official-source verified</th><th>Draft</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.name)}</b><small>${esc(r.code)}</small></td><td>${r.total}</td><td>${r.mapped}</td><td>${r.reviewed}</td><td>${r.official}</td><td>${r.draft}</td></tr>`).join('')}</tbody></table></div>`;
+    const missingTopics=Math.max(0,totalTopics-mappedTopics);
+    host.innerHTML=`<div class="edu-syllabus-summary"><article><small>Active subjects</small><b>${rows.length}</b></article><article><small>Subjects with topic routes</small><b>${covered}</b></article><article><small>Active catalogue topics</small><b>${totalTopics.toLocaleString()}</b></article><article><small>Active exam mappings</small><b>${mappedTopics.toLocaleString()}</b></article></div><div class="table-wrap"><table class="admin-table"><thead><tr><th>Subject</th><th>Active topics</th><th>Mapped</th><th>Auto-map on generation</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.name)}</b><small>${esc(r.code)}</small></td><td>${r.total}</td><td>${r.mapped}</td><td>${r.missing ? `<span class="edu-admin-status is-off">${r.missing} will be created automatically</span>` : '<span class="edu-admin-status">READY</span>'}</td></tr>`).join('')}</tbody></table></div><p class="edu-syllabus-hint">Syllabus approval and source verification are not required. Missing routes are created automatically from active subject topics when AI generation starts.</p>`;
   }
   async function renderMappings(){
     const exam=selectedExam(), subject=selectedSubject(), host=$('edu-syllabus-map-table');
-    if(!exam||!subject){host.innerHTML='<p class="edu-admin-empty">Choose both an examination and a subject to manage topic mappings.</p>';return;}
+    if(!exam||!subject){host.innerHTML='<p class="edu-admin-empty">Choose both an examination and a subject to inspect its automatic topic routes.</p>';return;}
     const rows=topics.filter(t=>t.subject_code===subject);
     const mapIndex=new Map(maps.filter(m=>m.exam_code===exam&&m.subject_code===subject).map(m=>[`${m.topic_id}:${m.syllabus_year}`,m]));
     if(!rows.length){host.innerHTML='<p class="edu-admin-empty">This subject has no topics yet. Add topics above or import a topic CSV.</p>';return;}
-    host.innerHTML=`<table class="admin-table edu-syllabus-map-table"><thead><tr><th>Topic</th><th>Topic active</th><th>Exam mapping active</th><th>Verification</th><th>Official source URL</th><th>Review note</th><th>Save</th></tr></thead><tbody>${rows.map(t=>{
+    host.innerHTML=`<table class="admin-table edu-syllabus-map-table"><thead><tr><th>Topic</th><th>Topic status</th><th>Examination route</th></tr></thead><tbody>${rows.map(t=>{
       const y=yearFor(t),m=mapIndex.get(`${t.id}:${y}`);
-      return `<tr data-topic-id="${esc(t.id)}" data-year="${y}"><td><b>${esc(t.topic_name)}</b><small>${esc(t.topic_code)} · ${y}</small></td><td><span class="edu-admin-status ${t.is_active?'':'is-off'}">${t.is_active?'ACTIVE':'INACTIVE'}</span></td><td><label class="edu-map-toggle"><input type="checkbox" data-map-active ${m?.is_active?'checked':''} ${t.is_active?'':'disabled'}><span>${m?.is_active?'Mapped':'Not mapped'}</span></label></td><td><select data-map-status><option value="draft" ${(!m||m.verification_status==='draft')?'selected':''}>Draft</option><option value="reviewed" ${m?.verification_status==='reviewed'?'selected':''}>Reviewed</option><option value="official_source_verified" ${m?.verification_status==='official_source_verified'?'selected':''}>Official source verified</option></select></td><td><input data-map-url type="url" maxlength="1000" value="${esc(m?.source_url||'')}" placeholder="Official syllabus URL"></td><td><input data-map-note type="text" maxlength="600" value="${esc(m?.review_note||'')}" placeholder="What was checked / level / notes"></td><td><button type="button" data-map-save class="admin-action action-green">Save</button></td></tr>`;
-    }).join('')}</tbody></table><p class="edu-syllabus-hint">Only active topics with active examination mappings are available to the AI generator. “Official source verified” requires an official source URL and a review note.</p>`;
-  }
-  async function saveMapping(event){
-    const button=event.target.closest('[data-map-save]');if(!button)return;
-    const row=button.closest('tr'), topic=topics.find(t=>t.id===row.dataset.topicId);if(!topic)return;
-    const status=row.querySelector('[data-map-status]').value,sourceUrl=row.querySelector('[data-map-url]').value.trim(),note=row.querySelector('[data-map-note]').value.trim(),active=row.querySelector('[data-map-active]').checked;
-    if(sourceUrl&&!/^https?:\/\//i.test(sourceUrl)){feedback('Syllabus source links must use HTTPS or HTTP.');return;}
-    if(status==='official_source_verified'&&(!sourceUrl||!note)){feedback('To mark a mapping Official source verified, supply the official syllabus URL and a note describing the exact level/version checked.');return;}
-    button.disabled=true;button.textContent='Saving…';
-    try{
-      const payload={topic_id:topic.id,subject_code:topic.subject_code,exam_code:selectedExam(),syllabus_year:Number(row.dataset.year),is_active:active&&topic.is_active,verification_status:status,source_title:sourceUrl?'Administrator-supplied official syllabus source':'',source_url:sourceUrl,review_note:note,updated_at:new Date().toISOString()};
-      const {error}=await FX.client.from('edu_subject_topic_exam_map').upsert(payload,{onConflict:'topic_id,exam_code,syllabus_year'});if(error)throw error;
-      await refreshMaps();await renderCoverage();await renderMappings();feedback('Topic mapping saved. AI generation uses active mappings only.',true);
-    }catch(error){feedback(error.message||'Could not save examination topic mapping.');}
-    finally{button.disabled=false;button.textContent='Save';}
+      const route=t.is_active?(m?.is_active?'ACTIVE':'AUTO-CREATE ON GENERATION'):'EXCLUDED · TOPIC INACTIVE';
+      return `<tr data-topic-id="${esc(t.id)}" data-year="${y}"><td><b>${esc(t.topic_name)}</b><small>${esc(t.topic_code)} · ${y}</small></td><td><span class="edu-admin-status ${t.is_active?'':'is-off'}">${t.is_active?'ACTIVE':'INACTIVE'}</span></td><td><span class="edu-admin-status ${t.is_active?'':'is-off'}">${route}</span></td></tr>`;
+    }).join('')}</tbody></table><p class="edu-syllabus-hint">No administrator syllabus approval, verification status, source URL or review note is needed. Activate or deactivate topics in the subject topic catalogue; active topics are automatically routed to the selected examination.</p>`;
   }
   async function mapAll(){
     const exam=selectedExam(),subject=selectedSubject();if(!exam||!subject){feedback('Choose an examination and subject first.');return;}
-    const rows=topics.filter(t=>t.subject_code===subject&&t.is_active);if(!rows.length){feedback('This subject has no active topics to map.');return;}
-    if(!confirm(`Map all ${rows.length} active topics for ${subject} to ${exam} as Draft? You can verify or deactivate individual topics afterwards.`))return;
-    const payload=rows.map(t=>({topic_id:t.id,subject_code:t.subject_code,exam_code:exam,syllabus_year:yearFor(t),is_active:true,verification_status:'draft',source_title:'',source_url:'',review_note:'Bulk-created baseline mapping; verify against current official syllabus.',updated_at:new Date().toISOString()}));
-    try{const {error}=await FX.client.from('edu_subject_topic_exam_map').upsert(payload,{onConflict:'topic_id,exam_code,syllabus_year',ignoreDuplicates:true});if(error)throw error;await refreshMaps();await renderCoverage();await renderMappings();feedback(`Mapped ${rows.length} active topics as Draft. Review each mapping before marking it verified.`,true);}
-    catch(error){feedback(error.message||'Bulk mapping failed.');}
+    const rows=topics.filter(t=>t.subject_code===subject&&t.is_active);if(!rows.length){feedback('This subject has no active catalogue topics. Add or activate topics in the subject topic catalogue.');return;}
+    if(!confirm(`Automatically activate ${rows.length} active topic routes for ${subject} under ${exam}? No syllabus approval or verification is required.`))return;
+    const current=new Map(maps.filter(m=>m.exam_code===exam&&m.subject_code===subject).map(m=>[`${m.topic_id}:${m.syllabus_year}`,m]));
+    const payload=rows.map(t=>{
+      const existing=current.get(`${t.id}:${yearFor(t)}`);
+      return {topic_id:t.id,subject_code:t.subject_code,exam_code:exam,syllabus_year:yearFor(t),is_active:true,verification_status:existing?.verification_status||'draft',source_title:existing?.source_title||'',source_url:existing?.source_url||'',review_note:existing?.review_note||'Automatically routed from the active subject topic catalogue; no syllabus verification required.',updated_at:new Date().toISOString()};
+    });
+    try{for(let i=0;i<payload.length;i+=200){const {error}=await FX.client.from('edu_subject_topic_exam_map').upsert(payload.slice(i,i+200),{onConflict:'topic_id,exam_code,syllabus_year'});if(error)throw error;}await refreshMaps();await renderCoverage();await renderMappings();feedback(`Automatically activated ${rows.length} topic routes for ${subject} under ${exam}. No syllabus approval or verification is required.`,true);}
+    catch(error){feedback(error.message||'Automatic topic routing failed.');}
   }
   function parseCSV(text){
     const rows=[];let row=[],field='',quoted=false;
@@ -97,7 +87,7 @@
         const subject=get('subject_code').toUpperCase(),code=get('topic_code').toUpperCase().replace(/[^A-Z0-9]+/g,'_').replace(/^_+|_+$/g,''),name=get('topic_name');
         if(!validSubjects.has(subject)||!code||!name){skipped++;continue;}
         const outcomes=get('learning_outcomes').split('|').map(x=>x.trim()).filter(Boolean);
-        payload.push({subject_code:subject,topic_code:code,topic_name:name,syllabus_year:Number(get('syllabus_year'))||2026,topic_description:get('topic_description'),learning_outcomes:outcomes,source_status:'draft',source_reference:'Bulk CSV import; official syllabus alignment not yet verified',is_active:true,updated_at:new Date().toISOString()});
+        payload.push({subject_code:subject,topic_code:code,topic_name:name,syllabus_year:Number(get('syllabus_year'))||2026,topic_description:get('topic_description'),learning_outcomes:outcomes,source_status:'draft',source_reference:'Imported subject topic catalogue record; examination routing is automatic',is_active:true,updated_at:new Date().toISOString()});
       }
       if(!payload.length)throw new Error('No valid rows found. Check subject_code, topic_code and topic_name.');
       for(let i=0;i<payload.length;i+=200){const {error}=await FX.client.from('edu_subject_topics').upsert(payload.slice(i,i+200),{onConflict:'subject_code,topic_code,syllabus_year',ignoreDuplicates:true});if(error)throw error;}
@@ -116,7 +106,6 @@
     $('edu-syllabus-subject').addEventListener('change',renderMappings);
     $('edu-syllabus-load').addEventListener('click',()=>{refreshMaps().then(()=>Promise.all([renderCoverage(),renderMappings()])).catch(e=>feedback(e.message));});
     $('edu-syllabus-map-all').addEventListener('click',mapAll);
-    $('edu-syllabus-map-table').addEventListener('click',saveMapping);
     $('edu-syllabus-import').addEventListener('click',importCSV);
     $('edu-syllabus-template').addEventListener('click',downloadTemplate);
   }
