@@ -26,8 +26,9 @@
   <meta name="description" content="Prepare for Nigerian and international examinations with EDU-AFRIKA on Frnxup.">
   <title>EDU-AFRIKA · Frnxup</title>
   <link rel="stylesheet" href="../Css/app.css?v=20261204-support-purple-v1">
-  <link rel="stylesheet" href="../Css/edu-afrika.css?v=20261205-professional-cbt-session-v1">
-<link rel="stylesheet" href="/Css/frnxup-wordmark.css?v=20261204-support-purple-v1"></head>
+  <link rel="stylesheet" href="../Css/edu-afrika.css?v=20261205-exam-start-navigation-v3">
+<link rel="stylesheet" href="/Css/frnxup-wordmark.css?v=20261204-support-purple-v1">
+  <link rel="stylesheet" href="../Css/edu-afrika-start-fix.css?v=20261205-exam-start-navigation-v3"></head>
 <body class="edu-afrika-page">
   <div data-frnxup-shell aria-hidden="true"></div>
   <header class="edu-topbar">
@@ -99,6 +100,7 @@
             <div class="edu-type-choice"><span class="edu-label">Question format</span><label><input type="checkbox" id="edu-type-mcq" checked> Multiple choice</label><label><input type="checkbox" id="edu-type-gap" checked> Fill in the gap</label></div>
             <div class="edu-question-timer-choice"><label class="edu-timer-switch"><input id="edu-question-timer-toggle" type="checkbox" checked><span class="edu-switch-ui"></span><span><b>30-second question timer</b><small>Automatically moves to the next question when time runs out.</small></span></label><div class="edu-timer-recommendation"><b>Recommended: ON</b> — timed practice helps build exam mastery, pacing and time-management skills. You can switch it OFF before starting.</div></div>
             <label class="edu-label" for="edu-question-count">Number of questions</label><select id="edu-question-count" class="edu-input"><option value="10">10 questions</option><option value="20" selected>20 questions</option><option value="30">30 questions</option><option value="40">40 questions</option><option value="50">50 questions</option><option value="60">60 questions</option><option value="80">80 questions</option><option value="100">100 questions</option><option value="150">150 questions</option><option value="200">200 questions</option><option value="250">250 questions</option><option value="300">300 questions</option><option value="350">350 questions</option><option value="400">400 questions (maximum)</option></select>
+            <p id="edu-question-cap-hint" class="edu-path-note" aria-live="polite">Choose your subjects to see how many published questions are available.</p>
             <div class="edu-score-note">Each question carries the mark value set by the EDU-AFRIKA exam administrators. Your total score is calculated automatically.</div>
           </details>
           <button id="edu-start-button" class="edu-button edu-button-primary edu-start-cbt" type="button" disabled>Start CBT — answer questions →</button>
@@ -133,6 +135,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../js/config.js?v=20261204-support-purple-v1"></script>
   <script src="../js/core.js?v=20261204-support-purple-v1"></script>
-  <script src="../js/edu-afrika.js?v=20261205-dedicated-cbt-page-v1"></script>
+  <script src="../js/edu-afrika.js?v=20261205-exam-start-navigation-v3"></script>
 </body>
 </html>
