@@ -5,7 +5,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>EDU-AFRIKA Exam Automation Room · Frnxup Admin</title>
   <link rel="stylesheet" href="css/admin.css?v=20261204-support-purple-v1">
-  <link rel="stylesheet" href="css/edu-afrika-admin.css?v=20261205-unlimited-repeat-voice-export-v5">
+  <link rel="stylesheet" href="css/edu-afrika-admin.css?v=20261205-intelligent-factory-rewards-v2">
 </head>
 <body data-view="edu-afrika">
   <aside class="admin-side"><a class="brand" href="index.html"><img src="../Asset/frnxup-mark.svg">Frnxup</a><small>PLATFORM CONTROL CENTRE</small><nav><a href="index.html">▦ Overview</a><a href="control-room.html">⌘ Action control room</a><a href="edu-afrika.html" class="active">🎓 EDU-AFRIKA</a></nav><div class="side-foot">FRNXUP ADMIN<br><span>Privileged actions are logged.</span></div></aside>
@@ -162,6 +162,20 @@ Apply them to examples"></textarea></label>
       <p class="edu-logo-help">Generated items are original practice drafts, not official JAMB, WAEC, NECO or other past questions. They are saved unpublished in the review queue. The normal workflow is Draft → Approve → Publish to students. Syllabus mapping status remains visible for reference but does not block publication. Structural checks still apply, and academic review is recommended.</p>
     </section>
 
+
+    <section class="admin-panel edu-ai-factory-panel" id="edu-ai-question-factory-panel">
+      <div class="panel-head"><div><h2>Intelligent Question Factory · Million-question topic targets</h2><p>Set up to 3,000,000 original practice questions for one exam/subject/topic. The factory creates small 25/50-question batches, saves drafts, tracks progress and can be resumed after interruptions.</p></div><span class="badge">SCALE-UP QUEUE</span></div>
+      <div class="edu-ai-factory-warning"><b>Important:</b> Questions generated here enter the normal Admin review queue as unpublished drafts. They do not become student-visible until approved and published. Provider daily quotas and provider billing still apply. Keep this Admin page open while the batch worker is running; queued progress is stored in Supabase and can be resumed later.</div>
+      <div class="edu-ai-factory-controls">
+        <label>Target question inventory per topic<input id="edu-ai-factory-target" type="number" min="1" max="3000000" step="1000" value="3000000"><small>Maximum supported target: 3,000,000 questions for this exam/subject/topic scope.</small></label>
+        <label>Batch size<select id="edu-ai-factory-batch-size"><option value="25">25 questions per AI request (recommended)</option><option value="50">50 questions per AI request</option></select></label>
+        <div class="edu-ai-factory-actions"><button type="button" id="edu-ai-factory-start" class="admin-action action-green">Queue &amp; run topic factory</button><button type="button" id="edu-ai-factory-pause" class="admin-action action-yellow" disabled>Pause after current batch</button><button type="button" id="edu-ai-factory-refresh" class="admin-action">Refresh factory progress</button></div>
+      </div>
+      <p id="edu-ai-factory-feedback" class="edu-ai-factory-feedback" role="status" aria-live="polite">Select one examination, one subject and one active topic in the generation form above, configure an enabled provider, then queue a topic target.</p>
+      <div id="edu-ai-factory-capacity" class="edu-ai-factory-capacity" role="status" aria-live="polite">Question-bank capacity details will appear after the migration is installed.</div>
+      <div id="edu-ai-factory-table" class="table-wrap"><p class="edu-admin-empty">No topic targets have been configured yet.</p></div>
+    </section>
+
     <section class="admin-panel edu-ai-review-panel" id="edu-ai-review-panel">
       <div class="panel-head"><div><h2>AI question quality-control & approval centre</h2><p>Inspect each question, approve it, then use its Publish to students button. Syllabus verification is not required. Administrators can also use the audited direct-release option for selected drafts.</p></div><span class="badge" id="edu-ai-review-count">LOADING REVIEW QUEUE</span></div>
       <div class="edu-ai-review-tools edu-ai-publish-tools"><div class="edu-ai-publish-copy"><b>Draft actions</b><span>Select approved questions to publish them. With no selection, the button publishes approved questions only. To directly release unapproved drafts, select those rows and use the enabled administrator override. Publishing activates questions for students; it does not start an examination.</span><label class="edu-skip-review-option"><input type="checkbox" id="edu-ai-skip-review" checked><span><b>Enable direct release for selected drafts</b><small>Enabled. Select draft/review questions to bypass approval deliberately. Each direct release is audit-recorded. Syllabus verification is not required; question structure and subject/exam destination are still checked.</small></span></label></div><div class="edu-ai-publish-actions"><button type="button" id="edu-ai-select-all-visible" class="admin-action action-yellow">Select all shown</button><button type="button" id="edu-ai-clear-selection" class="admin-action">Clear selection</button><button type="button" id="edu-ai-publish-approved" class="admin-action action-green" disabled>PUBLISH TO STUDENTS</button><button type="button" id="edu-ai-review-refresh" class="admin-action">Refresh drafts</button></div><span id="edu-ai-publish-feedback" role="status" aria-live="polite"></span></div>
@@ -254,6 +268,6 @@ Apply them to examples"></textarea></label>
   </main>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../js/config.js?v=20261204-support-purple-v1"></script><script src="../js/core.js?v=20261204-support-purple-v1"></script>
-  <script src="js/edu-afrika-admin.js?v=20261205-unlimited-repeat-voice-export-v5"></script><script src="js/edu-afrika-syllabus-manager.js?v=20261205-edu-ai-publish-v2"></script><script src="js/edu-afrika-ai-production.js?v=20261205-edu-ai-publish-v2"></script><script src="js/admin.js?v=20261204-support-purple-v1"></script><script src="js/edu-afrika-compact-view.js?v=20261205-smart-view-v2"></script>
+  <script src="js/edu-afrika-admin.js?v=20261205-intelligent-factory-rewards-v2"></script><script src="js/edu-afrika-syllabus-manager.js?v=20261205-edu-ai-publish-v2"></script><script src="js/edu-afrika-ai-production.js?v=20261205-intelligent-factory-rewards-v2"></script><script src="js/admin.js?v=20261204-support-purple-v1"></script><script src="js/edu-afrika-compact-view.js?v=20261205-intelligent-factory-rewards-v2"></script><script src="js/edu-afrika-question-factory.js?v=20261205-intelligent-factory-rewards-v2"></script>
 </body>
 </html>
