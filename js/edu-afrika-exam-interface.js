@@ -5,7 +5,7 @@
   const LEGACY_SESSION_KEY = 'frnxup_edu_student_session_v1';
   const ACTIVE_ATTEMPT_KEY = 'edu-afrika-current-attempt';
   let client = null;
-  const state = { user:null, token:'', name:'Student', attempt:null, questions:[], currentIndex:0, visited:new Set(), flagged:new Set(), timer:null, overallTimer:null, timerVersion:0, autoAdvancing:false, saving:new Map(), submitting:false, toastTimer:null, expiresAt:0, subjectNames:{}, examName:'Examination' };
+  const state = { user:null, token:'', name:'Student', attempt:null, questions:[], currentIndex:0, visited:new Set(), flagged:new Set(), timer:null, overallTimer:null, timerVersion:0, autoAdvancing:false, saving:new Map(), submitting:false, toastTimer:null, expiresAt:0, subjectNames:{}, examName:'Examination', speechEnabled:true, speechSupported:('speechSynthesis' in window)&&('SpeechSynthesisUtterance' in window) };
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const errText = error => error?.message || 'The request could not be completed. Please try again.';
   function show(id) { ['cbt-loading','cbt-error','cbt-exam','cbt-result'].forEach(key => { if ($(key)) $(key).hidden = key !== id; }); }
@@ -67,6 +67,7 @@
     const topic = String(params.get('topic') || '').trim();
     const programme = String(params.get('programme') || '').trim() || null;
     const timerEnabled = params.get('timer') !== '0';
+    const repeatPractice = params.get('repeat') === '1';
     if (!/^[A-Z0-9_-]{2,40}$/.test(examCode)) throw new Error('The selected examination code is missing or invalid. Return to the student workspace and choose an examination.');
     if (!Array.isArray(subjects) || !subjects.length || subjects.length > 12 || subjects.some(x=>typeof x!=='string'||!x.trim()) || new Set(subjects).size!==subjects.length) {
       throw new Error('Your subject selection is missing or invalid. Return to the student workspace and select at least one subject.');
@@ -75,7 +76,7 @@
     if (!['practice','timed','mock','revision','challenge'].includes(mode)) throw new Error('The selected examination mode is not supported.');
     if (mode==='revision' && !topic) throw new Error('Choose a revision topic before starting this examination.');
     if (count < subjects.length) throw new Error('The selected question count is lower than the number of selected subjects. Select fewer subjects or publish more questions.');
-    return {examCode,subjects,types,count,mode,topic,programme,timerEnabled};
+    return {examCode,subjects,types,count,mode,topic,programme,timerEnabled,repeatPractice};
   }
 
   async function createRequestedAttempt(params) {
@@ -94,7 +95,8 @@
           p_question_timer_enabled:request.timerEnabled,
           p_programme_id:request.programme,
           p_exam_mode:request.mode,
-          p_topic_code:request.mode==='revision' ? request.topic : null
+          p_topic_code:request.mode==='revision' ? request.topic : null,
+          p_repeat_practice:request.repeatPractice
         });
         if (!result?.attempt_id) throw new Error('The exam service did not return an examination ID. Please return to the workspace and try again.');
         if (activeTypes.length!==request.types.length) toast('Your published question bank contains one question format for this selection. The available format has been used.');
@@ -110,7 +112,7 @@
             if (active?.active && active.attempt_id) return active.attempt_id;
           } catch (_) {}
         }
-        const missingFormat = detail.match(/no never-issued (mcq|fill_gap) question available/i);
+        const missingFormat = detail.match(/no (?:never-issued|eligible) (mcq|fill_gap) question (?:available|exists|remains)/i);
         if (missingFormat && activeTypes.length>1) {
           activeTypes = activeTypes.filter(type=>type!==missingFormat[1].toLowerCase());
           if (activeTypes.length) continue;
@@ -272,6 +274,7 @@
     $('cbt-save-status').textContent='Your answer saves automatically.';
     renderPalette(); updateCounts();
     if(state.attempt.question_timer_enabled) startQuestionTimer(); else {clearInterval(state.timer);$('cbt-question-clock-label').textContent='QUESTION TIMER';$('cbt-question-time').textContent='OFF';}
+    if(state.speechEnabled) window.setTimeout(speakCurrentQuestion,180);
   }
   function updateAnswerIndicator() { const q=state.questions[state.currentIndex]; const answered=!!String(q?.answer||'').trim(); $('cbt-answer-indicator').textContent=answered?'Answered':'Not answered'; $('cbt-answer-indicator').classList.toggle('is-answered',answered); }
   function setAnswer(id,value) { const q=state.questions.find(x=>x.id===id); if(!q)return; q.answer=String(value??''); updateAnswerIndicator(); renderPalette(); updateCounts(); saveAnswer(id,q.answer); }
@@ -340,15 +343,17 @@
   async function submitExam(auto=false) {
     if(!state.attempt?.attempt_id||state.submitting)return;
     if(!auto){openReviewModal();return;}
-    state.submitting=true;clearInterval(state.timer);clearInterval(state.overallTimer);
+    state.submitting=true;clearInterval(state.timer);clearInterval(state.overallTimer);if(window.speechSynthesis)window.speechSynthesis.cancel();
     $('cbt-modal-submit').disabled=true;
     try {
       const id=state.attempt.attempt_id;
       const answers=Object.fromEntries(state.questions.map(q=>[q.id,String(q.answer||'')]));
-      const result=await rpc('edu_submit_exam',{p_password:state.token,p_attempt_id:id,p_answers:answers});
+      const rawResult=await rpc('edu_submit_exam',{p_password:state.token,p_attempt_id:id,p_answers:answers});
+      const result=enrichResultForStudy(rawResult);
       try{sessionStorage.removeItem(attemptTimerKey());sessionStorage.removeItem(ACTIVE_ATTEMPT_KEY);sessionStorage.setItem(`edu-afrika-result-${id}`,JSON.stringify(result));}catch(_){}
       try{localStorage.removeItem(`edu-afrika-current-${id}`);}catch(_){}
       state.result=result;
+      if(window.speechSynthesis)window.speechSynthesis.cancel();
       renderResult(result);
     } catch(error) {
       $('cbt-modal-submit').disabled=false;
@@ -357,7 +362,34 @@
       state.submitting=false;
     }
   }
+  function resolveAnswerForStudy(question, answer) {
+    const value=String(answer??'').trim();
+    if(!value)return 'No answer submitted';
+    if(!question||question.question_type!=='mcq')return value;
+    const options=Array.isArray(question.options)?question.options:[];
+    const found=options.find((option,index)=>String(typeof option==='string'?String.fromCharCode(65+index):(option.key||option.id||String.fromCharCode(65+index))).toUpperCase()===value.toUpperCase());
+    if(!found)return value;
+    const key=typeof found==='string'?value:(found.key||found.id||value);
+    const text=typeof found==='string'?found:(found.text||'');
+    return `${key}. ${text}`;
+  }
+  function enrichResultForStudy(data) {
+    const source=Array.isArray(data?.review)?data.review:[];
+    return {...data,review:source.map(item=>{
+      const question=state.questions.find(q=>String(q.id)===String(item.id));
+      const studyQuestion=question||{question_type:item.question_type||'mcq',options:Array.isArray(item.options_snapshot)?item.options_snapshot:[]};
+      const options=Array.isArray(item.options_snapshot)?item.options_snapshot:(question?.options||[]);
+      return {...item,
+        question_type:item.question_type||question?.question_type||'mcq',
+        options_snapshot:options,
+        your_answer_display:item.your_answer_display||resolveAnswerForStudy(studyQuestion,item.your_answer),
+        correct_answer_display:item.correct_answer_display||resolveAnswerForStudy(studyQuestion,item.correct_answer),
+        subject_name:questionName(item.subject_code||question?.subject_code||'')
+      };
+    })};
+  }
   function renderResult(data) {
+    state.result=data;
     show('cbt-result');document.body.classList.remove('edu-exam-active');
     $('cbt-result-title').textContent=data.status==='time_up'?'Time is up. Your result is ready.':'Your examination has been submitted.';
     $('cbt-result-percent').textContent=`${Number(data.percentage||0).toFixed(1).replace(/\.0$/,'')}%`;
@@ -365,9 +397,168 @@
     $('cbt-result-total').textContent=Number(data.total_marks||state.attempt?.total_marks||0).toFixed(2).replace(/\.00$/,'');
     $('cbt-result-status').textContent=data.status==='time_up'?'Time up':'Submitted';
     const review=Array.isArray(data.review)?data.review:[];
-    $('cbt-result-list').innerHTML=review.length?review.map((item,index)=>`<article class="cbt-review-item"><h3>${index+1}. ${esc(item.question||'Question')}</h3><p class="${item.is_correct?'correct':'incorrect'}">${item.is_correct?'✓ Correct':'✕ Not correct'} · ${Number(item.marks_awarded||0)} / ${Number(item.marks||0)} marks</p><p><b>Your answer:</b> ${esc(item.your_answer||'No answer')}</p><p><b>Correct answer:</b> ${esc(item.correct_answer||'')}</p>${item.explanation?`<p><b>Explanation:</b> ${esc(item.explanation)}</p>`:''}${item.id?`<details class="cbt-report-details"><summary>Report a problem with this question</summary><select data-report-reason="${esc(item.id)}"><option value="wrong_answer">Answer may be incorrect</option><option value="ambiguous">Question is ambiguous</option><option value="typo">Typographical error</option><option value="out_of_syllabus">Outside the syllabus</option><option value="duplicate">Duplicate question</option><option value="other">Other issue</option></select><textarea data-report-details="${esc(item.id)}" rows="2" placeholder="Describe the issue (optional)"></textarea><button class="cbt-button cbt-button-outline" type="button" data-report-submit="${esc(item.id)}">Send report</button></details>`:''}</article>`).join(''):'<p>No answer review was returned for this attempt.</p>';
+    $('cbt-result-list').innerHTML=review.length?review.map((item,index)=>{
+      const options=Array.isArray(item.options_snapshot)?item.options_snapshot:[];
+      const optionsHtml=options.length?`<ul class="cbt-review-options">${options.map((option,i)=>{const key=typeof option==='string'?String.fromCharCode(65+i):(option.key||option.id||String.fromCharCode(65+i));const text=typeof option==='string'?option:option.text;return `<li><b>${esc(key)}.</b> ${esc(text||'')}</li>`;}).join('')}</ul>`:'';
+      return `<article class="cbt-review-item"><h3>${index+1}. ${esc(item.question||'Question')}</h3><p class="${item.is_correct?'correct':'incorrect'}">${item.is_correct?'✓ Correct':'✕ Not correct'} · ${Number(item.marks_awarded||0)} / ${Number(item.marks||0)} marks</p><p><b>Your answer:</b> ${esc(item.your_answer_display||item.your_answer||'No answer')}</p><p><b>Correct answer:</b> ${esc(item.correct_answer_display||item.correct_answer||'')}</p>${optionsHtml}${item.explanation?`<p><b>Explanation:</b> ${esc(item.explanation)}</p>`:''}${item.id?`<details class="cbt-report-details"><summary>Report a problem with this question</summary><select data-report-reason="${esc(item.id)}"><option value="wrong_answer">Answer may be incorrect</option><option value="ambiguous">Question is ambiguous</option><option value="typo">Typographical error</option><option value="out_of_syllabus">Outside the syllabus</option><option value="duplicate">Duplicate question</option><option value="other">Other issue</option></select><textarea data-report-details="${esc(item.id)}" rows="2" placeholder="Describe the issue (optional)"></textarea><button class="cbt-button cbt-button-outline" type="button" data-report-submit="${esc(item.id)}">Send report</button></details>`:''}</article>`;
+    }).join(''):'<p>No answer review was returned for this attempt.</p>';
+    $('cbt-export-status').textContent='Your study copy includes each question, your selected answer, the correct answer, available options and explanations where available.';
     $('cbt-review-modal').hidden=true;window.scrollTo({top:0,behavior:'smooth'});
   }
+
+  const SPEECH_PREF_KEY='edu-afrika-cbt-speech-enabled-v1';
+  function initSpeechControls() {
+    try { state.speechEnabled=localStorage.getItem(SPEECH_PREF_KEY)!=='0'; } catch (_) { state.speechEnabled=true; }
+    const toggle=$('cbt-speech-toggle'), replay=$('cbt-speech-replay');
+    if(!state.speechSupported){toggle.disabled=true;replay.disabled=true;$('cbt-speech-status').textContent='Read-aloud is not supported by this browser. Try an up-to-date Chrome browser.';return;}
+    updateSpeechControls();
+    toggle.addEventListener('click',()=>{
+      state.speechEnabled=!state.speechEnabled;
+      try{localStorage.setItem(SPEECH_PREF_KEY,state.speechEnabled?'1':'0');}catch(_){}
+      if(!state.speechEnabled&&window.speechSynthesis)window.speechSynthesis.cancel();
+      updateSpeechControls();
+      if(state.speechEnabled)speakCurrentQuestion();
+    });
+    replay.addEventListener('click',speakCurrentQuestion);
+  }
+  function updateSpeechControls() {
+    const toggle=$('cbt-speech-toggle');
+    toggle.textContent=state.speechEnabled?'🔊 Voice: On':'🔇 Voice: Off';
+    toggle.setAttribute('aria-pressed',state.speechEnabled?'true':'false');
+    $('cbt-speech-status').textContent=state.speechEnabled?'Automatic read-aloud is on.':'Automatic read-aloud is off.';
+  }
+  function speakCurrentQuestion() {
+    if(!state.speechSupported||!state.speechEnabled||!state.questions.length||$('cbt-exam').hidden)return;
+    const q=state.questions[state.currentIndex];if(!q)return;
+    const parts=[`Question ${state.currentIndex+1}.`,String(q.question||'Question text unavailable.')];
+    if(q.question_type==='mcq'&&Array.isArray(q.options)){
+      q.options.forEach((option,index)=>{
+        const key=typeof option==='string'?String.fromCharCode(65+index):(option.key||option.id||String.fromCharCode(65+index));
+        const text=typeof option==='string'?option:option.text;
+        parts.push(`Option ${key}. ${text||''}.`);
+      });
+    } else parts.push('You may type your answer in the answer field.');
+    try{
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.resume();
+      const utterance=new SpeechSynthesisUtterance(parts.join(' '));
+      const voices=window.speechSynthesis.getVoices();
+      utterance.voice=voices.find(v=>/^en-NG$/i.test(v.lang))||voices.find(v=>/^en-GB/i.test(v.lang))||voices.find(v=>/^en-US/i.test(v.lang))||voices.find(v=>/^en-/i.test(v.lang))||null;
+      utterance.lang=utterance.voice?.lang||'en-NG';utterance.rate=0.94;utterance.pitch=1;utterance.volume=1;
+      utterance.onerror=(event)=>{if(!['canceled','interrupted'].includes(event?.error))$('cbt-speech-status').textContent='Speech could not start. Tap “Read question again” or check your device text-to-speech settings.';};
+      utterance.onstart=()=>{$('cbt-speech-status').textContent='Reading question and options aloud…';};
+      utterance.onend=()=>{$('cbt-speech-status').textContent=state.speechEnabled?'Finished reading. Voice will continue with the next question.':'Automatic read-aloud is off.';};
+      window.speechSynthesis.speak(utterance);
+    }catch(error){$('cbt-speech-status').textContent='Your device could not start speech playback.';}
+  }
+
+  function canvasWrap(ctx,text,maxWidth,font) {
+    ctx.font=font;const paragraphs=String(text??'').split(/\r?\n/);const lines=[];
+    paragraphs.forEach(paragraph=>{
+      const words=paragraph.split(/\s+/).filter(Boolean);let line='';
+      if(!words.length){lines.push('');return;}
+      words.forEach(word=>{const next=line?`${line} ${word}`:word;if(ctx.measureText(next).width>maxWidth&&line){lines.push(line);line=word;}else line=next;});
+      if(line)lines.push(line);
+    });
+    return lines;
+  }
+  function roundedRect(ctx,x,y,w,h,r,fill,stroke) {
+    ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke();}
+  }
+  function buildStudyCanvases(data) {
+    const W=1240,H=1754,M=76,CONTENT=W-M*2;const canvases=[];let canvas,ctx,y,pageNo=0;
+    const examTitle=state.examName||data.exam_code||'EDU-AFRIKA';
+    const review=Array.isArray(data.review)?data.review:[];
+    function newPage(){
+      canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;ctx=canvas.getContext('2d',{alpha:false});ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W,H);
+      ctx.fillStyle='#f4eef9';ctx.fillRect(0,0,W,250);ctx.fillStyle='#4b3562';ctx.font='700 42px Arial, sans-serif';ctx.fillText('EDU-AFRIKA · STUDY COPY',M,82);
+      ctx.fillStyle='#382b45';ctx.font='700 31px Arial, sans-serif';ctx.fillText(examTitle,M,137);
+      ctx.fillStyle='#756b7d';ctx.font='20px Arial, sans-serif';ctx.fillText(`${String(data.exam_mode||'practice').toUpperCase()} MODE  ·  ${review.length} QUESTIONS  ·  ${new Date().toLocaleDateString()}`,M,181);
+      roundedRect(ctx,M,210,CONTENT,105,18,'#fbf9fd','#e5dceb');
+      ctx.fillStyle='#60477a';ctx.font='700 27px Arial, sans-serif';ctx.fillText(`Score: ${Number(data.percentage||0).toFixed(1)}%`,M+24,254);
+      ctx.fillStyle='#51485a';ctx.font='21px Arial, sans-serif';ctx.fillText(`${Number(data.earned_marks||0).toFixed(2)} / ${Number(data.total_marks||0).toFixed(2)} marks  ·  ${data.status==='time_up'?'Time up':'Submitted'}`,M+24,289);
+      y=360;pageNo++;ctx.fillStyle='#95899e';ctx.font='16px Arial, sans-serif';ctx.fillText(`Page ${pageNo}`,W-M-80,H-28);canvases.push(canvas);
+    }
+    function ensure(height){if(y+height>H-95)newPage();}
+    function drawParagraph(text,font,color,lineHeight,maxWidth,indent=0){
+      const lines=canvasWrap(ctx,text,maxWidth-indent,font);ctx.font=font;ctx.fillStyle=color;
+      lines.forEach(line=>{if(y+lineHeight>H-90)newPage();ctx.font=font;ctx.fillStyle=color;ctx.fillText(line,M+indent,y);y+=lineHeight;});
+      return lines.length;
+    }
+    newPage();
+    review.forEach((item,index)=>{
+      const options=Array.isArray(item.options_snapshot)?item.options_snapshot:[];
+      const qLines=canvasWrap(ctx,`${index+1}. ${item.question||'Question'}`,CONTENT-48,'700 25px Arial, sans-serif');
+      const optLines=[];options.forEach((option,i)=>{const key=typeof option==='string'?String.fromCharCode(65+i):(option.key||option.id||String.fromCharCode(65+i));const txt=typeof option==='string'?option:(option.text||'');canvasWrap(ctx,`${key}. ${txt}`,CONTENT-80,'19px Arial, sans-serif').forEach(line=>optLines.push(line));});
+      const you=String(item.your_answer_display||item.your_answer||'No answer submitted');
+      const correct=String(item.correct_answer_display||item.correct_answer||'');
+      const exp=String(item.explanation||'');
+      const youLines=canvasWrap(ctx,`Your answer: ${you}`,CONTENT-52,'20px Arial, sans-serif');
+      const correctLines=canvasWrap(ctx,`Correct answer: ${correct}`,CONTENT-52,'20px Arial, sans-serif');
+      const expLines=exp?canvasWrap(ctx,`Explanation: ${exp}`,CONTENT-52,'18px Arial, sans-serif'):[];
+      const needed=36+qLines.length*36+(options.length?12+optLines.length*28:0)+18+youLines.length*29+correctLines.length*29+(expLines.length?12+expLines.length*27:0)+35;
+      ensure(Math.min(needed,H-440));
+      const startY=y;roundedRect(ctx,M,startY,CONTENT,Math.min(needed,H-440),16,'#fdfbfe','#e9e1ef');
+      y+=29;ctx.fillStyle=item.is_correct?'#23845d':'#b24b58';ctx.font='700 17px Arial, sans-serif';ctx.fillText(item.is_correct?'CORRECT':'REVIEW',W-M-145,y);
+      qLines.forEach(line=>{if(y+36>H-90)newPage();ctx.fillStyle='#352b40';ctx.font='700 25px Arial, sans-serif';ctx.fillText(line,M+24,y);y+=36;});
+      if(options.length){y+=6;optLines.forEach(line=>{if(y+28>H-90)newPage();ctx.fillStyle='#6d6377';ctx.font='19px Arial, sans-serif';ctx.fillText(line,M+40,y);y+=28;});}
+      y+=12;youLines.forEach(line=>{if(y+29>H-90)newPage();ctx.fillStyle='#62576b';ctx.font='20px Arial, sans-serif';ctx.fillText(line,M+24,y);y+=29;});
+      correctLines.forEach(line=>{if(y+29>H-90)newPage();ctx.fillStyle='#4b3562';ctx.font='700 20px Arial, sans-serif';ctx.fillText(line,M+24,y);y+=29;});
+      if(expLines.length){y+=8;expLines.forEach(line=>{if(y+27>H-90)newPage();ctx.fillStyle='#776d80';ctx.font='18px Arial, sans-serif';ctx.fillText(line,M+24,y);y+=27;});}
+      y=Math.max(y,startY+needed)+22;
+    });
+    return canvases;
+  }
+  function blobFromCanvas(canvas,type,quality){return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('The study image could not be created on this device.')),type,quality));}
+  function downloadBlob(blob,filename){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);}
+  function concatBytes(parts){const length=parts.reduce((n,p)=>n+p.length,0);const out=new Uint8Array(length);let offset=0;parts.forEach(p=>{out.set(p,offset);offset+=p.length;});return out;}
+  const encoder=new TextEncoder();
+  function ascii(value){return encoder.encode(value);}
+  async function canvasJpegBytes(canvas){const blob=await blobFromCanvas(canvas,'image/jpeg',0.94);return new Uint8Array(await blob.arrayBuffer());}
+  async function createStudyPdf(canvases){
+    const images=[];for(const page of canvases)images.push(await canvasJpegBytes(page));
+    const n=images.length,total=2+n*3,objects=new Array(total+1);objects[1]=ascii('<< /Type /Catalog /Pages 2 0 R >>');
+    const kids=[];for(let i=0;i<n;i++){const p=3+i*3;kids.push(`${p} 0 R`);}objects[2]=ascii(`<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${n} >>`);
+    for(let i=0;i<n;i++){
+      const pageObj=3+i*3,imgObj=pageObj+1,contentObj=pageObj+2,bytes=images[i],w=canvases[i].width,h=canvases[i].height;
+      objects[pageObj]=ascii(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 ${imgObj} 0 R >> >> /Contents ${contentObj} 0 R >>`);
+      objects[imgObj]=concatBytes([ascii(`<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${bytes.length} >>\nstream\n`),bytes,ascii('\nendstream')]);
+      const stream=ascii('q 595.28 0 0 841.89 0 0 cm /Im0 Do Q');objects[contentObj]=concatBytes([ascii(`<< /Length ${stream.length} >>\nstream\n`),stream,ascii('\nendstream')]);
+    }
+    const chunks=[ascii('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n')],offsets=[0];let length=chunks[0].length;
+    for(let i=1;i<=total;i++){offsets[i]=length;const piece=concatBytes([ascii(`${i} 0 obj\n`),objects[i],ascii('\nendobj\n')]);chunks.push(piece);length+=piece.length;}
+    const xrefOffset=length;let xref=`xref\n0 ${total+1}\n0000000000 65535 f \n`;for(let i=1;i<=total;i++)xref+=`${String(offsets[i]).padStart(10,'0')} 00000 n \n`;
+    chunks.push(ascii(xref+`trailer\n<< /Size ${total+1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`));return new Blob([concatBytes(chunks)],{type:'application/pdf'});
+  }
+  function crc32(bytes){let crc=0xffffffff;for(const byte of bytes){crc^=byte;for(let k=0;k<8;k++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}return (crc^0xffffffff)>>>0;}
+  function u16(value){return new Uint8Array([value&255,(value>>>8)&255]);}
+  function u32(value){return new Uint8Array([value&255,(value>>>8)&255,(value>>>16)&255,(value>>>24)&255]);}
+  function createStoredZip(entries){
+    const local=[],central=[];let offset=0;const now=new Date(),time=((now.getHours()<<11)|(now.getMinutes()<<5)|(Math.floor(now.getSeconds()/2)))&0xffff,date=(((now.getFullYear()-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate())&0xffff;
+    entries.forEach(entry=>{
+      const name=encoder.encode(entry.name),data=entry.bytes,crc=crc32(data);
+      const header=concatBytes([u32(0x04034b50),u16(20),u16(0),u16(0),u16(time),u16(date),u32(crc),u32(data.length),u32(data.length),u16(name.length),u16(0),name]);local.push(header,data);
+      const cd=concatBytes([u32(0x02014b50),u16(20),u16(20),u16(0),u16(0),u16(time),u16(date),u32(crc),u32(data.length),u32(data.length),u16(name.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(offset),name]);central.push(cd);offset+=header.length+data.length;
+    });
+    const centralBytes=concatBytes(central),localBytes=concatBytes(local),end=concatBytes([u32(0x06054b50),u16(0),u16(0),u16(entries.length),u16(entries.length),u32(centralBytes.length),u32(localBytes.length),u16(0)]);
+    return new Blob([localBytes,centralBytes,end],{type:'application/zip'});
+  }
+  async function exportStudy(format){
+    const data=state.result;if(!data||!Array.isArray(data.review)||!data.review.length){toast('There is no completed answer review to export yet.');return;}
+    const pdfButton=$('cbt-export-pdf'),jpgButton=$('cbt-export-jpg');pdfButton.disabled=true;jpgButton.disabled=true;$('cbt-export-status').textContent='Preparing your study copy…';
+    try{
+      const canvases=buildStudyCanvases(data);const base=`EDU-AFRIKA-${String(data.exam_code||'Exam').replace(/[^a-z0-9_-]/gi,'-')}-Study-Copy`;
+      if(format==='pdf'){const blob=await createStudyPdf(canvases);downloadBlob(blob,`${base}.pdf`);$('cbt-export-status').textContent='Your PDF study copy has been prepared.';}
+      else {
+        const entries=[];for(let i=0;i<canvases.length;i++)entries.push({name:`${base}-Page-${String(i+1).padStart(2,'0')}.jpg`,bytes:await canvasJpegBytes(canvases[i])});
+        if(entries.length===1)downloadBlob(new Blob([entries[0].bytes],{type:'image/jpeg'}),entries[0].name);
+        else downloadBlob(createStoredZip(entries),`${base}-JPG-Pages.zip`);
+        $('cbt-export-status').textContent=entries.length===1?'Your JPG study copy has been prepared.':`Your ${entries.length} JPG study pages have been packaged together in a ZIP file.`;
+      }
+    }catch(error){$('cbt-export-status').textContent=errText(error);toast(`Export failed: ${errText(error)}`);}
+    finally{pdfButton.disabled=false;jpgButton.disabled=false;}
+  }
+
   async function reportQuestion(event) {
     const button=event.target.closest('[data-report-submit]');if(!button)return;
     const id=button.dataset.reportSubmit;const reason=document.querySelector(`[data-report-reason="${CSS.escape(id)}"]`)?.value||'other';const details=document.querySelector(`[data-report-details="${CSS.escape(id)}"]`)?.value||'';
@@ -377,6 +568,9 @@
   }
 
   document.addEventListener('DOMContentLoaded',()=>{
+    initSpeechControls();
+    $('cbt-export-pdf').addEventListener('click',()=>exportStudy('pdf'));
+    $('cbt-export-jpg').addEventListener('click',()=>exportStudy('jpg'));
     $('cbt-question-palette').addEventListener('click',event=>{const button=event.target.closest('[data-index]');if(button)goTo(Number(button.dataset.index));});
     $('cbt-prev').addEventListener('click',()=>goTo(state.currentIndex-1));
     $('cbt-next').addEventListener('click',()=>{if(state.currentIndex<state.questions.length-1)goTo(state.currentIndex+1);else openReviewModal();});

@@ -292,7 +292,7 @@
         if (!state.subjects.length) {
           host.innerHTML = '<p class="edu-muted">No published questions are available for this examination yet. Please check again after the EDU-AFRIKA administrators publish the subject question bank.</p>';
         } else {
-          host.innerHTML = state.subjects.map(subject => { const unique=Number(subject.question_count)||0; const rows=Number(subject.published_row_count??unique)||0; const duplicates=Number(subject.duplicate_row_count)||0; return `<label class="edu-subject-option"><input type="checkbox" value="${FX.esc(subject.code)}" ${Number(subject.unused_question_count||0)<=0?'disabled':''}><span>${FX.esc(subject.name)}<small>${unique.toLocaleString()} unique published · ${Number(subject.unused_question_count)||0} available to you · ${Number(subject.new_question_count)||0} new${duplicates?` · ${duplicates.toLocaleString()} duplicate row(s) excluded`:''}${rows>unique?` · ${rows.toLocaleString()} published records total`:''}</small></span></label>`; }).join('');
+          host.innerHTML = state.subjects.map(subject => { const unique=Number(subject.question_count)||0; const rows=Number(subject.published_row_count??unique)||0; const duplicates=Number(subject.duplicate_row_count)||0; return `<label class="edu-subject-option"><input type="checkbox" value="${FX.esc(subject.code)}" ${Number(subject.unused_question_count||0)<=0?'disabled':''}><span>${FX.esc(subject.name)}<small>${unique.toLocaleString()} unique published · ${Number(subject.unused_question_count)||0} available to you · ${Number(subject.new_question_count)||0} new · unlimited repeat practice${duplicates?` · ${duplicates.toLocaleString()} duplicate row(s) excluded`:''}${rows>unique?` · ${rows.toLocaleString()} published records total`:''}</small></span></label>`; }).join('');
           host.querySelectorAll('input').forEach(input => input.addEventListener('change', updateSelection));
           applyStudyPath();
         }
@@ -345,7 +345,7 @@
       const newCount = Number(subject.new_question_count) || 0;
       const rows=Number(subject.published_row_count??count)||0;
       const duplicates=Number(subject.duplicate_row_count)||0;
-      return `<label class="edu-subject-option ${isRequired?'is-required':''}"><input type="checkbox" value="${FX.esc(subject.code)}" ${isRequired?'checked disabled':''} ${fresh<=0?'disabled':''}><span>${FX.esc(subject.name)}${isRequired?'<small class="edu-required-tag">REQUIRED</small>':''}<small>${count.toLocaleString()} unique published · ${fresh.toLocaleString()} available to you · ${newCount.toLocaleString()} new${duplicates?` · ${duplicates.toLocaleString()} duplicate row(s) excluded`:''}${rows>count?` · ${rows.toLocaleString()} published records total`:''}</small></span></label>`;
+      return `<label class="edu-subject-option ${isRequired?'is-required':''}"><input type="checkbox" value="${FX.esc(subject.code)}" ${isRequired?'checked disabled':''} ${fresh<=0?'disabled':''}><span>${FX.esc(subject.name)}${isRequired?'<small class="edu-required-tag">REQUIRED</small>':''}<small>${count.toLocaleString()} unique published · ${fresh.toLocaleString()} available to you · ${newCount.toLocaleString()} new · unlimited repeat practice${duplicates?` · ${duplicates.toLocaleString()} duplicate row(s) excluded`:''}${rows>count?` · ${rows.toLocaleString()} published records total`:''}</small></span></label>`;
     };
     let rows = '';
     const groupedCodes = new Set();
@@ -417,7 +417,7 @@
       const rows = await rpc('edu_available_topics', {p_exam_code:state.activeExam.code,p_subject_codes:selected,p_programme_id:selectedProgramme()?.id || null});
       if (state.topicKey !== key) return;
       state.topics = Array.isArray(rows) ? rows : [];
-      select.innerHTML = '<option value="">Choose a topic</option>' + state.topics.map(t => `<option value="${FX.esc(t.topic_code)}">${FX.esc(t.topic_name)} · ${Number(t.unused_question_count||0).toLocaleString()} available · ${Number(t.new_question_count||0).toLocaleString()} new</option>`).join('');
+      select.innerHTML = '<option value="">Choose a topic</option>' + state.topics.map(t => `<option value="${FX.esc(t.topic_code)}">${FX.esc(t.topic_name)} · ${Number(t.unused_question_count||0).toLocaleString()} available · ${Number(t.new_question_count||0).toLocaleString()} new · repeat unlimited</option>`).join('');
       if (state.topics.some(t => t.topic_code === previous)) select.value = previous;
       if (!state.topics.length) $('edu-selection-message').textContent = 'No eligible approved questions are available for these subjects by topic. Ask an administrator to publish more topic-tagged questions.';
       updateSelection();
@@ -482,7 +482,7 @@
     else if (selected.length > 12) issue = 'A maximum of 12 subjects can be selected.';
     else if (!mcq && !gap) issue = 'Choose at least one question format.';
     else if ($('edu-exam-mode')?.value === 'revision' && !$('edu-revision-topic')?.value) issue = state.topics.length ? 'Choose a topic for Revision Mode.' : 'No available topic questions were found for these subjects.';
-    else if (selected.some(code => !(Number(state.subjects.find(x=>x.code===code)?.unused_question_count) > 0))) issue = 'One or more selected subjects have no questions left within your repetition limit. Ask an administrator to publish more questions or choose another subject.';
+    else if (selected.some(code => !(Number(state.subjects.find(x=>x.code===code)?.unused_question_count) > 0))) issue = 'One or more selected subjects have no eligible published questions available. Ask an administrator to publish questions or choose another subject.';
     $('edu-subject-count').textContent = `${selected.length} selected`;
     const availableCount = syncQuestionCountToAvailability(selected);
     if (selected.length && availableCount < selected.length && !issue) issue = 'The selected subjects do not have enough published questions to create an examination.';
@@ -496,9 +496,10 @@
     const count = Number($('edu-question-count').value || 20);
     if (count > 400) $('edu-question-count').value = '400';
     updateExamPageLink();
+    const noNewQuestionsRemain = selected.length>0 && selected.every(code => Number(state.subjects.find(row=>row.code===code)?.new_question_count||0)===0);
     $('edu-selection-message').textContent = hasActiveAttempt
       ? 'You have an unfinished examination. Select Resume current CBT to continue where you stopped.'
-      : issue;
+      : issue || (noNewQuestionsRemain ? 'You have practised all new questions in this selection. Start CBT again for an unlimited repeat attempt with a freshly shuffled question order and option order.' : '');
     if ($('edu-exam-mode')?.value === 'revision' && !hasActiveAttempt) loadRevisionTopics();
   }
 
@@ -562,9 +563,9 @@
     let url = '/Edu-Afrika/exam-questions-interface.html';
     if (attemptId) {
       try { sessionStorage.setItem('edu-afrika-current-attempt', String(attemptId)); } catch (_) {}
-      url += `?attempt=${encodeURIComponent(attemptId)}&build=20261205-question-pool-route-v1`;
+      url += `?attempt=${encodeURIComponent(attemptId)}&build=20261205-unlimited-repeat-v4`;
     } else if (startParams instanceof URLSearchParams) {
-      startParams.set('build','20261205-question-pool-route-v1');
+      startParams.set('build','20261205-unlimited-repeat-v4');
       url += `?${startParams.toString()}`;
     } else {
       throw new Error('Choose an examination and subject before opening the question interface.');
@@ -635,6 +636,7 @@
     startParams.set('programme',$('edu-programme-select')?.value || '');
     startParams.set('mode',$('edu-exam-mode')?.value || 'practice');
     startParams.set('topic',$('edu-exam-mode')?.value === 'revision' ? ($('edu-revision-topic')?.value || '') : '');
+    startParams.set('repeat',$('edu-repeat-answered-toggle')?.checked ? '1' : '0');
 
     button.dataset.starting = 'true';
     setBusy(button,true,'Opening your exam questions…');
@@ -1003,6 +1005,7 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     $('edu-question-timer-toggle').checked = localStorage.getItem('edu-afrika-question-timer') !== 'off';
+    $('edu-repeat-answered-toggle').checked = localStorage.getItem('edu-afrika-repeat-answered-first') === 'on';
     $('edu-create-account').addEventListener('click',createAccount);
     $('edu-login-button').addEventListener('click',login);
     $('edu-login-password').addEventListener('keydown',event=>{if(event.key==='Enter')login()});
@@ -1025,6 +1028,7 @@
       if(code) location.assign(`/Edu-Afrika/exams/${examSlug(code)}.html`);
     });
     $('edu-question-timer-toggle').addEventListener('change',event=>localStorage.setItem('edu-afrika-question-timer',event.target.checked?'on':'off'));
+    $('edu-repeat-answered-toggle').addEventListener('change',event=>localStorage.setItem('edu-afrika-repeat-answered-first',event.target.checked?'on':'off'));
     $('edu-share-friends').addEventListener('click',shareScoreWithFriends);
     $('edu-share-externally').addEventListener('click',shareScoreExternally);
     $('edu-study-path').addEventListener('change',applyStudyPath);
