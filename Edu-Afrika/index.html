@@ -73,7 +73,7 @@
       <div class="edu-welcome-row"><div><span class="edu-eyebrow">STUDENT WORKSPACE</span><h2>Welcome, <span id="edu-student-name">Student</span></h2><p>Choose your examination, select the subjects you are preparing for and start a practice test.</p></div><span class="edu-secure-badge">✓ EDU account verified</span></div>
       <div id="edu-resume-banner" class="edu-resume-banner" hidden><div><b>You have an unfinished exam</b><span id="edu-resume-caption">Resume your last practice session.</span></div><button id="edu-resume-button" class="edu-button edu-button-light" type="button">Resume exam →</button></div>
       <div class="edu-workspace-grid">
-        <section class="edu-panel edu-selection-panel">
+        <section id="edu-selection-panel" class="edu-panel edu-selection-panel">
           <div class="edu-panel-title"><span class="edu-step">03</span><div><h3>Build your practice test</h3><p>Choose one exam and the subjects you want to practise.</p></div></div>
           <label class="edu-label" for="edu-exam-type">Examination type</label><select id="edu-exam-type" class="edu-input"><option value="">Loading examinations…</option></select>
           <div class="edu-exam-page-action"><button id="edu-open-exam-page" class="edu-button edu-button-quiet" type="button" disabled>View exam information ↗</button><span>Optional · return here to start your CBT.</span></div>
@@ -91,7 +91,7 @@
             </details>
           </div>
           <div class="edu-subject-heading"><label class="edu-label">Select subjects</label><span id="edu-subject-count">0 selected</span></div>
-          <div id="edu-subject-list" class="edu-subject-list"><p class="edu-muted">Choose an examination to view subjects with available questions.</p></div>
+          <div id="edu-subject-list" class="edu-subject-list" tabindex="-1"><p class="edu-muted">Choose an examination to view subjects with available questions.</p></div>
           <details class="edu-exam-settings">
             <summary>Optional exam settings <span>Default CBT settings are ready</span></summary>
             <label class="edu-label" for="edu-exam-mode">Practice mode</label><select id="edu-exam-mode" class="edu-input"><option value="practice">Practice Mode · Learn at your pace</option><option value="timed">Timed Mode · Time management</option><option value="mock">Mock Examination · Balanced paper</option><option value="revision">Revision Mode · Topic-focused revision</option><option value="challenge">Challenge Mode · Higher difficulty (65% advanced)</option></select>
@@ -133,6 +133,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../js/config.js?v=20261204-support-purple-v1"></script>
   <script src="../js/core.js?v=20261204-support-purple-v1"></script>
-  <script src="../js/edu-afrika.js?v=20261204-edu-question-repair-v1"></script>
+  <script src="../js/edu-afrika.js?v=20261205-cbt-session-recovery-v2"></script>
 </body>
 </html>
