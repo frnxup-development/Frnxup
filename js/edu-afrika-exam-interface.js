@@ -503,6 +503,16 @@
     finally{button.disabled=false;}
   }
 
+  async function shareAttemptToLiveFeed(){
+    const button=$('cbt-share-live-feed'),status=$('cbt-feed-share-status'),consent=$('cbt-feed-share-consent');
+    if(!state.resultAttemptId){status.textContent='The completed attempt ID is unavailable. Reopen the result from your history and try again.';return;}
+    if(!consent?.checked){status.textContent='Please confirm that you want your score and award posted publicly to your Frnxup Live Feed.';return;}
+    button.disabled=true;status.textContent='Publishing your result and reward…';
+    try{const result=await rpc('edu_publish_exam_result_to_feed',{p_session_token:state.token,p_attempt_id:state.resultAttemptId,p_consent:true});status.textContent=result?.message||'Your score and reward are now on your Frnxup Live Feed.';if(result?.post_id){const link=document.createElement('a');link.href='/index.html';link.textContent='Open Frnxup Live Feed';link.className='cbt-public-scores-link';status.append(' ',link);}consent.checked=false;}
+    catch(error){status.textContent=errText(error);}
+    finally{button.disabled=false;}
+  }
+
   async function unshareAttemptScore(){
     const button=$('cbt-unshare-score'),status=$('cbt-share-status');if(!state.resultAttemptId||!button)return;
     if(!confirm('Remove this score from the public EDU-AFRIKA achievements page? Your private result and reward record will remain saved.'))return;
@@ -678,6 +688,7 @@
     initAlertSoundControls();
     $('cbt-start-confirm')?.addEventListener('click',beginPreparedExam);
     $('cbt-share-score')?.addEventListener('click',shareAttemptScore);
+    $('cbt-share-live-feed')?.addEventListener('click',shareAttemptToLiveFeed);
     $('cbt-unshare-score')?.addEventListener('click',unshareAttemptScore);
     $('cbt-export-pdf').addEventListener('click',()=>exportStudy('pdf'));
     $('cbt-export-jpg').addEventListener('click',()=>exportStudy('jpg'));

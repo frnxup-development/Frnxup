@@ -210,11 +210,31 @@
     finally { setBusy(button, false); }
   }
 
+  async function renderStudentProfilePhoto() {
+    const profile = FX.profile || {};
+    const initials = String(profile.display_name || profile.username || state.name || 'S').trim().slice(0,1).toUpperCase() || 'S';
+    const initialsNode = $('edu-profile-initials');
+    const picture = $('edu-profile-picture');
+    const topAvatar = $('edu-top-avatar');
+    if (initialsNode) initialsNode.textContent = initials;
+    if (picture) { picture.hidden = true; picture.removeAttribute('src'); }
+    if (topAvatar) { topAvatar.hidden = true; topAvatar.removeAttribute('src'); }
+    if (!profile.avatar_path || !FX.mediaUrl) return;
+    try {
+      const url = await FX.mediaUrl(profile.avatar_path);
+      if (!url) return;
+      if (picture) { picture.src = url; picture.hidden = false; }
+      if (topAvatar) { topAvatar.src = url; topAvatar.hidden = false; }
+      if (initialsNode) initialsNode.hidden = true;
+    } catch (error) { console.warn('EDU-AFRIKA profile photo could not be loaded:', error); }
+  }
+
   async function unlockWorkspace() {
     message('');
     show('edu-workspace');
     $('edu-student-name').textContent = state.name;
     $('edu-top-email').textContent = state.email;
+    await renderStudentProfilePhoto();
     await loadCatalog();
     await loadHistory();
     await loadStudentAnalytics();
