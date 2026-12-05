@@ -366,6 +366,12 @@
     }
   }
 
+  function renderMessageBody(value) {
+    const safeText = FX.esc(String(value || ''));
+    return safeText.replace(/(\/Edu-Afrika\/challenges\.html\?code=AFRK-[0-9]{4}-[0-9]{4})/g,
+      link => `<a class="message-challenge-link" href="${link}">${link}</a>`);
+  }
+
   async function loadMessages() {
     const host = $('#chat-messages');
     if (host.dataset.fxHasContent !== 'true') FXStates.loading(host, { title: 'Loading messages', message: 'Fetching this conversation.' });
@@ -388,7 +394,7 @@
       return `<article class="message-bubble ${own ? 'mine' : ''}" style="align-self:${own ? 'flex-end' : 'flex-start'}">
         <b class="message-author">${FX.esc(own ? 'You' : author)}</b>
         ${reply ? `<small class="message-reply-preview">↳ ${FX.esc(reply.body || 'Attachment')}</small>` : ''}
-        ${text ? `<div class="message-body">${FX.esc(text)}</div>` : ''}
+        ${text ? `<div class="message-body">${renderMessageBody(text)}</div>` : ''}
         ${urls[index] ? (message.media_type === 'video' ? `<video src="${urls[index]}" controls playsinline></video>` : message.media_type === 'audio' ? `<audio src="${urls[index]}" controls></audio>` : `<img src="${urls[index]}" alt="Message attachment">`) : ''}
         <small class="message-time">${FX.esc(FX.relative(message.created_at))} ${message.edited_at ? '· edited' : ''} ${own && seen ? `· Seen by ${seen}` : ''}</small>
         ${!message.deleted_at ? `<div class="msg-tools"><button data-reply="${message.id}" data-name="${FX.esc(author)}">Reply</button>${own ? `<button data-edit="${message.id}">Edit</button><button data-delete="${message.id}">Delete</button>` : ''}</div>` : ''}

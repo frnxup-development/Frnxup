@@ -33,6 +33,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (/friend/.test(value)) return { icon: '👥', kind: 'friend' };
     if (/page_support|page_follow/.test(value)) return { icon: '✦', kind: 'page' };
     if (/upload|photo|video|post/.test(value)) return { icon: '▣', kind: 'media' };
+    if (/challenge/.test(value)) return { icon: '⚔️', kind: 'community' };
     if (/room|group/.test(value)) return { icon: '▤', kind: 'community' };
     if (/message/.test(value)) return { icon: '✉', kind: 'message' };
     if (/birthday/.test(value)) return { icon: '🎂', kind: 'birthday' };
@@ -51,6 +52,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (item.target_type === 'status') return '/index.html';
     if (item.target_type === 'room' && item.target_id) return `/Rooms/view.html?id=${encodeURIComponent(item.target_id)}`;
     if (item.target_type === 'conversation' && item.target_id) return `/Messages/chat.html?id=${encodeURIComponent(item.target_id)}`;
+    if (item.target_type === 'edu_challenge_invite' && item.target_id) return `/Edu-Afrika/challenges.html?invite=${encodeURIComponent(item.target_id)}`;
     return '/Notifications/index.html';
   };
 
@@ -67,6 +69,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (/profile_cover/.test(type)) return 'updated their cover photo.';
     if (/new_post/.test(type)) return 'shared a new post.';
     if (/new_message/.test(type)) return body ? `sent you a message: “${body}”` : 'sent you a message.';
+    if (/edu_challenge_invite/.test(type)) return body || 'challenged you to an EDU-AFRIKA exam competition.';
     if (/room_activity/.test(type)) return 'posted a new message in a room you belong to.';
     if (/memory/.test(type)) return 'shared a memory reminder with you.';
     if (/birthday/.test(type)) return body || 'is celebrating a birthday today.';
