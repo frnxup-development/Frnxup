@@ -8,8 +8,8 @@
   <meta name="description" content="EDU-AFRIKA computer-based examination interface.">
   <title>Exam questions interface · EDU-AFRIKA</title>
   <link rel="stylesheet" href="../Css/app.css?v=20261204-support-purple-v1">
-  <link rel="stylesheet" href="../Css/edu-afrika.css?v=20261205-question-pool-route-v1">
-  <link rel="stylesheet" href="../Css/edu-afrika-exam.css?v=20261205-question-pool-route-v1">
+  <link rel="stylesheet" href="../Css/edu-afrika.css?v=20261205-unlimited-repeat-voice-export-v5">
+  <link rel="stylesheet" href="../Css/edu-afrika-exam.css?v=20261205-unlimited-repeat-voice-export-v5">
   <link rel="stylesheet" href="/Css/frnxup-wordmark.css?v=20261204-support-purple-v1">
 </head>
 <body class="edu-afrika-page edu-cbt-page">
@@ -39,6 +39,11 @@
 
         <section class="cbt-question-panel" aria-live="polite">
           <div class="cbt-question-head"><div><span id="cbt-question-subject" class="cbt-question-subject">SUBJECT</span><h2 id="cbt-question-number">Question 1</h2></div><span id="cbt-question-marks" class="cbt-marks-chip">1 mark</span></div>
+          <div class="cbt-speech-tools" aria-label="Question voice controls">
+            <button id="cbt-speech-toggle" class="cbt-button cbt-button-speech" type="button" aria-pressed="true">🔊 Voice: On</button>
+            <button id="cbt-speech-replay" class="cbt-button cbt-button-outline" type="button">Read question again</button>
+            <span id="cbt-speech-status" role="status" aria-live="polite">Questions and options will be read aloud.</span>
+          </div>
           <div id="cbt-question-text" class="cbt-question-text"></div>
           <div id="cbt-answer-options" class="cbt-answer-options"></div>
           <div class="cbt-answer-feedback-row"><span id="cbt-save-status" role="status" aria-live="polite">Your answer will save automatically.</span><span id="cbt-answer-indicator">Not answered</span></div>
@@ -49,7 +54,16 @@
 
     <section id="cbt-result" class="cbt-result-card" hidden>
       <div class="cbt-result-intro"><span class="cbt-eyebrow">EXAMINATION COMPLETED</span><h1 id="cbt-result-title">Your result is ready</h1><div class="cbt-result-score"><strong id="cbt-result-percent">0%</strong><span>Score</span></div><div class="cbt-result-stats"><div><b id="cbt-result-earned">0</b><span>Marks earned</span></div><div><b id="cbt-result-total">0</b><span>Total marks</span></div><div><b id="cbt-result-status">Submitted</b><span>Status</span></div></div><a class="cbt-button cbt-button-primary" href="/Edu-Afrika/index.html">Return to student workspace</a></div>
-      <section class="cbt-result-review"><h2>Answer review</h2><p>Review your answers, correct responses and explanations supplied by the EDU-AFRIKA question bank.</p><div id="cbt-result-list"></div></section>
+      <section class="cbt-result-review">
+        <div class="cbt-result-review-heading"><div><h2>Answer review</h2><p>Review your answers, correct responses and explanations supplied by the EDU-AFRIKA question bank.</p></div>
+          <div class="cbt-study-downloads" aria-label="Download study copies">
+            <button id="cbt-export-pdf" class="cbt-button cbt-button-primary" type="button">↓ Download PDF</button>
+            <button id="cbt-export-jpg" class="cbt-button cbt-button-outline" type="button">↓ Download JPG pages</button>
+          </div>
+        </div>
+        <p id="cbt-export-status" class="cbt-export-status" role="status" aria-live="polite">Your study copy includes each question, your answer, the correct answer and explanations where available.</p>
+        <div id="cbt-result-list"></div>
+      </section>
     </section>
   </main>
 
@@ -61,6 +75,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../js/config.js?v=20261204-support-purple-v1"></script>
-  <script src="../js/edu-afrika-exam-interface.js?v=20261205-question-pool-route-v1"></script>
+  <script src="../js/edu-afrika-exam-interface.js?v=20261205-unlimited-repeat-voice-export-v5"></script>
 </body>
 </html>
