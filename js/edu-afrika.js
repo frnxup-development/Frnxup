@@ -1,6 +1,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
-  const state = { user:null, email:'', name:'Student', password:'', exams:[], subjects:[], programmes:[], activeExam:null, programmeRequired:false, requiredMissing:[], questions:[], attempt:null, currentIndex:0, timer:null, timerEnabled:true, autoAdvancing:false, timerVersion:0, saveTimers:new Map(), examTypes:[], history:[], topicKey:'', topics:[] }; 
+  const state = { user:null, email:'', name:'Student', sessionToken:'', pendingPassword:'', flaggedQuestions:new Set(), exams:[], subjects:[], programmes:[], activeExam:null, programmeRequired:false, requiredMissing:[], questions:[], attempt:null, currentIndex:0, timer:null, timerEnabled:true, autoAdvancing:false, timerVersion:0, saveTimers:new Map(), examTypes:[], history:[], topicKey:'', topics:[] }; 
+  const EDU_SESSION_KEY = 'frnxup_edu_student_session_v1';
   const sections = ['edu-loading','edu-create-panel','edu-login-panel','edu-password-issued','edu-workspace','edu-exam-view','edu-result-view'];
   const show = (id) => { sections.forEach(key => { if ($(key)) $(key).hidden = key !== id; }); };
   const errText = (error) => error?.message || 'The request could not be completed. Please try again.';
@@ -22,6 +23,22 @@
     const { data, error } = await FX.client.rpc(name, args);
     if (error) throw error;
     return data;
+  }
+  function readEduSession() {
+    try { return sessionStorage.getItem(EDU_SESSION_KEY) || ''; } catch (_) { return ''; }
+  }
+  function clearEduSession() {
+    state.sessionToken = '';
+    try { sessionStorage.removeItem(EDU_SESSION_KEY); } catch (_) {}
+  }
+  async function activateEduSession(password) {
+    const result = await rpc('edu_student_session_start', {p_password:password});
+    if (!result?.session_token) throw new Error('EDU-AFRIKA could not establish a secure session. Please sign in again.');
+    state.sessionToken = result.session_token;
+    try { sessionStorage.setItem(EDU_SESSION_KEY, result.session_token); }
+    catch (_) { state.sessionToken = ''; throw new Error('This browser could not keep a secure exam session for this tab. Enable site storage and try again.'); }
+    state.pendingPassword = '';
+    return result;
   }
   function setBusy(button, busy, label='Please wait…') {
     if (!button) return;
@@ -62,21 +79,42 @@
       $('edu-student-name').textContent = state.name;
       $('edu-top-email').textContent = status?.email || state.email;
       if (status?.registered) {
+        const savedSession = readEduSession();
+        if (savedSession) {
+          try {
+            const validation = await rpc('edu_student_session_validate', {p_session_token:savedSession});
+            if (validation?.valid) {
+              state.sessionToken = savedSession;
+              await unlockWorkspace();
+              return;
+            }
+          } catch (_) { /* Expired or invalid tab session: request a fresh EDU sign-in. */ }
+          clearEduSession();
+        }
         show('edu-login-panel');
         $('edu-login-password').focus();
       } else {
+        clearEduSession();
         show('edu-create-panel');
       }
     } catch (error) {
-      show('edu-create-panel');
-      message(errText(error));
+      const savedSession = readEduSession();
+      if (savedSession) {
+        state.sessionToken = savedSession;
+        show('edu-login-panel');
+        message(`Your secure EDU session could not be restored: ${errText(error)} Please sign in again.`);
+      } else {
+        show('edu-login-panel');
+        message(errText(error));
+      }
       hideMessageSoon();
     }
   }
 
   function displayIssuedPassword(password) {
     if (!password) throw new Error('The password could not be generated. Please try again.');
-    state.password = password; // Kept in memory only; never written to localStorage/sessionStorage.
+    state.pendingPassword = password; // The password remains in memory only until the student confirms it is saved.
+    clearEduSession();
     $('edu-issued-password-value').textContent = password;
     $('edu-password-saved').checked = false;
     $('edu-continue-issued').disabled = true;
@@ -105,8 +143,7 @@
     setBusy(button, true, 'Signing in…');
     message('');
     try {
-      await rpc('edu_student_login', {p_password:password});
-      state.password = password;
+      await activateEduSession(password);
       $('edu-login-password').value = '';
       await unlockWorkspace();
       toast('You are signed in to EDU-AFRIKA.');
@@ -286,7 +323,7 @@
     const code = $('edu-exam-type')?.value;
     if (!button) return;
     button.disabled = !code;
-    button.onclick = code ? () => { location.href = `/Edu-Afrika/exams/${examSlug(code)}.html`; } : null;
+    button.dataset.examCode = code || '';
   }
 
   function selectedSubjects() { return [...$('edu-subject-list').querySelectorAll('input[type="checkbox"]:checked')].map(input => input.value); }
@@ -361,7 +398,7 @@
     else if ($('edu-exam-mode')?.value === 'revision' && !$('edu-revision-topic')?.value) issue = state.topics.length ? 'Choose a topic for Revision Mode.' : 'No available topic questions were found for these subjects.';
     else if (selected.some(code => !(Number(state.subjects.find(x=>x.code===code)?.unused_question_count) > 0))) issue = 'One or more selected subjects have no questions left within your repetition limit. Ask an administrator to publish more questions or choose another subject.';
     $('edu-subject-count').textContent = `${selected.length} selected`;
-    $('edu-start-button').disabled = !!state.pendingAttempt || !!issue || !state.password || !exam;
+    $('edu-start-button').disabled = !!state.pendingAttempt || !!issue || !state.sessionToken || !exam;
     const count = Number($('edu-question-count').value || 20);
     if (count > 400) $('edu-question-count').value = '400';
     updateExamPageLink();
@@ -371,7 +408,7 @@
 
   async function checkActiveAttempt() {
     try {
-      const data = await rpc('edu_get_active_attempt', {p_password:state.password});
+      const data = await rpc('edu_get_active_attempt', {p_password:state.sessionToken});
       if (data?.active) {
         $('edu-resume-banner').hidden = false;
         $('edu-resume-caption').textContent = `${examName(data.exam_code)} · ${data.question_count} questions · started ${formatDate(data.started_at)}`;
@@ -392,7 +429,7 @@
 
   async function loadHistory() {
     try {
-      const history = await rpc('edu_get_student_history', {p_password:state.password});
+      const history = await rpc('edu_get_student_history', {p_password:state.sessionToken});
       state.history = Array.isArray(history) ? history : [];
       $('edu-attempt-total').textContent = String(state.history.filter(x => x.status !== 'in_progress').length);
       const percentages = state.history.filter(x => x.earned_marks !== null && Number(x.total_marks)>0).map(x => Number(x.earned_marks)/Number(x.total_marks)*100);
@@ -411,8 +448,8 @@
     if (!host) return;
     try {
       const [rows, topicRows] = await Promise.all([
-        rpc('edu_get_student_analytics', {p_password:state.password}),
-        rpc('edu_get_student_topic_analytics', {p_password:state.password})
+        rpc('edu_get_student_analytics', {p_password:state.sessionToken}),
+        rpc('edu_get_student_topic_analytics', {p_password:state.sessionToken})
       ]);
       const values = Array.isArray(rows) ? rows : [];
       if (!values.length) host.innerHTML = '<p class="edu-muted">Complete a test to unlock subject analytics.</p>';
@@ -436,7 +473,7 @@
     try {
       const timerEnabled = $('edu-question-timer-toggle').checked;
       localStorage.setItem('edu-afrika-question-timer', timerEnabled ? 'on' : 'off');
-      const data = await rpc('edu_start_exam', {p_password:state.password,p_exam_code:$('edu-exam-type').value,p_subject_codes:selected,p_types:types,p_question_count:Math.min(400, count),p_question_timer_enabled:timerEnabled,p_programme_id:$('edu-programme-select')?.value || null,p_exam_mode:$('edu-exam-mode')?.value || 'practice',p_topic_code:$('edu-exam-mode')?.value === 'revision' ? $('edu-revision-topic')?.value || null : null});
+      const data = await rpc('edu_start_exam', {p_password:state.sessionToken,p_exam_code:$('edu-exam-type').value,p_subject_codes:selected,p_types:types,p_question_count:Math.min(400, count),p_question_timer_enabled:timerEnabled,p_programme_id:$('edu-programme-select')?.value || null,p_exam_mode:$('edu-exam-mode')?.value || 'practice',p_topic_code:$('edu-exam-mode')?.value === 'revision' ? $('edu-revision-topic')?.value || null : null});
       if (!data?.questions?.length) throw new Error('The question bank returned an empty examination.');
       if (Number(data.question_count) < count) toast(`Only ${data.question_count} questions were allocated for this test.`);
       if (data.allocation_note) toast(data.allocation_note);
@@ -448,6 +485,12 @@
   function launchAttempt(data) {
     state.attempt = data;
     state.questions = (data.questions || []).map(q => ({...q, answer:q.answer || ''}));
+    const flagKey = `edu-afrika-flagged-${data.attempt_id}`;
+    try {
+      const savedFlags = JSON.parse(sessionStorage.getItem(flagKey) || '[]');
+      state.flaggedQuestions = new Set(Array.isArray(savedFlags) ? savedFlags.filter(id => state.questions.some(q => q.id === id)) : []);
+    } catch (_) { state.flaggedQuestions = new Set(); }
+    document.body.classList.add('edu-exam-active');
     state.timerEnabled = data.question_timer_enabled !== undefined ? !!data.question_timer_enabled : localStorage.getItem('edu-afrika-question-timer') !== 'off';
     $('edu-question-timer-toggle').checked = state.timerEnabled;
     const savedIndex = Number(localStorage.getItem(`edu-afrika-current-${data.attempt_id}`) || 0);
@@ -464,7 +507,11 @@
   }
 
   function renderQuestionNav() {
-    $('edu-question-numbers').innerHTML = state.questions.map((q,index) => `<button type="button" class="${index===state.currentIndex?'is-current ':''}${q.answer?'is-answered':''}" data-question-index="${index}" aria-label="Go to question ${index+1}">${index+1}</button>`).join('');
+    $('edu-question-numbers').innerHTML = state.questions.map((q,index) => {
+      const answered = !!String(q.answer || '').trim();
+      const flagged = state.flaggedQuestions.has(q.id);
+      return `<button type="button" class="${index===state.currentIndex?'is-current ':''}${answered?'is-answered ':'is-unanswered '}${flagged?'is-flagged':''}" data-question-index="${index}" aria-label="Question ${index+1}${answered?', answered':', unanswered'}${flagged?', marked for review':''}" title="Question ${index+1}${flagged?' · Marked for review':''}">${index+1}${flagged?'<i aria-hidden="true">⚑</i>':''}</button>`;
+    }).join('');
     $('edu-question-numbers').querySelectorAll('button').forEach(button => button.addEventListener('click', () => goToQuestion(Number(button.dataset.questionIndex))));
   }
 
@@ -473,6 +520,13 @@
     if (!q) return;
     $('edu-question-position').textContent = `Question ${state.currentIndex+1} of ${state.questions.length}`;
     $('edu-question-mark').textContent = `${Number(q.marks).toLocaleString()} ${Number(q.marks)===1?'mark':'marks'}`;
+    const flagButton = $('edu-flag-question');
+    if (flagButton) {
+      const flagged = state.flaggedQuestions.has(q.id);
+      flagButton.textContent = flagged ? '⚑ Marked for review' : '⚐ Mark for review';
+      flagButton.setAttribute('aria-pressed', flagged ? 'true' : 'false');
+      flagButton.classList.toggle('is-flagged', flagged);
+    }
     const position = Math.round(((state.currentIndex+1)/state.questions.length)*100);
     $('edu-progress-bar').style.width = `${position}%`;
     const typeLabel = q.question_type === 'mcq' ? 'MULTIPLE CHOICE' : 'FILL IN THE GAP';
@@ -507,9 +561,34 @@
     const answered = state.questions.filter(q => String(q.answer || '').trim()).length;
     $('edu-answered-count').textContent = `${answered} of ${state.questions.length} answered`;
     $('edu-question-numbers').querySelectorAll('button').forEach((button,index) => {
+      const question = state.questions[index];
+      const answered = !!String(question?.answer || '').trim();
+      const flagged = !!question && state.flaggedQuestions.has(question.id);
       button.classList.toggle('is-current',index===state.currentIndex);
-      button.classList.toggle('is-answered',!!String(state.questions[index]?.answer||'').trim());
+      button.classList.toggle('is-answered',answered);
+      button.classList.toggle('is-unanswered',!answered);
+      button.classList.toggle('is-flagged',flagged);
+      button.setAttribute('aria-label',`Question ${index+1}${answered?', answered':', unanswered'}${flagged?', marked for review':''}`);
+      const marker = button.querySelector('i');
+      if (flagged && !marker) button.insertAdjacentHTML('beforeend','<i aria-hidden="true">⚑</i>');
+      if (!flagged && marker) marker.remove();
     });
+  }
+
+  function toggleCurrentQuestionFlag() {
+    const question = state.questions[state.currentIndex];
+    if (!question || !state.attempt?.attempt_id) return;
+    if (state.flaggedQuestions.has(question.id)) state.flaggedQuestions.delete(question.id);
+    else state.flaggedQuestions.add(question.id);
+    try { sessionStorage.setItem(`edu-afrika-flagged-${state.attempt.attempt_id}`, JSON.stringify([...state.flaggedQuestions])); } catch (_) {}
+    const button = $('edu-flag-question');
+    const flagged = state.flaggedQuestions.has(question.id);
+    if (button) {
+      button.textContent = flagged ? '⚑ Marked for review' : '⚐ Mark for review';
+      button.setAttribute('aria-pressed',flagged?'true':'false');
+      button.classList.toggle('is-flagged',flagged);
+    }
+    updateAnsweredState();
   }
 
   function setAnswer(questionId, answer) {
@@ -521,10 +600,10 @@
   }
 
   async function saveAnswer(questionId, answer, silent=false) {
-    if (!state.password || !questionId) return;
+    if (!state.sessionToken || !questionId) return;
     if (!silent) $('edu-save-state').textContent = 'Saving answer…';
     try {
-      await rpc('edu_save_answer',{p_password:state.password,p_attempt_item_id:questionId,p_answer:answer});
+      await rpc('edu_save_answer',{p_password:state.sessionToken,p_attempt_item_id:questionId,p_answer:answer});
       if (!silent) { $('edu-save-state').textContent = 'Answers are being saved automatically.'; $('edu-save-state').classList.add('edu-save-note'); }
     } catch (error) {
       if (!silent) { $('edu-save-state').textContent = errText(error); $('edu-save-state').classList.remove('edu-save-note'); }
@@ -563,7 +642,7 @@
     timerBox?.classList.remove('is-low');
     let timing;
     try {
-      timing = await rpc('edu_open_question', {p_password:state.password,p_attempt_item_id:question.id});
+      timing = await rpc('edu_open_question', {p_password:state.sessionToken,p_attempt_item_id:question.id});
     } catch (error) {
       if (version !== state.timerVersion) return;
       label.textContent = 'TIMER SYNC ERROR';
@@ -631,7 +710,7 @@
   async function resumeExam() {
     if (!state.pendingAttempt) return;
     try {
-      const data = await rpc('edu_get_active_attempt',{p_password:state.password});
+      const data = await rpc('edu_get_active_attempt',{p_password:state.sessionToken});
       if (!data?.active) { $('edu-resume-banner').hidden=true; toast('There is no unfinished exam to resume.'); return; }
       launchAttempt(data);
     } catch (error) { message(errText(error)); }
@@ -639,7 +718,10 @@
 
   async function submitExam(auto=false) {
     if (!state.attempt?.attempt_id || state.submitting) return;
-    if (!auto && !confirm('Submit this examination now? You will not be able to change your answers after submission.')) return;
+    const unanswered = state.questions.filter(q => !String(q.answer || '').trim()).length;
+    const flagged = state.flaggedQuestions.size;
+    const submitMessage = `Submit this examination now?\n\n${unanswered} unanswered question(s)${flagged ? `\n${flagged} question(s) marked for review` : ''}. You will not be able to change your answers after submission.`;
+    if (!auto && !confirm(submitMessage)) return;
     state.submitting = true;
     const button = $('edu-submit-exam');
     if (button) setBusy(button,true,'Submitting…');
@@ -647,7 +729,7 @@
     const completedAttemptId = state.attempt.attempt_id;
     const answers = Object.fromEntries(state.questions.map(q => [q.id,String(q.answer||'')]));
     try {
-      const data = await rpc('edu_submit_exam',{p_password:state.password,p_attempt_id:state.attempt.attempt_id,p_answers:answers});
+      const data = await rpc('edu_submit_exam',{p_password:state.sessionToken,p_attempt_id:state.attempt.attempt_id,p_answers:answers});
       clearAttemptTimerKeys(completedAttemptId);
       showResult(data);
       await loadHistory();
@@ -660,6 +742,7 @@
   }
 
   function showResult(data) {
+    const completedAttemptId = state.attempt?.attempt_id || data?.attempt_id || '';
     state.lastResult = data;
     state.lastExamCode = state.attempt?.exam_code || state.lastExamCode;
     state.lastSubjectCodes = state.attempt?.subject_codes || [];
@@ -667,6 +750,7 @@
     $('edu-workspace').hidden = true;
     $('edu-exam-view').hidden = true;
     $('edu-result-view').hidden = false;
+    document.body.classList.remove('edu-exam-active');
     $('edu-result-percent').textContent = `${Number(data.percentage||0).toFixed(1).replace(/\.0$/,'')}%`;
     $('edu-score-circle').style.setProperty('--score',`${Math.max(0,Math.min(100,Number(data.percentage||0)))}%`);
     $('edu-result-earned').textContent = Number(data.earned_marks||0).toFixed(2).replace(/\.00$/,'');
@@ -675,6 +759,8 @@
     $('edu-result-title').textContent = 'Well done. Your result is ready.';
     const review = Array.isArray(data.review) ? data.review : [];
     $('edu-review-list').innerHTML = review.map((item,index) => `<article class="edu-review-item"><h4>${index+1}. ${FX.esc(item.question)}</h4><p class="${item.is_correct?'is-correct':'is-wrong'}">${item.is_correct?'✓ Correct':'✕ Not correct'} · ${Number(item.marks_awarded||0)} / ${Number(item.marks||0)} marks</p><p><b>Your answer:</b> ${FX.esc(item.your_answer || 'No answer')}</p><p><b>Correct answer:</b> ${FX.esc(item.correct_answer || '')}</p>${item.explanation?`<p><b>Explanation:</b> ${FX.esc(item.explanation)}</p>`:''}${item.id?`<details class="edu-report-question"><summary>Report a problem with this question</summary><select data-report-reason="${FX.esc(item.id)}" class="edu-input"><option value="wrong_answer">Answer may be incorrect</option><option value="ambiguous">Question is ambiguous</option><option value="typo">Typographical error</option><option value="out_of_syllabus">Outside the syllabus</option><option value="duplicate">Duplicate question</option><option value="other">Other issue</option></select><textarea data-report-details="${FX.esc(item.id)}" class="edu-input" rows="2" placeholder="Describe the issue (optional)"></textarea><button type="button" class="edu-button edu-button-quiet" data-report-submit="${FX.esc(item.id)}">Send report</button></details>`:''}</article>`).join('') || '<p class="edu-muted">No answer review is available for this attempt.</p>';
+    try { if (completedAttemptId) sessionStorage.removeItem(`edu-afrika-flagged-${completedAttemptId}`); } catch (_) {}
+    state.flaggedQuestions = new Set();
     state.attempt = null;
     state.questions = [];
     window.scrollTo({top:0,behavior:'smooth'});
@@ -688,7 +774,7 @@
     const details = document.querySelector(`[data-report-details="${CSS.escape(itemId)}"]`)?.value || '';
     setBusy(button,true,'Sending…');
     try {
-      await rpc('edu_report_question',{p_password:state.password,p_attempt_item_id:itemId,p_reason:reason,p_details:details});
+      await rpc('edu_report_question',{p_password:state.sessionToken,p_attempt_item_id:itemId,p_reason:reason,p_details:details});
       button.textContent='Report sent';
       button.disabled=true;
       toast('Thank you. The question has been sent to the EDU-AFRIKA review team.');
@@ -764,10 +850,20 @@
     $('edu-toggle-password').addEventListener('click',()=>{const input=$('edu-login-password');const showPassword=input.type==='password';input.type=showPassword?'text':'password';$('edu-toggle-password').textContent=showPassword?'Hide':'Show'});
     $('edu-password-saved').addEventListener('change',()=>{$('edu-continue-issued').disabled=!$('edu-password-saved').checked});
     $('edu-copy-password').addEventListener('click',copyIssuedPassword);
-    $('edu-continue-issued').addEventListener('click',async()=>{if(!$('edu-password-saved').checked)return;try{await unlockWorkspace()}catch(error){message(errText(error))}});
+    $('edu-continue-issued').addEventListener('click',async()=>{
+      if(!$('edu-password-saved').checked)return;
+      if(!state.pendingPassword){show('edu-login-panel');message('For your security, sign in with your EDU-AFRIKA password to continue.');return;}
+      const button=$('edu-continue-issued');setBusy(button,true,'Opening your workspace…');
+      try { await activateEduSession(state.pendingPassword); await unlockWorkspace(); }
+      catch(error){message(errText(error));}
+      finally {setBusy(button,false);}
+    });
     $('edu-exam-type').addEventListener('change',event=>{loadSubjects(event.target.value);updateExamPageLink();state.topicKey='';loadRevisionTopics();});
     $('edu-programme-select').addEventListener('change',()=>{state.topicKey='';state.topics=[];renderProgrammeSubjects();});
-    $('edu-open-exam-page').addEventListener('click',updateExamPageLink);
+    $('edu-open-exam-page').addEventListener('click',()=>{
+      const code=$('edu-open-exam-page').dataset.examCode;
+      if(code) location.assign(`/Edu-Afrika/exams/${examSlug(code)}.html`);
+    });
     $('edu-question-timer-toggle').addEventListener('change',event=>localStorage.setItem('edu-afrika-question-timer',event.target.checked?'on':'off'));
     $('edu-share-friends').addEventListener('click',shareScoreWithFriends);
     $('edu-share-externally').addEventListener('click',shareScoreExternally);
@@ -785,7 +881,8 @@
     $('edu-question-prev').addEventListener('click',()=>goToQuestion(state.currentIndex-1));
     $('edu-question-next').addEventListener('click',()=>goToQuestion(state.currentIndex+1));
     $('edu-submit-exam').addEventListener('click',()=>submitExam(false));
-    $('edu-back-workspace').addEventListener('click',async()=>{show('edu-workspace');await loadHistory();await checkActiveAttempt();window.scrollTo({top:0,behavior:'smooth'})});
+    $('edu-back-workspace').addEventListener('click',async()=>{document.body.classList.remove('edu-exam-active');show('edu-workspace');await loadHistory();await checkActiveAttempt();window.scrollTo({top:0,behavior:'smooth'})});
+    $('edu-flag-question')?.addEventListener('click',toggleCurrentQuestionFlag);
     init().catch(error=>{show('edu-login-panel');message(errText(error))});
   });
 })();
