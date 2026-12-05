@@ -47,6 +47,8 @@
   async function openArena(){
     $('eca-auth-panel').hidden=true; $('eca-app').hidden=false;
     initialiseScheduleInput();
+    const incomingCode=new URLSearchParams(location.search).get('code');
+    if(incomingCode&&/^AFRK-[0-9]{4}-[0-9]{4}$/i.test(incomingCode))$('eca-code').value=incomingCode.toUpperCase();
     await Promise.all([loadExams(),loadDirectory('')]);
     await refreshScheduledStart();
     await Promise.all([loadInvitations(false),loadCurrent(false),loadLeaderboard(),loadStats()]);
@@ -331,6 +333,64 @@
     $('eca-create').disabled=state.busy||!state.activeExam||picked.length<1||picked.length>12||!programOk||!state.selectedOpponent?.is_friend||!scheduleOk;
   }
 
+  function challengeInvitationCardBlob({code,challenger,recipient,examName,subjects,questionCount,durationMinutes,scheduledAt,expiresAt}){
+    return new Promise((resolve,reject)=>{
+      const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=1500;
+      const ctx=canvas.getContext('2d');if(!ctx){reject(new Error('This browser cannot create the challenge invitation image.'));return;}
+      const round=(x,y,w,h,r,fill,stroke)=>{ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke();}};
+      const line=(text,x,y,size,color,weight='600',align='left')=>{ctx.font=`${weight} ${size}px Arial, sans-serif`;ctx.fillStyle=color;ctx.textAlign=align;ctx.fillText(String(text||''),x,y);};
+      const fmt=value=>{const d=new Date(value);return Number.isFinite(d.getTime())?d.toLocaleString([], {dateStyle:'medium',timeStyle:'short'}):'Please check Challenge Arena';};
+      const bg=ctx.createLinearGradient(0,0,1200,1500);bg.addColorStop(0,'#fbf9ff');bg.addColorStop(.55,'#eee8fa');bg.addColorStop(1,'#e5dcf3');ctx.fillStyle=bg;ctx.fillRect(0,0,1200,1500);
+      ctx.fillStyle='rgba(130,93,180,.10)';ctx.beginPath();ctx.arc(1050,150,260,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(110,1330,250,0,Math.PI*2);ctx.fill();
+      round(66,66,1068,1368,48,'#ffffff','rgba(112,78,158,.20)');
+      round(110,112,980,13,7,'#9a7ac7');
+      line('FRNXUP  /  EDU-AFRIKA',148,210,34,'#5c4382','700');
+      line('PRIVATE QUIZ CHALLENGE',148,310,28,'#9378b8','700');
+      line('You are invited!',148,410,74,'#382650','700');
+      line(`@${challenger||'student'} challenged you`,148,472,34,'#66537e','500');
+      line(`${examName||'Examination'}  ·  ${Number(questionCount)||0} questions`,148,570,32,'#443455','700');
+      const subjectText=(subjects||[]).join('  ·  ');
+      ctx.font='500 26px Arial, sans-serif';ctx.fillStyle='#726482';
+      const subjectLines=[];let lineText='';for(const part of subjectText.split(/\s+·\s+/)){const test=lineText?lineText+'  ·  '+part:part;if(ctx.measureText(test).width>880&&lineText){subjectLines.push(lineText);lineText=part;}else lineText=test;}if(lineText)subjectLines.push(lineText);
+      subjectLines.slice(0,2).forEach((t,i)=>line(t,148,620+i*38,26,'#726482','500'));
+      round(128,735,944,260,34,'#f5f0fc','#d9cceb');
+      line('YOUR CHALLENGE CODE',600,808,25,'#8b73aa','700','center');
+      line(code,600,918,76,'#4d3472','700','center');
+      line('Open Challenge Arena and enter this code to join',600,967,24,'#756485','500','center');
+      round(128,1040,452,150,24,'#faf8fd','#e7e0ef');
+      round(596,1040,476,150,24,'#faf8fd','#e7e0ef');
+      line('SCHEDULED START',164,1090,20,'#947eb1','700');
+      line(fmt(scheduledAt),164,1140,25,'#40344e','600');
+      line('TIME LIMIT',632,1090,20,'#947eb1','700');
+      line(`${Number(durationMinutes)||0} minutes`,632,1140,28,'#40344e','600');
+      line('INVITATION EXPIRES',148,1275,20,'#947eb1','700');
+      line(fmt(expiresAt),148,1325,30,'#4b3b5c','700');
+      line(`Prepared for @${recipient||'student'}  ·  Answer fairly. Learn together.`,600,1400,19,'#8b7b9d','500','center');
+      canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('Could not render the challenge invitation picture.')),'image/png');
+    });
+  }
+
+  async function sendChallengeDirectMessage({prepared,selected,exam,subjects,scheduledDate,expiresAt}){
+    if(!FX?.user?.id||!FX?.client)throw new Error('Your Frnxup login is not ready for direct messaging.');
+    const conversationId=await rpc('frnxup_get_or_create_dm',{p_user_id:selected.user_id});
+    const challenger=FX.profile?.username||FX.profile?.display_name||state.displayName||'Student';
+    const code=prepared.challenge_code;
+    const joinUrl=`${location.origin}/Edu-Afrika/challenges.html?code=${encodeURIComponent(code)}`;
+    const body=`EDU-AFRIKA QUIZ CHALLENGE INVITATION\n\n@${challenger} invited you to a ${exam.name} challenge.\nChallenge code: ${code}\nQuestions: ${Number(prepared.question_count||$('eca-count').value)} total\nYour assigned share: half of the paper\nTime limit: ${Number(prepared.duration_minutes||$('eca-duration').value)} minutes\nScheduled start: ${new Date(scheduledDate).toLocaleString()}\nInvitation expires: ${new Date(expiresAt).toLocaleString()}\n\nOpen Challenge Arena and enter the code, or use this link: ${joinUrl}`;
+    let mediaPath=null;let imageError=null;
+    try{
+      const blob=await challengeInvitationCardBlob({code,challenger,recipient:selected.username,examName:exam.name,subjects,questionCount:prepared.question_count||Number($('eca-count').value),durationMinutes:prepared.duration_minutes||Number($('eca-duration').value),scheduledAt:scheduledDate,expiresAt});
+      const file=new File([blob],`edu-afrika-challenge-${prepared.challenge_id}.png`,{type:'image/png'});
+      mediaPath=await FX.upload(file,'messages');
+    }catch(error){imageError=error;}
+    const {error:messageError}=await FX.client.from('messages').insert({
+      conversation_id:conversationId,sender_id:FX.user.id,body,media_path:mediaPath,media_type:mediaPath?'image':null
+    });
+    if(messageError)throw messageError;
+    if(imageError)throw new Error(`The invitation text and code were sent, but the picture could not be uploaded: ${displayError(imageError)}`);
+    return {conversationId,mediaPath};
+  }
+
   async function createChallenge(){
     const exam=state.activeExam; const subjects=selectedSubjects(); const programme=selectedProgramme();
     const selected=state.selectedOpponent;
@@ -341,24 +401,36 @@
     if(!exam||!subjects.length){feedback('eca-create-feedback','Choose an examination and at least one subject.','error');return;}
     if((exam.requires_course_selection||state.programmes.length>0)&&!programme){feedback('eca-create-feedback','Choose an approved course or subject combination.','error');return;}
     state.busy=true;updateCreateState();setBusy('eca-create',true,'Preparing invitation…');feedback('eca-create-feedback','');
-    let prepared=null;
+    let prepared=null;let inviteSent=false;
     try{
-      prepared=await rpc('edu_challenge_create_split_paper',{ 
+      prepared=await rpc('edu_challenge_create_split_paper',{
         p_password:state.password,p_exam_code:exam.code,p_subject_codes:subjects,
         p_question_count:Number($('eca-count').value),p_duration_minutes:Number($('eca-duration').value),
         p_programme_id:programme?.id||null
       });
+      if(!prepared?.challenge_id||!/^AFRK-[0-9]{4}-[0-9]{4}$/.test(String(prepared.challenge_code||'')))
+        throw new Error('The challenge was created without a valid join code. Please retry or contact an administrator.');
+      state.challengeCode=prepared.challenge_code;
+      try{sessionStorage.setItem(`edu_challenge_code_${prepared.challenge_id}`,state.challengeCode);}catch(_){}
       const sent=await rpc('edu_challenge_send_invite',{
         p_password:state.password,p_challenge_id:prepared.challenge_id,
-        p_opponent_id:selected.user_id,p_scheduled_at:scheduledDate.toISOString()
+        p_opponent_id:selected.user_id,p_scheduled_at:scheduledDate.toISOString(),
+        p_challenge_code:state.challengeCode
       });
-      state.challengeCode='';
-      feedback('eca-create-feedback',`Invitation sent to @${selected.username}. Your friend will receive an on-screen notification.`, 'success');
+      inviteSent=true;
+      let dmNote='';
+      try{
+        await sendChallengeDirectMessage({prepared,selected,exam,subjects,scheduledDate,expiresAt:sent?.expires_at||prepared.expires_at||new Date(scheduledDate.getTime()+2*60*60*1000).toISOString()});
+        dmNote=' A purple invitation picture with the code was also sent to their Frnxup Direct Messages.';
+      }catch(dmError){
+        dmNote=` The challenge invitation and code were sent, but the Direct Message picture could not be delivered: ${displayError(dmError)}. You can copy the code from your challenge card.`;
+      }
+      feedback('eca-create-feedback',`Invitation sent to @${selected.username}. The challenge code is ${state.challengeCode}.${dmNote}`,'success');
       await loadInvitations(false);
       await loadCurrent(false);
       $('eca-selected-student').hidden=true;state.selectedOpponent=null;renderDirectory();updateCreateState();
     }catch(error){
-      if(prepared?.challenge_id){try{await rpc('edu_challenge_cancel',{p_password:state.password,p_challenge_id:prepared.challenge_id});}catch(_){} }
+      if(prepared?.challenge_id&&!inviteSent){try{await rpc('edu_challenge_cancel',{p_password:state.password,p_challenge_id:prepared.challenge_id});}catch(_){}state.challengeCode='';try{sessionStorage.removeItem(`edu_challenge_code_${prepared.challenge_id}`);}catch(_){}}
       feedback('eca-create-feedback',displayError(error),'error');
     }finally{state.busy=false;setBusy('eca-create',false);updateCreateState();}
   }
@@ -383,8 +455,9 @@
     try{
       const joined=await rpc('edu_challenge_join',{p_password:state.password,p_challenge_code:code});
       if(joined?.ok===false)throw new Error(joined.message||'This challenge could not be accepted.');
-      $('eca-code').value='';feedback('eca-join-feedback','Challenge accepted. Your shared countdown has started.','success');
-      state.challengeCode='';await loadCurrent(false);
+      $('eca-code').value='';
+      feedback('eca-join-feedback',joined?.waiting_for_start?`Challenge code confirmed. Your place is reserved; the quiz starts at ${formatSchedule(joined.scheduled_at)}.`:'Challenge accepted. Your shared countdown has started.','success');
+      state.challengeCode='';await loadInvitations(false);await loadCurrent(false);
     }catch(error){feedback('eca-join-feedback',displayError(error),'error');}
     finally{setBusy('eca-join',false);}
   }
@@ -426,10 +499,13 @@
       const scheduled=invite?.scheduled_at?new Date(invite.scheduled_at).toLocaleString():'';
       const statusText=invite?.status==='accepted'?'The split-paper competition is confirmed. It starts automatically at the agreed time; each student receives half the questions.':invite?.status==='reschedule_requested'?(invite.direction==='outgoing'?'Your friend suggested a different time. Review it in Quiz invitations & schedules.':'Your proposed new time is awaiting confirmation.'):(invite?.direction==='incoming'?'You received this split-paper competition invitation. Accept it or suggest another time in the notification below.':'Invitation sent. Waiting for your friend to accept or suggest another time.');
       const target=invite?.other_username?`@${invite.other_username}`:'your invited friend';
+      const ownCode=c.is_creator&&state.challengeCode?`<div class="eca-invite-code eca-invite-code-generated"><small>YOUR AUTOMATICALLY GENERATED CHALLENGE CODE</small><strong>${escapeHtml(state.challengeCode)}</strong><div><button id="eca-copy-code" class="eca-btn eca-outline" type="button">Copy code</button><button id="eca-share-code" class="eca-btn eca-primary" type="button">Share code</button></div><span class="eca-muted">The invited student can enter this code in the Challenge Arena to confirm participation.</span></div>`:'';
       host.innerHTML=`<div class="eca-room-head"><div><span class="eca-eyebrow">SCHEDULED QUIZ CHALLENGE</span><h2>Challenge with ${escapeHtml(target)}</h2><p>${escapeHtml(statusText)}</p></div><span class="eca-status waiting">${escapeHtml((invite?.status||'waiting').replaceAll('_',' ').toUpperCase())}</span></div>
+        ${ownCode}
         <div class="eca-invite-code"><small>AGREED QUIZ START TIME</small><strong class="eca-scheduled-display">${scheduled?escapeHtml(scheduled):'Waiting for invitation details'}</strong><div><span class="eca-muted">Both students will see the same server-controlled countdown when the scheduled start time arrives.</span></div></div>
         <div class="eca-room-summary"><span>${escapeHtml(c.exam_code)}</span><span>${Number(c.question_count)} total · ${Math.floor(Number(c.question_count)/2)} / ${Math.ceil(Number(c.question_count)/2)} per student</span><span>${Number(c.duration_minutes)} minute countdown</span>${invite?`<span>${escapeHtml(invite.status.replaceAll('_',' '))}</span>`:''}</div>
         <div class="eca-room-actions">${c.is_creator?'<button id="eca-cancel-invite" class="eca-btn eca-danger" type="button">Cancel invitation</button>':''}</div>`;
+      $('eca-copy-code')?.addEventListener('click',copyCode);$('eca-share-code')?.addEventListener('click',shareCode);
       $('eca-cancel-invite')?.addEventListener('click',cancelInvitation);
       stopTimer();
     }else if(c.status==='active'){
