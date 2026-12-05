@@ -823,47 +823,105 @@
     if(!Number.isInteger(count)||count<1||count>100){feedback('edu-ai-feedback','Generate between 1 and 100 questions per selected subject.');return;}
     const selectedProgrammeId=$('edu-ai-programme').value||null;
     const selectedProgramme=programmes.find(p=>p.id===selectedProgrammeId)||null;
-    const button=$('edu-ai-generate'); setBusy(button,true,'Generating destination batches…');
-    feedback('edu-ai-feedback',''); $('edu-ai-preview').hidden=true;
+    const button=$('edu-ai-generate'); setBusy(button,true,'Generating short AI batches…');
+    feedback('edu-ai-feedback','Large requests are divided into short batches of 10 questions to prevent provider timeouts.');
+    $('edu-ai-preview').hidden=true;
     const results=[];
+    const requestChunkSize=10;
+
+    function summarizeSubject(subject,chunks,requested){
+      const sum=key=>chunks.reduce((total,row)=>total+Number(row?.[key]||0),0);
+      const batchIds=chunks.map(row=>row?.batch_id).filter(Boolean);
+      const allChunksComplete=chunks.length===Math.ceil(requested/requestChunkSize);
+      return {
+        ...(chunks[chunks.length-1]||{}),
+        subject_name:subject.name,
+        requested,
+        generated:sum('generated'),
+        accepted:sum('accepted'),
+        duplicate_count:sum('duplicate_count'),
+        invalid_count:sum('invalid_count'),
+        input_tokens:sum('input_tokens'),
+        output_tokens:sum('output_tokens'),
+        duration_ms:sum('duration_ms'),
+        status:allChunksComplete?'completed':'partial',
+        questions:chunks.flatMap(row=>Array.isArray(row?.questions)?row.questions:[]).slice(0,5),
+        batch_id:batchIds[0]||null,
+        batch_ids:batchIds,
+        completed_chunks:chunks.length,
+        total_chunks:Math.ceil(requested/requestChunkSize)
+      };
+    }
+
+    function renderGenerationPreview(partial=false,errorText=''){
+      const accepted=results.reduce((sum,x)=>sum+Number(x.accepted||0),0);
+      const duplicates=results.reduce((sum,x)=>sum+Number(x.duplicate_count||0),0);
+      const invalid=results.reduce((sum,x)=>sum+Number(x.invalid_count||0),0);
+      const tokens=results.reduce((sum,x)=>sum+Number(x.input_tokens||0)+Number(x.output_tokens||0),0);
+      const batches=results.reduce((sum,x)=>sum+Number(x.completed_chunks||1),0);
+      const preview=results.map(r=>{
+        const samples=(r.questions||[]).map(q=>`<details class="edu-ai-preview-question"><summary>${esc(q.question_text)}</summary><div class="edu-ai-preview-question-body"><p>${esc(q.options?.map(o=>`${o.key}. ${o.text}`).join(' · ')||'Fill in the gap')}</p><small>Topic: ${esc(q.topic_code||'—')} · ${esc(q.difficulty||'')}</small><small>Syllabus mapping: ${esc((q.ai_syllabus_verification_status||'draft').replace(/_/g,' ').toUpperCase())}${q.ai_syllabus_source_url?` · <a href="${esc(q.ai_syllabus_source_url)}" target="_blank" rel="noopener noreferrer">Source ↗</a>`:''}</small><small>Proposed answer: ${esc(q.correct_answer)} · Flags: ${esc((q.ai_quality_flags||[]).join(', '))}</small></div></details>`).join('');
+        const stats=`${Number(r.accepted||0)} saved · ${Number(r.duplicate_count||0)} duplicates blocked · ${Number(r.invalid_count||0)} invalid · ${Number(r.generated||0)} returned`;
+        const batchLabels=(r.batch_ids||[r.batch_id]).filter(Boolean).map(id=>esc(id)).join(', ');
+        const batchInfo=batchLabels?`<small>Batch IDs: ${batchLabels}</small>`:'';
+        const chunkInfo=r.total_chunks>1?` · ${Number(r.completed_chunks||0)} of ${Number(r.total_chunks||0)} sub-batches completed`:'';
+        return `<details class="edu-ai-destination-result"><summary><span><b>${esc(r.subject_name)} · ${esc(r.exam_code)} ${r.programme_id?'· programme destination':''}</b><small>${stats} · ${esc(r.status||'')}${chunkInfo}</small></span><span class="edu-compact-view-hint">View batch ⌄</span></summary><div class="edu-ai-destination-body">${samples||'<small>No sample questions were accepted for this destination.</small>'}${batchInfo}</div></details>`;
+      }).join('');
+      $('edu-ai-preview').innerHTML=`<div class="edu-preview-head"><b>${partial?'Partial generation':'Generation completed'} · ${accepted.toLocaleString()} draft(s) saved</b><span>${results.length} subject destination(s) · ${batches} short batch(es) · ${tokens.toLocaleString()} reported tokens</span></div>${preview}${partial&&errorText?`<p class="edu-admin-empty">${esc(errorText)} Previously completed batches remain saved above.</p>`:''}<small>Every accepted question is saved as an inactive AI draft. Syllabus mapping approval is not required; question quality review and publication follow the existing EDU-AFRIKA workflow.</small>`;
+      $('edu-ai-preview').hidden=false;
+      return {accepted,duplicates,invalid,tokens,batches};
+    }
+
     try{
       for(let index=0;index<subjectCodes.length;index++){
         const subject=subjects.find(x=>x.code===subjectCodes[index]);
         if(!subject||!subject.is_active)throw new Error(`Subject destination ${subjectCodes[index]} is missing or inactive.`);
         const chosenTopic=subjectCodes.length===1?topics.find(t=>t.subject_code===subject.code&&t.topic_code===$('edu-ai-topic').value):null;
-        feedback('edu-ai-feedback',`Generating ${subject.name} · destination ${index+1} of ${subjectCodes.length}…`);
         let staffSessionToken=null;try{staffSessionToken=sessionStorage.getItem('frnxup_admin_staff_session')}catch(_){}
-        const {data,error}=await FX.client.functions.invoke('edu-afrika-generate-questions',{body:{
-          action:'generate',staff_session_token:staffSessionToken,provider_code:providerCode,exam_code:exam.code,exam_name:exam.name,
-          subject_code:subject.code,subject_name:subject.name,topic_code:chosenTopic?.topic_code||'',
-          topic_name:chosenTopic?.topic_name||'',programme_id:selectedProgrammeId,
-          programme_name:selectedProgramme?.programme_name||'',count,format:$('edu-ai-format').value,
-          difficulty:$('edu-ai-difficulty').value,syllabus_year:Number($('edu-ai-year').value)||null,
-          second_pass_check:$('edu-ai-second-pass').checked
-        }});
-        if(error){
-          let message=error.message||'AI generation failed.';
-          try{const payload=await error.context?.json?.();if(payload?.error)message=payload.error;}catch(_){}
-          throw new Error(`${subject.name}: ${message}`);
+        const completedChunks=[];
+        const chunkTotal=Math.ceil(count/requestChunkSize);
+        const topicSeed=Date.now()%100000;
+        for(let offset=0;offset<count;offset+=requestChunkSize){
+          const chunkIndex=Math.floor(offset/requestChunkSize);
+          const chunkCount=Math.min(requestChunkSize,count-offset);
+          const firstQuestion=offset+1;
+          const lastQuestion=offset+chunkCount;
+          feedback('edu-ai-feedback',`Generating ${subject.name} · questions ${firstQuestion}–${lastQuestion} of ${count} · subject ${index+1} of ${subjectCodes.length} · batch ${chunkIndex+1} of ${chunkTotal}…`);
+          try{
+            const {data,error}=await FX.client.functions.invoke('edu-afrika-generate-questions',{body:{
+              action:'generate',staff_session_token:staffSessionToken,provider_code:providerCode,exam_code:exam.code,exam_name:exam.name,
+              subject_code:subject.code,subject_name:subject.name,topic_code:chosenTopic?.topic_code||'',
+              topic_name:chosenTopic?.topic_name||'',programme_id:selectedProgrammeId,
+              programme_name:selectedProgramme?.programme_name||'',count:chunkCount,topic_offset:topicSeed+(chunkIndex*24),format:$('edu-ai-format').value,
+              difficulty:$('edu-ai-difficulty').value,syllabus_year:Number($('edu-ai-year').value)||null,
+              second_pass_check:$('edu-ai-second-pass').checked
+            }});
+            if(error){
+              let message=error.message||'AI generation failed.';
+              try{const payload=await error.context?.json?.();if(payload?.error)message=payload.error;}catch(_){}
+              throw new Error(message);
+            }
+            if(data?.error)throw new Error(data.error);
+            completedChunks.push(data);
+          }catch(chunkError){
+            if(completedChunks.length)results.push(summarizeSubject(subject,completedChunks,count));
+            throw new Error(`${subject.name} · questions ${firstQuestion}–${lastQuestion}: ${chunkError.message||'AI generation failed.'}`);
+          }
         }
-        if(data?.error)throw new Error(`${subject.name}: ${data.error}`);
-        results.push({...data,subject_name:subject.name});
+        results.push(summarizeSubject(subject,completedChunks,count));
       }
-      const accepted=results.reduce((sum,x)=>sum+Number(x.accepted||0),0);
-      const duplicates=results.reduce((sum,x)=>sum+Number(x.duplicate_count||0),0);
-      const invalid=results.reduce((sum,x)=>sum+Number(x.invalid_count||0),0);
-      const tokens=results.reduce((sum,x)=>sum+Number(x.input_tokens||0)+Number(x.output_tokens||0),0);
-      const preview=results.map(r=>{
-        const samples=(r.questions||[]).map(q=>`<details class="edu-ai-preview-question"><summary>${esc(q.question_text)}</summary><div class="edu-ai-preview-question-body"><p>${esc(q.options?.map(o=>`${o.key}. ${o.text}`).join(' · ')||'Fill in the gap')}</p><small>Topic: ${esc(q.topic_code||'—')} · ${esc(q.difficulty||'')}</small><small>Syllabus mapping: ${esc((q.ai_syllabus_verification_status||'draft').replace(/_/g,' ').toUpperCase())}${q.ai_syllabus_source_url?` · <a href="${esc(q.ai_syllabus_source_url)}" target="_blank" rel="noopener noreferrer">Source ↗</a>`:''}</small><small>Proposed answer: ${esc(q.correct_answer)} · Flags: ${esc((q.ai_quality_flags||[]).join(', '))}</small></div></details>`).join('');
-        const stats=`${Number(r.accepted||0)} saved for review · ${Number(r.duplicate_count||0)} duplicates blocked · ${Number(r.invalid_count||0)} invalid · ${Number(r.generated||0)} returned`;
-        return `<details class="edu-ai-destination-result"><summary><span><b>${esc(r.subject_name)} · ${esc(r.exam_code)} ${r.programme_id?'· programme destination':''}</b><small>${stats} · ${esc(r.status||'')}</small></span><span class="edu-compact-view-hint">View batch ⌄</span></summary><div class="edu-ai-destination-body">${samples||'<small>No sample questions were accepted for this destination.</small>'}<small>Batch ID: ${esc(r.batch_id||'—')}</small></div></details>`;
-      }).join('');
-      $('edu-ai-preview').innerHTML=`<div class="edu-preview-head"><b>Bulk generation completed · ${accepted.toLocaleString()} draft(s) saved</b><span>${results.length} destination batch(es) · ${tokens.toLocaleString()} reported tokens</span></div>${preview}<small>Every accepted question is saved as an inactive AI draft. The review centre must approve and then publish it before students can receive it.</small>`;
-      $('edu-ai-preview').hidden=false;
-      feedback('edu-ai-feedback',`${accepted} drafts saved across ${results.length} destination(s). ${duplicates} exact duplicates blocked; ${invalid} rows failed validation.`,true);
+      const totals=renderGenerationPreview(false);
+      feedback('edu-ai-feedback',`${totals.accepted} drafts saved across ${results.length} subject destination(s). ${totals.duplicates} exact duplicates blocked; ${totals.invalid} rows failed validation.`,true);
       window.dispatchEvent(new CustomEvent('eduAiBatchCreated',{detail:results}));
-    }catch(error){feedback('edu-ai-feedback',error.message||'AI generation failed. Check the Edge Function deployment, encryption secret, provider configuration and provider quota.');}
-    finally{setBusy(button,false);}
+    }catch(error){
+      if(results.length){
+        const totals=renderGenerationPreview(true,error.message||'AI generation stopped.');
+        feedback('edu-ai-feedback',`${totals.accepted} draft(s) were saved before generation stopped. ${error.message||'AI generation failed.'} Completed batches remain in the review queue.`,false);
+        window.dispatchEvent(new CustomEvent('eduAiBatchCreated',{detail:results}));
+      }else{
+        feedback('edu-ai-feedback',error.message||'AI generation failed. Check the Edge Function deployment, encryption secret, provider configuration and provider quota.');
+      }
+    }finally{setBusy(button,false);}
   }
   // CSV bulk import -----------------------------------------------------------
   function parseCSV(text) {
