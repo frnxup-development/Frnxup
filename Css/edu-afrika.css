@@ -114,3 +114,6 @@
 .edu-repeat-practice-choice label>span{display:grid;gap:4px}
 .edu-repeat-practice-choice b{font-size:12px;line-height:1.45}
 .edu-repeat-practice-choice small{color:#756a80;font-size:10px;line-height:1.5}
+
+/* EDU-AFRIKA learning rewards summary */
+.edu-reward-summary{background:linear-gradient(145deg,#fff 0%,#faf7fd 100%);border:1px solid #e9dff2}.edu-reward-summary-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.edu-reward-summary-head h3{margin:4px 0 0}.edu-reward-summary-medal{font-size:2rem}.edu-reward-total{display:flex;align-items:baseline;gap:8px;margin:12px 0}.edu-reward-total b{font-size:2rem;color:#59377c;font-weight:850}.edu-reward-total span{font-size:.83rem;color:#776b82}.edu-reward-badges{display:flex;flex-wrap:wrap;gap:7px}.edu-reward-badges span{background:#f1eaf7;border:1px solid #e4d8ef;border-radius:999px;padding:6px 10px;font-size:.82rem;font-weight:750;color:#503b65}.edu-reward-link{display:inline-flex;margin-top:8px;color:#69449a;font-weight:750;text-decoration:none}.edu-reward-link:hover{text-decoration:underline}
