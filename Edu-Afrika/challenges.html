@@ -19,14 +19,14 @@
       }, 12000);
     })();
   </script>
-  <script src="../js/theme.js?v=20261205-challenge-code-dm-v1"></script>
+  <script src="../js/theme.js?v=20261205-instant-competition-v1"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#301A3F">
   <meta name="description" content="Challenge another EDU-AFRIKA student in a timed head-to-head examination.">
   <title>Challenge Arena · EDU-AFRIKA · Frnxup</title>
-  <link rel="stylesheet" href="../Css/app.css?v=20261205-challenge-code-dm-v1">
-  <link rel="stylesheet" href="challenges/challenges.css?v=20261205-challenge-code-dm-v1">
+  <link rel="stylesheet" href="../Css/app.css?v=20261205-instant-competition-v1">
+  <link rel="stylesheet" href="challenges/challenges.css?v=20261205-instant-competition-v1">
 </head>
 <body class="edu-challenge-page">
   <div data-frnxup-shell aria-hidden="true"></div>
@@ -36,7 +36,7 @@
   </header>
   <main class="eca-shell">
     <section class="eca-hero">
-      <div><span class="eca-eyebrow">STUDENT VS STUDENT</span><h1>EDU-AFRIKA <em>Challenge Arena</em></h1><p>Choose an EDU-AFRIKA friend, schedule a quiz for an agreed day and time, and compete on the same question paper. The winner earns XP, rating points and achievement badges.</p><div class="eca-hero-tags"><span>Live head-to-head</span><span>Same question set</span><span>Countdown is mandatory</span></div></div>
+      <div><span class="eca-eyebrow">STUDENT VS STUDENT</span><h1>EDU-AFRIKA <em>Challenge Arena</em></h1><p>Challenge an EDU-AFRIKA friend instantly or schedule a quiz for an agreed day and time. Both students answer the same question paper and earn XP, rating points and achievement badges.</p><div class="eca-hero-tags"><span>Live head-to-head</span><span>Same question set</span><span>Countdown is mandatory</span></div></div>
       <div class="eca-trophy" aria-hidden="true">🏆<small>LEARN · COMPETE · RISE</small></div>
     </section>
 
@@ -61,24 +61,32 @@
 
       <div class="eca-grid">
         <section class="eca-panel">
-          <div class="eca-panel-title"><span class="eca-number">02</span><div><h2>Prepare your quiz challenge</h2><p>Choose the exam, subjects and mandatory countdown for both students.</p></div></div>
+          <div class="eca-panel-title"><span class="eca-number">02</span><div><h2>Prepare your quiz challenge</h2><p>Choose an exam, subjects, a competitor and the mandatory countdown. Start now or agree on a future time.</p></div></div>
           <label for="eca-exam">Examination type</label><select id="eca-exam" class="eca-input"><option value="">Loading examinations…</option></select>
           <div id="eca-programme-wrap" hidden><label for="eca-programme">Course / subject combination</label><select id="eca-programme" class="eca-input"><option value="">Choose an approved combination</option></select><p class="eca-hint" id="eca-programme-hint"></p></div>
           <label>Subjects <span id="eca-subject-count" class="eca-count">0 selected</span></label>
           <div id="eca-subjects" class="eca-subjects"><p class="eca-muted">Choose an examination first.</p></div>
           <div class="eca-two-col"><div><label for="eca-count">Question number</label><select id="eca-count" class="eca-input"><option value="30">30 questions</option><option value="50">50 questions</option><option value="100">100 questions</option><option value="150">150 questions</option><option value="200">200 questions</option><option value="300">300 questions</option></select></div><div><label for="eca-duration">Countdown time</label><select id="eca-duration" class="eca-input"><option value="15">15 minutes</option><option value="30" selected>30 minutes</option><option value="45">45 minutes</option><option value="60">60 minutes</option><option value="90">90 minutes</option><option value="120">120 minutes</option></select></div></div>
-          <label for="eca-scheduled-at">Choose challenge day and start time</label><input id="eca-scheduled-at" class="eca-input" type="datetime-local">
-          <p class="eca-hint">Choose a time at least 15 minutes from now and within the next 30 days. The quiz starts automatically at the agreed time using the server clock.</p>
+          <label>Competition start mode</label>
+          <div class="eca-mode-switch" role="group" aria-label="Competition start mode">
+            <button type="button" class="eca-mode-choice" data-competition-mode="scheduled" aria-pressed="false"><span>◷</span><b>Schedule</b><small>Agree on a future time</small></button>
+            <button type="button" class="eca-mode-choice is-active" data-competition-mode="instant" aria-pressed="true"><span>⚡</span><b>Instant competition</b><small>Send an invite and start on acceptance</small></button>
+          </div>
+          <div id="eca-schedule-wrap" hidden>
+            <label for="eca-scheduled-at">Choose challenge day and start time</label><input id="eca-scheduled-at" class="eca-input" type="datetime-local">
+            <p class="eca-hint">Choose a time at least 15 minutes from now and within the next 30 days. The quiz starts automatically at the agreed time using the server clock.</p>
+          </div>
+          <p id="eca-mode-hint" class="eca-hint eca-instant-hint">Your friend receives an in-app invitation and a direct message containing the private challenge code. The exam countdown starts as soon as they accept.</p>
           <div class="eca-required-timer"><span class="eca-timer-icon">◷</span><div><b>Countdown timer is ON and mandatory</b><small>Both students share the same official start and end time. The timer cannot be disabled.</small></div><strong>ON</strong></div>
-          <button id="eca-create" class="eca-btn eca-primary" type="button" disabled>Send quiz challenge invitation →</button>
+          <button id="eca-create" class="eca-btn eca-primary" type="button" disabled>Send instant challenge →</button>
           <p id="eca-create-feedback" class="eca-feedback" aria-live="polite"></p>
         </section>
 
         <section class="eca-panel eca-join-panel">
-          <div class="eca-panel-title"><span class="eca-number">03</span><div><h2>Join with a challenge code</h2><p>Enter the unique code sent in your Frnxup notification or Direct Message to confirm your scheduled challenge.</p></div></div>
+          <div class="eca-panel-title"><span class="eca-number">03</span><div><h2>Join with a challenge code</h2><p>Use this optional backup method when a Frnxup friend sends you an AFRK code.</p></div></div>
           <div class="eca-join-art">⚔️</div>
           <label for="eca-code">Challenge code</label><input id="eca-code" class="eca-input eca-code-input" maxlength="14" autocapitalize="characters" autocomplete="off" placeholder="AFRK-XXXX-XXXX">
-          <p class="eca-hint">Only the invited Frnxup friend can redeem this one-time code. It expires two hours after the scheduled start time.</p>
+          <p class="eca-hint">For an instant invitation, only the selected friend can use its code. Codes are one-use; instant invitations expire if they are not accepted within 24 hours.</p>
           <button id="eca-join" class="eca-btn eca-dark" type="button">Accept challenge →</button>
           <p id="eca-join-feedback" class="eca-feedback" aria-live="polite"></p>
           <div class="eca-how"><b>How it works</b><span>1. One student creates a challenge.</span><span>2. Your accepted Frnxup friend enters the code.</span><span>3. The shared countdown starts and both answer the same questions.</span></div>
@@ -86,7 +94,7 @@
       </div>
 
       <section id="eca-invitations-panel" class="eca-panel eca-invitations-panel">
-        <div class="eca-panel-title"><span class="eca-number">04</span><div><h2>Quiz invitations & schedules</h2><p>Incoming invitations, your sent invitations and proposed new times appear here.</p></div><button id="eca-refresh-invitations" class="eca-btn eca-outline" type="button">Refresh</button></div>
+        <div class="eca-panel-title"><span class="eca-number">04</span><div><h2>Quiz invitations & schedules</h2><p>Instant challenges, incoming invitations, your sent invitations and scheduled quiz times appear here.</p></div><button id="eca-refresh-invitations" class="eca-btn eca-outline" type="button">Refresh</button></div>
         <div id="eca-invitations-list"><p class="eca-muted">No invitations loaded yet.</p></div>
       </section>
 
@@ -115,8 +123,8 @@
   </main>
   <footer class="eca-footer"><span>EDU-AFRIKA Challenge Arena · A Frnxup learning service</span><a href="/Dashboard/index.html">Return to Frnxup</a></footer>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="../js/config.js?v=20261205-challenge-code-dm-v1"></script>
-  <script src="../js/core.js?v=20261205-challenge-code-dm-v1"></script>
-  <script src="challenges/challenges.js?v=20261205-challenge-code-dm-v1"></script>
+  <script src="../js/config.js?v=20261205-instant-competition-v1"></script>
+  <script src="../js/core.js?v=20261205-instant-competition-v1"></script>
+  <script src="challenges/challenges.js?v=20261205-instant-competition-v1"></script>
 </body>
 </html>
