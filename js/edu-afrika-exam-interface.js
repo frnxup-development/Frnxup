@@ -5,10 +5,10 @@
   const LEGACY_SESSION_KEY = 'frnxup_edu_student_session_v1';
   const ACTIVE_ATTEMPT_KEY = 'edu-afrika-current-attempt';
   let client = null;
-  const state = { user:null, token:'', name:'Student', attempt:null, questions:[], currentIndex:0, visited:new Set(), flagged:new Set(), timer:null, overallTimer:null, timerVersion:0, autoAdvancing:false, saving:new Map(), submitting:false, toastTimer:null, expiresAt:0, subjectNames:{}, examName:'Examination', speechEnabled:true, speechSupported:('speechSynthesis' in window)&&('SpeechSynthesisUtterance' in window) };
+  const state = { user:null, token:'', name:'Student', attempt:null, questions:[], currentIndex:0, visited:new Set(), flagged:new Set(), timer:null, overallTimer:null, timerVersion:0, autoAdvancing:false, saving:new Map(), submitting:false, toastTimer:null, expiresAt:0, subjectNames:{}, examName:'Examination', speechEnabled:true, speechSupported:('speechSynthesis' in window)&&('SpeechSynthesisUtterance' in window), startParams:null, alertSoundEnabled:true, audioContext:null, resultAttemptId:null };
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const errText = error => error?.message || 'The request could not be completed. Please try again.';
-  function show(id) { ['cbt-loading','cbt-error','cbt-exam','cbt-result'].forEach(key => { if ($(key)) $(key).hidden = key !== id; }); }
+  function show(id) { ['cbt-loading','cbt-error','cbt-prestart','cbt-exam','cbt-result'].forEach(key => { if ($(key)) $(key).hidden = key !== id; }); }
   function setError(title, text) { show('cbt-error'); $('cbt-error-title').textContent = title; $('cbt-error-text').textContent = text; document.documentElement.classList.remove('fx-auth-pending'); }
   async function rpc(name,args={}) { if (!client) throw new Error('The exam service is not connected. Reload this page and try again.'); const {data,error}=await client.rpc(name,args); if(error) throw error; return data; }
   function readToken() {
@@ -166,54 +166,128 @@
       }
 
       const params = new URLSearchParams(location.search);
-      let expectedId = getAttemptId();
       if (params.get('start') === '1') {
-        $('cbt-loading').querySelector('b').textContent = 'Preparing your examination from the published question bank…';
-        expectedId = await createRequestedAttempt(params);
-        // Replace the start payload so refresh/resume opens the same attempt and
-        // does not accidentally create another examination.
-        const stableUrl = `${location.pathname}?attempt=${encodeURIComponent(expectedId)}`;
-        history.replaceState(null,'',stableUrl);
-        try { sessionStorage.setItem(ACTIVE_ATTEMPT_KEY,String(expectedId)); } catch (_) {}
+        state.startParams = params;
+        await renderPrestart(params);
+        show('cbt-prestart');
+        return;
       }
+      const expectedId = getAttemptId();
       if (!expectedId) {
         setError('No examination was selected', 'Choose an examination and subject in the EDU-AFRIKA student workspace, then press Start CBT.');
         return;
       }
-      const data = await rpc('edu_get_active_attempt', {p_password:state.token});
-      if (!data?.active) {
-        try {
-          const cached = sessionStorage.getItem(`edu-afrika-result-${expectedId}`);
-          if (cached) { renderResult(JSON.parse(cached)); return; }
-        } catch (_) {}
-        setError('No active examination was found', 'The attempt is no longer in progress. Return to your student workspace to start another CBT or review your completed attempts.');
-        return;
-      }
-      if (String(data.attempt_id) !== String(expectedId)) {
-        setError('This examination link is out of date', 'A different exam is active for this student account. Return to the workspace and use Resume exam to open the active attempt.');
-        return;
-      }
-      state.attempt = data;
-      state.questions = (data.questions || []).map(q => ({...q, answer:q.answer || ''}));
-      if (!state.questions.length) {
-        setError('No published questions were attached to this attempt', 'The exam attempt exists but has no question items. Ask the EDU-AFRIKA administrator to check the published question bank.');
-        return;
-      }
-      loadFlags();
-      const savedIndex = Number(localStorage.getItem(`edu-afrika-current-${data.attempt_id}`) || 0);
-      state.currentIndex = Math.min(Math.max(0, savedIndex), state.questions.length - 1);
-      state.visited.add(state.currentIndex);
-      await loadLabels();
-      renderAttempt();
-      show('cbt-exam');
-      document.body.classList.add('edu-exam-active');
-      startOverallTimer();
-      renderCurrentQuestion();
+      await loadAttempt(expectedId);
     } catch (error) {
       const wasStarting = new URLSearchParams(location.search).get('start') === '1';
       setError(wasStarting ? 'Your question paper could not be prepared' : 'The examination could not be loaded', `${errText(error)} Your student session has not been silently cleared. Return to the EDU-AFRIKA workspace, check the selected exam and published subject questions, then try again.`);
     }
   }
+
+  async function renderPrestart(params) {
+    const request=readStartRequest(params);
+    let examLabel=request.examCode;
+    try { const {data}=await client.from('edu_exam_types').select('name,duration_minutes').eq('code',request.examCode).maybeSingle(); if(data?.name)examLabel=data.name; $('cbt-ready-duration').textContent=data?.duration_minutes?formatTime(Number(data.duration_minutes)*60):'As configured'; } catch (_) { $('cbt-ready-duration').textContent='As configured'; }
+    const names=[];
+    try { const {data}=await client.from('edu_subjects').select('code,name').in('code',request.subjects); (data||[]).forEach(row=>{state.subjectNames[row.code]=row.name;names.push(row.name);}); } catch (_) {}
+    if(!names.length) names.push(...request.subjects);
+    state.examName=examLabel;
+    $('cbt-ready-exam').textContent=examLabel;
+    $('cbt-ready-subjects').textContent=names.join(', ');
+    let actualCount=request.count;
+    try {
+      let available=0;
+      if(request.mode==='revision'){
+        const rows=await rpc('edu_available_topics',{p_exam_code:request.examCode,p_subject_codes:request.subjects,p_programme_id:request.programme});
+        const topicRow=(Array.isArray(rows)?rows:[]).find(row=>String(row.topic_code)===request.topic);
+        available=Number(request.repeatPractice?(topicRow?.question_count||0):(topicRow?.unused_question_count||0));
+      }else{
+        const pools=await rpc('edu_available_subjects',{p_exam_code:request.examCode,p_programme_id:request.programme});
+        const byCode=new Map((Array.isArray(pools)?pools:[]).map(row=>[row.code,row]));
+        available=request.subjects.reduce((sum,code)=>{const row=byCode.get(code);return sum+Number(request.repeatPractice?(row?.question_count||0):(row?.unused_question_count||0));},0);
+      }
+      actualCount=Math.min(request.count,available||0);
+    } catch (_) { /* Keep the requested count visible if the preflight RPC is temporarily unavailable. */ }
+    $('cbt-ready-count').textContent=actualCount?`${actualCount} question${actualCount===1?'':'s'} in this paper${actualCount<request.count?` (${request.count} requested; pool-limited)`:''}`:`${request.count} questions requested`;
+    $('cbt-ready-question-time').textContent=request.timerEnabled?'30 seconds per question':'Off';
+    $('cbt-ready-mode').textContent=request.mode.toUpperCase();
+    $('cbt-prestart-intro').textContent=`This ${examLabel} practice paper is prepared for ${actualCount||request.count} question(s) in ${names.join(', ')}. ${request.timerEnabled?'Each question has 30 seconds. The system will sound a critical alert when time expires before it moves on.':'The per-question timer is off.'} Are you sure you want to start?`;
+    $('cbt-ready-sound-enabled').checked=state.alertSoundEnabled;
+    const startButton=$('cbt-start-confirm');
+    if(startButton){startButton.disabled=actualCount===0;startButton.textContent=actualCount?'Start examination →':'No eligible published questions';}
+    const warning=$('cbt-ready-availability-warning');
+    if(warning){warning.hidden=!(actualCount>0&&actualCount<request.count);warning.textContent=`Only ${actualCount} eligible question(s) are currently available in this published pool. The exam will use all ${actualCount}.`; }
+  }
+
+  async function loadAttempt(expectedId) {
+    show('cbt-loading');
+    const data = await rpc('edu_get_active_attempt', {p_password:state.token});
+    if (!data?.active) {
+      try { const cached = sessionStorage.getItem(`edu-afrika-result-${expectedId}`); if (cached) { renderResult(JSON.parse(cached)); return; } } catch (_) {}
+      setError('No active examination was found', 'The attempt is no longer in progress. Return to your student workspace to start another CBT or review your completed attempts.');
+      return;
+    }
+    if (String(data.attempt_id) !== String(expectedId)) {
+      setError('This examination link is out of date', 'A different exam is active for this student account. Return to the workspace and use Resume exam to open the active attempt.');
+      return;
+    }
+    state.attempt = data;
+    state.questions = (data.questions || []).map(q => ({...q, answer:q.answer || ''}));
+    if (!state.questions.length) { setError('No published questions were attached to this attempt', 'The exam attempt exists but has no question items. Ask the EDU-AFRIKA administrator to check the published question bank.'); return; }
+    loadFlags();
+    const savedIndex = Number(localStorage.getItem(`edu-afrika-current-${data.attempt_id}`) || 0);
+    state.currentIndex = Math.min(Math.max(0, savedIndex), state.questions.length - 1);
+    state.visited.add(state.currentIndex);
+    await loadLabels();
+    renderAttempt();
+    show('cbt-exam');
+    document.body.classList.add('edu-exam-active');
+    startOverallTimer();
+    renderCurrentQuestion();
+  }
+
+  async function beginPreparedExam() {
+    const button=$('cbt-start-confirm'); if(!state.startParams||button?.disabled)return;
+    button.disabled=true; button.textContent='Preparing your paper…';
+    state.alertSoundEnabled=$('cbt-ready-sound-enabled').checked;
+    try { localStorage.setItem('edu-afrika-alert-sound-v1',state.alertSoundEnabled?'1':'0'); } catch (_) {}
+    try {
+      await unlockAlertAudio();
+      const attemptId=await createRequestedAttempt(state.startParams);
+      try { sessionStorage.setItem(ACTIVE_ATTEMPT_KEY,String(attemptId)); } catch (_) {}
+      history.replaceState(null,'',`${location.pathname}?attempt=${encodeURIComponent(attemptId)}`);
+      state.startParams=null;
+      await loadAttempt(attemptId);
+    } catch (error) {
+      setError('Your question paper could not be prepared', `${errText(error)} Your session has not been cleared. Return to the workspace, check the published question pool, and try again.`);
+    } finally { button.disabled=false;button.textContent='Start examination →'; }
+  }
+
+  function sleep(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
+  async function unlockAlertAudio(){
+    if(!state.alertSoundEnabled)return;
+    try { const AudioCtx=window.AudioContext||window.webkitAudioContext; if(!AudioCtx)return; if(!state.audioContext)state.audioContext=new AudioCtx(); if(state.audioContext.state==='suspended')await state.audioContext.resume(); } catch (_) {}
+  }
+  function playAlertTone(frequency=880,duration=180,volume=.18,delay=0){
+    if(!state.alertSoundEnabled||!state.audioContext||state.audioContext.state!=='running')return;
+    try { const ctx=state.audioContext,when=ctx.currentTime+delay/1000,osc=ctx.createOscillator(),gain=ctx.createGain(); osc.type='square';osc.frequency.setValueAtTime(frequency,when);gain.gain.setValueAtTime(.0001,when);gain.gain.exponentialRampToValueAtTime(volume,when+.015);gain.gain.exponentialRampToValueAtTime(.0001,when+duration/1000);osc.connect(gain);gain.connect(ctx.destination);osc.start(when);osc.stop(when+duration/1000+.02); } catch (_) {}
+  }
+  async function playCriticalTimeUp(){
+    if(!state.alertSoundEnabled)return;
+    $('cbt-question-time')?.parentElement?.classList.add('is-critical');
+    playAlertTone(1040,220,.22,0);playAlertTone(780,220,.22,280);playAlertTone(1040,320,.24,560);
+    await sleep(1050);
+    $('cbt-question-time')?.parentElement?.classList.remove('is-critical');
+  }
+  function initAlertSoundControls(){
+    try{state.alertSoundEnabled=localStorage.getItem('edu-afrika-alert-sound-v1')!=='0';}catch(_){state.alertSoundEnabled=true;}
+    const unlockOnGesture=()=>{if(state.alertSoundEnabled)unlockAlertAudio();};
+    document.addEventListener('pointerdown',unlockOnGesture,{once:true,passive:true});
+    document.addEventListener('keydown',unlockOnGesture,{once:true});
+    const toggle=$('cbt-alert-sound-toggle'); if(toggle){updateAlertSoundToggle();toggle.addEventListener('click',async()=>{state.alertSoundEnabled=!state.alertSoundEnabled;try{localStorage.setItem('edu-afrika-alert-sound-v1',state.alertSoundEnabled?'1':'0');}catch(_){}if(state.alertSoundEnabled)await unlockAlertAudio();updateAlertSoundToggle();});}
+    $('cbt-ready-sound-enabled')?.addEventListener('change',event=>{state.alertSoundEnabled=!!event.target.checked;try{localStorage.setItem('edu-afrika-alert-sound-v1',state.alertSoundEnabled?'1':'0');}catch(_){}updateAlertSoundToggle();});
+  }
+  function updateAlertSoundToggle(){const b=$('cbt-alert-sound-toggle');if(!b)return;b.textContent=state.alertSoundEnabled?'🔔 Time-up alert: On':'🔕 Time-up alert: Off';b.setAttribute('aria-pressed',state.alertSoundEnabled?'true':'false');}
 
   async function loadLabels() {
     const code=state.attempt.exam_code;
@@ -305,7 +379,7 @@
     const tick=()=>{
       const left=Math.max(0,Math.ceil((state.expiresAt-Date.now())/1000)); $('cbt-total-time').textContent=formatTime(left);
       document.querySelector('.cbt-total-clock')?.classList.toggle('is-low',left<=300);
-      if(left<=0){clearInterval(state.overallTimer);toast('Examination time has ended. Submitting your answers.');submitExam(true);}
+      if(left<=0){clearInterval(state.overallTimer);playCriticalTimeUp().finally(()=>{toast('Examination time has ended. Submitting your answers.');submitExam(true);});}
     };
     tick();state.overallTimer=setInterval(tick,500);
   }
@@ -325,7 +399,7 @@
     const tick=async()=>{
       if(version!==state.timerVersion||state.questions[state.currentIndex]?.id!==q.id){clearInterval(state.timer);return;}
       const left=Math.max(0,Math.ceil((localEnd-Date.now())/1000));$('cbt-question-time').textContent=`00:${String(left).padStart(2,'0')}`;
-      if(left<=0){clearInterval(state.timer);if(state.autoAdvancing)return;state.autoAdvancing=true;try{if(state.currentIndex<state.questions.length-1){await saveAnswer(q.id,q.answer,true);toast(`Question time ended. Moving to question ${state.currentIndex+2}.`);goTo(state.currentIndex+1);}else{toast('Final question time ended. Submitting examination.');await submitExam(true);}}finally{state.autoAdvancing=false;}}
+      if(left<=0){clearInterval(state.timer);if(state.autoAdvancing)return;state.autoAdvancing=true;try{await playCriticalTimeUp();if(state.currentIndex<state.questions.length-1){await saveAnswer(q.id,q.answer,true);toast(`Question time ended. Moving to question ${state.currentIndex+2}.`);goTo(state.currentIndex+1);}else{toast('Final question time ended. Submitting examination.');await submitExam(true);}}finally{state.autoAdvancing=false;}}
     };
     tick();state.timer=setInterval(tick,250);
   }
@@ -349,7 +423,7 @@
       const id=state.attempt.attempt_id;
       const answers=Object.fromEntries(state.questions.map(q=>[q.id,String(q.answer||'')]));
       const rawResult=await rpc('edu_submit_exam',{p_password:state.token,p_attempt_id:id,p_answers:answers});
-      const result=enrichResultForStudy(rawResult);
+      const result={...enrichResultForStudy(rawResult),attempt_id:id};
       try{sessionStorage.removeItem(attemptTimerKey());sessionStorage.removeItem(ACTIVE_ATTEMPT_KEY);sessionStorage.setItem(`edu-afrika-result-${id}`,JSON.stringify(result));}catch(_){}
       try{localStorage.removeItem(`edu-afrika-current-${id}`);}catch(_){}
       state.result=result;
@@ -389,7 +463,7 @@
     })};
   }
   function renderResult(data) {
-    state.result=data;
+    state.result=data;state.resultAttemptId=data.attempt_id||state.attempt?.attempt_id||null;
     show('cbt-result');document.body.classList.remove('edu-exam-active');
     $('cbt-result-title').textContent=data.status==='time_up'?'Time is up. Your result is ready.':'Your examination has been submitted.';
     $('cbt-result-percent').textContent=`${Number(data.percentage||0).toFixed(1).replace(/\.0$/,'')}%`;
@@ -403,7 +477,39 @@
       return `<article class="cbt-review-item"><h3>${index+1}. ${esc(item.question||'Question')}</h3><p class="${item.is_correct?'correct':'incorrect'}">${item.is_correct?'✓ Correct':'✕ Not correct'} · ${Number(item.marks_awarded||0)} / ${Number(item.marks||0)} marks</p><p><b>Your answer:</b> ${esc(item.your_answer_display||item.your_answer||'No answer')}</p><p><b>Correct answer:</b> ${esc(item.correct_answer_display||item.correct_answer||'')}</p>${optionsHtml}${item.explanation?`<p><b>Explanation:</b> ${esc(item.explanation)}</p>`:''}${item.id?`<details class="cbt-report-details"><summary>Report a problem with this question</summary><select data-report-reason="${esc(item.id)}"><option value="wrong_answer">Answer may be incorrect</option><option value="ambiguous">Question is ambiguous</option><option value="typo">Typographical error</option><option value="out_of_syllabus">Outside the syllabus</option><option value="duplicate">Duplicate question</option><option value="other">Other issue</option></select><textarea data-report-details="${esc(item.id)}" rows="2" placeholder="Describe the issue (optional)"></textarea><button class="cbt-button cbt-button-outline" type="button" data-report-submit="${esc(item.id)}">Send report</button></details>`:''}</article>`;
     }).join(''):'<p>No answer review was returned for this attempt.</p>';
     $('cbt-export-status').textContent='Your study copy includes each question, your selected answer, the correct answer, available options and explanations where available.';
+    const nameInput=$('cbt-share-public-name');if(nameInput&&!nameInput.value)nameInput.value=String(state.name||'Student').split('@')[0].slice(0,60);
+    loadAttemptReward(state.resultAttemptId).catch(error=>{if($('cbt-reward-description'))$('cbt-reward-description').textContent='Your award could not be loaded right now. Please refresh the result later.';console.warn('EDU-AFRIKA reward lookup:',error);});
     $('cbt-review-modal').hidden=true;window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  async function loadAttemptReward(attemptId){
+    if(!attemptId)return;
+    const reward=await rpc('edu_get_attempt_reward',{p_attempt_id:attemptId});
+    if(!reward?.reward_code)return;
+    $('cbt-reward-emoji').textContent=reward.reward_emoji||'🌹';$('cbt-reward-label').textContent=reward.reward_label||'Participation Flower';
+    $('cbt-reward-description').textContent=`${Number(reward.percentage||0).toFixed(1)}% · ${reward.reward_description||'Achievement recorded for this completed examination.'}`;
+    $('cbt-reward-points').textContent=`${Number(reward.points_earned||0)} points earned`;
+    $('cbt-reward-points-note').textContent=reward.points_awarded_today===false?'Your badge is recorded. Daily points for this exam have already been awarded today; complete another exam or return tomorrow for the next points award.':'Your achievement is recorded in your private student rewards history.';
+    try { const share=await rpc('edu_get_attempt_share_status',{p_session_token:state.token,p_attempt_id:attemptId}); const revoke=$('cbt-unshare-score');if(revoke)revoke.hidden=!share?.is_public; if(share?.is_public&&$('cbt-share-status'))$('cbt-share-status').textContent='This result is currently visible on the public achievements page. You can remove it at any time.'; } catch (_) {}
+  }
+  async function shareAttemptScore(){
+    const button=$('cbt-share-score'),status=$('cbt-share-status'),consent=$('cbt-share-consent'),name=$('cbt-share-public-name')?.value.trim()||'';
+    if(!state.resultAttemptId){status.textContent='The completed attempt ID is unavailable. Reopen the result from your history and try again.';return;}
+    if(!consent?.checked){status.textContent='Please tick the consent box before sharing. Your score remains private otherwise.';return;}
+    if(name.length<2||name.length>60){status.textContent='Enter a public display name between 2 and 60 characters.';return;}
+    button.disabled=true;status.textContent='Publishing your score…';
+    try{const result=await rpc('edu_share_attempt_score',{p_session_token:state.token,p_attempt_id:state.resultAttemptId,p_public_name:name,p_consent:true});status.textContent=result?.message||'Your score has been shared.';if(result?.public_url){const link=document.createElement('a');link.href=result.public_url;link.textContent='Open public achievement page';link.className='cbt-public-scores-link';link.target='_blank';link.rel='noopener noreferrer';status.append(' ',link);}if($('cbt-unshare-score'))$('cbt-unshare-score').hidden=false;consent.checked=false;}
+    catch(error){status.textContent=errText(error);}
+    finally{button.disabled=false;}
+  }
+
+  async function unshareAttemptScore(){
+    const button=$('cbt-unshare-score'),status=$('cbt-share-status');if(!state.resultAttemptId||!button)return;
+    if(!confirm('Remove this score from the public EDU-AFRIKA achievements page? Your private result and reward record will remain saved.'))return;
+    button.disabled=true;status.textContent='Removing public score…';
+    try{const result=await rpc('edu_unshare_attempt_score',{p_session_token:state.token,p_attempt_id:state.resultAttemptId});status.textContent=result?.message||'Your score is now private.';button.hidden=true;}
+    catch(error){status.textContent=errText(error);}
+    finally{button.disabled=false;}
   }
 
   const SPEECH_PREF_KEY='edu-afrika-cbt-speech-enabled-v1';
@@ -569,6 +675,10 @@
 
   document.addEventListener('DOMContentLoaded',()=>{
     initSpeechControls();
+    initAlertSoundControls();
+    $('cbt-start-confirm')?.addEventListener('click',beginPreparedExam);
+    $('cbt-share-score')?.addEventListener('click',shareAttemptScore);
+    $('cbt-unshare-score')?.addEventListener('click',unshareAttemptScore);
     $('cbt-export-pdf').addEventListener('click',()=>exportStudy('pdf'));
     $('cbt-export-jpg').addEventListener('click',()=>exportStudy('jpg'));
     $('cbt-question-palette').addEventListener('click',event=>{const button=event.target.closest('[data-index]');if(button)goTo(Number(button.dataset.index));});

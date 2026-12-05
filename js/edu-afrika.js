@@ -218,6 +218,7 @@
     await loadCatalog();
     await loadHistory();
     await loadStudentAnalytics();
+    await loadRewardSummary();
     await checkActiveAttempt();
   }
 
@@ -559,6 +560,18 @@
     } catch (error) { host.innerHTML = `<p class="edu-muted">${FX.esc(errText(error))}</p>`; if(topicHost)topicHost.innerHTML='<p class="edu-muted">Topic analytics are unavailable until the latest EDU-AFRIKA database migration is installed.</p>'; }
   }
 
+  async function loadRewardSummary() {
+    const points=$('edu-reward-total-points'), badges=$('edu-reward-badges'), note=$('edu-reward-summary-note');
+    if(!points||!badges)return;
+    try {
+      const summary=await rpc('edu_get_student_reward_summary',{});
+      points.textContent=Number(summary?.total_points||0).toLocaleString();
+      const items=[['💎','Diamond',summary?.diamond_count],['🪙','Gold',summary?.gold_count],['🥈','Silver',summary?.silver_count],['🥉','Bronze',summary?.bronze_count],['⚙️','Aluminum',summary?.aluminium_count],['🌹','Flower',summary?.flower_count]];
+      badges.innerHTML=items.map(([emoji,label,count])=>`<span title="${label}">${emoji} ${label} ${Number(count||0).toLocaleString()}</span>`).join('');
+      note.textContent=Number(summary?.completed_awards||0)?`${Number(summary.completed_awards).toLocaleString()} completed award(s). Points are earned once per examination per day; badges are recorded for every completed attempt.`:'Complete a practice examination to earn your first achievement.';
+    } catch(error) { points.textContent='—'; note.textContent='Your rewards will appear after the rewards database migration is installed.'; }
+  }
+
   function openDedicatedExamPage(attemptId, startParams = null) {
     let url = '/Edu-Afrika/exam-questions-interface.html';
     if (attemptId) {
@@ -896,6 +909,7 @@
       showResult(data);
       await loadHistory();
       await loadStudentAnalytics();
+      await loadRewardSummary();
     } catch (error) {
       message(errText(error));
       clearInterval(state.timer);
