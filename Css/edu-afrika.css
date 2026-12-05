@@ -121,3 +121,49 @@
 /* Student identity and direct access to the activated competition arena. */
 .edu-top-actions .edu-competition-link{padding:8px 11px;border:1px solid #DCCBE8;border-radius:22px;background:#F5EFF9;color:#4C2965}.edu-top-avatar{width:34px;height:34px;flex:0 0 34px;object-fit:cover;border:2px solid #E4D8EC;border-radius:50%;background:#F1EAF6}.edu-welcome-profile{display:flex;align-items:center;gap:14px;min-width:0}.edu-profile-avatar{width:58px;height:58px;flex:0 0 58px;display:grid;place-items:center;overflow:hidden;border:2px solid #D9C8E5;border-radius:50%;background:#F2EAF7;color:#4B2864;font:800 20px Manrope}.edu-profile-avatar img{width:100%;height:100%;object-fit:cover}.edu-profile-avatar img:not([hidden]){display:block}.edu-welcome-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}.edu-competition-cta{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:9px 13px;border-radius:22px;background:#4C2965;color:#fff;text-decoration:none;font-size:10px;font-weight:850;box-shadow:0 5px 13px #4C29651C}.edu-competition-cta:hover{background:#60377A}
 @media(max-width:720px){.edu-top-actions{gap:8px}.edu-top-actions .edu-email-chip{display:none}.edu-top-actions a{font-size:10px}.edu-top-avatar{width:30px;height:30px;flex-basis:30px}.edu-welcome-row{align-items:flex-start;flex-direction:column}.edu-welcome-actions{width:100%;justify-content:space-between}.edu-profile-avatar{width:48px;height:48px;flex-basis:48px}}
+
+
+/* EDU-AFRIKA student portal recovery controls and small-screen layout safeguards. */
+.edu-auth-switch{margin:14px 0 0;text-align:center;color:#75677f;font-size:11px;line-height:1.6}
+.edu-auth-switch button{display:inline;border:0;padding:0;background:transparent;color:#684783;font:inherit;font-weight:800;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.edu-auth-switch button:focus-visible,.edu-top-actions a:focus-visible,.edu-competition-cta:focus-visible{outline:3px solid #C7A8DF;outline-offset:3px;border-radius:8px}
+.edu-reload-exams{margin-top:10px;min-height:36px;padding:8px 12px;font-size:10px}
+.edu-exam-meta{overflow-wrap:anywhere;line-height:1.55}
+@media(max-width:760px){
+  .edu-topbar{height:auto;min-height:60px;flex-wrap:wrap;gap:7px;padding:9px 14px}
+  .edu-brand{flex:0 0 auto}
+  .edu-top-actions{flex:1 1 100%;min-width:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:7px 13px;padding:3px 0 2px}
+  .edu-top-actions a{display:inline-flex;align-items:center;min-height:30px;padding:5px 8px;border-radius:8px;background:#F7F3FA;font-size:10px;line-height:1.3;white-space:normal}
+  .edu-top-actions .edu-competition-link{background:#F0E7F7;border-color:#DCCBE8;color:#4C2965}
+  .edu-top-avatar{margin-left:auto}
+  .edu-shell{width:calc(100% - 20px);margin:12px auto 28px}
+  .edu-hero{grid-template-columns:1fr;min-height:0;padding:22px 18px;border-radius:17px}
+  .edu-hero-mark{display:none}
+  .edu-workspace-grid{grid-template-columns:minmax(0,1fr)!important;gap:12px}
+  .edu-selection-panel,.edu-side-stack .edu-panel{min-width:0;padding:16px}
+  .edu-side-stack{grid-template-columns:minmax(0,1fr)}
+  .edu-history-panel{grid-column:auto}
+  .edu-welcome-profile{align-items:flex-start}
+  .edu-welcome-profile>div:last-child{min-width:0}
+  .edu-welcome-row h2{overflow-wrap:anywhere}
+  .edu-welcome-actions{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:9px;width:100%}
+  .edu-competition-cta{max-width:100%;white-space:normal;text-align:center;line-height:1.35}
+  .edu-secure-badge{white-space:normal}
+  .edu-subject-list{grid-template-columns:minmax(0,1fr)}
+  .edu-panel-title{align-items:flex-start;gap:10px}
+  .edu-panel-title>div{min-width:0}
+  .edu-auth-panel,.edu-issued-panel{width:100%;max-width:100%}
+  .edu-input,.edu-button{max-width:100%}
+  .edu-exam-page-action{flex-wrap:wrap;gap:8px}
+  .edu-exam-page-action>span{max-width:100%;overflow-wrap:anywhere}
+  .edu-footer{flex-wrap:wrap}
+}
+@media(max-width:380px){
+  .edu-top-actions{gap:5px}
+  .edu-top-actions a{font-size:9px;padding:5px 6px}
+  .edu-hero h1{font-size:26px}
+  .edu-welcome-profile{gap:9px}
+  .edu-profile-avatar{width:42px;height:42px;flex-basis:42px}
+  .edu-competition-cta{width:100%}
+}
+.edu-alert[data-kind="info"]{background:#F3EFF8;border-color:#DCCBE8;color:#4D3A5F}
