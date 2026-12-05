@@ -5,7 +5,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>EDU-AFRIKA Exam Automation Room · Frnxup Admin</title>
   <link rel="stylesheet" href="css/admin.css?v=20261204-support-purple-v1">
-  <link rel="stylesheet" href="css/edu-afrika-admin.css?v=20261204-support-purple-v1">
+  <link rel="stylesheet" href="css/edu-afrika-admin.css?v=20261205-edu-ai-publish-v2">
 </head>
 <body data-view="edu-afrika">
   <aside class="admin-side"><a class="brand" href="index.html"><img src="../Asset/frnxup-mark.svg">Frnxup</a><small>PLATFORM CONTROL CENTRE</small><nav><a href="index.html">▦ Overview</a><a href="control-room.html">⌘ Action control room</a><a href="edu-afrika.html" class="active">🎓 EDU-AFRIKA</a></nav><div class="side-foot">FRNXUP ADMIN<br><span>Privileged actions are logged.</span></div></aside>
@@ -120,7 +120,7 @@ Apply them to examples"></textarea></label>
     </section>
 
     <section class="admin-panel edu-ai-panel edu-ai-production-panel">
-      <div class="panel-head"><div><h2>EDU-AFRIKA AI Question Production Centre</h2><p>Select an AI provider, create original subject-specific question batches, route each batch to its examination / programme / topic destination, and send every draft through academic review before publication.</p></div><span class="badge">AI PRODUCTION</span></div>
+      <div class="panel-head"><div><h2>EDU-AFRIKA AI Question Production Centre</h2><p>Generate questions, review and approve them, then publish to students. Syllabus verification is reference information and does not block publication.</p></div><span class="badge">AI PRODUCTION</span></div>
 
       <div class="edu-ai-step"><b>1. Configure AI service provider</b><span>Save the provider API key securely. The key is encrypted server-side and is never sent back to this page after saving.</span></div>
       <div class="edu-ai-provider-config">
@@ -158,12 +158,12 @@ Apply them to examples"></textarea></label>
         <div class="edu-admin-form-actions edu-ai-generate-actions"><button type="submit" id="edu-ai-generate" class="admin-action action-green">Generate and route question drafts</button><span id="edu-ai-feedback" role="status"></span></div>
       </form>
       <div id="edu-ai-preview" class="edu-ai-preview" hidden></div>
-      <p class="edu-logo-help">Generated items are original practice drafts, not official JAMB, WAEC, NECO or other past questions. They are saved unpublished in the review queue. The AI system checks structure, topic routing, global exact duplicates, near-duplicates against recent bank items and a second-pass consistency signal; it cannot certify that an answer or syllabus mapping is correct. Human academic review is strongly recommended. An administrator may explicitly authorize direct release in the publishing controls below.</p>
+      <p class="edu-logo-help">Generated items are original practice drafts, not official JAMB, WAEC, NECO or other past questions. They are saved unpublished in the review queue. The normal workflow is Draft → Approve → Publish to students. Syllabus mapping status remains visible for reference but does not block publication. Structural checks still apply, and academic review is recommended.</p>
     </section>
 
     <section class="admin-panel edu-ai-review-panel" id="edu-ai-review-panel">
-      <div class="panel-head"><div><h2>AI question quality-control & approval centre</h2><p>Inspect full question text, options, proposed answer, explanation and quality flags. Editing, approving and publishing are separate actions.</p></div><span class="badge" id="edu-ai-review-count">LOADING REVIEW QUEUE</span></div>
-      <div class="edu-ai-review-tools edu-ai-publish-tools"><div class="edu-ai-publish-copy"><b>Draft actions</b><span>Select several drafts below, or leave them unselected to publish every eligible unpublished AI draft. Publishing activates questions for students; it does not start an examination.</span><label class="edu-skip-review-option"><input type="checkbox" id="edu-ai-skip-review"><span><b>Allow publishing before manual question approval</b><small>Use only when an administrator has authorized direct release. This override is recorded; AI questions must still have an active, verified subject/exam/topic mapping.</small></span></label></div><div class="edu-ai-publish-actions"><button type="button" id="edu-ai-select-all-visible" class="admin-action action-yellow">Select all shown</button><button type="button" id="edu-ai-clear-selection" class="admin-action">Clear selection</button><button type="button" id="edu-ai-publish-approved" class="admin-action action-green" disabled>PUBLISH TO STUDENTS</button><button type="button" id="edu-ai-review-refresh" class="admin-action">Refresh drafts</button></div><span id="edu-ai-publish-feedback" role="status" aria-live="polite"></span></div>
+      <div class="panel-head"><div><h2>AI question quality-control & approval centre</h2><p>Inspect each question, approve it, then use its Publish to students button. Syllabus verification is not required. Administrators can also use the audited direct-release option for selected drafts.</p></div><span class="badge" id="edu-ai-review-count">LOADING REVIEW QUEUE</span></div>
+      <div class="edu-ai-review-tools edu-ai-publish-tools"><div class="edu-ai-publish-copy"><b>Draft actions</b><span>Select approved questions to publish them. With no selection, the button publishes approved questions only. To directly release unapproved drafts, select those rows and use the enabled administrator override. Publishing activates questions for students; it does not start an examination.</span><label class="edu-skip-review-option"><input type="checkbox" id="edu-ai-skip-review" checked><span><b>Enable direct release for selected drafts</b><small>Enabled. Select draft/review questions to bypass approval deliberately. Each direct release is audit-recorded. Syllabus verification is not required; question structure and subject/exam destination are still checked.</small></span></label></div><div class="edu-ai-publish-actions"><button type="button" id="edu-ai-select-all-visible" class="admin-action action-yellow">Select all shown</button><button type="button" id="edu-ai-clear-selection" class="admin-action">Clear selection</button><button type="button" id="edu-ai-publish-approved" class="admin-action action-green" disabled>PUBLISH TO STUDENTS</button><button type="button" id="edu-ai-review-refresh" class="admin-action">Refresh drafts</button></div><span id="edu-ai-publish-feedback" role="status" aria-live="polite"></span></div>
       <div class="edu-ai-review-filters"><input id="edu-ai-review-search" type="search" placeholder="Search draft question, subject, exam or topic…" aria-label="Search AI review drafts"><select id="edu-ai-review-filter" aria-label="Filter AI review drafts"><option value="all">All unpublished drafts</option><option value="draft">Draft</option><option value="review">Needs review</option><option value="approved">Approved</option></select><span id="edu-ai-review-visible" aria-live="polite">Loading drafts…</span></div>
       <div id="edu-ai-review-queue" class="edu-ai-review-queue"><p class="edu-admin-empty">Loading AI-generated drafts…</p></div>
     </section>
@@ -251,6 +251,6 @@ Apply them to examples"></textarea></label>
   </main>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../js/config.js?v=20261204-support-purple-v1"></script><script src="../js/core.js?v=20261204-support-purple-v1"></script>
-  <script src="js/edu-afrika-admin.js?v=20261204-edu-question-repair-v1"></script><script src="js/edu-afrika-syllabus-manager.js?v=20261204-edu-question-repair-v1"></script><script src="js/edu-afrika-ai-production.js?v=20261204-edu-question-repair-v1"></script><script src="js/admin.js?v=20261204-support-purple-v1"></script><script src="js/edu-afrika-compact-view.js?v=20261204-support-purple-v1"></script>
+  <script src="js/edu-afrika-admin.js?v=20261205-edu-ai-publish-v2"></script><script src="js/edu-afrika-syllabus-manager.js?v=20261205-edu-ai-publish-v2"></script><script src="js/edu-afrika-ai-production.js?v=20261205-edu-ai-publish-v2"></script><script src="js/admin.js?v=20261204-support-purple-v1"></script><script src="js/edu-afrika-compact-view.js?v=20261205-smart-view-v2"></script>
 </body>
 </html>
