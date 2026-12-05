@@ -180,3 +180,10 @@
   .edu-bank-route-grid .edu-bank-route-general{grid-column:auto}
   .edu-bank-route-grid button{width:100%}
 }
+
+
+/* Unlimited repeat-practice policy (replaces legacy per-question delivery caps) */
+.edu-repeat-policy-notice{display:grid;gap:7px;margin:12px 0 18px;padding:14px 16px;border:1px solid #d9c7e7;border-radius:12px;background:linear-gradient(120deg,#f7f1fb,#fcfaff);color:#382247}
+.edu-repeat-policy-notice>b{font-size:13px;line-height:1.4}
+.edu-repeat-policy-notice>small{color:#665572;font-size:11px;line-height:1.55}
+.edu-repeat-policy-badge{display:inline-flex;width:max-content;max-width:100%;padding:5px 9px;border-radius:999px;background:#eadcf4;color:#56336f;font-size:9px;font-weight:900;letter-spacing:.06em}
