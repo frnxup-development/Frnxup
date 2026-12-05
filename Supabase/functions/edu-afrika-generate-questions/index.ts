@@ -155,10 +155,41 @@ async function providerRequest(provider: Provider, config: any, apiKey: string, 
   return { text: extractContent(payload), usage: extractUsage(payload), model: payload?.model || config.model };
 }
 function parseJsonText(text: string) {
-  const cleaned = text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+  const cleaned = String(text || '').replace(/^\s*```(?:json)?\s*/i, '').replace(/\s*```\s*$/, '').trim();
   const start = cleaned.indexOf('{'); const end = cleaned.lastIndexOf('}');
-  if (start < 0 || end <= start) throw new Error('The provider did not return a JSON object. Try another model or a smaller batch.');
-  return JSON.parse(cleaned.slice(start, end + 1));
+  if (start < 0 || end <= start) throw new Error('The provider did not return a JSON object.');
+  const candidate = cleaned.slice(start, end + 1);
+  try { return JSON.parse(candidate); } catch (originalError) {
+    // Salvage only complete, independently valid question objects. This handles
+    // providers that append a malformed/truncated final item to an otherwise
+    // valid questions array; it never attempts to guess or rewrite answer text.
+    const key = /["']questions["']\s*:\s*\[/i.exec(candidate);
+    if (!key) throw originalError;
+    const arrayStart = candidate.indexOf('[', key.index + key[0].lastIndexOf('['));
+    const recovered: any[] = [];
+    let objectStart = -1, depth = 0, inString = false, escaped = false;
+    for (let i = arrayStart + 1; i < candidate.length; i++) {
+      const ch = candidate[i];
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (ch === '\\') escaped = true;
+        else if (ch === '"') inString = false;
+        continue;
+      }
+      if (ch === '"') { inString = true; continue; }
+      if (ch === '{') { if (depth === 0) objectStart = i; depth++; continue; }
+      if (ch === '}') {
+        depth--;
+        if (depth === 0 && objectStart >= 0) {
+          try { const item = JSON.parse(candidate.slice(objectStart, i + 1)); if (item && typeof item === 'object' && !Array.isArray(item)) recovered.push(item); } catch (_) { /* discard malformed item */ }
+          objectStart = -1;
+        }
+      }
+      if (ch === ']' && depth === 0) break;
+    }
+    if (recovered.length) return { questions: recovered, _partial_json_recovery: true };
+    throw originalError;
+  }
 }
 function words(text: string) { return new Set(normalize(text).replace(/[^\p{L}\p{N}]+/gu, ' ').split(' ').filter(x => x.length > 2)); }
 function similarity(a: string, b: string) {
@@ -171,19 +202,16 @@ async function fingerprint(text: string) {
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
   return [...new Uint8Array(hash)].map(x => x.toString(16).padStart(2, '0')).join('');
 }
-// Check only the fingerprints in the current candidate batch. This keeps duplicate
-// detection index-backed as the question bank grows into millions of rows instead of
-// scanning the entire bank and delivery ledger on every AI request.
-async function lookupCandidateHashes(service: any, table: string, column: string, hashes: string[]) {
-  const set = new Set<string>();
-  if (!hashes.length) return set;
-  for (let start=0; start<hashes.length; start+=100) {
-    const part=hashes.slice(start,start+100);
-    const { data, error } = await service.from(table).select(column).in(column,part);
+async function collectHashes(service: any, table: string, column: string) {
+  const set = new Set<string>(); let offset = 0; const pageSize = 1000; const hardLimit = 100000;
+  while (offset < hardLimit) {
+    const { data, error } = await service.from(table).select(column).not(column, 'is', null).range(offset, offset + pageSize - 1);
     if (error) throw error;
     for (const row of data || []) if (row[column]) set.add(String(row[column]));
+    if (!data || data.length < pageSize) return set;
+    offset += pageSize;
   }
-  return set;
+  throw new Error(`The ${table} ledger exceeds the safe duplicate-scan limit. Ask the database administrator to run a server-side duplicate check before generating more questions.`);
 }
 async function collectRecentQuestionTexts(service: any) {
   const { data, error } = await service.from('edu_questions').select('question_text').order('created_at', { ascending:false }).limit(1500);
@@ -387,31 +415,51 @@ Deno.serve(async (req) => {
     const permittedSubjects = [...(programme.allowed_subject_codes || []), ...(programme.required_subject_codes || [])].map((x: string) => String(x).toUpperCase());
     if (permittedSubjects.length && !permittedSubjects.includes(subjectCode)) return json({ error: `${subjectCode} is not an allowed subject in ${programme.programme_name}. Choose a matching subject or use the General destination.` }, 400);
   }
-  // Topic routing is examination-specific. An active subject topic is not sufficient
-  // until it is mapped to the selected examination in edu_subject_topic_exam_map.
-  const { data: mappingRows, error: mappingError } = await service.from('edu_subject_topic_exam_map')
+  // Examination routes are provisioned automatically from active subject topics.
+  // Administrators do not have to approve, verify, or manually map a syllabus.
+  const { data: activeTopicRows, error: topicError } = await service.from('edu_subject_topics')
+    .select('id,subject_code,topic_code,topic_name,syllabus_year,topic_description,learning_outcomes')
+    .eq('subject_code', subjectCode).eq('is_active', true).order('topic_name').limit(500);
+  if (topicError) return json({ error: `Active subject topic lookup failed: ${topicError.message}` }, 500);
+  const topicRows = activeTopicRows || [];
+  if (!topicRows.length) return json({ error: `There are no active catalogue topics for ${subjectName}. Activate or add topics in the Subject Topic Catalogue; syllabus approval or verification is not required.` }, 400);
+
+  const { data: existingMappings, error: mappingError } = await service.from('edu_subject_topic_exam_map')
+    .select('id,topic_id,subject_code,exam_code,syllabus_year,is_active,verification_status,source_title,source_url,review_note')
+    .eq('exam_code', examCode).eq('subject_code', subjectCode);
+  if (mappingError) return json({ error: `Automatic examination topic routing failed: ${mappingError.message}` }, 500);
+  const existingByKey = new Map<string, any>((existingMappings || []).map((row: any) => [`${row.topic_id}:${row.syllabus_year}`, row] as [string, any]));
+  const targetYearFor = (topic: any) => syllabusYear || Number(topic.syllabus_year || 2026);
+  const routePayload = topicRows.map((topic: any) => {
+    const targetYear = targetYearFor(topic);
+    const old = existingByKey.get(`${topic.id}:${targetYear}`);
+    return {
+      topic_id: topic.id, subject_code: subjectCode, exam_code: examCode,
+      syllabus_year: targetYear, is_active: true,
+      verification_status: old?.verification_status || 'draft',
+      source_title: old?.source_title || '', source_url: old?.source_url || '',
+      review_note: old?.review_note || 'Automatically routed from active subject topics; no administrator syllabus verification required.',
+      updated_at: new Date().toISOString(),
+    };
+  });
+  for (let offset = 0; offset < routePayload.length; offset += 200) {
+    const { error: routeError } = await service.from('edu_subject_topic_exam_map')
+      .upsert(routePayload.slice(offset, offset + 200), { onConflict: 'topic_id,exam_code,syllabus_year' });
+    if (routeError) return json({ error: `Could not automatically activate topic routes for ${subjectName} and ${examName}: ${routeError.message}` }, 500);
+  }
+  const activeTopicIds = topicRows.map((row: any) => row.id);
+  const { data: mappingRows, error: activeMapError } = await service.from('edu_subject_topic_exam_map')
     .select('id,topic_id,subject_code,exam_code,syllabus_year,verification_status,source_url,review_note')
-    .eq('exam_code', examCode).eq('subject_code', subjectCode).eq('is_active', true);
-  if (mappingError) return json({ error: `Examination topic mapping check failed: ${mappingError.message}` }, 500);
-  let eligibleMappings = (mappingRows || []).filter((row: any) => !syllabusYear || row.syllabus_year === syllabusYear);
-  if (!eligibleMappings.length) return json({ error: `No active syllabus topics are mapped to ${subjectName} for ${examName}. Open Admin → Subject topic & syllabus manager, select this examination and subject, and activate suitable topic mappings. Seed mappings begin as Draft and need academic verification.` }, 400);
-  const mappedTopicIds = eligibleMappings.map((row: any) => row.topic_id);
-  let topicQuery = service.from('edu_subject_topics').select('id,subject_code,topic_code,topic_name,syllabus_year,topic_description,learning_outcomes')
-    .eq('subject_code', subjectCode).eq('is_active', true).in('id', mappedTopicIds);
-  if (syllabusYear) topicQuery = topicQuery.or(`syllabus_year.eq.${syllabusYear},syllabus_year.is.null`);
-  const { data: activeTopicRows, error: topicError } = await topicQuery.order('topic_name').limit(500);
-  if (topicError) return json({ error: `Mapped syllabus topic lookup failed: ${topicError.message}` }, 500);
-  const mappingByTopic = new Map(eligibleMappings.map((row: any) => [row.topic_id, row]));
-  const allAllowedTopicRows = (activeTopicRows || []).filter((row: any) => mappingByTopic.has(row.id));
+    .eq('exam_code', examCode).eq('subject_code', subjectCode).eq('is_active', true).in('topic_id', activeTopicIds);
+  if (activeMapError) return json({ error: `Could not load automatically activated topic routes: ${activeMapError.message}` }, 500);
+  const eligibleMappings = (mappingRows || []).filter((row: any) => !syllabusYear || row.syllabus_year === syllabusYear);
+  const mappingByTopic = new Map<string, any>(eligibleMappings.map((row: any) => [String(row.topic_id), row] as [string, any]));
+  const allAllowedTopicRows = topicRows.filter((row: any) => mappingByTopic.has(String(row.id))); 
   if (defaultTopic && !allAllowedTopicRows.some((row: any) => row.topic_code.toUpperCase() === defaultTopic))
-    return json({ error: 'The selected topic is not active and mapped to this subject/examination destination. Activate its mapping in the Syllabus Manager first.' }, 400);
+    return json({ error: 'The selected topic is not active in this subject catalogue. Activate it in the Subject Topic Catalogue; syllabus verification is not required.' }, 400);
   const allowedTopicRows = defaultTopic ? allAllowedTopicRows.filter((row: any) => row.topic_code.toUpperCase() === defaultTopic) : allAllowedTopicRows;
-  const allowedTopics = new Set(allowedTopicRows.map((x: any) => String(x.topic_code).toUpperCase()));
-  if (!allowedTopics.size) return json({ error: `No active syllabus topics are configured for ${subjectName} under ${examName}.` }, 400);
-  const mappingStatuses = [...new Set(eligibleMappings.map((row: any) => row.verification_status))];
-  const selectedMappingStatus = defaultTopic
-    ? (eligibleMappings.find((row: any) => allowedTopicRows.some((topic: any) => topic.id === row.topic_id && topic.topic_code.toUpperCase() === defaultTopic))?.verification_status || 'draft')
-    : (mappingStatuses.includes('draft') ? 'draft' : mappingStatuses.includes('reviewed') ? 'reviewed' : 'official_source_verified');
+  const allowedTopics = new Set<string>(allowedTopicRows.map((x: any) => String(x.topic_code).toUpperCase()));
+  if (!allowedTopics.size) return json({ error: `No active catalogue topics could be routed for ${subjectName} under ${examName}.` }, 400);
   // Optional provider-specific daily caps reset at 00:00 UTC. The check is
   // based on attempted batch/question volume, so failed provider calls still
   // count toward the daily cap and cannot be retried endlessly for free.
@@ -460,7 +508,7 @@ Deno.serve(async (req) => {
       programmeName ? `Course/programme: ${programmeName}. Questions must fit this programme but remain within the selected subject.` : 'Course/programme: General subject pool.',
       `Topic mode: ${defaultTopic ? 'single topic' : 'balanced distribution across active topics'}`,
       defaultTopic ? `Use this exact topic: ${defaultTopic} (${allowedTopicRows[0]?.topic_name || ''}). Topic details and learning outcomes:\n${topicDescription}` : `Allowed active syllabus topics and learning outcomes:\n${topicDescription}`,
-      `Difficulty: ${difficulty}. Question format: ${format}. Syllabus year: ${syllabusYear || 'not specified'}. Topic-to-exam mapping status: ${selectedMappingStatus}. If Draft or Reviewed, treat the list as a working topic outline, do not claim official syllabus coverage, and keep every question suitable for human academic review.`,
+      `Difficulty: ${difficulty}. Question format: ${format}. Syllabus year: ${syllabusYear || 'not specified'}. Use the active topic catalogue as the content outline. Do not claim official syllabus endorsement; keep each question suitable for academic quality review.`,
       `Requested questions: ${count}. Every result must have a topic_code from the list above.`,
     ].join('\n');
     let generationMessages = [ { role:'system', content:system }, { role:'user', content:userPrompt } ];
@@ -489,6 +537,19 @@ Deno.serve(async (req) => {
         catch (parseError) { firstEmptyReason += ` Recovery JSON parse: ${(parseError as Error).message}`; }
       }
     }
+    // Last-resort single-question request: many providers truncate long JSON
+    // arrays even after halving. A one-item response sharply limits output size.
+    if (!returned.length && generationCount > 1) {
+      generationCount = 1;
+      const singleSystem = system.replace(/Return exactly \d+ objects\./, 'Return exactly 1 object. Add no commentary, markdown, or trailing commas. Keep every string concise and escape quotation marks inside strings.');
+      const singlePrompt = userPrompt.replace(/Requested questions: \d+\./, 'Requested questions: 1.');
+      generationMessages = [ { role:'system', content:singleSystem }, { role:'user', content:singlePrompt } ];
+      response = await providerRequest(provider, config, apiKey, generationMessages, 2200);
+      if (response.text.trim()) {
+        try { parsed = parseJsonText(response.text); returned = Array.isArray(parsed?.questions) ? parsed.questions : []; }
+        catch (parseError) { firstEmptyReason += ` Single-question JSON parse: ${(parseError as Error).message}`; }
+      }
+    }
     if (!returned.length) throw new Error(`The AI provider returned no usable questions after a smaller-batch recovery attempt. Initial response: ${firstEmptyReason || 'empty or missing questions array'}. Try another configured model or reduce the requested batch size.`);
     let usage = response.usage || { input:0, output:0 };
     const answerChecks = new Map<number, { verdict:string; note:string }>();
@@ -510,16 +571,10 @@ Deno.serve(async (req) => {
       }
     }
 
-    const candidateHashes = [...new Set(await Promise.all(returned.slice(0,generationCount)
-      .map((row:any)=>String(row?.question_text||'').trim())
-      .filter((text:string)=>text.length>=5)
-      .map((text:string)=>fingerprint(text))))];
-    const [existingHashes,deliveredHashes,aiClaimHashes,recentQuestionTexts] = await Promise.all([
-      lookupCandidateHashes(service,'edu_questions','duplicate_hash',candidateHashes),
-      lookupCandidateHashes(service,'edu_question_deliveries','question_fingerprint',candidateHashes),
-      lookupCandidateHashes(service,'edu_ai_question_fingerprint_claims','question_fingerprint',candidateHashes),
-      collectRecentQuestionTexts(service),
-    ]);
+    const existingHashes = await collectHashes(service, 'edu_questions', 'duplicate_hash');
+    const deliveredHashes = await collectHashes(service, 'edu_question_deliveries', 'question_fingerprint');
+    const aiClaimHashes = await collectHashes(service, 'edu_ai_question_fingerprint_claims', 'question_fingerprint');
+    const recentQuestionTexts = await collectRecentQuestionTexts(service);
     const usedHashes = new Set([...existingHashes, ...deliveredHashes, ...aiClaimHashes]);
     let accepted: any[] = []; const rejected: { reason: string; question: string }[] = [];
     const batchTexts: string[] = [];
@@ -530,8 +585,7 @@ Deno.serve(async (req) => {
       try { question = normalizeQuestion(row, defaultTopic, allowedTopics, topicMode); }
       catch (error) { rejected.push({ reason: (error as Error).message, question: String(row?.question_text || '').slice(0, 180) }); continue; }
       const mappedTopic = allowedTopicRows.find((topic: any) => String(topic.topic_code).toUpperCase() === question.topic_code);
-      const topicMapping: any = mappedTopic ? mappingByTopic.get(mappedTopic.id) : null;
-      if (topicMapping?.verification_status !== 'official_source_verified') question.ai_quality_flags.push('syllabus_mapping_not_officially_verified_human_academic_review_required');
+      const topicMapping: any = mappedTopic ? mappingByTopic.get(String(mappedTopic.id)) : null;
       const hash = await fingerprint(question.question_text);
       if (usedHashes.has(hash)) { rejected.push({ reason:'Exact normalized question already exists in the bank, AI-generation fingerprint claims or permanent student-delivery ledger.', question:question.question_text.slice(0,180) }); continue; }
       const nearInBatch = batchTexts.some(text => similarity(text, question.question_text) >= 0.88);
