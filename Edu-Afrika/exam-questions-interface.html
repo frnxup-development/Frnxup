@@ -8,8 +8,8 @@
   <meta name="description" content="EDU-AFRIKA computer-based examination interface.">
   <title>Exam questions interface · EDU-AFRIKA</title>
   <link rel="stylesheet" href="../Css/app.css?v=20261204-support-purple-v1">
-  <link rel="stylesheet" href="../Css/edu-afrika.css?v=20261205-unlimited-repeat-voice-export-v5">
-  <link rel="stylesheet" href="../Css/edu-afrika-exam.css?v=20261205-unlimited-repeat-voice-export-v5">
+  <link rel="stylesheet" href="../Css/edu-afrika.css?v=20261205-intelligent-factory-rewards-v2">
+  <link rel="stylesheet" href="../Css/edu-afrika-exam.css?v=20261205-exam-readiness-rewards-v1">
   <link rel="stylesheet" href="/Css/frnxup-wordmark.css?v=20261204-support-purple-v1">
 </head>
 <body class="edu-afrika-page edu-cbt-page">
@@ -22,6 +22,26 @@
   <main class="cbt-shell">
     <section id="cbt-loading" class="cbt-state-card"><span class="cbt-spinner"></span><b>Loading your published examination questions…</b><p>Connecting to your secure EDU-AFRIKA session.</p></section>
     <section id="cbt-error" class="cbt-state-card" hidden role="alert"><div class="cbt-state-icon">!</div><h1 id="cbt-error-title">Your examination could not be opened</h1><p id="cbt-error-text"></p><a id="cbt-login-link" class="cbt-button cbt-button-primary" href="/Auth/index.html" hidden>Sign in to Frnxup</a> <a class="cbt-button cbt-button-outline" href="/Edu-Afrika/index.html">Return to EDU-AFRIKA workspace</a></section>
+
+
+    <section id="cbt-prestart" class="cbt-state-card cbt-prestart-card" hidden aria-labelledby="cbt-prestart-title">
+      <span class="cbt-eyebrow">EXAMINATION READINESS CHECK</span>
+      <h1 id="cbt-prestart-title">Prepare for your examination</h1>
+      <p id="cbt-prestart-intro">Review the examination details before you begin.</p>
+      <div class="cbt-ready-summary">
+        <article><small>Examination</small><b id="cbt-ready-exam">—</b></article>
+        <article><small>Subjects</small><b id="cbt-ready-subjects">—</b></article>
+        <article><small>Question paper</small><b id="cbt-ready-count">—</b></article>
+        <article><small>Time per question</small><b id="cbt-ready-question-time">—</b></article>
+        <article><small>Overall time</small><b id="cbt-ready-duration">—</b></article>
+        <article><small>Exam mode</small><b id="cbt-ready-mode">—</b></article>
+      </div>
+      <p id="cbt-ready-availability-warning" class="cbt-ready-availability-warning" hidden role="status" aria-live="polite"></p>
+      <div class="cbt-ready-notice"><b>Before you start</b><ul><li>Your answers save as you work.</li><li>When a question timer reaches zero, an alert sounds (when enabled) before the next question opens.</li><li>You can move between questions and mark items for review.</li><li>After submission, your result, award and study-copy downloads will be available.</li><li>Do not close the page or share your sign-in details during the examination.</li></ul></div>
+      <label class="cbt-ready-sound"><input id="cbt-ready-sound-enabled" type="checkbox" checked> Enable critical time-up warning sound</label>
+      <div class="cbt-ready-actions"><a class="cbt-button cbt-button-outline" href="/Edu-Afrika/index.html">Back to exam selection</a><button id="cbt-start-confirm" class="cbt-button cbt-button-primary" type="button">Start examination →</button></div>
+      <p class="cbt-ready-disclaimer">The question count is based on the eligible published questions available to you. If fewer questions are available than requested, the examination will use the available unique questions.</p>
+    </section>
 
     <section id="cbt-exam" hidden>
       <div class="cbt-exam-heading">
@@ -42,6 +62,7 @@
           <div class="cbt-speech-tools" aria-label="Question voice controls">
             <button id="cbt-speech-toggle" class="cbt-button cbt-button-speech" type="button" aria-pressed="true">🔊 Voice: On</button>
             <button id="cbt-speech-replay" class="cbt-button cbt-button-outline" type="button">Read question again</button>
+            <button id="cbt-alert-sound-toggle" class="cbt-button cbt-button-outline" type="button" aria-pressed="true">🔔 Time-up alert: On</button>
             <span id="cbt-speech-status" role="status" aria-live="polite">Questions and options will be read aloud.</span>
           </div>
           <div id="cbt-question-text" class="cbt-question-text"></div>
@@ -54,6 +75,11 @@
 
     <section id="cbt-result" class="cbt-result-card" hidden>
       <div class="cbt-result-intro"><span class="cbt-eyebrow">EXAMINATION COMPLETED</span><h1 id="cbt-result-title">Your result is ready</h1><div class="cbt-result-score"><strong id="cbt-result-percent">0%</strong><span>Score</span></div><div class="cbt-result-stats"><div><b id="cbt-result-earned">0</b><span>Marks earned</span></div><div><b id="cbt-result-total">0</b><span>Total marks</span></div><div><b id="cbt-result-status">Submitted</b><span>Status</span></div></div><a class="cbt-button cbt-button-primary" href="/Edu-Afrika/index.html">Return to student workspace</a></div>
+      <section class="cbt-reward-share-panel">
+        <article class="cbt-reward-card" aria-live="polite"><span class="cbt-eyebrow">YOUR EDU-AFRIKA AWARD</span><div class="cbt-reward-main"><span id="cbt-reward-emoji" aria-hidden="true">🌹</span><div><h2 id="cbt-reward-label">Participation Flower</h2><p id="cbt-reward-description">Every completed effort counts.</p></div></div><p id="cbt-reward-points" class="cbt-reward-points">0 points earned</p><small id="cbt-reward-points-note">Points are awarded at most once per examination per day. Your award badge is recorded for every completed attempt.</small></article>
+        <article class="cbt-share-card"><span class="cbt-eyebrow">OPTIONAL PUBLIC RECOGNITION</span><h2>Share your achievement</h2><p>Your score remains private unless you choose to publish it. Sharing displays only your chosen public name, exam, score, question accuracy by subject and award—not your email, student ID or individual answers.</p><label class="cbt-share-name">Public display name<input id="cbt-share-public-name" maxlength="60" autocomplete="nickname" placeholder="Name to show publicly"></label><label class="cbt-share-consent"><input id="cbt-share-consent" type="checkbox"> I agree to publish this score and award on the EDU-AFRIKA public results page.</label><button id="cbt-share-score" class="cbt-button cbt-button-primary" type="button">Share my score publicly</button><button id="cbt-unshare-score" class="cbt-button cbt-button-outline" type="button" hidden>Remove my public score</button><p id="cbt-share-status" role="status" aria-live="polite"></p><a href="/Edu-Afrika/public-scores.html" class="cbt-public-scores-link">View public student achievements →</a></article>
+      </section>
+
       <section class="cbt-result-review">
         <div class="cbt-result-review-heading"><div><h2>Answer review</h2><p>Review your answers, correct responses and explanations supplied by the EDU-AFRIKA question bank.</p></div>
           <div class="cbt-study-downloads" aria-label="Download study copies">
@@ -75,6 +101,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../js/config.js?v=20261204-support-purple-v1"></script>
-  <script src="../js/edu-afrika-exam-interface.js?v=20261205-unlimited-repeat-voice-export-v5"></script>
+  <script src="../js/edu-afrika-exam-interface.js?v=20261205-intelligent-factory-rewards-v2"></script>
 </body>
 </html>
