@@ -310,7 +310,7 @@
   async function addFriend(id, button) {
     button.disabled = true;
     try {
-      const { error } = await FX.client.from('friend_requests').insert({ sender_id: FX.user.id, receiver_id: id });
+      const { error } = await FX.client.rpc('frnxup_send_friend_request', { p_receiver_id: id });
       if (error) throw error;
       button.textContent = 'Request sent';
       button.classList.add('sent');
