@@ -86,6 +86,14 @@
   function examName(code) { return state.examTypes.find(x => x.code === code)?.name || code || 'Practice test'; }
   function subjectName(code) { return state.subjects.find(x => x.code === code)?.name || code; }
   function hideMessageSoon() { setTimeout(() => message(''), 4200); }
+  function showAuthPanel(mode, notice='') {
+    show(mode === 'create' ? 'edu-create-panel' : 'edu-login-panel');
+    if (notice) message(notice, 'info'); else message('');
+    if (mode !== 'create') setTimeout(() => $('edu-login-password')?.focus(), 0);
+  }
+  function isDuplicateStudentError(error) {
+    return /already\s+(exists|registered)|duplicate key|unique constraint|account already/i.test(errText(error));
+  }
 
   async function init() {
     show('edu-loading');
@@ -108,6 +116,10 @@
     $('edu-login-email').value = state.email;
     try {
       const status = await rpc('edu_portal_status');
+      // A missing/malformed status must never be interpreted as a new student.
+      if (!status || typeof status.registered !== 'boolean') {
+        throw new Error('EDU-AFRIKA could not confirm your student registration status. Your existing account has not been changed.');
+      }
       state.name = status?.display_name || state.name;
       $('edu-student-name').textContent = state.name;
       $('edu-top-email').textContent = status?.email || state.email;
@@ -151,9 +163,7 @@
           return;
         }
       }
-      show('edu-login-panel');
-      message(errText(error));
-      hideMessageSoon();
+      showAuthPanel('login', `We could not verify your EDU-AFRIKA registration right now: ${errText(error)}. Your account has not been changed. Sign in or use “Forgot password” for an existing account. Use “Create a student account” only when you are sure you have never registered.`);
     }
   }
 
@@ -178,7 +188,13 @@
       const data = await rpc('edu_register_student');
       displayIssuedPassword(data?.password);
       toast('Your EDU-AFRIKA account has been created.');
-    } catch (error) { message(errText(error)); }
+    } catch (error) {
+      if (isDuplicateStudentError(error)) {
+        showAuthPanel('login', 'An EDU-AFRIKA account already exists for this Frnxup profile. Sign in with your existing password or use Forgot password to generate a replacement.');
+      } else {
+        message(errText(error));
+      }
+    }
     finally { setBusy(button, false); }
   }
 
@@ -234,34 +250,85 @@
     show('edu-workspace');
     $('edu-student-name').textContent = state.name;
     $('edu-top-email').textContent = state.email;
-    await renderStudentProfilePhoto();
-    await loadCatalog();
-    await loadHistory();
-    await loadStudentAnalytics();
-    await loadRewardSummary();
-    await checkActiveAttempt();
+    try { await renderStudentProfilePhoto(); } catch (error) { console.warn('EDU-AFRIKA profile initialisation failed:', error); }
+    try { await loadCatalog(); }
+    catch (error) { console.warn('EDU-AFRIKA exam catalogue could not load:', error); showCatalogFailure(error); }
+    // A catalogue/API outage must not block history, analytics, rewards or an active attempt.
+    for (const task of [loadHistory, loadStudentAnalytics, loadRewardSummary, checkActiveAttempt]) {
+      try { await task(); } catch (error) { console.warn(`EDU-AFRIKA ${task.name} failed:`, error); }
+    }
+  }
+
+  function showCatalogFailure(error) {
+    const select = $('edu-exam-type');
+    if (select) {
+      select.disabled = true;
+      select.innerHTML = '<option value="">Examination list temporarily unavailable</option>';
+    }
+    const meta = $('edu-exam-meta');
+    if (meta) meta.textContent = `We could not load examination types. ${errText(error)}`;
+    const retry = $('edu-reload-exams');
+    if (retry) retry.hidden = false;
   }
 
   async function loadCatalog() {
-    const [examResult] = await Promise.all([
-      FX.client.from('edu_exam_types').select('code,name,category,duration_minutes,default_question_count,requires_course_selection,course_selection_label').eq('is_active',true).order('sort_order').order('name')
-    ]);
-    if (examResult.error) throw examResult.error;
-    state.examTypes = examResult.data || [];
     const select = $('edu-exam-type');
-    select.innerHTML = '<option value="">Choose your examination</option>' + state.examTypes.map(x => `<option value="${FX.esc(x.code)}">${FX.esc(x.name)} · ${FX.esc(x.category)}</option>`).join('');
-    $('edu-subject-list').innerHTML = '<p class="edu-muted">Choose an examination to view subjects with approved questions.</p>';
-    $('edu-exam-meta').textContent = `${state.examTypes.length} examination options are available.`;
-    const requestedExam = (new URLSearchParams(location.search).get('exam') || '').toUpperCase();
-    if (requestedExam && state.examTypes.some(x => x.code === requestedExam)) {
-      select.value = requestedExam;
-      await loadSubjects(requestedExam);
-      // A dedicated exam page deep-link returns the student to the right exam
-      // and brings the subject choices into view without another search step.
-      requestAnimationFrame(() => $('edu-selection-panel')?.scrollIntoView({behavior:'smooth',block:'start'}));
+    const meta = $('edu-exam-meta');
+    const retry = $('edu-reload-exams');
+    if (select) { select.disabled = true; select.innerHTML = '<option value="">Loading examinations…</option>'; }
+    if (meta) meta.textContent = 'Loading the examination catalogue…';
+    if (retry) retry.hidden = true;
+
+    let rows = null;
+    let directError = null;
+    try {
+      const result = await FX.client.from('edu_exam_types')
+        .select('code,name,category,duration_minutes,default_question_count,requires_course_selection,course_selection_label')
+        .eq('is_active',true).order('sort_order').order('name');
+      directError = result.error || null;
+      if (!directError && Array.isArray(result.data) && result.data.length) rows = result.data;
+    } catch (error) { directError = error; }
+
+    // Use the signed-in, SECURITY DEFINER catalogue RPC when RLS, table grants,
+    // or a stale PostgREST schema cache blocks the ordinary table request.
+    let rpcError = null;
+    if (!rows || !rows.length) {
+      try {
+        const fallback = await rpc('edu_get_exam_catalogue');
+        if (Array.isArray(fallback) && fallback.length) rows = fallback;
+      } catch (error) { rpcError = error; }
     }
+
+    state.examTypes = Array.isArray(rows) ? rows : [];
+    if (select) {
+      select.innerHTML = '<option value="">Choose your examination</option>' + state.examTypes.map(x => `<option value="${FX.esc(x.code)}">${FX.esc(x.name)} · ${FX.esc(x.category || 'Examination')}</option>`).join('');
+      select.disabled = state.examTypes.length === 0;
+    }
+    if (state.examTypes.length) {
+      if (meta) meta.textContent = `${state.examTypes.length} examination options are available.`;
+      if (retry) retry.hidden = true;
+      $('edu-subject-list').innerHTML = '<p class="edu-muted">Choose an examination to view subjects with approved questions.</p>';
+      const requestedExam = (new URLSearchParams(location.search).get('exam') || '').toUpperCase();
+      if (requestedExam && state.examTypes.some(x => x.code === requestedExam)) {
+        select.value = requestedExam;
+        try { await loadSubjects(requestedExam); }
+        catch (error) { console.warn('EDU-AFRIKA subjects could not load:', error); }
+        requestAnimationFrame(() => $('edu-selection-panel')?.scrollIntoView({behavior:'smooth',block:'start'}));
+      }
+      updateExamPageLink();
+      try { await loadRevisionTopics(); } catch (error) { console.warn('EDU-AFRIKA revision topics could not load:', error); }
+      return;
+    }
+
     updateExamPageLink();
-    loadRevisionTopics();
+    if (retry) retry.hidden = false;
+    if (meta) {
+      if (directError || rpcError) {
+        meta.textContent = `No examination list could be loaded. ${errText(rpcError || directError)} Tap “Reload examination list” to retry.`;
+      } else {
+        meta.textContent = 'No examination types are currently active. Please contact the EDU-AFRIKA administrator or reload the list.';
+      }
+    }
   }
 
   async function loadSubjects(examCode) {
@@ -1041,6 +1108,14 @@
     $('edu-question-timer-toggle').checked = localStorage.getItem('edu-afrika-question-timer') !== 'off';
     $('edu-repeat-answered-toggle').checked = localStorage.getItem('edu-afrika-repeat-answered-first') === 'on';
     $('edu-create-account').addEventListener('click',createAccount);
+    $('edu-show-login')?.addEventListener('click',()=>showAuthPanel('login','Enter your existing EDU-AFRIKA password. Forgot password is available below.'));
+    $('edu-show-create')?.addEventListener('click',()=>showAuthPanel('create','Create an account only if this Frnxup profile has never registered for EDU-AFRIKA.'));
+    $('edu-reload-exams')?.addEventListener('click',async()=>{
+      const button=$('edu-reload-exams');setBusy(button,true,'Reloading…');
+      try { await loadCatalog(); }
+      catch(error) { showCatalogFailure(error); }
+      finally { setBusy(button,false); if (state.examTypes.length) button.hidden=true; }
+    });
     $('edu-login-button').addEventListener('click',login);
     $('edu-login-password').addEventListener('keydown',event=>{if(event.key==='Enter')login()});
     $('edu-recover-button').addEventListener('click',recoverPassword);
