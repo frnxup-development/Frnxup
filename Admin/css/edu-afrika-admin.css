@@ -159,3 +159,24 @@
   .edu-compact-toggle{margin-left:auto;min-width:72px}
   .edu-ai-direct-action{width:100%}
 }
+
+/* Destination-level question routing and delivery diagnostics */
+.edu-destination-note{margin:12px 0;padding:13px 15px;border:1px solid #e5d9ef;border-left:4px solid #8b65a8;border-radius:12px;background:#f8f3fb;color:#4a3559;font-size:13px;line-height:1.55}
+.edu-destination-note b{color:#382247}
+.edu-bank-route-tools{width:100%;margin-top:14px;padding:15px;border:1px solid #dfd3e8;border-radius:14px;background:#faf7fc;display:grid;gap:10px}
+.edu-bank-route-tools> b{color:#342044;font-size:13px}
+.edu-bank-route-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
+.edu-bank-route-grid label{display:grid;gap:6px;color:#5b4a67;font-size:12px;font-weight:700}
+.edu-bank-route-grid select{width:100%;min-height:40px;padding:8px 10px;border:1px solid #d7c9e1;border-radius:9px;background:#fff;color:#2d2039}
+.edu-bank-route-grid .edu-bank-route-general{display:flex;align-items:flex-start;gap:8px;grid-column:1/-1;font-weight:500;line-height:1.45}
+.edu-bank-route-grid .edu-bank-route-general input{margin-top:3px;accent-color:#79529a}
+.edu-bank-route-grid button{justify-self:start;min-height:42px}
+.edu-bank-route-tools>small{color:#776b80;font-size:11px;line-height:1.5}
+#edu-bank-route-feedback{display:block;width:100%;margin:0;color:#4b365b;font-size:12px;line-height:1.5}
+#edu-destination-diagnostics{margin:12px 0 20px}
+#edu-destination-diagnostics .admin-table{min-width:640px}
+@media(max-width:650px){
+  .edu-bank-route-grid{grid-template-columns:1fr}
+  .edu-bank-route-grid .edu-bank-route-general{grid-column:auto}
+  .edu-bank-route-grid button{width:100%}
+}
