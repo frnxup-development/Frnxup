@@ -26,14 +26,14 @@
   <meta name="description" content="Prepare for Nigerian and international examinations with EDU-AFRIKA on Frnxup.">
   <title>EDU-AFRIKA · Frnxup</title>
   <link rel="stylesheet" href="../Css/app.css?v=20261204-support-purple-v1">
-  <link rel="stylesheet" href="../Css/edu-afrika.css?v=20261205-live-feed-avatar-competition-v1">
+  <link rel="stylesheet" href="../Css/edu-afrika.css?v=20261205-student-portal-recovery-v1">
 <link rel="stylesheet" href="/Css/frnxup-wordmark.css?v=20261204-support-purple-v1">
   <link rel="stylesheet" href="../Css/edu-afrika-start-fix.css?v=20261205-exam-start-navigation-v3"></head>
 <body class="edu-afrika-page">
   <div data-frnxup-shell aria-hidden="true"></div>
   <header class="edu-topbar">
     <a class="edu-brand" href="/Dashboard/index.html" aria-label="FRNXUP EDU-AFRIKA"><img src="/Asset/frnxup-mark.svg" alt=""><span><span class="frnxup-wordmark-text" role="img" aria-label="FRNXUP"><span class="frnxup-navy">FRN</span><span class="frnxup-x">X</span><span class="frnxup-navy">UP</span></span><b>EDU-AFRIKA</b></span></a>
-    <div class="edu-top-actions"><span id="edu-top-email" class="edu-email-chip"></span><a class="edu-competition-link" href="/Edu-Afrika/challenges.html">⚔️ Exam competition</a><a href="/Edu-Afrika/public-scores.html">Student achievements</a><a href="/Dashboard/index.html">← Frnxup Dashboard</a><img id="edu-top-avatar" class="edu-top-avatar" alt="Your Frnxup profile photo" hidden></div>
+    <div class="edu-top-actions"><span id="edu-top-email" class="edu-email-chip"></span><a class="edu-competition-link" href="/Edu-Afrika/challenges.html" aria-label="Open instant EDU-AFRIKA exam competition">⚡ Instant exam competition</a><a href="/Edu-Afrika/public-scores.html">Student achievements</a><a href="/Dashboard/index.html">← Frnxup Dashboard</a><img id="edu-top-avatar" class="edu-top-avatar" alt="Your Frnxup profile photo" hidden></div>
   </header>
   <main class="edu-shell">
     <section class="edu-hero">
@@ -50,6 +50,7 @@
       <div class="edu-info"><b>One-time password generation</b><p>EDU-AFRIKA will generate a unique 12-character password containing letters and numbers. Save it somewhere private. You will need it every time you open EDU-AFRIKA.</p></div>
       <label class="edu-check"><input id="edu-confirm-account" type="checkbox"><span>I understand that my EDU-AFRIKA password will be displayed only once and I am responsible for keeping it safe.</span></label>
       <button id="edu-create-account" class="edu-button edu-button-primary" type="button">Create EDU-AFRIKA Account</button>
+      <p class="edu-auth-switch">Already registered? <button id="edu-show-login" type="button">Sign in to your existing EDU-AFRIKA account</button></p>
       <p class="edu-small-note">Your Frnxup account must have a verified email address before registration.</p>
     </section>
 
@@ -59,6 +60,7 @@
       <label class="edu-label" for="edu-login-password">12-character EDU-AFRIKA password</label><div class="edu-password-wrap"><input id="edu-login-password" class="edu-input" type="password" minlength="12" maxlength="12" autocomplete="current-password" placeholder="Enter your EDU password"><button id="edu-toggle-password" type="button" aria-label="Show password">Show</button></div>
       <button id="edu-login-button" class="edu-button edu-button-primary" type="button">Sign in to EDU-AFRIKA</button>
       <button id="edu-recover-button" class="edu-button edu-button-quiet" type="button">Forgot password? Generate a new one using your signed-in Frnxup account</button>
+      <p class="edu-auth-switch">New to EDU-AFRIKA? <button id="edu-show-create" type="button">Create a student account</button></p>
       <p class="edu-small-note">Your password is never saved in the browser. After sign-in, a secure tab session keeps you signed in while you move between exam information and the CBT.</p>
     </section>
 
@@ -71,14 +73,15 @@
     </section>
 
     <section id="edu-workspace" hidden>
-      <div class="edu-welcome-row"><div class="edu-welcome-profile"><div class="edu-profile-avatar" id="edu-profile-avatar"><span id="edu-profile-initials">S</span><img id="edu-profile-picture" alt="Your Frnxup profile photo" hidden></div><div><span class="edu-eyebrow">STUDENT WORKSPACE</span><h2>Welcome, <span id="edu-student-name">Student</span></h2><p>Choose your examination, select the subjects you are preparing for and start a practice test.</p></div></div><div class="edu-welcome-actions"><a href="/Edu-Afrika/challenges.html" class="edu-competition-cta">⚔️ Compete with a student</a><span class="edu-secure-badge">✓ EDU account verified</span></div></div>
+      <div class="edu-welcome-row"><div class="edu-welcome-profile"><div class="edu-profile-avatar" id="edu-profile-avatar"><span id="edu-profile-initials">S</span><img id="edu-profile-picture" alt="Your Frnxup profile photo" hidden></div><div><span class="edu-eyebrow">STUDENT WORKSPACE</span><h2>Welcome, <span id="edu-student-name">Student</span></h2><p>Choose your examination, select the subjects you are preparing for and start a practice test.</p></div></div><div class="edu-welcome-actions"><a href="/Edu-Afrika/challenges.html" class="edu-competition-cta" aria-label="Start an instant exam competition with another student">⚡ Start instant competition</a><span class="edu-secure-badge">✓ EDU account verified</span></div></div>
       <div id="edu-resume-banner" class="edu-resume-banner" hidden><div><b>You have an unfinished exam</b><span id="edu-resume-caption">Resume your last practice session.</span></div><button id="edu-resume-button" class="edu-button edu-button-light" type="button">Resume exam →</button></div>
       <div class="edu-workspace-grid">
         <section id="edu-selection-panel" class="edu-panel edu-selection-panel">
           <div class="edu-panel-title"><span class="edu-step">03</span><div><h3>Build your practice test</h3><p>Choose one exam and the subjects you want to practise.</p></div></div>
           <label class="edu-label" for="edu-exam-type">Examination type</label><select id="edu-exam-type" class="edu-input"><option value="">Loading examinations…</option></select>
           <div class="edu-exam-page-action"><button id="edu-open-exam-page" class="edu-button edu-button-quiet" type="button" disabled>View exam information ↗</button><span>Optional · return here to start your CBT.</span></div>
-          <div id="edu-exam-meta" class="edu-exam-meta"></div>
+          <div id="edu-exam-meta" class="edu-exam-meta" aria-live="polite"></div>
+          <button id="edu-reload-exams" class="edu-button edu-button-quiet edu-reload-exams" type="button" hidden>Reload examination list</button>
           <div id="edu-programme-wrap" class="edu-programme-wrap" hidden>
             <label class="edu-label" id="edu-programme-label" for="edu-programme-select">Course / subject combination</label>
             <select id="edu-programme-select" class="edu-input"><option value="">Choose your course / combination</option></select>
@@ -137,6 +140,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../js/config.js?v=20261204-support-purple-v1"></script>
   <script src="../js/core.js?v=20261204-support-purple-v1"></script>
-  <script src="../js/edu-afrika.js?v=20261205-live-feed-avatar-competition-v1"></script>
+  <script src="../js/edu-afrika.js?v=20261205-student-portal-recovery-v1"></script>
 </body>
 </html>
