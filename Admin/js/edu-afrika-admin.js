@@ -53,7 +53,6 @@
     if (examOptions.length) $('edu-coverage-exam').value = examOptions[0].code;
     if ($('edu-bank-route-exam')) $('edu-bank-route-exam').innerHTML = optionsHTML(examOptions,'code','name','Choose destination exam');
     if ($('edu-bank-route-subject')) $('edu-bank-route-subject').innerHTML = optionsHTML(activeSubjects,'code','name',"Keep each question's current subject");
-    if ($('edu-reuse-exam')) { $('edu-reuse-exam').innerHTML = optionsHTML(examOptions,'code','name','Choose an examination'); if (examOptions.length) $('edu-reuse-exam').value = examOptions[0].code; }
     $('edu-programme-exam').innerHTML = optionsHTML(examOptions,'code','name','Choose examination');
     $('edu-ai-exam').innerHTML = optionsHTML(examOptions,'code','name','Choose examination');
     $('edu-blueprint-exam').innerHTML = optionsHTML(examOptions,'code','name','Choose examination');
@@ -97,42 +96,6 @@
     $('edu-admin-stats').innerHTML = entries.map(([label,value,caption])=>`<article><small>${esc(label)}</small><b>${Number(value||0).toLocaleString()}</b><span>${esc(caption)}</span></article>`).join('');
   }
 
-  async function loadQuestionReuseSettings() {
-    const exam = $('edu-reuse-exam')?.value;
-    const select = $('edu-reuse-limit');
-    if (!exam || !select) return;
-    select.disabled = true;
-    try {
-      const {data,error}=await FX.client.from('edu_question_reuse_settings')
-        .select('max_deliveries_per_student').eq('exam_code',exam).maybeSingle();
-      if (error) throw error;
-      select.value = String(data?.max_deliveries_per_student || 2);
-      const note=$('edu-reuse-feedback');
-      if(note) note.textContent = `Current policy for ${exam}: maximum ${select.value} delivery/deliveries of each question to one learner.`;
-    } catch(error) {
-      const note=$('edu-reuse-feedback');
-      if(note) note.textContent = `Repetition settings unavailable: ${error.message || 'Apply the EDU-AFRIKA question repair migration.'}`;
-    } finally { select.disabled=false; }
-  }
-
-  async function saveQuestionReuseSettings() {
-    const exam=$('edu-reuse-exam')?.value;
-    const limit=Number($('edu-reuse-limit')?.value);
-    const note=$('edu-reuse-feedback');
-    const button=$('edu-reuse-save');
-    if(!exam || !Number.isInteger(limit) || limit<1 || limit>10){if(note)note.textContent='Choose an examination and a repetition limit from 1 to 10.';return;}
-    if(button){button.disabled=true;button.textContent='Saving…';}
-    try{
-      const {error}=await FX.client.from('edu_question_reuse_settings').upsert({
-        exam_code:exam,max_deliveries_per_student:limit,updated_by:FX.user?.id||null,updated_at:new Date().toISOString()
-      },{onConflict:'exam_code'});
-      if(error)throw error;
-      if(note)note.textContent=`Saved: each learner can receive the same ${exam} question at most ${limit} time(s). Fresh questions are preferred first.`;
-      await loadCoverage();
-    }catch(error){if(note)note.textContent=`Could not save repetition policy: ${error.message||'Unknown error'}`;}
-    finally{if(button){button.disabled=false;button.textContent='Save repetition policy';}}
-  }
-
   async function loadCoverage() {
     const examCode=$('edu-coverage-exam')?.value;
     const host=$('edu-coverage-table');
@@ -154,14 +117,14 @@
           diagnosticsHost.innerHTML=diagnosticRows.length?`<div class="edu-destination-note"><b>Important:</b> the headline totals above combine all exams and subjects. Students only receive unique, valid questions tagged to the exact selected examination, subject and eligible programme scope. Use the Question bank routing tool below to correct destinations for selected published rows.</div><table class="admin-table"><thead><tr><th>Subject</th><th>Published rows</th><th>Unique student-ready</th><th>Duplicate rows</th><th>General pool</th><th>Programme-scoped</th></tr></thead><tbody>${diagnosticRows.map(r=>`<tr><td><b>${esc(r.subject_name||r.subject_code)}</b><small>${esc(r.subject_code)}</small></td><td>${Number(r.published_rows||0).toLocaleString()}</td><td><b>${Number(r.eligible_unique||0).toLocaleString()}</b></td><td>${Number(r.duplicate_rows||0).toLocaleString()}</td><td>${Number(r.general_unique||0).toLocaleString()}</td><td>${Number(r.programme_scoped_unique||0).toLocaleString()}</td></tr>`).join('')}</tbody></table>`:'<p class="edu-admin-empty">No question destinations were found for this examination.</p>';
         }catch(diagnosticError){diagnosticsHost.innerHTML=`<p class="edu-admin-empty">Destination diagnostics unavailable: ${esc(diagnosticError.message||'Apply the latest question-pool routing migration.')}</p>`;}
       }
-      host.innerHTML=`<table class="admin-table"><thead><tr><th>Course / combination</th><th>Subject</th><th>Total</th><th>AI generated</th><th>Draft</th><th>Awaiting review</th><th>Approved</th><th>Published & deliverable</th><th>Never issued</th><th>Ever issued</th><th>Rejected</th><th>Blocked</th><th>Invalid published</th><th>Student delivery check</th><th>Per-student cap</th></tr></thead><tbody>${rows.map(r=>{
+      host.innerHTML=`<table class="admin-table"><thead><tr><th>Course / combination</th><th>Subject</th><th>Total</th><th>AI generated</th><th>Draft</th><th>Awaiting review</th><th>Approved</th><th>Published & deliverable</th><th>Never issued</th><th>Ever issued</th><th>Rejected</th><th>Blocked</th><th>Invalid published</th><th>Student delivery check</th><th>Repeat policy</th></tr></thead><tbody>${rows.map(r=>{
         const never=Number(r.never_issued_count ?? r.unused_count)||0;
         const ever=Number(r.ever_issued_count)||0;
         const published=Number(r.published_count)||0;
         const ready=!!r.student_delivery_ready;
         const status=!r.programme_verified?['Course mapping not verified','is-empty']:!r.programme_active?['Course mapping inactive','is-empty']:published>0&&ready?['Eligible for student delivery','is-ready']:['No valid published questions','is-empty'];
-        return `<tr><td>${esc(r.programme_name||'General question pool')}<small>${r.programme_verified?'Verified':'Not verified'} · ${r.programme_active?'Active':'Inactive'}</small></td><td><b>${esc(r.subject_name||r.subject_code)}</b><small>${esc(r.subject_code)}</small></td><td>${Number(r.total_questions||0).toLocaleString()}</td><td>${Number(r.generated_count||0).toLocaleString()}</td><td>${Number(r.draft_count||0).toLocaleString()}</td><td>${Number(r.review_count||0).toLocaleString()}</td><td>${Number(r.approved_count||0).toLocaleString()}</td><td><b>${published.toLocaleString()}</b><small>Available to new learners</small></td><td>${never.toLocaleString()}</td><td>${ever.toLocaleString()}</td><td>${Number(r.rejected_count||0).toLocaleString()}</td><td>${Number(r.blocked_count||0).toLocaleString()}</td><td>${Number(r.invalid_published_count||0).toLocaleString()}</td><td><span class="edu-coverage-status ${status[1]}">${status[0]}</span></td><td>${Number(r.repeat_limit)||2}×</td></tr>`;
-      }).join('')}</tbody></table><p class="edu-syllabus-hint">This table is grouped by exact examination, subject and programme. The student page uses the same published, structurally-valid and approved-or-released rules, plus the learner’s own repetition history. Global cards above combine all destinations.</p>`;
+        return `<tr><td>${esc(r.programme_name||'General question pool')}<small>${r.programme_verified?'Verified':'Not verified'} · ${r.programme_active?'Active':'Inactive'}</small></td><td><b>${esc(r.subject_name||r.subject_code)}</b><small>${esc(r.subject_code)}</small></td><td>${Number(r.total_questions||0).toLocaleString()}</td><td>${Number(r.generated_count||0).toLocaleString()}</td><td>${Number(r.draft_count||0).toLocaleString()}</td><td>${Number(r.review_count||0).toLocaleString()}</td><td>${Number(r.approved_count||0).toLocaleString()}</td><td><b>${published.toLocaleString()}</b><small>Available to eligible learners</small></td><td>${never.toLocaleString()}</td><td>${ever.toLocaleString()}</td><td>${Number(r.rejected_count||0).toLocaleString()}</td><td>${Number(r.blocked_count||0).toLocaleString()}</td><td>${Number(r.invalid_published_count||0).toLocaleString()}</td><td><span class="edu-coverage-status ${status[1]}">${status[0]}</span></td><td><b>Unlimited</b></td></tr>`;
+      }).join('')}</tbody></table><p class="edu-syllabus-hint">This table is grouped by exact examination, subject and programme. The student page uses the same published, structurally-valid and approved-or-released rules, plus the learner’s own history to prefer unseen questions before repeat practice. Repeat delivery is unlimited. Global cards above combine all destinations.</p>`;
     }catch(error){host.innerHTML=`<p class="edu-admin-empty">Coverage could not be loaded: ${esc(error.message||'Unknown error')}. Apply the latest EDU-AFRIKA question repair migration.</p>`;}
   }
 
@@ -1067,7 +1030,7 @@
       await loadTopics();
       clearQuestionBankFilters();
       await Promise.all([loadProgrammes(),loadStats(),fetchQuestions()]);
-      await Promise.all([loadBlueprints(),loadReports(),loadCoverage(),loadPerformanceAnalytics(),loadQuestionReuseSettings()]);
+      await Promise.all([loadBlueprints(),loadReports(),loadCoverage(),loadPerformanceAnalytics()]);
       $('edu-question-type').addEventListener('change',toggleQuestionFields);
       $('edu-question-subject').addEventListener('change',()=>refreshQuestionTopicOptions(''));
       $('edu-exam-checks').addEventListener('change',()=>refreshQuestionProgrammeOptions(selectedValues($('edu-question-programmes'))));
@@ -1105,8 +1068,6 @@
       $('edu-programme-table').addEventListener('click',programmeAction);
       $('edu-programme-import-form').addEventListener('submit',importProgrammesCSV);
       $('edu-coverage-exam').addEventListener('change',loadCoverage);
-      $('edu-reuse-exam')?.addEventListener('change',loadQuestionReuseSettings);
-      $('edu-reuse-save')?.addEventListener('click',saveQuestionReuseSettings);
       $('edu-coverage-refresh').addEventListener('click',loadCoverage);
       $('edu-programme-template').addEventListener('click',downloadProgrammeTemplate);
       $('edu-ai-form').addEventListener('submit',generateAIDrafts);
@@ -1123,5 +1084,5 @@
       throw error;
     }
   };
-  window.refreshEduAfrikaAdmin = async function(){await Promise.all([loadStats(),fetchQuestions(),loadProgrammes(),loadBlueprints(),loadReports(),loadTopics(),loadCoverage(),loadPerformanceAnalytics(),loadQuestionReuseSettings()]);notify('EDU-AFRIKA data refreshed.');};
+  window.refreshEduAfrikaAdmin = async function(){await Promise.all([loadStats(),fetchQuestions(),loadProgrammes(),loadBlueprints(),loadReports(),loadTopics(),loadCoverage(),loadPerformanceAnalytics()]);notify('EDU-AFRIKA data refreshed.');};
 })();
