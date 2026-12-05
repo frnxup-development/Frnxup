@@ -100,13 +100,31 @@ function extractUsage(payload: any) {
   const output = Number(u.completion_tokens ?? u.output_tokens ?? u.outputTokens ?? u.tokens?.output ?? u.billed_units?.output_tokens ?? 0) || 0;
   return { input, output };
 }
-async function retryTransientFetch(url: string, init: RequestInit, attempts = 3) {
+// Provider requests have their own bounded deadline. A fresh AbortController is
+// created for each HTTP attempt: reusing an expired AbortSignal caused every retry
+// to fail immediately with the unhelpful 'Signal timed out' message.
+async function retryTransientFetch(url: string, init: RequestInit, attempts = 2, timeoutMs = 90000) {
+  const deadline = Date.now() + Math.max(1000, timeoutMs);
   let response: Response | null = null;
   for (let attempt = 0; attempt < attempts; attempt++) {
-    response = await fetch(url, init);
+    const remainingMs = deadline - Date.now();
+    if (remainingMs <= 0) throw new Error(`AI provider request exceeded its ${Math.max(1, Math.round(timeoutMs / 1000))}-second response window. EDU-AFRIKA saves no questions from a timed-out request. Retry this smaller batch or choose a faster model.`);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), remainingMs);
+    try {
+      response = await fetch(url, { ...init, signal: controller.signal });
+    } catch (error) {
+      if (controller.signal.aborted || (error as Error)?.name === 'TimeoutError' || (error as Error)?.name === 'AbortError') {
+        throw new Error(`AI provider did not respond within ${Math.max(1, Math.round(timeoutMs / 1000))} seconds. EDU-AFRIKA now sends smaller question batches; retry this batch or choose a faster model. No questions from this timed-out batch were saved.`);
+      }
+      throw error;
+    } finally {
+      clearTimeout(timer);
+    }
     if (![429, 500, 502, 503, 504].includes(response.status) || attempt === attempts - 1) return response;
     const retryAfter = Number(response.headers.get('retry-after') || 0);
-    const waitMs = retryAfter > 0 ? Math.min(10000, retryAfter * 1000) : 800 * (2 ** attempt);
+    const waitMs = retryAfter > 0 ? Math.min(5000, retryAfter * 1000) : 700 * (2 ** attempt);
+    if (Date.now() + waitMs >= deadline) return response;
     await new Promise(resolve => setTimeout(resolve, waitMs));
   }
   return response as Response;
@@ -118,17 +136,22 @@ function friendlyProviderError(payload: any, status: number) {
   }
   return detail || `AI provider returned HTTP ${status}. Check the model ID, API key, region and account quota.`;
 }
-async function providerRequest(provider: Provider, config: any, apiKey: string, messages: any[], maxTokens = 1500) {
-  const signal = AbortSignal.timeout(60000);
+async function providerRequest(provider: Provider, config: any, apiKey: string, messages: any[], maxTokens = 1500, timeoutMs = 90000) {
+  const deadline = Date.now() + Math.max(1000, timeoutMs);
+  const remaining = () => {
+    const ms = deadline - Date.now();
+    if (ms < 1000) throw new Error('The AI provider request used its full response window. Retry with a smaller question batch.');
+    return ms;
+  };
   if (provider.protocol === 'cloudflare') {
     if (!config.account_id) throw new Error('Enter the Cloudflare Account ID in provider configuration.');
     const modelPath = String(config.model).split('/').map((part:string)=>encodeURIComponent(part)).join('/');
     const url = `${config.api_base_url.replace(/\/$/, '')}/accounts/${encodeURIComponent(config.account_id)}/ai/run/${modelPath}`;
     const response = await retryTransientFetch(url, {
-      method: 'POST', signal,
+      method: 'POST',
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ messages, max_tokens: maxTokens, temperature: 0.2 }),
-    });
+    }, 2, remaining());
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(friendlyProviderError({ error: { message: payload?.errors?.[0]?.message || payload?.error?.message } }, response.status));
     return { text: extractContent(payload), usage: extractUsage(payload), model: config.model };
@@ -137,18 +160,19 @@ async function providerRequest(provider: Provider, config: any, apiKey: string, 
   const url = `${config.api_base_url.replace(/\/$/, '')}/chat/completions`;
   const baseBody = { model: config.model, messages, temperature: 0.2, max_tokens: maxTokens };
   let response = await retryTransientFetch(url, {
-    method: 'POST', signal,
+    method: 'POST',
     headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', ...(provider.code === 'openrouter' ? { 'HTTP-Referer': 'https://frnxup.com', 'X-Title': 'EDU-AFRIKA' } : {}) },
     body: JSON.stringify({ ...baseBody, response_format: { type: 'json_object' } }),
-  });
+  }, 2, remaining());
   let payload = await response.json().catch(() => ({}));
-  // A few OpenAI-compatible endpoints do not implement response_format. Retry without it.
+  // A few OpenAI-compatible endpoints do not implement response_format. Retry without it
+  // only while the original request's total deadline still has time remaining.
   if (!response.ok && [400, 404, 422].includes(response.status)) {
     response = await retryTransientFetch(url, {
-      method: 'POST', signal,
+      method: 'POST',
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', ...(provider.code === 'openrouter' ? { 'HTTP-Referer': 'https://frnxup.com', 'X-Title': 'EDU-AFRIKA' } : {}) },
       body: JSON.stringify(baseBody),
-    });
+    }, 2, remaining());
     payload = await response.json().catch(() => ({}));
   }
   if (!response.ok) throw new Error(friendlyProviderError(payload, response.status));
@@ -202,16 +226,18 @@ async function fingerprint(text: string) {
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
   return [...new Uint8Array(hash)].map(x => x.toString(16).padStart(2, '0')).join('');
 }
-async function collectHashes(service: any, table: string, column: string) {
-  const set = new Set<string>(); let offset = 0; const pageSize = 1000; const hardLimit = 100000;
-  while (offset < hardLimit) {
-    const { data, error } = await service.from(table).select(column).not(column, 'is', null).range(offset, offset + pageSize - 1);
+// Check only fingerprints for the current candidate batch. Scanning the entire
+// question/delivery bank on every request made generation slower as the bank grew.
+async function lookupCandidateHashes(service: any, table: string, column: string, hashes: string[]) {
+  const set = new Set<string>();
+  if (!hashes.length) return set;
+  for (let start = 0; start < hashes.length; start += 100) {
+    const part = hashes.slice(start, start + 100);
+    const { data, error } = await service.from(table).select(column).in(column, part);
     if (error) throw error;
     for (const row of data || []) if (row[column]) set.add(String(row[column]));
-    if (!data || data.length < pageSize) return set;
-    offset += pageSize;
   }
-  throw new Error(`The ${table} ledger exceeds the safe duplicate-scan limit. Ask the database administrator to run a server-side duplicate check before generating more questions.`);
+  return set;
 }
 async function collectRecentQuestionTexts(service: any) {
   const { data, error } = await service.from('edu_questions').select('question_text').order('created_at', { ascending:false }).limit(1500);
@@ -368,7 +394,7 @@ Deno.serve(async (req) => {
       const result = await providerRequest(provider, config, apiKey, [
         { role: 'system', content: 'You are a connection test. Reply with a short JSON object only.' },
         { role: 'user', content: 'Return exactly {"ok":true,"provider":"connected"}.' },
-      ], 100);
+      ], 100, 25000);
       if (!result.text) throw new Error('The provider responded but returned no text. Check whether the selected model supports chat completions.');
       await service.from('edu_ai_provider_configs').update({ last_tested_at: new Date().toISOString(), last_test_status: 'success', last_test_message: 'Connection successful.', updated_at: new Date().toISOString() }).eq('provider_code', providerCode);
       return json({ ok: true, message: `${provider.name} connected successfully.`, model: config.model });
@@ -392,7 +418,7 @@ Deno.serve(async (req) => {
   const count = Number(body?.count || 10);
   const syllabusYear = Number(body?.syllabus_year || 0) || null;
   if (!examCode || !subjectCode || !examName || !subjectName) return json({ error: 'Choose an examination and subject destination.' }, 400);
-  if (!Number.isInteger(count) || count < 1 || count > 100) return json({ error: 'Generate between 1 and 100 questions per destination.' }, 400);
+  if (!Number.isInteger(count) || count < 1 || count > 20) return json({ error: 'Generate between 1 and 20 questions per server request. The admin page automatically divides larger requests into smaller batches.' }, 400);
   if (!['easy','medium','hard','mixed'].includes(difficulty)) return json({ error: 'Choose a valid difficulty.' }, 400);
   if (!['mcq','fill_gap','mixed'].includes(format)) return json({ error: 'Choose a valid question format.' }, 400);
 
@@ -430,7 +456,11 @@ Deno.serve(async (req) => {
   if (mappingError) return json({ error: `Automatic examination topic routing failed: ${mappingError.message}` }, 500);
   const existingByKey = new Map<string, any>((existingMappings || []).map((row: any) => [`${row.topic_id}:${row.syllabus_year}`, row] as [string, any]));
   const targetYearFor = (topic: any) => syllabusYear || Number(topic.syllabus_year || 2026);
-  const routePayload = topicRows.map((topic: any) => {
+  const routePayload = topicRows.filter((topic: any) => {
+    const targetYear = targetYearFor(topic);
+    const old = existingByKey.get(`${topic.id}:${targetYear}`);
+    return !old || !old.is_active;
+  }).map((topic: any) => {
     const targetYear = targetYearFor(topic);
     const old = existingByKey.get(`${topic.id}:${targetYear}`);
     return {
@@ -458,8 +488,20 @@ Deno.serve(async (req) => {
   if (defaultTopic && !allAllowedTopicRows.some((row: any) => row.topic_code.toUpperCase() === defaultTopic))
     return json({ error: 'The selected topic is not active in this subject catalogue. Activate it in the Subject Topic Catalogue; syllabus verification is not required.' }, 400);
   const allowedTopicRows = defaultTopic ? allAllowedTopicRows.filter((row: any) => row.topic_code.toUpperCase() === defaultTopic) : allAllowedTopicRows;
-  const allowedTopics = new Set<string>(allowedTopicRows.map((x: any) => String(x.topic_code).toUpperCase()));
-  if (!allowedTopics.size) return json({ error: `No active catalogue topics could be routed for ${subjectName} under ${examName}.` }, 400);
+  if (!allowedTopicRows.length) return json({ error: `No active catalogue topics could be routed for ${subjectName} under ${examName}.` }, 400);
+  // A full subject catalogue can contain hundreds of topics. Sending all topic
+  // descriptions with each request inflated the prompt and made every provider
+  // more likely to hit its response timeout. Each short request rotates through
+  // a bounded topic window while still validating output against that window.
+  const topicOffsetInput = Number(body?.topic_offset || 0);
+  const topicOffset = Number.isFinite(topicOffsetInput) ? Math.max(0, Math.floor(topicOffsetInput)) : 0;
+  const promptTopicLimit = 24;
+  let promptTopicRows = allowedTopicRows;
+  if (!defaultTopic && allowedTopicRows.length > promptTopicLimit) {
+    const startAt = topicOffset % allowedTopicRows.length;
+    promptTopicRows = Array.from({ length: promptTopicLimit }, (_, index) => allowedTopicRows[(startAt + index) % allowedTopicRows.length]);
+  }
+  const allowedTopics = new Set<string>(promptTopicRows.map((x: any) => String(x.topic_code).toUpperCase()));
   // Optional provider-specific daily caps reset at 00:00 UTC. The check is
   // based on attempted batch/question volume, so failed provider calls still
   // count toward the daily cap and cannot be retried endlessly for free.
@@ -486,10 +528,19 @@ Deno.serve(async (req) => {
   if (batchError || !batch) return json({ error: batchError?.message || 'Could not create generation history record.' }, 500);
 
   try {
-    const topicDescription = allowedTopicRows.map((x: any) => {
-      const description = String(x.topic_description || '').trim();
-      const outcomes = Array.isArray(x.learning_outcomes) ? x.learning_outcomes.map((item: any) => String(item || '').trim()).filter(Boolean).join('; ') : '';
-      return `- ${x.topic_code}: ${x.topic_name}${description ? ` — ${description}` : ''}${outcomes ? `\n  Learning outcomes: ${outcomes}` : ''}`;
+    // Supabase Edge Functions have a finite execution window. Keep all AI calls
+    // inside a shared budget and reserve time for duplicate checks, inserts and
+    // the final response instead of allowing several independent 90s waits.
+    const generationDeadline = started + 105000;
+    const nextProviderTimeout = (preferredMs: number) => {
+      const remainingMs = generationDeadline - Date.now() - 15000;
+      if (remainingMs < 5000) throw new Error('The generation request is approaching its safe execution limit. Retry this smaller batch; no additional provider call was started.');
+      return Math.min(preferredMs, remainingMs);
+    };
+    const topicDescription = promptTopicRows.map((x: any) => {
+      const description = String(x.topic_description || '').trim().slice(0, 260);
+      const outcomes = Array.isArray(x.learning_outcomes) ? x.learning_outcomes.map((item: any) => String(item || '').trim()).filter(Boolean).join('; ').slice(0, 300) : '';
+      return `- ${x.topic_code}: ${String(x.topic_name || '').slice(0, 140)}${description ? ` — ${description}` : ''}${outcomes ? `\n  Learning outcomes: ${outcomes}` : ''}`;
     }).join('\n');
     const system = [
       'You are EDU-AFRIKA\'s exam-preparation question author. Generate original practice questions only; never claim they are official past questions.',
@@ -512,7 +563,7 @@ Deno.serve(async (req) => {
       `Requested questions: ${count}. Every result must have a topic_code from the list above.`,
     ].join('\n');
     let generationMessages = [ { role:'system', content:system }, { role:'user', content:userPrompt } ];
-    let response = await providerRequest(provider, config, apiKey, generationMessages, Math.min(24000, 1200 + count * 240));
+    let response = await providerRequest(provider, config, apiKey, generationMessages, Math.min(6000, 1200 + count * 360), nextProviderTimeout(85000));
     let parsed: any = null;
     let returned: any[] = [];
     let generationCount = count;
@@ -531,7 +582,7 @@ Deno.serve(async (req) => {
       const reducedSystem = system.replace(`Return exactly ${count} objects.`, `Return exactly ${generationCount} objects.`);
       const reducedPrompt = userPrompt.replace(`Requested questions: ${count}.`, `Requested questions: ${generationCount} (reduced recovery batch).`);
       generationMessages = [ { role:'system', content:reducedSystem }, { role:'user', content:reducedPrompt } ];
-      response = await providerRequest(provider, config, apiKey, generationMessages, Math.min(10000, 1000 + generationCount * 220));
+      response = await providerRequest(provider, config, apiKey, generationMessages, Math.min(5000, 1000 + generationCount * 280), nextProviderTimeout(35000));
       if (response.text.trim()) {
         try { parsed = parseJsonText(response.text); returned = Array.isArray(parsed?.questions) ? parsed.questions : []; }
         catch (parseError) { firstEmptyReason += ` Recovery JSON parse: ${(parseError as Error).message}`; }
@@ -544,7 +595,7 @@ Deno.serve(async (req) => {
       const singleSystem = system.replace(/Return exactly \d+ objects\./, 'Return exactly 1 object. Add no commentary, markdown, or trailing commas. Keep every string concise and escape quotation marks inside strings.');
       const singlePrompt = userPrompt.replace(/Requested questions: \d+\./, 'Requested questions: 1.');
       generationMessages = [ { role:'system', content:singleSystem }, { role:'user', content:singlePrompt } ];
-      response = await providerRequest(provider, config, apiKey, generationMessages, 2200);
+      response = await providerRequest(provider, config, apiKey, generationMessages, 2200, nextProviderTimeout(20000));
       if (response.text.trim()) {
         try { parsed = parseJsonText(response.text); returned = Array.isArray(parsed?.questions) ? parsed.questions : []; }
         catch (parseError) { firstEmptyReason += ` Single-question JSON parse: ${(parseError as Error).message}`; }
@@ -559,7 +610,7 @@ Deno.serve(async (req) => {
           { role:'system', content:'Act as a cautious second-pass consistency checker. Re-check each question and compare the proposed answer and explanation, but do not claim independent verification; return JSON only: {"checks":[{"index":0,"verdict":"consistent|incorrect|uncertain","note":"brief reason"}]}. Do not guess. Use uncertain when the question is ambiguous or cannot be verified from the supplied information.' },
           { role:'user', content:JSON.stringify({subject:subjectName,questions:returned.slice(0,generationCount).map((q:any,index:number)=>({index,question_text:q.question_text,question_type:q.question_type,options:q.options,proposed_correct_answer:q.correct_answer,explanation:q.explanation}))}) },
         ];
-        const secondPass = await providerRequest(provider, config, apiKey, verifyMessages, Math.min(12000, 600 + count * 120));
+        const secondPass = await providerRequest(provider, config, apiKey, verifyMessages, Math.min(3000, 600 + count * 120), nextProviderTimeout(18000));
         const checkJson = parseJsonText(secondPass.text);
         for (const check of Array.isArray(checkJson?.checks) ? checkJson.checks : []) {
           const index = Number(check.index); const verdict = String(check.verdict || '').toLowerCase();
@@ -571,10 +622,16 @@ Deno.serve(async (req) => {
       }
     }
 
-    const existingHashes = await collectHashes(service, 'edu_questions', 'duplicate_hash');
-    const deliveredHashes = await collectHashes(service, 'edu_question_deliveries', 'question_fingerprint');
-    const aiClaimHashes = await collectHashes(service, 'edu_ai_question_fingerprint_claims', 'question_fingerprint');
-    const recentQuestionTexts = await collectRecentQuestionTexts(service);
+    const candidateHashes = [...new Set(await Promise.all(returned.slice(0, generationCount)
+      .map((row: any) => String(row?.question_text || '').trim())
+      .filter((text: string) => text.length >= 5)
+      .map((text: string) => fingerprint(text))))];
+    const [existingHashes, deliveredHashes, aiClaimHashes, recentQuestionTexts] = await Promise.all([
+      lookupCandidateHashes(service, 'edu_questions', 'duplicate_hash', candidateHashes),
+      lookupCandidateHashes(service, 'edu_question_deliveries', 'question_fingerprint', candidateHashes),
+      lookupCandidateHashes(service, 'edu_ai_question_fingerprint_claims', 'question_fingerprint', candidateHashes),
+      collectRecentQuestionTexts(service),
+    ]);
     const usedHashes = new Set([...existingHashes, ...deliveredHashes, ...aiClaimHashes]);
     let accepted: any[] = []; const rejected: { reason: string; question: string }[] = [];
     const batchTexts: string[] = [];
@@ -670,7 +727,10 @@ Deno.serve(async (req) => {
       message:`${insertedCount} question(s) saved to the AI review queue. Nothing was published to students.`,
     });
   } catch (error) {
-    const message = (error as Error).message || 'AI generation failed.';
+    const rawMessage = (error as Error).message || 'AI generation failed.';
+    const message = /signal timed out|timeout|timed out/i.test(rawMessage)
+      ? 'The AI request exceeded its response window. EDU-AFRIKA now limits each request to a smaller question batch and a shorter topic prompt. Retry this batch; any previously completed batches remain saved.'
+      : rawMessage;
     await service.from('edu_ai_generation_batches').update({ status:'failed', error_message:message.slice(0,1000), duration_ms:Date.now()-started, completed_at:new Date().toISOString() }).eq('id',batch.id);
     return json({ error:message, batch_id:batch.id }, 502);
   }
