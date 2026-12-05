@@ -1,7 +1,8 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const state = { user:null, email:'', name:'Student', sessionToken:'', pendingPassword:'', flaggedQuestions:new Set(), exams:[], subjects:[], programmes:[], activeExam:null, programmeRequired:false, requiredMissing:[], questions:[], attempt:null, currentIndex:0, timer:null, timerEnabled:true, autoAdvancing:false, timerVersion:0, saveTimers:new Map(), examTypes:[], history:[], topicKey:'', topics:[] }; 
-  const EDU_SESSION_KEY = 'frnxup_edu_student_session_v1';
+  const EDU_SESSION_KEY = 'frnxup_edu_student_session_v2';
+  const EDU_SESSION_LEGACY_KEY = 'frnxup_edu_student_session_v1';
   const sections = ['edu-loading','edu-create-panel','edu-login-panel','edu-password-issued','edu-workspace','edu-exam-view','edu-result-view'];
   const show = (id) => { sections.forEach(key => { if ($(key)) $(key).hidden = key !== id; }); };
   const errText = (error) => error?.message || 'The request could not be completed. Please try again.';
@@ -25,18 +26,50 @@
     return data;
   }
   function readEduSession() {
-    try { return sessionStorage.getItem(EDU_SESSION_KEY) || ''; } catch (_) { return ''; }
+    // Prefer the current-tab token, then the short-lived cross-tab backup. The
+    // server remains authoritative and validates the token on every restoration.
+    try {
+      const current = sessionStorage.getItem(EDU_SESSION_KEY);
+      if (current) return current;
+    } catch (_) {}
+    try {
+      const shared = localStorage.getItem(EDU_SESSION_KEY);
+      if (shared) return shared;
+    } catch (_) {}
+    try {
+      const legacy = sessionStorage.getItem(EDU_SESSION_LEGACY_KEY) || localStorage.getItem(EDU_SESSION_LEGACY_KEY);
+      return legacy || '';
+    } catch (_) { return ''; }
+  }
+  function writeEduSession(token) {
+    let stored = false;
+    try { sessionStorage.setItem(EDU_SESSION_KEY, token); stored = true; } catch (_) {}
+    // This is an opaque, random, server-validated token (never the EDU password).
+    // localStorage allows recovery if the exam information page opens a new tab.
+    try { localStorage.setItem(EDU_SESSION_KEY, token); stored = true; } catch (_) {}
+    if (!stored) throw new Error('This browser could not keep your secure EDU session. Enable site storage and try again.');
+    try { sessionStorage.removeItem(EDU_SESSION_LEGACY_KEY); } catch (_) {}
+    try { localStorage.removeItem(EDU_SESSION_LEGACY_KEY); } catch (_) {}
   }
   function clearEduSession() {
     state.sessionToken = '';
-    try { sessionStorage.removeItem(EDU_SESSION_KEY); } catch (_) {}
+    try { sessionStorage.removeItem(EDU_SESSION_KEY); sessionStorage.removeItem(EDU_SESSION_LEGACY_KEY); } catch (_) {}
+    try { localStorage.removeItem(EDU_SESSION_KEY); localStorage.removeItem(EDU_SESSION_LEGACY_KEY); } catch (_) {}
+  }
+  async function validateAndRestoreEduSession(candidate = readEduSession()) {
+    if (!candidate) return false;
+    const validation = await rpc('edu_student_session_validate', {p_session_token:candidate});
+    if (!validation?.valid) return false;
+    state.sessionToken = candidate;
+    writeEduSession(candidate);
+    return true;
   }
   async function activateEduSession(password) {
     const result = await rpc('edu_student_session_start', {p_password:password});
     if (!result?.session_token) throw new Error('EDU-AFRIKA could not establish a secure session. Please sign in again.');
     state.sessionToken = result.session_token;
-    try { sessionStorage.setItem(EDU_SESSION_KEY, result.session_token); }
-    catch (_) { state.sessionToken = ''; throw new Error('This browser could not keep a secure exam session for this tab. Enable site storage and try again.'); }
+    try { writeEduSession(result.session_token); }
+    catch (error) { state.sessionToken = ''; throw error; }
     state.pendingPassword = '';
     return result;
   }
@@ -82,14 +115,18 @@
         const savedSession = readEduSession();
         if (savedSession) {
           try {
-            const validation = await rpc('edu_student_session_validate', {p_session_token:savedSession});
-            if (validation?.valid) {
-              state.sessionToken = savedSession;
+            if (await validateAndRestoreEduSession(savedSession)) {
               await unlockWorkspace();
               return;
             }
-          } catch (_) { /* Expired or invalid tab session: request a fresh EDU sign-in. */ }
-          clearEduSession();
+            clearEduSession();
+          } catch (restoreError) {
+            // A temporary portal-status/session validation failure must not
+            // silently discard a still-valid token or force a false login bounce.
+            show('edu-login-panel');
+            message(`Your EDU-AFRIKA session could not be verified yet: ${errText(restoreError)} Please retry sign-in only if this continues.`);
+            return;
+          }
         }
         show('edu-login-panel');
         $('edu-login-password').focus();
@@ -100,13 +137,22 @@
     } catch (error) {
       const savedSession = readEduSession();
       if (savedSession) {
-        state.sessionToken = savedSession;
-        show('edu-login-panel');
-        message(`Your secure EDU session could not be restored: ${errText(error)} Please sign in again.`);
-      } else {
-        show('edu-login-panel');
-        message(errText(error));
+        try {
+          if (await validateAndRestoreEduSession(savedSession)) {
+            // edu_portal_status can fail during a transient request error even
+            // while the student's own server-validated session is still good.
+            await unlockWorkspace();
+            return;
+          }
+          clearEduSession();
+        } catch (sessionError) {
+          show('edu-login-panel');
+          message(`Your secure EDU session could not be checked: ${errText(sessionError)}. Your saved token has been retained; retry the page shortly.`);
+          return;
+        }
       }
+      show('edu-login-panel');
+      message(errText(error));
       hideMessageSoon();
     }
   }
@@ -189,6 +235,9 @@
     if (requestedExam && state.examTypes.some(x => x.code === requestedExam)) {
       select.value = requestedExam;
       await loadSubjects(requestedExam);
+      // A dedicated exam page deep-link returns the student to the right exam
+      // and brings the subject choices into view without another search step.
+      requestAnimationFrame(() => $('edu-selection-panel')?.scrollIntoView({behavior:'smooth',block:'start'}));
     }
     updateExamPageLink();
     loadRevisionTopics();
@@ -462,6 +511,18 @@
   }
 
   async function startExam() {
+    if (!state.sessionToken) {
+      try {
+        const restored = await validateAndRestoreEduSession();
+        if (!restored) {
+          $('edu-selection-message').textContent = 'Your EDU-AFRIKA session has expired. Sign in again to start this examination; your selected exam and subjects will remain on this page.';
+          return;
+        }
+      } catch (sessionError) {
+        $('edu-selection-message').textContent = `EDU-AFRIKA could not verify your session: ${errText(sessionError)}. Please retry without leaving this page.`;
+        return;
+      }
+    }
     const selected = selectedSubjects();
     const types = [$('edu-type-mcq').checked?'mcq':null,$('edu-type-gap').checked?'fill_gap':null].filter(Boolean);
     const count = Number($('edu-question-count').value || 20);
@@ -478,7 +539,16 @@
       if (Number(data.question_count) < count) toast(`Only ${data.question_count} questions were allocated for this test.`);
       if (data.allocation_note) toast(data.allocation_note);
       launchAttempt(data);
-    } catch (error) { $('edu-selection-message').textContent = errText(error); }
+    } catch (error) {
+      const detail = errText(error);
+      $('edu-selection-message').textContent = detail;
+      if (/session is no longer valid|session.*expired|correct EDU-AFRIKA password/i.test(detail)) {
+        clearEduSession();
+        $('edu-selection-message').textContent = `${detail} Your exam selection is still here. Sign in again, then press Start CBT.`;
+        $('edu-login-panel').hidden = false;
+        $('edu-login-panel').scrollIntoView({behavior:'smooth',block:'center'});
+      }
+    }
     finally { setBusy(button, false); updateSelection(); }
   }
 
@@ -876,6 +946,12 @@
     $('edu-exam-mode').addEventListener('change',()=>{if($('edu-revision-topic-wrap'))$('edu-revision-topic-wrap').hidden=$('edu-exam-mode').value!=='revision';if($('edu-revision-topic'))$('edu-revision-topic').value='';state.topicKey='';state.topics=[];loadRevisionTopics();updateSelection();});
     $('edu-revision-topic').addEventListener('change',updateSelection);
     $('edu-start-button').addEventListener('click',startExam);
+    window.addEventListener('storage', event => {
+      if (event.key === EDU_SESSION_KEY && !event.newValue) {
+        state.sessionToken = '';
+        updateSelection();
+      }
+    });
     $('edu-resume-button').addEventListener('click',resumeExam);
     $('edu-reset-password').addEventListener('click',resetFromWorkspace);
     $('edu-question-prev').addEventListener('click',()=>goToQuestion(state.currentIndex-1));
