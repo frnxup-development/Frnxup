@@ -28,6 +28,30 @@
   function selectedProgramme(){const id=$('eca-programme')?.value||'';return state.programmes.find(p=>p.id===id)||null;}
   function selectedSubjects(){return [...$('eca-subjects').querySelectorAll('input[type="checkbox"]:checked')].map(input=>input.value);}
 
+  const EDU_SESSION_KEY='frnxup_edu_student_session_v2';
+  const EDU_SESSION_LEGACY_KEY='frnxup_edu_student_session_v1';
+  function readEduSessionToken(){
+    try{const token=sessionStorage.getItem(EDU_SESSION_KEY);if(token)return token;}catch(_){}
+    try{return localStorage.getItem(EDU_SESSION_KEY)||sessionStorage.getItem(EDU_SESSION_LEGACY_KEY)||localStorage.getItem(EDU_SESSION_LEGACY_KEY)||'';}catch(_){return '';}
+  }
+  function storeEduSessionToken(token){
+    let stored=false;
+    try{sessionStorage.setItem(EDU_SESSION_KEY,token);stored=true;}catch(_){}
+    try{localStorage.setItem(EDU_SESSION_KEY,token);stored=true;}catch(_){}
+    if(!stored)throw new Error('Your secure EDU session could not be stored. Enable browser site storage and retry.');
+  }
+  function clearEduSessionToken(){
+    try{sessionStorage.removeItem(EDU_SESSION_KEY);sessionStorage.removeItem(EDU_SESSION_LEGACY_KEY);}catch(_){}
+    try{localStorage.removeItem(EDU_SESSION_KEY);localStorage.removeItem(EDU_SESSION_LEGACY_KEY);}catch(_){}
+  }
+  async function openArena(){
+    $('eca-auth-panel').hidden=true; $('eca-app').hidden=false;
+    initialiseScheduleInput();
+    await Promise.all([loadExams(),loadDirectory('')]);
+    await refreshScheduledStart();
+    await Promise.all([loadInvitations(false),loadCurrent(false),loadLeaderboard(),loadStats()]);
+    startPolling();
+  }
   async function init(){
     if(!FX?.configured||!FX?.client){showGlobal('Frnxup is not connected to Supabase. Check js/config.js and reload this page.');return;}
     try{
@@ -38,12 +62,26 @@
       const profile=FX.profile||{};
       state.displayName=profile.display_name||profile.username||state.user.user_metadata?.display_name||'Student';
       $('eca-user-chip').textContent=state.displayName;
+      if(profile.avatar_path&&FX.mediaUrl){try{const photo=await FX.mediaUrl(profile.avatar_path);if(photo){$('eca-user-avatar').src=photo;$('eca-user-avatar').hidden=false;}}catch(_){}}
       const portal=await rpc('edu_portal_status');
       if(!portal?.registered){
         $('eca-auth-note').textContent='This Frnxup account has not created an EDU-AFRIKA account yet. Register in the student workspace first.';
         $('eca-password').disabled=true; $('eca-login').hidden=true;
         $('eca-register-link').hidden=false;
+        $('eca-auth-panel').hidden=false;
+        return;
       }
+      const token=readEduSessionToken();
+      if(token){
+        try{
+          const validation=await rpc('edu_student_session_validate',{p_session_token:token});
+          if(validation?.valid){state.password=token;storeEduSessionToken(token);await openArena();return;}
+          clearEduSessionToken();
+        }catch(sessionError){
+          console.warn('Could not restore the existing EDU-AFRIKA session in Challenge Arena:',displayError(sessionError));
+        }
+      }
+      $('eca-auth-note').textContent='Enter your EDU-AFRIKA password to open Challenge Arena. If you are already signed in to EDU-AFRIKA in this browser, your secure session should open automatically.';
       $('eca-auth-panel').hidden=false;
     }catch(error){showGlobal(displayError(error));}
   }
@@ -53,14 +91,11 @@
     if(!password){feedback('eca-auth-note','Enter your EDU-AFRIKA password.','error');return;}
     setBusy('eca-login',true,'Verifying student…'); showGlobal('');
     try{
-      await rpc('edu_student_login',{p_password:password});
-      state.password=password; $('eca-password').value='';
-      $('eca-auth-panel').hidden=true; $('eca-app').hidden=false;
-      initialiseScheduleInput();
-      await Promise.all([loadExams(),loadDirectory('')]);
-      await refreshScheduledStart();
-      await Promise.all([loadInvitations(false),loadCurrent(false),loadLeaderboard(),loadStats()]);
-      startPolling();
+      const session=await rpc('edu_student_session_start',{p_password:password});
+      if(!session?.session_token)throw new Error('A secure EDU-AFRIKA session could not be created. Please try again.');
+      storeEduSessionToken(session.session_token);
+      state.password=session.session_token; $('eca-password').value='';
+      await openArena();
     }catch(error){if(state.password){showGlobal(displayError(error));}else{feedback('eca-auth-note',displayError(error),'error');}}
     finally{setBusy('eca-login',false);}
   }
@@ -87,12 +122,15 @@
       state.directoryHasMore=batch.length===100;renderDirectory();
     }catch(error){$('eca-directory-list').innerHTML=`<p class="eca-error-inline">${escapeHtml(displayError(error))}</p>`;}
   }
-  function renderDirectory(){
+  async function renderDirectory(){
     const host=$('eca-directory-list');if(!host)return;
     if(!state.directory.length){host.innerHTML='<p class="eca-muted">No matching EDU-AFRIKA students were found. Try another username or name.</p>';return;}
-    host.innerHTML=state.directory.map(person=>{
+    const renderToken=(state.directoryRenderToken=(state.directoryRenderToken||0)+1);
+    const withPhotos=await Promise.all(state.directory.map(async person=>{let avatarUrl='';if(person.avatar_path&&FX.mediaUrl){try{avatarUrl=await FX.mediaUrl(person.avatar_path)||'';}catch(_){}}return {...person,avatarUrl};}));
+    if(renderToken!==state.directoryRenderToken)return;
+    host.innerHTML=withPhotos.map(person=>{
       const isSelected=state.selectedOpponent?.user_id===person.user_id;
-      return `<article class="eca-directory-card ${isSelected?'is-selected':''}"><div class="eca-directory-avatar">${escapeHtml((person.username||'S').slice(0,1).toUpperCase())}</div><div class="eca-directory-person"><b>@${escapeHtml(person.username)}</b><span>${escapeHtml(person.display_name||'EDU-AFRIKA Student')}</span></div><span class="eca-friend-badge ${person.is_friend?'is-friend':'is-not-friend'}">${person.is_friend?'FRNXUP FRIEND':'NOT A FRIEND'}</span>${person.is_friend?`<button class="eca-btn ${isSelected?'eca-dark':'eca-outline'}" type="button" data-select-student="${escapeHtml(person.user_id)}">${isSelected?'Selected':'Choose friend'}</button>`:'<span class="eca-friend-note">Connect on Frnxup first</span>'}</article>`;
+      return `<article class="eca-directory-card ${isSelected?'is-selected':''}">${person.avatarUrl?`<img class="eca-directory-avatar-photo" src="${escapeHtml(person.avatarUrl)}" alt="${escapeHtml(person.display_name||person.username)} profile photo" loading="lazy">`:`<div class="eca-directory-avatar">${escapeHtml((person.username||'S').slice(0,1).toUpperCase())}</div>`}<div class="eca-directory-person"><b>@${escapeHtml(person.username)}</b><span>${escapeHtml(person.display_name||'EDU-AFRIKA Student')}</span></div><span class="eca-friend-badge ${person.is_friend?'is-friend':'is-not-friend'}">${person.is_friend?'FRNXUP FRIEND':'NOT A FRIEND'}</span>${person.is_friend?`<button class="eca-btn ${isSelected?'eca-dark':'eca-outline'}" type="button" data-select-student="${escapeHtml(person.user_id)}">${isSelected?'Selected':'Choose friend'}</button>`:'<span class="eca-friend-note">Connect on Frnxup first</span>'}</article>`;
     }).join('');
     host.querySelectorAll('[data-select-student]').forEach(button=>button.addEventListener('click',()=>{
       const person=state.directory.find(item=>item.user_id===button.dataset.selectStudent);
@@ -136,7 +174,7 @@
       else if(!incoming&&item.status==='reschedule_requested')action=`<button class="eca-btn eca-primary" data-open-invite="${item.id}" data-mode="outgoing" type="button">Review new time</button>`;
       else if(item.status==='accepted')action='<span class="eca-invite-confirmed">TIME AGREED</span>';
       else if(item.status==='started')action='<span class="eca-invite-confirmed is-live">CHALLENGE STARTED</span>';
-      return `<article class="eca-invitation-row"><div class="eca-invitation-icon">${incoming?'✉':'◷'}</div><div class="eca-invitation-copy"><b>${incoming?'From':'To'} @${escapeHtml(item.other_username||'student')}</b><span>${escapeHtml(item.exam_code)} · ${Number(item.question_count)} questions · ${Number(item.duration_minutes)} min</span><small>${item.status==='reschedule_requested'?'Proposed time: ':'Scheduled: '}${escapeHtml(formatSchedule(time))}</small></div><span class="eca-invitation-status status-${escapeHtml(item.status)}">${escapeHtml(statusLabel)}</span>${action}</article>`;
+      return `<article class="eca-invitation-row"><div class="eca-invitation-icon">${incoming?'✉':'◷'}</div><div class="eca-invitation-copy"><b>${incoming?'From':'To'} @${escapeHtml(item.other_username||'student')}</b><span>${escapeHtml(item.exam_code)} · ${Number(item.question_count)} total questions · ${Math.floor(Number(item.question_count)/2)} / ${Math.ceil(Number(item.question_count)/2)} per student · ${Number(item.duration_minutes)} min</span><small>${item.status==='reschedule_requested'?'Proposed time: ':'Scheduled: '}${escapeHtml(formatSchedule(time))}</small></div><span class="eca-invitation-status status-${escapeHtml(item.status)}">${escapeHtml(statusLabel)}</span>${action}</article>`;
     }).join('');
     host.querySelectorAll('[data-open-invite]').forEach(button=>button.addEventListener('click',()=>{
       const invite=state.invitations.find(item=>item.id===button.dataset.openInvite);
@@ -159,7 +197,7 @@
     const incoming=mode==='incoming';
     $('eca-invite-modal-title').textContent=incoming?'A STUDENT FROM EDU-AFRIKA INVITES YOU ON QUIZ CHALLENGE':'YOUR FRIEND PROPOSED A NEW QUIZ TIME';
     $('eca-invite-modal-body').textContent=incoming?`@${invite.other_username} invited you to compete in EDU-AFRIKA. Accept the invitation or suggest another day and time.`:`@${invite.other_username} suggested a different start time. Confirm the proposed time or keep the original arrangement.`;
-    $('eca-invite-modal-meta').innerHTML=`<b>${escapeHtml(invite.exam_code)}</b><span>${Number(invite.question_count)} questions · ${Number(invite.duration_minutes)} minute countdown</span><span>${mode==='outgoing'?'Proposed: '+escapeHtml(formatSchedule(invite.proposed_at)):'Scheduled: '+escapeHtml(formatSchedule(invite.scheduled_at))}</span>`;
+    $('eca-invite-modal-meta').innerHTML=`<b>${escapeHtml(invite.exam_code)}</b><span>${Number(invite.question_count)} total questions · ${Math.floor(Number(invite.question_count)/2)} / ${Math.ceil(Number(invite.question_count)/2)} per student · ${Number(invite.duration_minutes)} minute countdown</span><span>${mode==='outgoing'?'Proposed: '+escapeHtml(formatSchedule(invite.proposed_at)):'Scheduled: '+escapeHtml(formatSchedule(invite.scheduled_at))}</span>`;
     $('eca-reschedule-wrap').hidden=true;
     if(incoming){
       $('eca-invite-modal-actions').innerHTML='<button id="eca-modal-accept" class="eca-btn eca-primary" type="button">Accept challenge</button><button id="eca-modal-open-reschedule" class="eca-btn eca-outline" type="button">Reschedule challenge to other time</button><button id="eca-modal-decline" class="eca-btn eca-danger" type="button">Decline</button>';
@@ -305,7 +343,7 @@
     state.busy=true;updateCreateState();setBusy('eca-create',true,'Preparing invitation…');feedback('eca-create-feedback','');
     let prepared=null;
     try{
-      prepared=await rpc('edu_challenge_create',{
+      prepared=await rpc('edu_challenge_create_split_paper',{ 
         p_password:state.password,p_exam_code:exam.code,p_subject_codes:subjects,
         p_question_count:Number($('eca-count').value),p_duration_minutes:Number($('eca-duration').value),
         p_programme_id:programme?.id||null
@@ -382,15 +420,15 @@
       const invite=state.invitations.find(item=>item.challenge_id===c.id);
       if(!invite){
         const code=state.challengeCode;
-        host.innerHTML=`<div class="eca-room-head"><div><span class="eca-eyebrow">CODE-BASED INVITATION</span><h2>Waiting for your challenger</h2><p>Your Frnxup friend can still use the AFRK code for this older invitation.</p></div><span class="eca-status waiting">WAITING</span></div><div class="eca-invite-code"><small>YOUR PRIVATE CHALLENGE CODE</small><strong>${code?escapeHtml(code):'AFRK-••••-••••'}</strong><div>${code?'<button id="eca-copy-code" class="eca-btn eca-outline" type="button">Copy code</button><button id="eca-share-code" class="eca-btn eca-primary" type="button">Share invitation</button>':'<span class="eca-muted">The code is shown only once. If unavailable, cancel this invitation and create a new one.</span>'}</div></div><div class="eca-room-summary"><span>${escapeHtml(c.exam_code)}</span><span>${Number(c.question_count)} questions</span><span>${Number(c.duration_minutes)} minute countdown</span></div><div class="eca-room-actions">${c.is_creator?'<button id="eca-cancel-invite" class="eca-btn eca-danger" type="button">Cancel invitation</button>':''}</div>`;
+        host.innerHTML=`<div class="eca-room-head"><div><span class="eca-eyebrow">CODE-BASED INVITATION</span><h2>Waiting for your challenger</h2><p>Your Frnxup friend can still use the AFRK code for this older invitation.</p></div><span class="eca-status waiting">WAITING</span></div><div class="eca-invite-code"><small>YOUR PRIVATE CHALLENGE CODE</small><strong>${code?escapeHtml(code):'AFRK-••••-••••'}</strong><div>${code?'<button id="eca-copy-code" class="eca-btn eca-outline" type="button">Copy code</button><button id="eca-share-code" class="eca-btn eca-primary" type="button">Share invitation</button>':'<span class="eca-muted">The code is shown only once. If unavailable, cancel this invitation and create a new one.</span>'}</div></div><div class="eca-room-summary"><span>${escapeHtml(c.exam_code)}</span><span>${Number(c.question_count)} total · ${Math.floor(Number(c.question_count)/2)} / ${Math.ceil(Number(c.question_count)/2)} per student</span><span>${Number(c.duration_minutes)} minute countdown</span></div><div class="eca-room-actions">${c.is_creator?'<button id="eca-cancel-invite" class="eca-btn eca-danger" type="button">Cancel invitation</button>':''}</div>`;
         $('eca-copy-code')?.addEventListener('click',copyCode);$('eca-share-code')?.addEventListener('click',shareCode);$('eca-cancel-invite')?.addEventListener('click',cancelInvitation);stopTimer();return;
       }
       const scheduled=invite?.scheduled_at?new Date(invite.scheduled_at).toLocaleString():'';
-      const statusText=invite?.status==='accepted'?'The challenge is confirmed. It starts automatically at the agreed time.':invite?.status==='reschedule_requested'?(invite.direction==='outgoing'?'Your friend suggested a different time. Review it in Quiz invitations & schedules.':'Your proposed new time is awaiting confirmation.'):(invite?.direction==='incoming'?'You received this invitation. Accept it or suggest another time in the notification below.':'Invitation sent. Waiting for your friend to accept or suggest another time.');
+      const statusText=invite?.status==='accepted'?'The split-paper competition is confirmed. It starts automatically at the agreed time; each student receives half the questions.':invite?.status==='reschedule_requested'?(invite.direction==='outgoing'?'Your friend suggested a different time. Review it in Quiz invitations & schedules.':'Your proposed new time is awaiting confirmation.'):(invite?.direction==='incoming'?'You received this split-paper competition invitation. Accept it or suggest another time in the notification below.':'Invitation sent. Waiting for your friend to accept or suggest another time.');
       const target=invite?.other_username?`@${invite.other_username}`:'your invited friend';
       host.innerHTML=`<div class="eca-room-head"><div><span class="eca-eyebrow">SCHEDULED QUIZ CHALLENGE</span><h2>Challenge with ${escapeHtml(target)}</h2><p>${escapeHtml(statusText)}</p></div><span class="eca-status waiting">${escapeHtml((invite?.status||'waiting').replaceAll('_',' ').toUpperCase())}</span></div>
         <div class="eca-invite-code"><small>AGREED QUIZ START TIME</small><strong class="eca-scheduled-display">${scheduled?escapeHtml(scheduled):'Waiting for invitation details'}</strong><div><span class="eca-muted">Both students will see the same server-controlled countdown when the scheduled start time arrives.</span></div></div>
-        <div class="eca-room-summary"><span>${escapeHtml(c.exam_code)}</span><span>${Number(c.question_count)} questions</span><span>${Number(c.duration_minutes)} minute countdown</span>${invite?`<span>${escapeHtml(invite.status.replaceAll('_',' '))}</span>`:''}</div>
+        <div class="eca-room-summary"><span>${escapeHtml(c.exam_code)}</span><span>${Number(c.question_count)} total · ${Math.floor(Number(c.question_count)/2)} / ${Math.ceil(Number(c.question_count)/2)} per student</span><span>${Number(c.duration_minutes)} minute countdown</span>${invite?`<span>${escapeHtml(invite.status.replaceAll('_',' '))}</span>`:''}</div>
         <div class="eca-room-actions">${c.is_creator?'<button id="eca-cancel-invite" class="eca-btn eca-danger" type="button">Cancel invitation</button>':''}</div>`;
       $('eca-cancel-invite')?.addEventListener('click',cancelInvitation);
       stopTimer();
@@ -424,8 +462,8 @@
     if(!qs.length){host.innerHTML='<p class="eca-muted">Loading the challenge questions…</p>';return;}
     state.currentIndex=Math.min(state.currentIndex,qs.length-1);
     const submitted=!!c.is_me_submitted;
-    host.innerHTML=`<div class="eca-room-head"><div><span class="eca-eyebrow">LIVE HEAD-TO-HEAD</span><h2>${escapeHtml(c.exam_code)} challenge</h2><p>You are competing against <b>${escapeHtml(c.opponent_name)}</b>.</p></div><div class="eca-live-count"><small>TIME LEFT</small><strong id="eca-live-timer">--:--</strong></div></div>
-      <div class="eca-match-strip"><span>${Number(c.question_count)} questions</span><span>${Number(c.duration_minutes)} minutes</span><span>${submitted?'Your answers submitted':'Your answers auto-save'}</span><span>${c.creator_submitted||c.opponent_submitted?'One player has submitted':''}</span></div>
+    host.innerHTML=`<div class="eca-room-head"><div><span class="eca-eyebrow">LIVE SPLIT-PAPER COMPETITION</span><h2>${escapeHtml(c.exam_code)} challenge</h2><p>You are competing against <b>${escapeHtml(c.opponent_name)}</b>.</p></div><div class="eca-live-count"><small>TIME LEFT</small><strong id="eca-live-timer">--:--</strong></div></div>
+      <div class="eca-match-strip"><span>${Number(c.question_count)} total questions</span><span class="eca-split-status">You answer ${qs.length}</span><span>Opponent answers ${Math.max(0,Number(c.question_count)-qs.length)}</span><span>${Number(c.duration_minutes)} minutes</span><span>${submitted?'Your answers submitted':'Your answers auto-save'}</span><span>${c.creator_submitted||c.opponent_submitted?'One player has submitted':''}</span></div><p class="eca-split-note">The question paper is divided fairly between both students. You answer ${qs.length} question(s), while your opponent answers ${Math.max(0,Number(c.question_count)-qs.length)}. No question is assigned to both students. Your result is compared by percentage accuracy.</p>
       <div class="eca-match-grid"><aside class="eca-question-nav"><b>Questions</b><div id="eca-question-nav">${qs.map((q,i)=>`<button type="button" data-index="${i}" class="${i===state.currentIndex?'is-current':''} ${String(q.answer||'').trim()?'is-answered':''}">${i+1}</button>`).join('')}</div><small>Purple = answered</small></aside>
         <div class="eca-question-stage"><div class="eca-question-meta"><span id="eca-question-position"></span><span id="eca-question-mark"></span></div><div id="eca-question-card" class="eca-question-card"></div><div class="eca-question-controls"><button id="eca-prev" class="eca-btn eca-outline" type="button">← Previous</button><button id="eca-next" class="eca-btn eca-primary" type="button">Next →</button></div>
         <div class="eca-submit-row"><span id="eca-answer-count"></span><button id="eca-submit" class="eca-btn eca-submit" type="button" ${submitted?'disabled':''}>${submitted?'Answers submitted ✓':'Submit my answers'}</button></div><p id="eca-save-note" class="eca-feedback" aria-live="polite"></p></div></div>
@@ -532,11 +570,22 @@
     if(c.result_kind==='forfeit'&&meWon)detail='Your opponent gave up. You are the winner automatically, regardless of the points on the scoreboard.';
     const reward=c.reward||{};const badges=Array.isArray(reward.badge_codes)?reward.badge_codes:[];
     $('eca-current-host').innerHTML=`<div class="eca-result-banner ${draw?'neutral':meWon?'win':'loss'}"><span>${draw?'🤝':meWon?'🏆':'📘'}</span><div><span class="eca-eyebrow">CHALLENGE RESULT</span><h2>${title}</h2><p>${detail}</p></div></div>
-      <div class="eca-final-score"><div><small>YOUR SCORE</small><b>${Number(c.my_score||0).toLocaleString()}</b></div><div class="eca-versus">VS</div><div><small>${escapeHtml(c.opponent_name||'Opponent')}</small><b>${Number(c.opponent_score||0).toLocaleString()}</b></div></div>
+      <div class="eca-final-score"><div><small>YOUR ACCURACY</small><b>${Number(c.my_score||0).toFixed(1)}%</b></div><div class="eca-versus">VS</div><div><small>${escapeHtml(c.opponent_name||'Opponent')} ACCURACY</small><b>${Number(c.opponent_score||0).toFixed(1)}%</b></div></div><p class="eca-split-note">You answered ${Number(c.my_question_count||0)} of ${Number(c.question_count||0)} total questions. The other student answered the other half. Accuracy is compared so the split is fair even when the paper has an odd number of questions.</p>
       <div class="eca-reward-grid"><div><small>XP EARNED</small><b>+${Number(reward.xp_delta||0)}</b></div><div><small>RATING CHANGE</small><b>${Number(reward.rating_delta||0)>0?'+':''}${Number(reward.rating_delta||0)}</b></div><div><small>CORRECT ANSWERS</small><b>${Number(reward.correct_count||0)}</b></div></div>
       ${badges.length?`<div class="eca-badges"><b>Achievement unlocked</b>${badges.map(b=>`<span>🏅 ${escapeHtml(b.replaceAll('_',' '))}</span>`).join('')}</div>`:''}
-      <div class="eca-room-actions"><button id="eca-new-challenge" class="eca-btn eca-primary" type="button">Create another challenge</button><a href="/Edu-Afrika/index.html" class="eca-btn eca-outline">Back to study workspace</a></div>`;
+      <div class="eca-feed-share"><label><input id="eca-feed-share-consent" type="checkbox"> I agree to publish this competition result and my earned XP/reward as a public post on my Frnxup Live Feed.</label><button id="eca-share-result-feed" class="eca-btn eca-primary" type="button">Share result & reward to Frnxup Live Feed</button><p id="eca-feed-share-status" role="status" aria-live="polite"></p></div><div class="eca-room-actions"><button id="eca-new-challenge" class="eca-btn eca-primary" type="button">Create another challenge</button><a href="/Edu-Afrika/index.html" class="eca-btn eca-outline">Back to study workspace</a></div>`;
+    $('eca-share-result-feed')?.addEventListener('click',shareChallengeResultToFeed);
     $('eca-new-challenge').addEventListener('click',()=>{state.challenge=null;state.challengeCode='';$('eca-current').hidden=true;window.scrollTo({top:0,behavior:'smooth'});});
+  }
+
+  async function shareChallengeResultToFeed(){
+    const consent=$('eca-feed-share-consent'),button=$('eca-share-result-feed'),status=$('eca-feed-share-status');
+    if(!state.challenge?.id||!['completed','forfeited'].includes(state.challenge.status)){status.textContent='Complete the competition before sharing its result.';return;}
+    if(!consent?.checked){status.textContent='Please confirm that you want this result and reward to appear publicly on your Frnxup Live Feed.';return;}
+    setBusy('eca-share-result-feed',true,'Publishing to Live Feed…');status.textContent='Creating your public Frnxup post…';
+    try{const result=await rpc('edu_publish_challenge_result_to_feed',{p_password:state.password,p_challenge_id:state.challenge.id,p_consent:true});status.textContent=result?.message||'Your result and reward are now on your Frnxup Live Feed.';const link=document.createElement('a');link.href='/index.html';link.textContent='Open Frnxup Live Feed';link.className='eca-live-feed-link';status.append(' ',link);consent.checked=false;}
+    catch(error){status.textContent=displayError(error);}
+    finally{setBusy('eca-share-result-feed',false);}
   }
 
   function startCountdown(){stopTimer();tickTimer();state.timer=setInterval(tickTimer,1000);}
@@ -572,7 +621,8 @@
     try{
       const rows=await rpc('edu_challenge_leaderboard',{p_password:state.password});
       if(!Array.isArray(rows)||!rows.length){$('eca-leaderboard-list').innerHTML='<p class="eca-muted">No challenge victories yet. Create the first match and claim the top spot.</p>';return;}
-      $('eca-leaderboard-list').innerHTML=`<div class="eca-board-head"><span>RANK / STUDENT</span><span>RATING</span><span>XP</span><span>W-L-D</span></div>`+rows.map((row,i)=>`<div class="eca-board-row ${row.is_me?'is-me':''}"><div><b class="eca-rank">${i+1}</b><span>${escapeHtml(row.name)}${row.is_me?'<small>YOU</small>':''}</span></div><b>${Number(row.rating||1000).toLocaleString()}</b><b>${Number(row.total_xp||0).toLocaleString()}</b><span>${Number(row.wins||0)}-${Number(row.losses||0)}-${Number(row.draws||0)}</span></div>`).join('');
+      const withPhotos=await Promise.all(rows.map(async row=>{let avatarUrl='';if(row.avatar_path&&FX.mediaUrl){try{avatarUrl=await FX.mediaUrl(row.avatar_path)||'';}catch(_){}}return {...row,avatarUrl};}));
+      $('eca-leaderboard-list').innerHTML=`<div class="eca-board-head"><span>RANK / STUDENT</span><span>RATING</span><span>XP</span><span>W-L-D</span></div>`+withPhotos.map((row,i)=>`<div class="eca-board-row ${row.is_me?'is-me':''}"><div><b class="eca-rank">${i+1}</b>${row.avatarUrl?`<img class="eca-board-avatar" src="${escapeHtml(row.avatarUrl)}" alt="${escapeHtml(row.name)} profile photo" loading="lazy">`:`<span class="eca-board-avatar-fallback">${escapeHtml(String(row.name||'S').slice(0,1).toUpperCase())}</span>`}<span>${escapeHtml(row.name)}${row.is_me?'<small>YOU</small>':''}</span></div><b>${Number(row.rating||1000).toLocaleString()}</b><b>${Number(row.total_xp||0).toLocaleString()}</b><span>${Number(row.wins||0)}-${Number(row.losses||0)}-${Number(row.draws||0)}</span></div>`).join('');
     }catch(error){$('eca-leaderboard-list').innerHTML=`<p class="eca-error-inline">${escapeHtml(displayError(error))}</p>`;}
   }
 
