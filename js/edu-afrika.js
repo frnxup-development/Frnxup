@@ -292,7 +292,7 @@
         if (!state.subjects.length) {
           host.innerHTML = '<p class="edu-muted">No published questions are available for this examination yet. Please check again after the EDU-AFRIKA administrators publish the subject question bank.</p>';
         } else {
-          host.innerHTML = state.subjects.map(subject => `<label class="edu-subject-option"><input type="checkbox" value="${FX.esc(subject.code)}" ${Number(subject.unused_question_count||0)<=0?'disabled':''}><span>${FX.esc(subject.name)}<small>${Number(subject.question_count)||0} published · ${Number(subject.unused_question_count)||0} available to you · ${Number(subject.new_question_count)||0} new</small></span></label>`).join('');
+          host.innerHTML = state.subjects.map(subject => { const unique=Number(subject.question_count)||0; const rows=Number(subject.published_row_count??unique)||0; const duplicates=Number(subject.duplicate_row_count)||0; return `<label class="edu-subject-option"><input type="checkbox" value="${FX.esc(subject.code)}" ${Number(subject.unused_question_count||0)<=0?'disabled':''}><span>${FX.esc(subject.name)}<small>${unique.toLocaleString()} unique published · ${Number(subject.unused_question_count)||0} available to you · ${Number(subject.new_question_count)||0} new${duplicates?` · ${duplicates.toLocaleString()} duplicate row(s) excluded`:''}${rows>unique?` · ${rows.toLocaleString()} published records total`:''}</small></span></label>`; }).join('');
           host.querySelectorAll('input').forEach(input => input.addEventListener('change', updateSelection));
           applyStudyPath();
         }
@@ -343,7 +343,9 @@
       const count = Number(subject.question_count) || 0;
       const fresh = Number(subject.unused_question_count) || 0;
       const newCount = Number(subject.new_question_count) || 0;
-      return `<label class="edu-subject-option ${isRequired?'is-required':''}"><input type="checkbox" value="${FX.esc(subject.code)}" ${isRequired?'checked disabled':''} ${fresh<=0?'disabled':''}><span>${FX.esc(subject.name)}${isRequired?'<small class="edu-required-tag">REQUIRED</small>':''}<small>${count.toLocaleString()} published · ${fresh.toLocaleString()} available to you · ${newCount.toLocaleString()} new</small></span></label>`;
+      const rows=Number(subject.published_row_count??count)||0;
+      const duplicates=Number(subject.duplicate_row_count)||0;
+      return `<label class="edu-subject-option ${isRequired?'is-required':''}"><input type="checkbox" value="${FX.esc(subject.code)}" ${isRequired?'checked disabled':''} ${fresh<=0?'disabled':''}><span>${FX.esc(subject.name)}${isRequired?'<small class="edu-required-tag">REQUIRED</small>':''}<small>${count.toLocaleString()} unique published · ${fresh.toLocaleString()} available to you · ${newCount.toLocaleString()} new${duplicates?` · ${duplicates.toLocaleString()} duplicate row(s) excluded`:''}${rows>count?` · ${rows.toLocaleString()} published records total`:''}</small></span></label>`;
     };
     let rows = '';
     const groupedCodes = new Set();
@@ -560,15 +562,16 @@
     let url = '/Edu-Afrika/exam-questions-interface.html';
     if (attemptId) {
       try { sessionStorage.setItem('edu-afrika-current-attempt', String(attemptId)); } catch (_) {}
-      url += `?attempt=${encodeURIComponent(attemptId)}`;
+      url += `?attempt=${encodeURIComponent(attemptId)}&build=20261205-question-pool-route-v1`;
     } else if (startParams instanceof URLSearchParams) {
+      startParams.set('build','20261205-question-pool-route-v1');
       url += `?${startParams.toString()}`;
     } else {
       throw new Error('Choose an examination and subject before opening the question interface.');
     }
     // The dedicated CBT page owns attempt creation and question rendering. Any
     // database issue is reported there instead of leaving the Start button idle.
-    window.location.assign(url);
+    window.location.href = url;
   }
 
   async function startExam() {
