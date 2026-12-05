@@ -510,6 +510,14 @@
     } catch (error) { host.innerHTML = `<p class="edu-muted">${FX.esc(errText(error))}</p>`; if(topicHost)topicHost.innerHTML='<p class="edu-muted">Topic analytics are unavailable until the latest EDU-AFRIKA database migration is installed.</p>'; }
   }
 
+  function openDedicatedExamPage(attemptId) {
+    if (!attemptId) throw new Error('The examination was created but no attempt ID was returned. Please use Resume exam from your student workspace.');
+    try { sessionStorage.setItem('edu-afrika-current-attempt', String(attemptId)); } catch (_) {}
+    // The exam page restores the short-lived server-issued EDU token and loads
+    // this student's active attempt through the protected database RPC.
+    window.location.assign(`/Edu-Afrika/exam.html?attempt=${encodeURIComponent(attemptId)}`);
+  }
+
   async function startExam() {
     if (!state.sessionToken) {
       try {
@@ -538,7 +546,7 @@
       if (!data?.questions?.length) throw new Error('The question bank returned an empty examination.');
       if (Number(data.question_count) < count) toast(`Only ${data.question_count} questions were allocated for this test.`);
       if (data.allocation_note) toast(data.allocation_note);
-      launchAttempt(data);
+      openDedicatedExamPage(data.attempt_id);
     } catch (error) {
       const detail = errText(error);
       $('edu-selection-message').textContent = detail;
@@ -782,7 +790,7 @@
     try {
       const data = await rpc('edu_get_active_attempt',{p_password:state.sessionToken});
       if (!data?.active) { $('edu-resume-banner').hidden=true; toast('There is no unfinished exam to resume.'); return; }
-      launchAttempt(data);
+      openDedicatedExamPage(data.attempt_id);
     } catch (error) { message(errText(error)); }
   }
 
