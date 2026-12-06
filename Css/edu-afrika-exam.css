@@ -56,3 +56,40 @@ body.edu-cbt-page{background:#f5f1f9;color:var(--cbt-ink);min-height:100vh}
 @media(max-width:700px){.cbt-ready-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.cbt-reward-share-panel{grid-template-columns:1fr}.cbt-ready-actions>*{width:100%;justify-content:center}}
 
 .cbt-ready-availability-warning{background:#fff8e8;border:1px solid #ead19a;color:#785b20;border-radius:12px;padding:11px 13px;font-weight:650;margin:14px 0}.cbt-ready-availability-warning[hidden]{display:none}#cbt-unshare-score{margin-top:8px;border-color:#d9cbe7;color:#654784}#cbt-unshare-score[hidden]{display:none}
+
+
+/* Subject-by-subject CBT progression, pause/resume and per-subject grading */
+.cbt-subject-progress{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;margin:12px 0 16px;padding:13px 16px;border:1px solid #e5dced;border-radius:14px;background:#fff}
+.cbt-subject-progress-current{display:grid;gap:4px;min-width:0}
+.cbt-subject-progress-current>b{color:#4b3561;font:800 16px Manrope,system-ui,sans-serif}
+.cbt-subject-progress-current>span:last-child{color:#84788d;font-size:10px}
+.cbt-subject-progress-steps{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+.cbt-subject-progress-steps span{padding:6px 9px;border:1px solid #e6deed;border-radius:20px;background:#faf8fc;color:#766a81;font-size:9px;font-weight:800}
+.cbt-subject-progress-steps .is-current{border-color:#8b70a6;background:#eee7f5;color:#50366c}
+.cbt-subject-progress-steps .is-complete{border-color:#cde5d8;background:#eff8f2;color:#28724f}
+.cbt-subject-progress-steps .is-locked{opacity:.55}
+.cbt-palette-subject-label{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 2px 4px;margin-top:4px;border-top:1px solid #eee8f3;color:#564568;font-size:10px}
+.cbt-palette-subject-label small{color:#8b8093;font-size:9px;font-weight:650}
+.cbt-palette-btn:disabled{opacity:.3;filter:grayscale(1);cursor:not-allowed}
+.cbt-palette-btn.is-expired{border-style:dashed;border-color:#c6b6d4;background:#f3eef7;color:#806c91}
+.cbt-paused-panel{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:24px;margin:15px 0;border:1px solid #d9cbe5;border-radius:18px;background:#fbf8fd}
+.cbt-paused-panel[hidden],.cbt-subject-progress[hidden],#cbt-progress-wrap[hidden],#cbt-layout[hidden]{display:none!important}
+.cbt-paused-panel>div:nth-child(2){flex:1 1 220px}
+.cbt-paused-icon{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:#eee6f5;color:#60447c;font-size:22px;font-weight:900}
+.cbt-paused-panel h2{margin:0 0 5px;color:#49345d;font:800 17px Manrope,system-ui,sans-serif}
+.cbt-paused-panel p{margin:0;color:#7d7187;font-size:11px;line-height:1.55}
+.cbt-subject-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:22px 0}
+.cbt-subject-result-card{padding:16px;border:1px solid #e6deed;border-radius:15px;background:#fcfaff}
+.cbt-subject-result-card h2{margin:5px 0 10px;color:#48345e;font:800 15px Manrope,system-ui,sans-serif}
+.cbt-subject-result-score{display:flex;align-items:baseline;gap:5px;color:#51366e}
+.cbt-subject-result-score b{font:850 22px Manrope,system-ui,sans-serif}
+.cbt-subject-result-score span{font-size:10px;color:#81768a}
+.cbt-subject-result-track{height:7px;overflow:hidden;margin:11px 0 7px;border-radius:99px;background:#eee8f3}
+.cbt-subject-result-track i{display:block;height:100%;border-radius:99px;background:#745493}
+.cbt-subject-result-card>p{margin:0;color:#7d7287;font-size:10px;font-weight:700}
+.cbt-result-subject-review{margin:20px 0;padding:14px 16px;border:1px solid #ebe5f0;border-radius:13px;background:#fdfcff}
+.cbt-result-subject-review>h3{margin:0;color:#503a67;font:800 13px Manrope,system-ui,sans-serif}
+.cbt-result-subject-review .cbt-review-item:last-child{border-bottom:0}
+@media(max-width:680px){.cbt-subject-progress{grid-template-columns:1fr;gap:9px;padding:11px}.cbt-subject-progress-steps{justify-content:flex-start}.cbt-paused-panel{align-items:flex-start;padding:16px}.cbt-paused-panel .cbt-button{width:100%}.cbt-heading-actions #cbt-pause-toggle,.cbt-heading-actions #cbt-review-open{grid-column:1/-1}.cbt-subject-result-card{padding:13px}}
+
+.cbt-layout.is-pausing{pointer-events:none;opacity:.72}
