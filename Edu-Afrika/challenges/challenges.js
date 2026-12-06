@@ -7,6 +7,8 @@
     user:null, password:'', displayName:'Student', examTypes:[], activeExam:null, competitionMode:'scheduled',
     subjects:[], programmes:[], challenge:null, challengeCode:'', currentIndex:0,
     directory:[], directoryHasMore:false, directoryQuery:'', selectedOpponent:null, invitations:[], modalInviteId:null, modalMode:'', popupSeen:new Set(),
+    profile:null, matchProfiles:null,
+    musicEnabled:true, musicContext:null, musicMaster:null, musicTimer:null, musicStep:0, musicBlocked:false,
     timer:null, poller:null, polling:false, directorySearchTimer:null, deadlineChecking:false, saveTimers:new Map(), pendingSaves:new Map(), saveErrors:new Set(), serverOffsetMs:0, busy:false
   };
   const escapeHtml = (value) => window.FX?.esc ? FX.esc(String(value ?? '')) : String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -53,6 +55,7 @@
     state.password=token;writeStudentSession(token);return true;
   }
   async function openArena(){
+    try{const saved=localStorage.getItem('frnxup_edu_competition_music');if(saved==='off')state.musicEnabled=false;else if(saved==='on')state.musicEnabled=true;}catch(_){}
     $('eca-auth-panel').hidden=true;$('eca-app').hidden=false;
     initialiseScheduleInput();
     await Promise.all([loadExams(),loadDirectory('')]);
@@ -81,6 +84,7 @@
       try{await FX.loadProfile();}catch(_){}
       try{await FX.verifyAccountStatus();}catch(_){}
       const profile=FX.profile||{};
+      state.profile=profile;
       state.displayName=profile.display_name||profile.username||state.user.user_metadata?.display_name||'Student';
       $('eca-user-chip').textContent=state.displayName;
       const portal=await rpc('edu_portal_status');
@@ -134,12 +138,10 @@
     if(!/^AFRK-[0-9]{4}-[0-9]{4}$/.test(code))return;
     $('eca-code').value=code;
     try{url.searchParams.delete('code');history.replaceState(history.state,'',url.pathname+url.search+url.hash);}catch(_){}
-    if(confirm('You opened an EDU-AFRIKA challenge invitation. Accept it and start the exam countdown now?')){
-      await joinChallenge();
-    }else{
-      feedback('eca-join-feedback','Your invitation code is ready. You can accept it from the Join with a challenge code section.','success');
-      $('eca-code').scrollIntoView({behavior:'smooth',block:'center'});
-    }
+    feedback('eca-join-feedback','Your invitation code is ready. Review it below and press “Accept challenge” to start the competition.','success');
+    const panel=document.querySelector('.eca-join-panel');
+    panel?.scrollIntoView({behavior:'smooth',block:'center'});
+    $('eca-code').focus({preventScroll:true});
   }
 
   function toLocalDateTimeValue(date){
@@ -246,7 +248,7 @@
     $('eca-invite-modal-meta').innerHTML=`<b>${escapeHtml(invite.exam_code)}</b><span>${Number(invite.question_count)} questions · ${Number(invite.duration_minutes)} minute countdown</span><span>${instant?'Starts immediately after acceptance':mode==='outgoing'?'Proposed: '+escapeHtml(formatSchedule(invite.proposed_at)):'Scheduled: '+escapeHtml(formatSchedule(invite.scheduled_at))}</span>`;
     $('eca-reschedule-wrap').hidden=true;
     if(instant){
-      $('eca-invite-modal-actions').innerHTML='<button id="eca-modal-accept-instant" class="eca-btn eca-primary" type="button">Accept & start exam now</button><button id="eca-modal-decline-instant" class="eca-btn eca-danger" type="button">Decline challenge</button>';
+      $('eca-invite-modal-actions').innerHTML='<button id="eca-modal-accept-instant" class="eca-btn eca-primary" type="button">Accept challenge & enter code</button><button id="eca-modal-decline-instant" class="eca-btn eca-danger" type="button">Decline challenge</button>';
       $('eca-modal-accept-instant').addEventListener('click',()=>acceptInstantInvitation(invite.id));
       $('eca-modal-decline-instant').addEventListener('click',()=>respondInvitation('decline'));
     }else if(incoming){
@@ -271,16 +273,46 @@
     $('eca-modal-send-reschedule').addEventListener('click',()=>respondInvitation('reschedule'));
     $('eca-modal-back').addEventListener('click',()=>openInviteModal(invite,'incoming'));
   }
-  async function acceptInstantInvitation(invitationId){
+  function maskChallengeCodeInput(input){
+    const digits=String(input.value||'').toUpperCase().replace(/[^0-9]/g,'').slice(0,8);
+    input.value=digits.length>4?`AFRK-${digits.slice(0,4)}-${digits.slice(4)}`:digits?`AFRK-${digits}`:'';
+  }
+  function acceptInstantInvitation(invitationId){
     if(!invitationId)return;
-    if(!confirm('Accept this instant EDU-AFRIKA challenge? The shared exam countdown will start immediately.'))return;
-    const currentButton=$('eca-accept-current-instant');if(currentButton)currentButton.disabled=true;
-    const buttons=[...$('eca-invite-modal-actions').querySelectorAll('button')];buttons.forEach(button=>button.disabled=true);
+    const actions=$('eca-invite-modal-actions');
+    const suggested=$('eca-code')?.value||'';
+    actions.innerHTML=`<div class="eca-accept-code-panel"><label for="eca-modal-challenge-code">Enter the private challenge code</label><input id="eca-modal-challenge-code" class="eca-input eca-code-input" maxlength="14" autocapitalize="characters" autocomplete="off" placeholder="AFRK-XXXX-XXXX" value="${escapeHtml(suggested)}"><small>Find this code in the EDU-AFRIKA invitation notification or in your Frnxup direct message from the challenger.</small><button id="eca-modal-confirm-code" class="eca-btn eca-primary" type="button">Verify code & start exam</button><button id="eca-modal-back-accept" class="eca-btn eca-outline" type="button">Back</button><p id="eca-modal-code-feedback" class="eca-feedback" aria-live="polite"></p></div>`;
+    const input=$('eca-modal-challenge-code');
+    input.addEventListener('input',()=>maskChallengeCodeInput(input));
+    input.focus();
+    $('eca-modal-confirm-code').addEventListener('click',()=>completeInstantAcceptance(input.value,'eca-modal-confirm-code','eca-modal-code-feedback'));
+    input.addEventListener('keydown',event=>{if(event.key==='Enter')completeInstantAcceptance(input.value,'eca-modal-confirm-code','eca-modal-code-feedback');});
+    $('eca-modal-back-accept').addEventListener('click',()=>{
+      const invite=state.invitations.find(item=>item.id===invitationId);
+      if(invite)openInviteModal(invite,'incoming');
+    });
+  }
+  function showCurrentInstantCodeForm(){
+    const host=$('eca-current-instant-code-wrap');if(!host)return;
+    const suggested=$('eca-code')?.value||'';
+    host.innerHTML=`<div class="eca-accept-code-panel"><label for="eca-current-challenge-code">Enter the private challenge code from your invitation or direct message</label><input id="eca-current-challenge-code" class="eca-input eca-code-input" maxlength="14" autocapitalize="characters" autocomplete="off" placeholder="AFRK-XXXX-XXXX" value="${escapeHtml(suggested)}"><button id="eca-current-confirm-code" class="eca-btn eca-primary" type="button">Verify code & start exam</button><p id="eca-current-code-feedback" class="eca-feedback" aria-live="polite"></p></div>`;
+    const input=$('eca-current-challenge-code');input.addEventListener('input',()=>maskChallengeCodeInput(input));input.focus();
+    $('eca-current-confirm-code').addEventListener('click',()=>completeInstantAcceptance(input.value,'eca-current-confirm-code','eca-current-code-feedback'));
+    input.addEventListener('keydown',event=>{if(event.key==='Enter')completeInstantAcceptance(input.value,'eca-current-confirm-code','eca-current-code-feedback');});
+  }
+  async function completeInstantAcceptance(rawCode,buttonId,feedbackId){
+    const code=String(rawCode||'').trim().toUpperCase();
+    if(!/^AFRK-[0-9]{4}-[0-9]{4}$/.test(code)){feedback(feedbackId,'Enter the full challenge code in this format: AFRK-XXXX-XXXX.','error');return;}
+    setBusy(buttonId,true,'Verifying code…');feedback(feedbackId,'');
     try{
-      const result=await rpc('edu_challenge_accept_instant_invitation',{p_password:state.password,p_invitation_id:invitationId});
-      closeInviteModal();showGlobal(result?.message||'Challenge accepted. The exam has started.','success');
+      const result=await rpc('edu_challenge_accept_code',{p_password:state.password,p_challenge_code:code});
+      if(result?.ok===false)throw new Error(result.message||'This challenge code could not be accepted.');
+      state.challengeCode='';
+      closeInviteModal();
+      showGlobal(result?.message||'Challenge accepted. Your shared exam countdown has started.','success');
       await Promise.all([loadInvitations(false),loadCurrent(false)]);
-    }catch(error){showGlobal(displayError(error));buttons.forEach(button=>button.disabled=false);if(currentButton)currentButton.disabled=false;}
+    }catch(error){feedback(feedbackId,displayError(error),'error');}
+    finally{setBusy(buttonId,false);}
   }
   async function respondInvitation(action){
     const id=state.modalInviteId;if(!id)return;
@@ -456,8 +488,8 @@
     try{
       const joined=await rpc('edu_challenge_accept_code',{p_password:state.password,p_challenge_code:code});
       if(joined?.ok===false)throw new Error(joined.message||'This challenge could not be accepted.');
-      $('eca-code').value='';feedback('eca-join-feedback','Challenge accepted. Your shared exam countdown has started.','success');
-      state.challengeCode='';await loadCurrent(false);
+      $('eca-code').value='';feedback('eca-join-feedback',joined?.message||'Challenge accepted. Your shared exam countdown has started.','success');
+      state.challengeCode='';await Promise.all([loadInvitations(false),loadCurrent(false)]);
     }catch(error){feedback('eca-join-feedback',displayError(error),'error');}
     finally{setBusy('eca-join',false);}
   }
@@ -490,12 +522,13 @@
     if(!c){$('eca-current').hidden=true;return;}
     $('eca-current').hidden=false;
     if(c.status==='waiting'){
+      stopCompetitionMusic(false);
       const invite=state.invitations.find(item=>item.challenge_id===c.id);
       if(invite?.invite_mode==='instant'){
         const code=state.challengeCode||getStoredCode(c.id);
         const incoming=invite.direction==='incoming';
-        host.innerHTML=incoming?`<div class="eca-room-head"><div><span class="eca-eyebrow">INSTANT COMPETITION INVITATION</span><h2>Challenge from @${escapeHtml(invite.other_username||'your friend')}</h2><p>Accept now to start the same question paper and countdown as your challenger. The AFRK code is also available in your direct message.</p></div><span class="eca-status waiting">WAITING</span></div><div class="eca-room-summary"><span>${escapeHtml(c.exam_code)}</span><span>${Number(c.question_count)} questions</span><span>${Number(c.duration_minutes)} minute countdown</span></div><div class="eca-room-actions"><button id="eca-accept-current-instant" class="eca-btn eca-primary" type="button">Accept & start exam now</button></div>`:`<div class="eca-room-head"><div><span class="eca-eyebrow">INSTANT CHALLENGE SENT</span><h2>Waiting for @${escapeHtml(invite.other_username||'your friend')}</h2><p>Your friend has received an in-app invitation and a direct message containing the code. The exam starts as soon as they accept.</p></div><span class="eca-status waiting">WAITING</span></div><div class="eca-invite-code"><small>PRIVATE CHALLENGE CODE</small><strong>${code?escapeHtml(code):'AFRK-••••-••••'}</strong><div>${code?'<button id="eca-copy-code" class="eca-btn eca-outline" type="button">Copy code</button><button id="eca-share-code" class="eca-btn eca-primary" type="button">Share code</button>':'<span class="eca-muted">The code is sent directly to your friend. It is shown to you only in the creation session.</span>'}</div></div><div class="eca-room-summary"><span>${escapeHtml(c.exam_code)}</span><span>${Number(c.question_count)} questions</span><span>${Number(c.duration_minutes)} minute countdown</span></div><div class="eca-room-actions"><button id="eca-cancel-invite" class="eca-btn eca-danger" type="button">Cancel invitation</button></div>`;
-        $('eca-accept-current-instant')?.addEventListener('click',()=>acceptInstantInvitation(invite.id));
+        host.innerHTML=incoming?`<div class="eca-room-head"><div><span class="eca-eyebrow">INSTANT COMPETITION INVITATION</span><h2>Challenge from @${escapeHtml(invite.other_username||'your friend')}</h2><p>Enter the private AFRK code from your invitation or Frnxup direct message to accept and start the shared countdown.</p></div><span class="eca-status waiting">WAITING</span></div><div class="eca-room-summary"><span>${escapeHtml(c.exam_code)}</span><span>${Number(c.question_count)} questions</span><span>${Number(c.duration_minutes)} minute countdown</span></div><div class="eca-room-actions"><button id="eca-accept-current-instant" class="eca-btn eca-primary" type="button">Accept challenge & enter code</button></div><div id="eca-current-instant-code-wrap"></div>`:`<div class="eca-room-head"><div><span class="eca-eyebrow">INSTANT CHALLENGE SENT</span><h2>Waiting for @${escapeHtml(invite.other_username||'your friend')}</h2><p>Your friend has received an in-app invitation and a direct message containing the code. The exam starts as soon as they accept.</p></div><span class="eca-status waiting">WAITING</span></div><div class="eca-invite-code"><small>PRIVATE CHALLENGE CODE</small><strong>${code?escapeHtml(code):'AFRK-••••-••••'}</strong><div>${code?'<button id="eca-copy-code" class="eca-btn eca-outline" type="button">Copy code</button><button id="eca-share-code" class="eca-btn eca-primary" type="button">Share code</button>':'<span class="eca-muted">The code is sent directly to your friend. It is shown to you only in the creation session.</span>'}</div></div><div class="eca-room-summary"><span>${escapeHtml(c.exam_code)}</span><span>${Number(c.question_count)} questions</span><span>${Number(c.duration_minutes)} minute countdown</span></div><div class="eca-room-actions"><button id="eca-cancel-invite" class="eca-btn eca-danger" type="button">Cancel invitation</button></div>`;
+        $('eca-accept-current-instant')?.addEventListener('click',showCurrentInstantCodeForm);
         $('eca-copy-code')?.addEventListener('click',copyCode);$('eca-share-code')?.addEventListener('click',shareCode);$('eca-cancel-invite')?.addEventListener('click',cancelInvitation);
         stopTimer();return;
       }
@@ -517,11 +550,11 @@
       renderMatch();
       startCountdown();
     }else if(c.status==='completed'||c.status==='forfeited'){
-      renderResult();stopTimer();
+      renderResult();stopTimer();stopCompetitionMusic(false);
       state.challengeCode='';try{sessionStorage.removeItem(`edu_challenge_code_${c.id}`);}catch(_){}
     }else if(c.status==='expired'||c.status==='cancelled'){
       host.innerHTML=`<div class="eca-result-banner neutral"><span>⌛</span><div><h2>Challenge ${c.status}</h2><p>This invitation is no longer active. Create a new challenge or enter another student's code.</p></div></div>`;
-      stopTimer();
+      stopTimer();stopCompetitionMusic(false);
     }
   }
 
@@ -538,19 +571,115 @@
     else await copyCode();
   }
 
+  function eduAvatarMarkup(key){
+    const gradientId=`eca-avatar-gradient-${key}`;
+    return `<svg viewBox="0 0 100 100" class="eca-avatar-illustration" aria-hidden="true" focusable="false"><defs><linearGradient id="${gradientId}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6E4A91"/><stop offset="1" stop-color="#2E1A43"/></linearGradient></defs><circle cx="50" cy="50" r="49" fill="url(#${gradientId})"/><circle cx="50" cy="39" r="16" fill="#F5EAFB"/><path d="M18 88c3-19 15-29 32-29s29 10 32 29" fill="#F5EAFB"/><path d="M20 28 50 13l30 15-30 15z" fill="#E8C46B"/><path d="M36 36v9c8 7 20 7 28 0v-9L50 43z" fill="#D5A94D"/><path d="M79 29v19" stroke="#E8C46B" stroke-width="3" stroke-linecap="round"/><circle cx="79" cy="50" r="3" fill="#E8C46B"/></svg>`;
+  }
+  function setPlayerAvatar(slot,url,name){
+    const host=document.querySelector(`[data-player-avatar="${slot}"]`);if(!host)return;
+    host.replaceChildren();
+    if(url){
+      const img=document.createElement('img');img.src=url;img.alt=`${name} profile picture`;img.loading='eager';img.decoding='async';
+      img.addEventListener('error',()=>{host.innerHTML=eduAvatarMarkup(slot);},{once:true});
+      host.appendChild(img);
+    }else host.innerHTML=eduAvatarMarkup(slot);
+    host.setAttribute('aria-label',`${name} profile picture`);
+  }
+  async function hydrateMatchAvatars(challenge){
+    const challengeId=challenge?.id;if(!challengeId)return;
+    if(state.matchProfiles?.challengeId===challengeId){
+      const cached=state.matchProfiles;
+      setPlayerAvatar('me',cached.meUrl,cached.meName);setPlayerAvatar('opponent',cached.opponentUrl,cached.opponentName);
+      const meName=document.querySelector('[data-player-name="me"]');if(meName)meName.textContent=cached.meName;
+      const opponentName=document.querySelector('[data-player-name="opponent"]');if(opponentName)opponentName.textContent=cached.opponentName;
+      return;
+    }
+    const myId=state.user?.id;const opponentId=challenge.creator_id===myId?challenge.opponent_id:challenge.creator_id;
+    const ids=[myId,opponentId].filter(Boolean);
+    let profiles=[];
+    try{
+      const {data,error}=await FX.client.from('profiles').select('id,username,display_name,avatar_path').in('id',ids);
+      if(error)throw error;profiles=data||[];
+    }catch(error){console.warn('Could not load competitor profile photos:',displayError(error));}
+    if(state.challenge?.id!==challengeId)return;
+    const byId=new Map(profiles.map(profile=>[profile.id,profile]));
+    const mine=byId.get(myId)||state.profile||{};const opponent=byId.get(opponentId)||{};
+    const meName=mine.display_name||mine.username||state.displayName||'You';
+    const opponentName=opponent.display_name||opponent.username||challenge.opponent_name||'Opponent';
+    let meUrl='',opponentUrl='';
+    try{if(mine.avatar_path)meUrl=await FX.mediaUrl(mine.avatar_path);}catch(_){}
+    try{if(opponent.avatar_path)opponentUrl=await FX.mediaUrl(opponent.avatar_path);}catch(_){}
+    if(state.challenge?.id!==challengeId)return;
+    state.matchProfiles={challengeId,meUrl,opponentUrl,meName,opponentName};
+    setPlayerAvatar('me',meUrl,meName);setPlayerAvatar('opponent',opponentUrl,opponentName);
+    const meNameNode=document.querySelector('[data-player-name="me"]');if(meNameNode)meNameNode.textContent=meName;
+    const opponentNameNode=document.querySelector('[data-player-name="opponent"]');if(opponentNameNode)opponentNameNode.textContent=opponentName;
+  }
+  function playCompetitionTone(frequency,duration,type,volume){
+    const ctx=state.musicContext,master=state.musicMaster;if(!ctx||!master)return;
+    const now=ctx.currentTime;const oscillator=ctx.createOscillator();const gain=ctx.createGain();
+    oscillator.type=type;oscillator.frequency.setValueAtTime(frequency,now);
+    gain.gain.setValueAtTime(0.0001,now);gain.gain.linearRampToValueAtTime(volume,now+0.045);gain.gain.exponentialRampToValueAtTime(0.0001,now+duration);
+    oscillator.connect(gain);gain.connect(master);oscillator.start(now);oscillator.stop(now+duration+0.02);
+  }
+  function playCompetitionMusicStep(){
+    const notes=[523.25,659.25,783.99,659.25,587.33,698.46,880,698.46,523.25,587.33,659.25,783.99,698.46,659.25,587.33,493.88];
+    const bass=[130.81,130.81,164.81,164.81,146.83,146.83,196.00,196.00];
+    const step=state.musicStep++%notes.length;
+    playCompetitionTone(notes[step],0.48,'triangle',0.042);
+    if(step%2===0)playCompetitionTone(bass[Math.floor(step/2)%bass.length],0.62,'sine',0.018);
+  }
+  async function setCompetitionMusic(enabled,persist=true){
+    const toggle=$('eca-music-toggle');const caption=$('eca-music-caption');
+    if(!enabled){
+      state.musicEnabled=false;state.musicBlocked=false;
+      if(state.musicTimer)clearInterval(state.musicTimer);state.musicTimer=null;
+      if(state.musicMaster&&state.musicContext){try{state.musicMaster.gain.setTargetAtTime(0.0001,state.musicContext.currentTime,0.08);}catch(_){}}
+      if(persist){try{localStorage.setItem('frnxup_edu_competition_music','off');}catch(_){}}
+      if(toggle)toggle.checked=false;if(caption)caption.textContent='Music off';return;
+    }
+    try{
+      const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+      if(!AudioContextClass)throw new Error('Audio playback is not supported by this browser.');
+      if(!state.musicContext){state.musicContext=new AudioContextClass();state.musicMaster=state.musicContext.createGain();state.musicMaster.gain.value=0.0001;state.musicMaster.connect(state.musicContext.destination);}
+      await state.musicContext.resume();
+      state.musicMaster.gain.cancelScheduledValues(state.musicContext.currentTime);
+      state.musicMaster.gain.setTargetAtTime(0.34,state.musicContext.currentTime,0.12);
+      state.musicEnabled=true;state.musicBlocked=false;
+      if(!state.musicTimer){state.musicStep=0;playCompetitionMusicStep();state.musicTimer=setInterval(playCompetitionMusicStep,620);}
+      if(persist){try{localStorage.setItem('frnxup_edu_competition_music','on');}catch(_){}}
+      if(toggle)toggle.checked=true;if(caption)caption.textContent='Music on';
+    }catch(error){
+      state.musicEnabled=false;state.musicBlocked=true;
+      if(toggle)toggle.checked=false;if(caption)caption.textContent='Tap to enable music';
+      if(!persist)console.info('Competition music needs a tap to start:',displayError(error));
+      else if(caption)caption.textContent='Music unavailable — tap to retry';
+    }
+  }
+  function stopCompetitionMusic(closeContext=false){
+    if(state.musicTimer)clearInterval(state.musicTimer);state.musicTimer=null;
+    if(state.musicMaster&&state.musicContext){try{state.musicMaster.gain.setTargetAtTime(0.0001,state.musicContext.currentTime,0.08);}catch(_){}}
+    if(closeContext&&state.musicContext){try{void state.musicContext.close();}catch(_){}state.musicContext=null;state.musicMaster=null;}
+  }
+
   function renderMatch(){
     const c=state.challenge;const qs=Array.isArray(c.questions)?c.questions:[];
     const host=$('eca-current-host');
     if(!qs.length){host.innerHTML='<p class="eca-muted">Loading the challenge questions…</p>';return;}
     state.currentIndex=Math.min(state.currentIndex,qs.length-1);
     const submitted=!!c.is_me_submitted;
-    host.innerHTML=`<div class="eca-room-head"><div><span class="eca-eyebrow">LIVE HEAD-TO-HEAD</span><h2>${escapeHtml(c.exam_code)} challenge</h2><p>You are competing against <b>${escapeHtml(c.opponent_name)}</b>.</p></div><div class="eca-live-count"><small>TIME LEFT</small><strong id="eca-live-timer">--:--</strong></div></div>
+    const myLabel=state.displayName||'You';
+    host.innerHTML=`<div class="eca-room-head"><div><span class="eca-eyebrow">LIVE HEAD-TO-HEAD</span><h2>${escapeHtml(c.exam_code)} challenge</h2><p>Compete fairly, answer carefully and watch the shared countdown.</p></div><div class="eca-live-side"><label class="eca-music-control" for="eca-music-toggle"><input id="eca-music-toggle" type="checkbox" ${state.musicEnabled?'checked':''}><span class="eca-music-switch" aria-hidden="true"></span><span id="eca-music-caption">${state.musicEnabled?'Music on':'Music off'}</span></label><div class="eca-live-count"><small>TIME LEFT</small><strong id="eca-live-timer">--:--</strong></div></div></div>
+      <div class="eca-player-pair" aria-label="Students competing"><div class="eca-player-card"><div class="eca-player-avatar" data-player-avatar="me">${eduAvatarMarkup('me')}</div><div class="eca-player-details"><span>YOU · ${c.is_creator?'CHALLENGER':'INVITED STUDENT'}</span><b data-player-name="me">${escapeHtml(myLabel)}</b></div></div><div class="eca-player-vs">VS</div><div class="eca-player-card eca-player-opponent"><div class="eca-player-avatar" data-player-avatar="opponent">${eduAvatarMarkup('opponent')}</div><div class="eca-player-details"><span>OPPONENT</span><b data-player-name="opponent">${escapeHtml(c.opponent_name||'Opponent')}</b></div></div></div>
       <div class="eca-match-strip"><span>${Number(c.question_count)} questions</span><span>${Number(c.duration_minutes)} minutes</span><span>${submitted?'Your answers submitted':'Your answers auto-save'}</span><span>${c.creator_submitted||c.opponent_submitted?'One player has submitted':''}</span></div>
       <div class="eca-match-grid"><aside class="eca-question-nav"><b>Questions</b><div id="eca-question-nav">${qs.map((q,i)=>`<button type="button" data-index="${i}" class="${i===state.currentIndex?'is-current':''} ${String(q.answer||'').trim()?'is-answered':''}">${i+1}</button>`).join('')}</div><small>Purple = answered</small></aside>
         <div class="eca-question-stage"><div class="eca-question-meta"><span id="eca-question-position"></span><span id="eca-question-mark"></span></div><div id="eca-question-card" class="eca-question-card"></div><div class="eca-question-controls"><button id="eca-prev" class="eca-btn eca-outline" type="button">← Previous</button><button id="eca-next" class="eca-btn eca-primary" type="button">Next →</button></div>
         <div class="eca-submit-row"><span id="eca-answer-count"></span><button id="eca-submit" class="eca-btn eca-submit" type="button" ${submitted?'disabled':''}>${submitted?'Answers submitted ✓':'Submit my answers'}</button></div><p id="eca-save-note" class="eca-feedback" aria-live="polite"></p></div></div>
       ${submitted?'<div class="eca-wait-note">Your answers are locked. You will see the final score when your opponent submits or the countdown ends.</div>':'<div class="eca-warning-note">You can give up at any time. Giving up immediately awards the win to your opponent, even if your score is higher.</div>'}
       <div class="eca-forfeit-row"><span>Leaving or closing this page does not automatically count as giving up. Use the button below to forfeit.</span><button id="eca-forfeit" class="eca-btn eca-danger" type="button">Give up / Forfeit</button></div>`;
+    $('eca-music-toggle').addEventListener('change',event=>{void setCompetitionMusic(event.target.checked,true);});
+    if(state.musicEnabled&&!state.musicBlocked)void setCompetitionMusic(true,false);
+    void hydrateMatchAvatars(c);
     host.querySelectorAll('#eca-question-nav button').forEach(btn=>btn.addEventListener('click',()=>{flushPending();state.currentIndex=Number(btn.dataset.index);renderQuestion();}));
     $('eca-prev').addEventListener('click',()=>{flushPending();state.currentIndex=Math.max(0,state.currentIndex-1);renderQuestion();});
     $('eca-next').addEventListener('click',()=>{flushPending();state.currentIndex=Math.min(qs.length-1,state.currentIndex+1);renderQuestion();});
@@ -716,5 +845,5 @@
     document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('eca-invite-modal').hidden)closeInviteModal();});
     init();
   });
-  window.addEventListener('beforeunload',()=>{stopTimer();if(state.poller)clearInterval(state.poller);});
+  window.addEventListener('beforeunload',()=>{stopTimer();stopCompetitionMusic(true);if(state.poller)clearInterval(state.poller);});
 })();
