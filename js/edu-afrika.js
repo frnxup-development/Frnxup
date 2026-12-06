@@ -617,7 +617,7 @@
     try {
       const history = await rpc('edu_get_student_history', {p_password:state.sessionToken});
       state.history = Array.isArray(history) ? history : [];
-      $('edu-attempt-total').textContent = String(state.history.filter(x => x.status !== 'in_progress').length);
+      $('edu-attempt-total').textContent = String(state.history.filter(x => !['in_progress','paused'].includes(x.status)).length);
       const percentages = state.history.filter(x => x.earned_marks !== null && Number(x.total_marks)>0).map(x => Number(x.earned_marks)/Number(x.total_marks)*100);
       $('edu-best-score').textContent = percentages.length ? `${Math.round(Math.max(...percentages))}%` : '—';
       if (!state.history.length) $('edu-history-list').innerHTML = '<p class="edu-muted">No completed practice tests yet. Start your first test when you are ready.</p>';

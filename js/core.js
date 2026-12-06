@@ -112,6 +112,7 @@
     if (path === '/language.html' || path.endsWith('/language.html')) return false;
     return !(path === '/Auth' || path.startsWith('/Auth/') || path === '/Admin' || path.startsWith('/Admin/'));
   }
+  const isChallengeArenaPage = () => /\/Edu-Afrika\/challenges\.html$/.test(location.pathname);
   function loginDestination() {
     const next = location.pathname + location.search + location.hash;
     return `/Auth/index.html?next=${encodeURIComponent(next || '/')}`;
@@ -196,7 +197,7 @@
             this.user = null;
             this.profile = null;
             this.sessionPresent = false;
-            if (requiresAccountSession(location.pathname) && !FX._forcedAccessRedirect) location.replace(loginDestination());
+            if (requiresAccountSession(location.pathname) && !isChallengeArenaPage() && !FX._forcedAccessRedirect) location.replace(loginDestination());
           }
         });
         return this.user;
@@ -719,7 +720,7 @@
         FX._fastSessionReady = false;
         FX._profileLoadedUserId = null;
         FX.profile = null;
-        if (requiresAccountSession(location.pathname) && !FX._forcedAccessRedirect) location.replace(loginDestination());
+        if (requiresAccountSession(location.pathname) && !isChallengeArenaPage() && !FX._forcedAccessRedirect) location.replace(loginDestination());
       } else if (event === 'SIGNED_IN' || event === 'USER_UPDATED') {
         FX.user = session?.user || null;
         FX.profile = null;
@@ -754,6 +755,14 @@
     catch (_) { document.documentElement.dataset.backend = 'degraded'; }
 
     if (!user) {
+      // Challenge Arena has its own retryable session restoration and secure
+      // EDU-token verification. Do not bounce an already registered student
+      // to Frnxup login merely because the first mobile auth read timed out.
+      if (isChallengeArenaPage()) {
+        document.documentElement.dataset.authState = 'pending';
+        document.documentElement.classList.remove('fx-auth-pending');
+        return;
+      }
       location.replace(loginDestination());
       return;
     }
