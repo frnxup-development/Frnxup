@@ -174,3 +174,52 @@
 .eca-history-subject b{color:#4B385B}
 .eca-history-subject span{color:#746A7D}
 @media(max-width:560px){.eca-history-subject{grid-template-columns:1fr 1fr}.eca-history-subject b{grid-column:1/-1}.eca-history-scores strong{font-size:15px}}
+
+
+/* Subject-level question weighting. One selected value applies to every question in that subject. */
+.eca-subject-mark-row{display:flex!important;align-items:center;justify-content:space-between;gap:14px;margin:0!important;padding:12px 13px;border:1px solid #E8E0ED;border-radius:11px;background:#fff}
+.eca-subject-mark-row>span{display:grid;gap:4px;min-width:0}
+.eca-subject-mark-row b{color:#432956;font-size:12px}
+.eca-subject-mark-row small{color:#887D91;font-size:9px}
+.eca-subject-mark-row .eca-input{width:190px;min-width:150px;min-height:40px;margin:0;padding:8px 10px;font-size:10px}
+
+/* Arena layout inspired by the supplied reference: large competitor portraits flank the question stage. */
+.eca-competition-layout{display:grid;grid-template-columns:minmax(132px,174px) minmax(0,1fr) minmax(132px,174px);gap:16px;align-items:start;margin-top:14px}
+.eca-player-rail{display:grid;justify-items:center;gap:10px;min-width:0;padding:15px 10px;border:1px solid #E9E1EF;border-radius:15px;background:linear-gradient(180deg,#FBF8FD,#F4EFF8);text-align:center}
+.eca-player-rail .eca-player-card{display:grid;justify-items:center;gap:9px;width:100%}
+.eca-player-rail .eca-player-avatar{width:132px;height:132px;border:4px solid #fff;box-shadow:0 7px 22px #39204A20}
+.eca-player-rail .eca-player-details{justify-items:center}
+.eca-player-rail .eca-player-details>span{font-size:8px;letter-spacing:.7px}
+.eca-player-rail .eca-player-details>b{font-size:13px}
+.eca-player-rail .eca-player-details>small{color:#8A7A95;font-size:9px}
+.eca-player-rail.is-turn-active{border-color:#B799CD;background:linear-gradient(180deg,#F8F2FC,#EEE5F5);box-shadow:0 0 0 2px #EDE3F4}
+.eca-player-points{display:grid;gap:4px;width:100%;margin-top:4px;padding:9px;border:1px solid #E6DDED;border-radius:10px;background:#fff}
+.eca-player-points small{color:#8A7A95;font-size:8px;font-weight:900;letter-spacing:.6px}
+.eca-player-points strong{color:#3D2451;font-size:21px;font-variant-numeric:tabular-nums}
+.eca-center-stage{min-width:0;padding:14px;border:1px solid #E6DDED;border-radius:17px;background:linear-gradient(180deg,#FBF9FD,#F7F3FA);box-shadow:0 8px 24px #3821490A}
+.eca-center-stage .eca-live-scoreboard{margin-top:0}
+.eca-center-stage .eca-turn-question{box-shadow:0 5px 18px #38214909}
+.eca-center-stage .eca-match-strip{gap:6px}
+.eca-center-stage .eca-match-strip span{font-size:8px}
+@media(max-width:900px){
+  .eca-competition-layout{grid-template-columns:minmax(108px,132px) minmax(0,1fr) minmax(108px,132px);gap:9px}
+  .eca-player-rail{padding:12px 7px}
+  .eca-player-rail .eca-player-avatar{width:104px;height:104px}
+  .eca-center-stage{padding:10px}
+}
+@media(max-width:680px){
+  .eca-competition-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"me opp" "main main";gap:9px}
+  .eca-player-rail-me{grid-area:me}.eca-player-rail-opponent{grid-area:opp}.eca-center-stage{grid-area:main;padding:10px}
+  .eca-player-rail{padding:10px 7px}
+  .eca-player-rail .eca-player-avatar{width:92px;height:92px;border-width:3px}
+  .eca-player-rail .eca-player-details>b{font-size:11px}
+  .eca-player-points{padding:7px}.eca-player-points strong{font-size:17px}
+  .eca-subject-mark-row{align-items:flex-start!important;flex-direction:column;gap:8px}
+  .eca-subject-mark-row .eca-input{width:100%;min-width:0}
+}
+
+@media(max-width:580px){
+  .eca-topbar{height:auto;min-height:59px;gap:7px;padding:9px 12px}
+  .eca-topbar>div{max-width:70%;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px}
+  .eca-topbar>div a{padding:4px 6px;border:1px solid #ffffff25;border-radius:20px;font-size:8px}
+}

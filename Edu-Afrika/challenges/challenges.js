@@ -9,7 +9,7 @@
     directory:[], directoryHasMore:false, directoryQuery:'', selectedOpponent:null, invitations:[], modalInviteId:null, modalMode:'', popupSeen:new Set(),
     profile:null, matchProfiles:null, pendingCreation:null, currentTurnAnswer:'', currentTurnQuestionId:null,
     musicEnabled:true, musicUserDisabled:false, musicContext:null, musicMaster:null, musicTimer:null, musicStep:0, musicBlocked:false,
-    voiceEnabled:true, voiceQueue:[], voiceSpeaking:false, voiceUnlocked:false, lastAnnouncedTurnKey:'', lastFeedbackAnnouncedKey:'', completedVoiceChallengeId:'', lastSpokenQuestionKey:'',
+    voiceEnabled:true, voiceQueue:[], voiceSpeaking:false, voiceUnlocked:false, lastAnnouncedTurnKey:'', lastFeedbackAnnouncedKey:'', completedVoiceChallengeId:'', lastSpokenQuestionKey:'', lastAutoOpenedChallengeId:'',
     realtimeChannel:null, realtimeChallengeId:null, realtimeReady:false, realtimeRefreshPending:false,
     timer:null, poller:null, polling:false, lastIdlePollAt:0, directorySearchTimer:null, deadlineChecking:false, turnDeadlineChecking:false, saveTimers:new Map(), pendingSaves:new Map(), saveErrors:new Set(), serverOffsetMs:0, busy:false
   };
@@ -119,8 +119,11 @@
 
 
   function updateMarkModeControls(){
-    const mode=$('eca-mark-mode')?.value||'bank';
-    if($('eca-uniform-mark-wrap'))$('eca-uniform-mark-wrap').hidden=mode!=='uniform';
+    const mode=$('eca-mark-mode')?.value||'subject';
+    const hint=$('eca-mark-mode-hint');
+    if(hint)hint.textContent=mode==='subject'
+      ?'Set one value from 1–5 marks for each selected subject. That value is applied to every question in that subject, and both competitors receive the same marking scheme.'
+      :'Use the marks already assigned to each question by the EDU-AFRIKA question bank.';
   }
 
   function setCompetitionMode(mode){
@@ -452,19 +455,18 @@
       state.pendingCreation={
         prepared,selected,instant,scheduledAt:scheduledDate?.toISOString()||null,
         competitionFormat:$('eca-question-format')?.value||'same',
-        markMode:$('eca-mark-mode')?.value||'bank',
-        defaultMarks:Number($('eca-default-marks')?.value||1),
+        markMode:$('eca-mark-mode')?.value||'subject',
         turnTimeout:Number($('eca-turn-timeout')?.value||60),
         examName:exam.name||exam.code
       };
-      if(state.pendingCreation.markMode==='custom'){
+      if(state.pendingCreation.markMode==='subject'){
         const preview=await rpc('edu_challenge_question_preview',{p_password:state.password,p_challenge_id:prepared.challenge_id});
         if(!Array.isArray(preview)||preview.length!==Number($('eca-count').value))throw new Error('The prepared question list could not be verified. Cancel this challenge and try again.');
         state.pendingCreation.preview=preview;
-        renderCustomMarkEditor(preview);
+        renderSubjectMarkEditor(preview);
         $('eca-custom-marks-modal').hidden=false;
         $('eca-custom-marks-confirm').focus();
-        feedback('eca-create-feedback','Your question paper is ready. Allocate the marks before sending the invitation.','success');
+        feedback('eca-create-feedback','Your question paper is ready. Set the mark value for each subject before sending the invitation.','success');
         return;
       }
       await finalizePreparedChallenge({});
@@ -476,43 +478,69 @@
     }finally{state.busy=false;setBusy('eca-create',false);updateCreateState();}
   }
 
-  function renderCustomMarkEditor(rows){
+  function renderSubjectMarkEditor(rows){
+    const grouped=new Map();
+    (Array.isArray(rows)?rows:[]).forEach(row=>{
+      const code=String(row.subject_code||'').trim();
+      if(!code)return;
+      if(!grouped.has(code))grouped.set(code,{code,name:row.subject_name||code,count:0,bankMarks:0});
+      const item=grouped.get(code);item.count+=1;item.bankMarks+=Number(row.marks)||1;
+    });
+    const subjects=[...grouped.values()];
+    if(!subjects.length)throw new Error('No subject sections were found in the prepared question paper. Cancel this challenge and try again.');
     const host=$('eca-custom-marks-list');
-    host.innerHTML=rows.map(row=>{
-      const initial=Math.max(1,Math.min(5,Math.round(Number(row.marks)||1)));
-      return `<label class="eca-custom-mark-row"><span><b>Question ${Number(row.question_order)}</b><small>${escapeHtml(row.subject_name||row.subject_code||'Subject')}</small></span><select class="eca-input" data-mark-order="${Number(row.question_order)}" aria-label="Marks for question ${Number(row.question_order)}">${[1,2,3,4,5].map(mark=>`<option value="${mark}" ${mark===initial?'selected':''}>${mark} ${mark===1?'mark':'marks'}</option>`).join('')}</select></label>`;
+    host.innerHTML=subjects.map(item=>{
+      const initial=Math.max(1,Math.min(5,Math.round(item.bankMarks/item.count)||1));
+      return `<label class="eca-subject-mark-row"><span><b>${escapeHtml(item.name)}</b><small>${item.count} ${item.count===1?'question':'questions'} · one mark value for this subject</small><small class="eca-subject-mark-subtotal" data-subject-subtotal>Subtotal: ${(item.count*initial).toLocaleString()} marks</small></span><select class="eca-input" data-subject-code="${escapeHtml(item.code)}" data-question-count="${item.count}" aria-label="Marks per question for ${escapeHtml(item.name)}">${[1,2,3,4,5].map(mark=>`<option value="${mark}" ${mark===initial?'selected':''}>${mark} ${mark===1?'mark':'marks'} per question</option>`).join('')}</select></label>`;
     }).join('');
-    $('eca-custom-marks-count').textContent=`${rows.length} questions`;
-    host.querySelectorAll('select[data-mark-order]').forEach(select=>select.addEventListener('change',updateCustomMarksTotal));
-    updateCustomMarksTotal();
+    $('eca-custom-marks-count').textContent=`${subjects.length} subjects · ${rows.length} questions`;
+    host.querySelectorAll('select[data-subject-code]').forEach(select=>select.addEventListener('change',updateSubjectMarksTotal));
+    updateSubjectMarksTotal();
   }
 
-  function updateCustomMarksTotal(){
-    const selects=[...$('eca-custom-marks-list').querySelectorAll('select[data-mark-order]')];
-    const total=selects.reduce((sum,select)=>sum+Number(select.value||0),0);
-    $('eca-custom-marks-total').textContent=`${total.toLocaleString()} total marks`;
+  function updateSubjectMarksTotal(){
+    const selects=[...$('eca-custom-marks-list').querySelectorAll('select[data-subject-code]')];
+    const total=selects.reduce((sum,select)=>{
+      const subtotal=Number(select.value||0)*Number(select.dataset.questionCount||0);
+      const label=select.closest('.eca-subject-mark-row')?.querySelector('[data-subject-subtotal]');
+      if(label)label.textContent=`Subtotal: ${subtotal.toLocaleString()} marks`;
+      return sum+subtotal;
+    },0);
+    $('eca-custom-marks-total').textContent=`${total.toLocaleString()} total possible marks`;
   }
 
-  function getCustomMarkMap(){
+  function getSubjectMarkMap(){
     const result={};
-    $('eca-custom-marks-list').querySelectorAll('select[data-mark-order]').forEach(select=>{result[String(select.dataset.markOrder)]=Number(select.value);});
+    $('eca-custom-marks-list').querySelectorAll('select[data-subject-code]').forEach(select=>{result[String(select.dataset.subjectCode)]=Number(select.value);});
     return result;
   }
 
-  async function finalizePreparedChallenge(questionMarks){
+  async function finalizePreparedChallenge(subjectMarks){
     const pending=state.pendingCreation;if(!pending)return;
     state.busy=true;updateCreateState();
     const finalizeButton=$('eca-custom-marks-confirm');if(finalizeButton){finalizeButton.disabled=true;finalizeButton.textContent='Securing paper & sending…';}
     try{
-      await rpc('edu_challenge_configure',{
-        p_password:state.password,
-        p_challenge_id:pending.prepared.challenge_id,
-        p_competition_format:pending.competitionFormat,
-        p_mark_mode:pending.markMode,
-        p_default_marks:pending.defaultMarks,
-        p_question_marks:questionMarks||{},
-        p_turn_timeout_seconds:pending.turnTimeout
-      });
+      if(pending.markMode==='subject'){
+        const marks=subjectMarks&&Object.keys(subjectMarks).length?subjectMarks:getSubjectMarkMap();
+        if(!Object.keys(marks).length)throw new Error('Choose a mark value for every selected subject.');
+        await rpc('edu_challenge_configure_subject_marks',{
+          p_password:state.password,
+          p_challenge_id:pending.prepared.challenge_id,
+          p_competition_format:pending.competitionFormat,
+          p_subject_marks:marks,
+          p_turn_timeout_seconds:pending.turnTimeout
+        });
+      }else{
+        await rpc('edu_challenge_configure',{
+          p_password:state.password,
+          p_challenge_id:pending.prepared.challenge_id,
+          p_competition_format:pending.competitionFormat,
+          p_mark_mode:'bank',
+          p_default_marks:1,
+          p_question_marks:{},
+          p_turn_timeout_seconds:pending.turnTimeout
+        });
+      }
       if(pending.instant){
         await rpc('edu_challenge_send_instant_invite',{
           p_password:state.password,p_challenge_id:pending.prepared.challenge_id,
@@ -539,7 +567,7 @@
       feedback('eca-create-feedback',displayError(error),'error');
     }finally{
       state.busy=false;updateCreateState();
-      if(finalizeButton){finalizeButton.disabled=false;finalizeButton.textContent='Confirm marks & send invitation →';}
+      if(finalizeButton){finalizeButton.disabled=false;finalizeButton.textContent='Confirm subject marks & send invitation →';}
     }
   }
 
@@ -637,6 +665,10 @@
     }else if(c.status==='active'){
       renderMatch();
       startCountdown();
+      if(state.lastAutoOpenedChallengeId!==c.id){
+        state.lastAutoOpenedChallengeId=c.id;
+        requestAnimationFrame(()=>$('eca-current')?.scrollIntoView({behavior:'smooth',block:'start'}));
+      }
     }else if(c.status==='completed'||c.status==='forfeited'){
       renderResult();stopTimer();stopCompetitionMusic(false);
       state.challengeCode='';try{sessionStorage.removeItem(`edu_challenge_code_${c.id}`);}catch(_){}
@@ -654,7 +686,7 @@
   async function shareCode(){
     if(!state.challengeCode)return;
     const text=`Join my EDU-AFRIKA exam challenge on Frnxup. Open the invitation and accept with this private code: ${state.challengeCode}`;
-    const inviteUrl=new URL('/Edu-Afrika/challenges.html',location.origin);inviteUrl.searchParams.set('code',state.challengeCode);
+    const inviteUrl=new URL('/Edu-Afrika/challenges.html',location.origin);inviteUrl.searchParams.set('mode','instant');inviteUrl.searchParams.set('code',state.challengeCode);
     if(navigator.share){try{await navigator.share({title:'EDU-AFRIKA Challenge',text,url:inviteUrl.href});}catch(error){if(error?.name!=='AbortError')await copyCode();}}
     else await copyCode();
   }
@@ -875,15 +907,22 @@
     const opponentTotal=Number(turn.opponent_question_count||myTotal);
     const timeout=Number(c.turn_timeout_seconds||60);
     const playerText=myTurn?'YOUR TURN':turn.current_student_id?'OPPONENT’S TURN':'PREPARING NEXT TURN';
+    const opponentTurn=!myTurn&&!!turn.current_student_id;
+    const myMarks=Number(c.my_marks||0),myPossible=Number(c.my_possible_marks||0);
+    const opponentMarks=Number(c.opponent_marks||0),opponentPossible=Number(c.opponent_possible_marks||0);
+    const myPercent=Number(c.my_score||0),opponentPercent=Number(c.opponent_score||0);
     host.innerHTML=`<div id="eca-connection-status" class="eca-connection-status" role="status" aria-live="polite" hidden></div><div class="eca-room-head"><div><span class="eca-eyebrow">LIVE TURN-BY-TURN COMPETITION</span><h2>${escapeHtml(c.exam_code)} challenge</h2><p>${c.competition_format==='same'?'Both students answer the same paper, one at a time.':'Each student answers their allocated half, one question per turn.'}</p></div><div class="eca-live-side"><label class="eca-music-control" for="eca-music-toggle"><input id="eca-music-toggle" type="checkbox" ${state.musicEnabled?'checked':''}><span class="eca-music-switch" aria-hidden="true"></span><span id="eca-music-caption">${state.musicEnabled?'Music on':'Music off'}</span></label><label class="eca-voice-control" for="eca-voice-toggle"><input id="eca-voice-toggle" type="checkbox" ${state.voiceEnabled?'checked':''}><span class="eca-voice-label">${state.voiceEnabled?'Voice on':'Voice off'}</span></label><button id="eca-voice-replay" class="eca-btn eca-outline eca-small" type="button" ${!myTurn||!q?'disabled':''}>Read again</button><div class="eca-live-count"><small>EXAM TIME LEFT</small><strong id="eca-live-timer">--:--</strong></div></div></div>
-      <div class="eca-player-pair" aria-label="Students competing"><div class="eca-player-card ${myTurn?'is-turn-active':''}"><div class="eca-player-avatar" data-player-avatar="me">${eduAvatarMarkup('me')}</div><div class="eca-player-details"><span>YOU · ${c.is_creator?'CHALLENGER':'INVITED STUDENT'}</span><b data-player-name="me">${escapeHtml(state.displayName||'You')}</b><small>${myDone}/${myTotal} answered</small></div></div><div class="eca-player-vs">VS</div><div class="eca-player-card eca-player-opponent ${!myTurn&&turn.current_student_id?'is-turn-active':''}"><div class="eca-player-avatar" data-player-avatar="opponent">${eduAvatarMarkup('opponent')}</div><div class="eca-player-details"><span>OPPONENT</span><b data-player-name="opponent">${escapeHtml(c.opponent_name||'Opponent')}</b><small>${opponentDone}/${opponentTotal} answered</small></div></div></div>
-      <section class="eca-live-scoreboard" aria-label="Live marks scoreboard"><div><small>YOUR LIVE SCORE</small><strong>${Number(c.my_marks||0).toLocaleString()}/${Number(c.my_possible_marks||0).toLocaleString()}</strong><span>${Number(c.my_score||0).toFixed(1)}% · ${myDone}/${myTotal} answered</span></div><b>VS</b><div><small>${escapeHtml(c.opponent_name||'OPPONENT')} · LIVE SCORE</small><strong>${Number(c.opponent_marks||0).toLocaleString()}/${Number(c.opponent_possible_marks||0).toLocaleString()}</strong><span>${Number(c.opponent_score||0).toFixed(1)}% · ${opponentDone}/${opponentTotal} answered</span></div></section>
-      <div class="eca-match-strip"><span>${Number(c.question_count)} total questions</span><span>${timeout}-second turns</span><span>${playerText}</span><span>${escapeHtml(c.competition_format==='same'?'Same question paper':'Half question paper')}</span></div>
-      ${myTurn&&q?`<section class="eca-turn-indicator is-your-turn" aria-live="polite"><div><span class="eca-eyebrow">YOUR TURN</span><h3>It is your turn. Answer carefully.</h3><p>Submit your answer before the turn timer reaches zero.</p></div><div class="eca-turn-clock"><small>TURN TIME LEFT</small><strong id="eca-turn-timer">--</strong></div></section>
-        <section class="eca-turn-question"><div class="eca-question-meta"><span>Question ${Number(q.order||turn.current_question_order||1)} of ${myTotal}</span><span>${Number(q.marks)||1} ${Number(q.marks)===1?'mark':'marks'}</span></div><span class="eca-subject-label">${escapeHtml(subjectName(q.subject_code))} · ${q.question_type==='mcq'?'MULTIPLE CHOICE':'FILL IN THE GAP'}</span><h3>${escapeHtml(q.question)}</h3><div id="eca-turn-answer-list" class="eca-answer-list"></div><div class="eca-turn-actions"><button id="eca-turn-submit" class="eca-btn eca-primary" type="button">Submit answer →</button><span class="eca-muted">Once submitted, your answer is locked.</span></div><p id="eca-turn-feedback" class="eca-feedback" aria-live="polite"></p></section>`:
-      `<section class="eca-turn-indicator is-waiting" aria-live="polite"><div><span class="eca-eyebrow">${escapeHtml(playerText)}</span><h3>WAIT — NOT YOUR TURN</h3><p>Please wait while ${escapeHtml(c.opponent_name||'your opponent')} answers. Your turn will begin automatically.</p></div><div class="eca-turn-clock"><small>NEXT TURN IN</small><strong id="eca-turn-timer">--</strong></div></section><div class="eca-wait-note">Do not refresh repeatedly. Your competition reconnects automatically if you lose connection. If the active player does not answer before the turn deadline, the unanswered question is recorded and the next turn begins.</div>`}
-      ${turn.last_feedback?.my_correct!==undefined&&turn.last_feedback?.my_correct!==null?`<div class="eca-turn-feedback ${turn.last_feedback.my_correct?'is-correct':'is-incorrect'}"><b>${turn.last_feedback.my_correct?'Correct answer.':'Review the correct answer'}</b><p>Correct answer: ${escapeHtml(turn.last_feedback.correct_answer||'Not available')}</p>${turn.last_feedback.explanation?`<small>${escapeHtml(turn.last_feedback.explanation)}</small>`:''}</div>`:''}
-      <div class="eca-forfeit-row"><span>Leaving or closing the page does not automatically forfeit. Your current turn deadline continues on the server.</span><button id="eca-forfeit" class="eca-btn eca-danger" type="button">Give up / Forfeit</button></div>`;
+      <div class="eca-competition-layout" aria-label="Live competition between two Frnxup students">
+        <aside class="eca-player-rail eca-player-rail-me ${myTurn?'is-turn-active':''}" aria-label="Your Frnxup profile and score"><div class="eca-player-card"><div class="eca-player-avatar" data-player-avatar="me">${eduAvatarMarkup('me')}</div><div class="eca-player-details"><span>YOU · ${c.is_creator?'CHALLENGER':'INVITED STUDENT'}</span><b data-player-name="me">${escapeHtml(state.displayName||'You')}</b><small>${myDone}/${myTotal} answered</small></div></div><div class="eca-player-points"><small>YOUR POINTS</small><strong>${myMarks.toLocaleString()}/${myPossible.toLocaleString()}</strong><small>${myPercent.toFixed(1)}% · ${myDone} completed</small></div></aside>
+        <main class="eca-center-stage"><div class="eca-match-strip"><span>${Number(c.question_count)} total questions</span><span>${timeout}-second turns</span><span>${playerText}</span><span>${escapeHtml(c.competition_format==='same'?'Same question paper':'Half question paper')}</span></div>
+          ${myTurn&&q?`<section class="eca-turn-indicator is-your-turn" aria-live="polite"><div><span class="eca-eyebrow">YOUR TURN</span><h3>It is your turn. Answer carefully.</h3><p>Submit your answer before the turn timer reaches zero.</p></div><div class="eca-turn-clock"><small>TURN TIME LEFT</small><strong id="eca-turn-timer">--</strong></div></section>
+            <section class="eca-turn-question"><div class="eca-question-meta"><span>Question ${Number(q.order||turn.current_question_order||1)} of ${myTotal}</span><span>${Number(q.marks)||1} ${Number(q.marks)===1?'mark':'marks'}</span></div><span class="eca-subject-label">${escapeHtml(subjectName(q.subject_code))} · ${q.question_type==='mcq'?'MULTIPLE CHOICE':'FILL IN THE GAP'}</span><h3>${escapeHtml(q.question)}</h3><div id="eca-turn-answer-list" class="eca-answer-list"></div><div class="eca-turn-actions"><button id="eca-turn-submit" class="eca-btn eca-primary" type="button">Submit answer →</button><span class="eca-muted">Once submitted, your answer is locked.</span></div><p id="eca-turn-feedback" class="eca-feedback" aria-live="polite"></p></section>`:
+          `<section class="eca-turn-indicator is-waiting" aria-live="polite"><div><span class="eca-eyebrow">${escapeHtml(playerText)}</span><h3>WAIT — NOT YOUR TURN</h3><p>Please wait while ${escapeHtml(c.opponent_name||'your opponent')} answers. Your turn will begin automatically.</p></div><div class="eca-turn-clock"><small>NEXT TURN IN</small><strong id="eca-turn-timer">--</strong></div></section><div class="eca-wait-note">Do not refresh repeatedly. Your competition reconnects automatically if you lose connection. If the active player does not answer before the turn deadline, the unanswered question is recorded and the next turn begins.</div>`}
+          ${turn.last_feedback?.my_correct!==undefined&&turn.last_feedback?.my_correct!==null?`<div class="eca-turn-feedback ${turn.last_feedback.my_correct?'is-correct':'is-incorrect'}"><b>${turn.last_feedback.my_correct?'Correct answer.':'Review the correct answer'}</b><p>Correct answer: ${escapeHtml(turn.last_feedback.correct_answer||'Not available')}</p>${turn.last_feedback.explanation?`<small>${escapeHtml(turn.last_feedback.explanation)}</small>`:''}</div>`:''}
+          <div class="eca-forfeit-row"><span>Leaving or closing the page does not automatically forfeit. Your current turn deadline continues on the server.</span><button id="eca-forfeit" class="eca-btn eca-danger" type="button">Give up / Forfeit</button></div>
+        </main>
+        <aside class="eca-player-rail eca-player-rail-opponent ${opponentTurn?'is-turn-active':''}" aria-label="Opponent Frnxup profile and score"><div class="eca-player-card"><div class="eca-player-avatar" data-player-avatar="opponent">${eduAvatarMarkup('opponent')}</div><div class="eca-player-details"><span>OPPONENT</span><b data-player-name="opponent">${escapeHtml(c.opponent_name||'Opponent')}</b><small>${opponentDone}/${opponentTotal} answered</small></div></div><div class="eca-player-points"><small>OPPONENT POINTS</small><strong>${opponentMarks.toLocaleString()}/${opponentPossible.toLocaleString()}</strong><small>${opponentPercent.toFixed(1)}% · ${opponentDone} completed</small></div></aside>
+      </div>`;
     $('eca-music-toggle')?.addEventListener('change',event=>{void setCompetitionMusic(event.target.checked,true);});
     $('eca-voice-toggle')?.addEventListener('change',event=>setCompetitionVoice(event.target.checked,true));
     $('eca-voice-replay')?.addEventListener('click',()=>{if(q)enqueueVoice(questionSpeechText(q));});
@@ -1207,7 +1246,7 @@
     $('eca-create').addEventListener('click',createChallenge);
     $('eca-mark-mode')?.addEventListener('change',updateMarkModeControls);
     updateMarkModeControls();
-    $('eca-custom-marks-confirm')?.addEventListener('click',()=>finalizePreparedChallenge(getCustomMarkMap()));
+    $('eca-custom-marks-confirm')?.addEventListener('click',()=>finalizePreparedChallenge(getSubjectMarkMap()));
     $('eca-custom-marks-cancel')?.addEventListener('click',cancelPreparedChallenge);
     $('eca-custom-marks-modal')?.addEventListener('click',event=>{if(event.target.id==='eca-custom-marks-modal')cancelPreparedChallenge();});
     document.querySelectorAll('[data-competition-mode]').forEach(button=>button.addEventListener('click',()=>setCompetitionMode(button.dataset.competitionMode)));
