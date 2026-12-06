@@ -22,13 +22,13 @@
   <meta name="description" content="Challenge another EDU-AFRIKA student in a timed head-to-head examination.">
   <title>Challenge Arena · EDU-AFRIKA · Frnxup</title>
   <link rel="stylesheet" href="../Css/app.css?v=20261205-instant-competition-v1">
-  <link rel="stylesheet" href="challenges/challenges.css?v=20261206-turn-based-interactive-voice-v3">
+  <link rel="stylesheet" href="challenges/challenges.css?v=20261206-subject-mark-purple-stage-v2">
 </head>
 <body class="edu-challenge-page">
   <div data-frnxup-shell aria-hidden="true"></div>
   <header class="eca-topbar">
     <a href="/Edu-Afrika/index.html" class="eca-brand"><img src="/Asset/frnxup-mark.svg" alt=""><span>Frnxup <b>EDU-AFRIKA</b></span></a>
-    <div><span id="eca-user-chip"></span><a href="/Edu-Afrika/index.html">← Student workspace</a></div>
+    <div><span id="eca-user-chip"></span><a href="/Edu-Afrika/instant-competition.html">Instant competition</a><a href="/Edu-Afrika/scheduled-competition.html">Scheduled competition</a><a href="/Edu-Afrika/index.html">← Student workspace</a></div>
   </header>
   <main class="eca-shell">
     <section class="eca-hero">
@@ -66,10 +66,9 @@
           <label for="eca-question-format">Competition question format</label>
           <select id="eca-question-format" class="eca-input"><option value="same" selected>Same Question Paper — both students answer every question</option><option value="half">Half Question Paper — each student answers half</option></select>
           <p class="eca-hint">Same Question Paper is recommended. In both formats, students answer one question at a time in alternating turns. Only the student whose turn is active can submit an answer.</p>
-          <div class="eca-two-col">
-            <div><label for="eca-mark-mode">Question marking</label><select id="eca-mark-mode" class="eca-input"><option value="bank" selected>Use question-bank marks</option><option value="uniform">Same mark for every question</option><option value="custom">Customize each question (1–5 marks)</option></select></div>
-            <div id="eca-uniform-mark-wrap" hidden><label for="eca-default-marks">Marks per question</label><select id="eca-default-marks" class="eca-input"><option value="1">1 mark</option><option value="2">2 marks</option><option value="3">3 marks</option><option value="4">4 marks</option><option value="5">5 marks</option></select></div>
-          </div>
+          <label for="eca-mark-mode">Subject marking</label>
+          <select id="eca-mark-mode" class="eca-input"><option value="subject" selected>Allocate marks by subject (1–5 per question)</option><option value="bank">Use question-bank marks</option></select>
+          <p id="eca-mark-mode-hint" class="eca-hint">Set one value from 1–5 marks for each selected subject. That value is applied to every question in that subject, and both competitors receive the same marking scheme.</p>
           <label for="eca-turn-timeout">Time allowed for each answering turn</label>
           <select id="eca-turn-timeout" class="eca-input"><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60" selected>60 seconds (recommended)</option><option value="90">90 seconds</option><option value="120">120 seconds</option></select>
           <p class="eca-hint">The turn timer is enforced by the server. When a student's turn expires, the unanswered question is recorded as unanswered and the competition moves on automatically.</p>
@@ -132,11 +131,11 @@
     <div id="eca-custom-marks-modal" class="eca-modal" hidden role="dialog" aria-modal="true" aria-labelledby="eca-custom-marks-title">
       <div class="eca-modal-card eca-custom-marks-card">
         <span class="eca-modal-kicker">QUESTION PAPER REVIEW</span>
-        <h2 id="eca-custom-marks-title">Allocate marks to each question</h2>
-        <p>Choose 1, 2, 3, 4 or 5 marks for every question. Both students receive the same mark allocation. The question and answer key are not shown in this setup preview.</p>
-        <div class="eca-custom-marks-summary"><span id="eca-custom-marks-count">0 questions</span><strong id="eca-custom-marks-total">0 total marks</strong></div>
+        <h2 id="eca-custom-marks-title">Allocate marks by subject</h2>
+        <p>Choose 1, 2, 3, 4 or 5 marks per question for each selected subject. For example, Mathematics can be 3 marks per question while English is 2. Both competitors receive exactly the same subject marking scheme.</p>
+        <div class="eca-custom-marks-summary"><span id="eca-custom-marks-count">0 subjects</span><strong id="eca-custom-marks-total">0 total possible marks</strong></div>
         <div id="eca-custom-marks-list" class="eca-custom-marks-list"></div>
-        <div class="eca-modal-actions"><button id="eca-custom-marks-cancel" class="eca-btn eca-outline" type="button">Cancel challenge</button><button id="eca-custom-marks-confirm" class="eca-btn eca-primary" type="button">Confirm marks & send invitation →</button></div>
+        <div class="eca-modal-actions"><button id="eca-custom-marks-cancel" class="eca-btn eca-outline" type="button">Cancel challenge</button><button id="eca-custom-marks-confirm" class="eca-btn eca-primary" type="button">Confirm subject marks & send invitation →</button></div>
         <p id="eca-custom-marks-feedback" class="eca-feedback" aria-live="polite"></p>
       </div>
     </div>
@@ -146,6 +145,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../js/config.js?v=20261207-edu-exam-subject-pause-v1"></script>
   <script src="../js/core.js?v=20261207-competition-auth-retry-v2"></script>
-  <script src="challenges/challenges.js?v=20261206-turn-based-interactive-voice-v3"></script>
+  <script src="challenges/challenges.js?v=20261206-subject-mark-purple-stage-v2"></script>
 </body>
 </html>
