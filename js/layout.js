@@ -40,7 +40,7 @@
     const styleLink = document.createElement('link');
     styleLink.id = 'fx-unified-sidebar-css';
     styleLink.rel = 'stylesheet';
-    styleLink.href = `${appHref('/Css/unified-sidebar.css')}?v=20261204-home-shell-v1`;
+    styleLink.href = `${appHref('/Css/unified-sidebar.css')}?v=20261206-sidebar-theme-sync-v1`;
     document.head.appendChild(styleLink);
   }
 
