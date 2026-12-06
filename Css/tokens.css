@@ -99,7 +99,7 @@ img, video { max-width: 100%; }
   border-radius: 12px;
   background: var(--surface);
   color: var(--text);
-  font-size: 12px;
+  font-size:calc(12px * var(--fx-font-scale, 1));
   line-height: 1.55;
 }
 .auth-state-notice a { color: var(--frnxup-purple-dark); font-weight: 700; }

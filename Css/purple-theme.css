@@ -441,7 +441,7 @@ svg [stroke="#1765dc"], svg [stroke="#1769e8"] {
 /* Page discovery: discreet SUPPORT identity badge beside the member name. */
 .fx-post-author-line{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
 .fx-post-author-line>b{min-width:0}
-.fx-post-support-badge,.fx-reels-support-badge{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;padding:3px 9px;border:1px solid var(--frnxup-purple-line);border-radius:999px;background:var(--frnxup-purple-soft);color:var(--frnxup-purple-dark)!important;font-size:10px;line-height:1.35;font-weight:900;letter-spacing:.075em;text-decoration:none!important;white-space:nowrap;vertical-align:middle}
+.fx-post-support-badge,.fx-reels-support-badge{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;padding:3px 9px;border:1px solid var(--frnxup-purple-line);border-radius:999px;background:var(--frnxup-purple-soft);color:var(--frnxup-purple-dark)!important;font-size:calc(10px * var(--fx-font-scale, 1));line-height:1.35;font-weight:900;letter-spacing:.075em;text-decoration:none!important;white-space:nowrap;vertical-align:middle}
 .fx-post-support-badge:hover,.fx-reels-support-badge:hover{background:var(--frnxup-control-hover);border-color:var(--frnxup-purple);text-decoration:none!important}
-.fx-reels-support-badge{font-size:10px;padding:4px 9px}
-.frnx-page-primary-state{display:block;flex-basis:100%;max-width:240px;color:var(--muted);font-size:12px;line-height:1.4}
+.fx-reels-support-badge{font-size:calc(10px * var(--fx-font-scale, 1));padding:4px 9px}
+.frnx-page-primary-state{display:block;flex-basis:100%;max-width:240px;color:var(--muted);font-size:calc(12px * var(--fx-font-scale, 1));line-height:1.4}

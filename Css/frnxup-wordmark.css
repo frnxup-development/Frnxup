@@ -55,8 +55,8 @@
 .dark .fx-sidebar-brand .frnxup-wordmark-text .frnxup-navy { color: #fff; }
 .edu-brand .frnxup-wordmark-text { display: inline-flex; }
 .exam-brand > span { display: grid; gap: 2px; }
-.exam-brand .frnxup-wordmark-text { display: inline-flex; font-size: 16px; }
-.exam-brand .frnxup-wordmark-subtitle { color: #DECDEA; font-size: 9px; font-weight: 800; letter-spacing: 0.08em; }
+.exam-brand .frnxup-wordmark-text { display: inline-flex; font-size:calc(16px * var(--fx-font-scale, 1)); }
+.exam-brand .frnxup-wordmark-subtitle { color: #DECDEA; font-size:calc(9px * var(--fx-font-scale, 1)); font-weight: 800; letter-spacing: 0.08em; }
 .fx-sidebar-brand .frnxup-wordmark-text { display: inline-flex; }
 @media (max-width: 420px) {
   .frnxup-wordmark-text { letter-spacing: -0.07em; }
