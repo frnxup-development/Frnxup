@@ -270,10 +270,10 @@ body:not(.user-dashboard) [data-frnxup-shell]:not(.fx-drawer-only-shell) {
 
 /* Keep the drawer above page content, while the desktop rail reserves real layout
    space instead of covering content. */
-.fx-unified-sidebar { background: #fff; }
+.fx-unified-sidebar { background: var(--bg, #F9F6FB); }
 @media (max-width: 1199px) {
   .fx-unified-sidebar { width: min(320px, 86vw); }
-  .fx-sidebar-backdrop { background: rgba(24, 18, 29, .32); }
+  .fx-sidebar-backdrop { background: rgba(24, 18, 29, .16); }
 }
 @media (max-height: 560px) {
   .fx-sidebar-head { min-height: 56px; }
@@ -325,29 +325,125 @@ body.fx-home-page .action-header { display: flex !important; }
 body.fx-home-page [data-frnxup-shell] {
   height: calc(var(--fx-header-one-height, 70px) + var(--fx-header-two-height, 60px)) !important;
 }
-.dark .fx-unified-sidebar {
-  background: #ffffff !important;
-  color: #19141D !important;
-  border-right-color: #e8e2ef !important;
-}
-.dark .fx-sidebar-brand,
-.dark .fx-sidebar-account,
-.dark .fx-sidebar-account-copy b,
-.dark .fx-sidebar-link,
-.dark .fx-sidebar-theme,
-.dark .fx-sidebar-auth {
-  color: #2C2630 !important;
-}
-.dark .fx-sidebar-account { background: #ffffff !important; border-color: #ece6f2 !important; }
-.dark .fx-sidebar-account-copy small,
-.dark .fx-sidebar-label { color: #77717f !important; }
-.dark .fx-sidebar-close { background: #f3eef9 !important; border-color: #e8e0f0 !important; color: #684a89 !important; }
-.dark .fx-sidebar-link:hover,
-.dark .fx-sidebar-link:focus-visible,
-.dark .fx-sidebar-theme:hover,
-.dark .fx-sidebar-theme:focus-visible { background: #f3edf9 !important; border-color: #e7dcef !important; }
-.dark .fx-sidebar-link.is-active { background: #eee5f6 !important; border-color: #dfd1ec !important; }
-.dark .fx-sidebar-logout { color: #925260 !important; }
+/* Theme-token overrides below keep the drawer synchronized with the page. */
 
 .fx-sidebar-account[hidden] { display: none !important; }
 .dark .fx-sidebar-account[hidden] { display: none !important; }
+
+/* -------------------------------------------------------------------------
+   Theme synchronization fix
+   The drawer must use the same global page surface in both appearances.
+   The old late .dark rule forced a white drawer over a dark page.
+   ------------------------------------------------------------------------- */
+html:not(.dark) .fx-unified-sidebar,
+html.dark .fx-unified-sidebar {
+  background: var(--bg, #F9F6FB) !important;
+  color: var(--text, #111111) !important;
+  border-right-color: var(--line, #EBE5F0) !important;
+}
+
+html:not(.dark) .fx-sidebar-head,
+html.dark .fx-sidebar-head,
+html:not(.dark) .fx-sidebar-footer,
+html.dark .fx-sidebar-footer {
+  border-color: var(--line, #EBE5F0) !important;
+}
+
+html:not(.dark) .fx-unified-sidebar .fx-sidebar-brand,
+html.dark .fx-unified-sidebar .fx-sidebar-brand,
+html:not(.dark) .fx-unified-sidebar .fx-sidebar-account,
+html.dark .fx-unified-sidebar .fx-sidebar-account,
+html:not(.dark) .fx-unified-sidebar .fx-sidebar-account-copy b,
+html.dark .fx-unified-sidebar .fx-sidebar-account-copy b,
+html:not(.dark) .fx-unified-sidebar .fx-sidebar-link,
+html.dark .fx-unified-sidebar .fx-sidebar-link,
+html:not(.dark) .fx-unified-sidebar .fx-sidebar-theme,
+html.dark .fx-unified-sidebar .fx-sidebar-theme,
+html:not(.dark) .fx-unified-sidebar .fx-sidebar-auth,
+html.dark .fx-unified-sidebar .fx-sidebar-auth {
+  color: var(--text, #111111) !important;
+}
+
+html:not(.dark) .fx-unified-sidebar .fx-sidebar-account,
+html.dark .fx-unified-sidebar .fx-sidebar-account,
+html:not(.dark) .fx-unified-sidebar .fx-sidebar-invite,
+html.dark .fx-unified-sidebar .fx-sidebar-invite {
+  background: var(--surface, #FFFFFF) !important;
+  border-color: var(--line, #EBE5F0) !important;
+}
+
+html:not(.dark) .fx-unified-sidebar .fx-sidebar-account-copy small,
+html.dark .fx-unified-sidebar .fx-sidebar-account-copy small,
+html:not(.dark) .fx-unified-sidebar .fx-sidebar-label,
+html.dark .fx-unified-sidebar .fx-sidebar-label,
+html:not(.dark) .fx-unified-sidebar .fx-sidebar-invite span,
+html.dark .fx-unified-sidebar .fx-sidebar-invite span {
+  color: var(--muted, #706C78) !important;
+}
+
+html:not(.dark) .fx-unified-sidebar .fx-sidebar-close,
+html.dark .fx-unified-sidebar .fx-sidebar-close {
+  background: var(--surface-2, #FCFBFD) !important;
+  border-color: var(--line, #EBE5F0) !important;
+  color: var(--frnxup-purple-dark, #684A89) !important;
+}
+
+html:not(.dark) .fx-unified-sidebar .fx-sidebar-link:hover,
+html.dark .fx-unified-sidebar .fx-sidebar-link:hover,
+html:not(.dark) .fx-unified-sidebar .fx-sidebar-link:focus-visible,
+html.dark .fx-unified-sidebar .fx-sidebar-link:focus-visible,
+html:not(.dark) .fx-unified-sidebar .fx-sidebar-theme:hover,
+html.dark .fx-unified-sidebar .fx-sidebar-theme:hover,
+html:not(.dark) .fx-unified-sidebar .fx-sidebar-theme:focus-visible,
+html.dark .fx-unified-sidebar .fx-sidebar-theme:focus-visible {
+  background: var(--surface-2, #FCFBFD) !important;
+  border-color: var(--line, #EBE5F0) !important;
+  color: var(--text, #111111) !important;
+}
+
+html:not(.dark) .fx-unified-sidebar .fx-sidebar-link.is-active,
+html.dark .fx-unified-sidebar .fx-sidebar-link.is-active {
+  background: var(--pink, #F5EDF9) !important;
+  border-color: var(--frnxup-purple-line, #E4D8F0) !important;
+  color: var(--frnxup-purple-dark, #684A89) !important;
+}
+
+html:not(.dark) .fx-unified-sidebar .fx-sidebar-link.is-active > svg,
+html.dark .fx-unified-sidebar .fx-sidebar-link.is-active > svg {
+  stroke: var(--frnxup-purple-dark, #684A89) !important;
+}
+
+html:not(.dark) .fx-unified-sidebar .fx-sidebar-invite b,
+html.dark .fx-unified-sidebar .fx-sidebar-invite b {
+  color: var(--text, #111111) !important;
+}
+html:not(.dark) .fx-unified-sidebar .fx-sidebar-invite a,
+html.dark .fx-unified-sidebar .fx-sidebar-invite a,
+html:not(.dark) .fx-unified-sidebar .fx-page-mode-card a,
+html.dark .fx-unified-sidebar .fx-page-mode-card a {
+  color: var(--frnxup-purple-dark, #684A89) !important;
+}
+
+html:not(.dark) .fx-unified-sidebar .fx-sidebar-theme,
+html.dark .fx-unified-sidebar .fx-sidebar-theme {
+  background: transparent;
+}
+html:not(.dark) .fx-unified-sidebar .fx-sidebar-logout,
+html.dark .fx-unified-sidebar .fx-sidebar-logout {
+  color: var(--red, #D94B62) !important;
+}
+
+html:not(.dark) .fx-unified-sidebar .fx-page-mode-card,
+html.dark .fx-unified-sidebar .fx-page-mode-card {
+  background: var(--surface-2, #FCFBFD) !important;
+  border-color: var(--line, #EBE5F0) !important;
+  color: var(--text, #111111) !important;
+}
+html:not(.dark) .fx-unified-sidebar .fx-page-mode-card b,
+html.dark .fx-unified-sidebar .fx-page-mode-card b {
+  color: var(--text, #111111) !important;
+}
+
+html.dark .fx-sidebar-backdrop { background: rgba(0, 0, 0, .42) !important; }
+html:not(.dark) .fx-sidebar-backdrop { background: rgba(24, 18, 29, .16) !important; }
+
