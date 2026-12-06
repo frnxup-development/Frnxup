@@ -10,13 +10,9 @@
       const style = document.createElement('style');
       style.textContent = `html.fx-auth-pending,html.fx-auth-pending body{background:#F9F6FB!important}html.fx-auth-pending body{visibility:hidden!important}html.fx-auth-pending::before{content:'';position:fixed;inset:0;z-index:2147483646;background:#F9F6FB url('/Asset/frnxup-mark.svg') center calc(50% - 25px)/76px 76px no-repeat}html.fx-auth-pending::after{content:'Loading EDU-AFRIKA Challenge Arena';position:fixed;z-index:2147483647;top:calc(50% + 34px);left:50%;transform:translateX(-50%);color:#684A89;font:600 14px system-ui,sans-serif;animation:fxedu-pulse 1.2s ease-in-out infinite}@keyframes fxedu-pulse{0%,100%{opacity:.55}50%{opacity:1}}`;
       document.head.appendChild(style);
-      window.__frnxupAuthGateTimer = setTimeout(() => {
-        if (!document.documentElement.classList.contains('fx-auth-pending')) return;
-        const url = new URL('/Auth/index.html', location.origin);
-        url.searchParams.set('next', location.pathname + location.search + location.hash);
-        url.searchParams.set('sessionCheck', 'timeout');
-        location.replace(url.toString());
-      }, 12000);
+      // Do not force a login redirect on a fixed timer. Frnxup core.js already
+      // validates the signed-in account; slow mobile connections must not be
+      // mistaken for a signed-out student.
     })();
   </script>
   <script src="../js/theme.js?v=20261205-instant-competition-v1"></script>
@@ -69,8 +65,8 @@
           <div class="eca-two-col"><div><label for="eca-count">Question number</label><select id="eca-count" class="eca-input"><option value="30">30 questions</option><option value="50">50 questions</option><option value="100">100 questions</option><option value="150">150 questions</option><option value="200">200 questions</option><option value="300">300 questions</option></select></div><div><label for="eca-duration">Countdown time</label><select id="eca-duration" class="eca-input"><option value="15">15 minutes</option><option value="30" selected>30 minutes</option><option value="45">45 minutes</option><option value="60">60 minutes</option><option value="90">90 minutes</option><option value="120">120 minutes</option></select></div></div>
           <label>Competition start mode</label>
           <div class="eca-mode-switch" role="group" aria-label="Competition start mode">
-            <button type="button" class="eca-mode-choice" data-competition-mode="scheduled" aria-pressed="false"><span>◷</span><b>Schedule</b><small>Agree on a future time</small></button>
-            <button type="button" class="eca-mode-choice is-active" data-competition-mode="instant" aria-pressed="true"><span>⚡</span><b>Instant competition</b><small>Send an invite and start on acceptance</small></button>
+            <button type="button" class="eca-mode-choice is-active" data-competition-mode="scheduled" aria-pressed="true"><span>◷</span><b>Schedule</b><small>Agree on a future time</small></button>
+            <button type="button" class="eca-mode-choice" data-competition-mode="instant" aria-pressed="false"><span>⚡</span><b>Instant competition</b><small>Send an invite and start on acceptance</small></button>
           </div>
           <div id="eca-schedule-wrap" hidden>
             <label for="eca-scheduled-at">Choose challenge day and start time</label><input id="eca-scheduled-at" class="eca-input" type="datetime-local">
@@ -123,8 +119,8 @@
   </main>
   <footer class="eca-footer"><span>EDU-AFRIKA Challenge Arena · A Frnxup learning service</span><a href="/Dashboard/index.html">Return to Frnxup</a></footer>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="../js/config.js?v=20261205-instant-competition-v1"></script>
-  <script src="../js/core.js?v=20261205-instant-competition-v1"></script>
-  <script src="challenges/challenges.js?v=20261205-instant-competition-v1"></script>
+  <script src="../js/config.js?v=20261207-edu-exam-subject-pause-v1"></script>
+  <script src="../js/core.js?v=20261207-competition-auth-retry-v2"></script>
+  <script src="challenges/challenges.js?v=20261207-edu-exam-subject-pause-v1"></script>
 </body>
 </html>
