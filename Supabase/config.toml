@@ -18,3 +18,6 @@ verify_jwt = false
 
 [functions.signup-complete]
 verify_jwt = false
+
+[functions.frnxup-daily-celebrations]
+verify_jwt = false
