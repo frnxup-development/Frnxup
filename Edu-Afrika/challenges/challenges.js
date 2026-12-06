@@ -1,8 +1,10 @@
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id);
+  const EDU_SESSION_KEY='frnxup_edu_student_session_v2';
+  const EDU_SESSION_LEGACY_KEY='frnxup_edu_student_session_v1';
   const state = {
-    user:null, password:'', displayName:'Student', examTypes:[], activeExam:null, competitionMode:'instant',
+    user:null, password:'', displayName:'Student', examTypes:[], activeExam:null, competitionMode:'scheduled',
     subjects:[], programmes:[], challenge:null, challengeCode:'', currentIndex:0,
     directory:[], directoryHasMore:false, directoryQuery:'', selectedOpponent:null, invitations:[], modalInviteId:null, modalMode:'', popupSeen:new Set(),
     timer:null, poller:null, polling:false, directorySearchTimer:null, deadlineChecking:false, saveTimers:new Map(), pendingSaves:new Map(), saveErrors:new Set(), serverOffsetMs:0, busy:false
@@ -28,22 +30,70 @@
   function selectedProgramme(){const id=$('eca-programme')?.value||'';return state.programmes.find(p=>p.id===id)||null;}
   function selectedSubjects(){return [...$('eca-subjects').querySelectorAll('input[type="checkbox"]:checked')].map(input=>input.value);}
 
+  function readStudentSession(){
+    try{const current=sessionStorage.getItem(EDU_SESSION_KEY);if(current)return current;}catch(_){}
+    try{const shared=localStorage.getItem(EDU_SESSION_KEY);if(shared)return shared;}catch(_){}
+    try{return sessionStorage.getItem(EDU_SESSION_LEGACY_KEY)||localStorage.getItem(EDU_SESSION_LEGACY_KEY)||'';}catch(_){return '';}
+  }
+  function writeStudentSession(token){
+    let saved=false;
+    try{sessionStorage.setItem(EDU_SESSION_KEY,token);saved=true;}catch(_){}
+    try{localStorage.setItem(EDU_SESSION_KEY,token);saved=true;}catch(_){}
+    if(!saved)throw new Error('This browser could not keep your secure EDU-AFRIKA session. Enable site storage and try again.');
+    try{sessionStorage.removeItem(EDU_SESSION_LEGACY_KEY);localStorage.removeItem(EDU_SESSION_LEGACY_KEY);}catch(_){}
+  }
+  function clearStudentSession(){
+    try{sessionStorage.removeItem(EDU_SESSION_KEY);sessionStorage.removeItem(EDU_SESSION_LEGACY_KEY);}catch(_){}
+    try{localStorage.removeItem(EDU_SESSION_KEY);localStorage.removeItem(EDU_SESSION_LEGACY_KEY);}catch(_){}
+  }
+  async function restoreStudentSession(){
+    const token=readStudentSession();if(!token)return false;
+    const validation=await rpc('edu_student_session_validate',{p_session_token:token});
+    if(!validation?.valid){clearStudentSession();return false;}
+    state.password=token;writeStudentSession(token);return true;
+  }
+  async function openArena(){
+    $('eca-auth-panel').hidden=true;$('eca-app').hidden=false;
+    initialiseScheduleInput();
+    await Promise.all([loadExams(),loadDirectory('')]);
+    await refreshScheduledStart();
+    await Promise.all([loadInvitations(false),loadCurrent(false),loadLeaderboard(),loadStats()]);
+    await handleIncomingCodeLink();startPolling();
+  }
+
   async function init(){
     if(!FX?.configured||!FX?.client){showGlobal('Frnxup is not connected to Supabase. Check js/config.js and reload this page.');return;}
     try{
       state.user=await FX.loadUser();
-      if(!state.user)return;
-      await FX.loadProfile();
-      await FX.verifyAccountStatus();
+      if(!state.user){
+        // On slower mobile devices the first auth hydration can finish after
+        // this page's DOM is ready. Retry the same signed-in session once
+        // before showing a sign-in message; never redirect to login here.
+        await new Promise(resolve=>setTimeout(resolve,900));
+        try{const {data}=await FX.client.auth.getSession();state.user=data?.session?.user||null;}catch(_){}
+      }
+      if(state.user){
+        // Keep the shared Frnxup auth helper in sync when this retry restores
+        // a session that its first fast-read did not see.
+        FX.user=state.user;FX.sessionPresent=true;FX._fastSessionReady=true;
+      }
+      if(!state.user){showGlobal('Your Frnxup sign-in could not be restored in this tab. Open Frnxup, confirm that you are signed in, then reopen the competition link. Your EDU-AFRIKA account has not been changed.');return;}
+      try{await FX.loadProfile();}catch(_){}
+      try{await FX.verifyAccountStatus();}catch(_){}
       const profile=FX.profile||{};
       state.displayName=profile.display_name||profile.username||state.user.user_metadata?.display_name||'Student';
       $('eca-user-chip').textContent=state.displayName;
       const portal=await rpc('edu_portal_status');
-      if(!portal?.registered){
+      if(!portal||typeof portal.registered!=='boolean')throw new Error('EDU-AFRIKA could not confirm your registration. Your account has not been changed. Please refresh and try again.');
+      if(!portal.registered){
         $('eca-auth-note').textContent='This Frnxup account has not created an EDU-AFRIKA account yet. Register in the student workspace first.';
-        $('eca-password').disabled=true; $('eca-login').hidden=true;
-        $('eca-register-link').hidden=false;
+        $('eca-password').disabled=true;$('eca-login').hidden=true;$('eca-register-link').hidden=false;
+        $('eca-auth-panel').hidden=false;return;
       }
+      // Reuse the already registered student's short-lived server-validated EDU
+      // session. A valid session opens the Arena without another password prompt.
+      try{if(await restoreStudentSession()){await openArena();return;}}
+      catch(error){showGlobal(`Your saved EDU-AFRIKA session could not be checked: ${displayError(error)}. Your session has been retained; retry the page or sign in below.`);}
       $('eca-auth-panel').hidden=false;
     }catch(error){showGlobal(displayError(error));}
   }
@@ -51,18 +101,13 @@
   async function login(){
     const password=$('eca-password').value.trim();
     if(!password){feedback('eca-auth-note','Enter your EDU-AFRIKA password.','error');return;}
-    setBusy('eca-login',true,'Verifying student…'); showGlobal('');
+    setBusy('eca-login',true,'Verifying student…');showGlobal('');
     try{
-      await rpc('edu_student_login',{p_password:password});
-      state.password=password; $('eca-password').value='';
-      $('eca-auth-panel').hidden=true; $('eca-app').hidden=false;
-      initialiseScheduleInput();
-      await Promise.all([loadExams(),loadDirectory('')]);
-      await refreshScheduledStart();
-      await Promise.all([loadInvitations(false),loadCurrent(false),loadLeaderboard(),loadStats()]);
-      await handleIncomingCodeLink();
-      startPolling();
-    }catch(error){if(state.password){showGlobal(displayError(error));}else{feedback('eca-auth-note',displayError(error),'error');}}
+      const session=await rpc('edu_student_session_start',{p_password:password});
+      if(!session?.session_token)throw new Error('EDU-AFRIKA could not establish a secure student session. Please try again.');
+      state.password=session.session_token;writeStudentSession(session.session_token);$('eca-password').value='';
+      await openArena();
+    }catch(error){feedback('eca-auth-note',displayError(error),'error');}
     finally{setBusy('eca-login',false);}
   }
 
@@ -664,7 +709,8 @@
     $('eca-directory-search').addEventListener('input',()=>{clearTimeout(state.directorySearchTimer);state.directorySearchTimer=setTimeout(()=>loadDirectory($('eca-directory-search').value),300);});
     $('eca-scheduled-at').addEventListener('input',updateCreateState);
     $('eca-scheduled-at').addEventListener('change',updateCreateState);
-    setCompetitionMode('instant');
+    const requestedMode=new URLSearchParams(location.search).get('mode');
+    setCompetitionMode(requestedMode==='instant'?'instant':'scheduled');
     $('eca-invite-modal-close').addEventListener('click',closeInviteModal);
     $('eca-invite-modal').addEventListener('click',event=>{if(event.target.id==='eca-invite-modal')closeInviteModal();});
     document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('eca-invite-modal').hidden)closeInviteModal();});
