@@ -14,7 +14,7 @@ if(!access?.ok||access.account_status!=='active'||!['admin','owner','moderator']
 if(!access.staff_session_valid){location.replace('/Admin/login.html?next='+encodeURIComponent(location.pathname+location.search));throw new Error('Complete the separate staff sign-in to continue.');}
 FX.adminRole=access.role;
 if(view==='admins'&&access.role!=='owner')throw new Error('Only the platform owner can manage administrator roles.');
-if(['members','settings','payments','market-boosts','audit','appeals','verification','edu-afrika'].includes(view)&&!['owner','admin'].includes(access.role))throw new Error('This administrator page is restricted to admins and the owner.');
+if(['members','settings','payments','market-boosts','audit','appeals','verification','edu-afrika','events'].includes(view)&&!['owner','admin'].includes(access.role))throw new Error('This administrator page is restricted to admins and the owner.');
 }
 function installAdminNav(){
 const nav=document.querySelector('.admin-side nav');if(!nav)return;
@@ -24,15 +24,15 @@ const pages=[
 ['content.html','▤ Posts','MODERATION'],['comments.html','▧ Comments','MODERATION'],['reports.html','⚑ Reports','MODERATION'],['verification.html','✓ Verification','MODERATION'],['appeals.html','↗ Appeals','MODERATION'],
 ['groups.html','◉ Groups & chats','COMMUNITY'],['rooms.html','# Rooms','COMMUNITY'],['pages.html','▣ Frnxup Pages','COMMUNITY'],
 ['market.html','🛍 Market listings','MARKET & FINANCE'],['market-reports.html','⚑ Market reports','MARKET & FINANCE'],['market-boosts.html','🚀 Market boosts','MARKET & FINANCE'],['payments.html','₦ Payments','MARKET & FINANCE'],
-['activity.html','▤ Site activity','OPERATIONS'],['audit-logs.html','▧ Admin audit logs','OPERATIONS'],['settings.html','⚙ Site settings','OPERATIONS'],
+['activity.html','▤ Site activity','OPERATIONS'],['audit-logs.html','▧ Admin audit logs','OPERATIONS'],['events.html','🎉 Celebrations & Events Manager','OPERATIONS'],['settings.html','⚙ Site settings','OPERATIONS'],
 ['../index.html','↩ Return to website','WEBSITE']
 ];
 const existing=new Map([...nav.querySelectorAll('a')].map(a=>[a.getAttribute('href'),a]));
 for(const [href] of pages){if(!existing.has(href)){const a=document.createElement('a');a.href=href;existing.set(href,a)}}
 const role=FX.adminRole||'guest';
 const ownerOnly=new Set(['admins.html','staff-management.html','settings.html']);
-const adminOnly=new Set(['members.html','verification.html','appeals.html','market-boosts.html','payments.html','audit-logs.html','edu-afrika.html']);
-const moderatorHidden=new Set(['members.html','admins.html','verification.html','appeals.html','audit-logs.html','market-boosts.html','payments.html','settings.html']);
+const adminOnly=new Set(['members.html','verification.html','appeals.html','market-boosts.html','payments.html','audit-logs.html','edu-afrika.html','events.html']);
+const moderatorHidden=new Set(['members.html','admins.html','verification.html','appeals.html','audit-logs.html','market-boosts.html','payments.html','settings.html','events.html']);
 nav.replaceChildren();let groupName='';let groupNode=null;
 for(const [href,label,group] of pages){
  const a=existing.get(href);if(!a)continue;
