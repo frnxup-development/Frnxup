@@ -168,9 +168,7 @@
 }
 .edu-alert[data-kind="info"]{background:#F3EFF8;border-color:#DCCBE8;color:#4D3A5F}
 
-
-/* EDU-AFRIKA competition mode shortcuts */
-.edu-top-actions{flex-wrap:wrap}
-.edu-welcome-actions .edu-scheduled-cta{background:#F5EFF9;border:1px solid #DCCBE8;color:#4C2965;box-shadow:none}
-.edu-welcome-actions .edu-scheduled-cta:hover{background:#EDE3F4}
-@media(max-width:720px){.edu-top-actions .edu-competition-link{padding:7px 9px;font-size:9px;white-space:nowrap}.edu-welcome-actions .edu-competition-cta{flex:1 1 140px;min-width:0}}
+/* Dedicated competition entry links */
+.edu-top-actions .edu-competition-link{white-space:nowrap}
+.edu-competition-cta.eca-scheduled-cta{border:1px solid #DCCBE8;background:#F4EFF8;color:#5C4072;box-shadow:none}
+.edu-competition-cta.eca-scheduled-cta:hover{background:#EDE4F4}
