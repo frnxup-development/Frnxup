@@ -152,12 +152,14 @@
   async function addFriend(id, button) {
     button.disabled = true;
     try {
-      const { data, error } = await FX.client.from('friend_requests')
-        .insert({ sender_id: FX.user.id, receiver_id: id }).select('id').single();
+      const { data: requestId, error } = await FX.client.rpc('frnxup_send_friend_request', {
+        p_receiver_id: id
+      });
       if (error) throw error;
+      if (!requestId) throw new Error('The friend request was not created. Please try again.');
       button.disabled = false;
       button.textContent = 'Cancel request';
-      button.dataset.cancelPending = data.id;
+      button.dataset.cancelPending = requestId;
       delete button.dataset.add;
       button.classList.remove('primary'); button.classList.add('cancel-request');
       FX.toast('Friend request sent. You can cancel it until it is accepted.');

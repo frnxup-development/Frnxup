@@ -27,12 +27,12 @@ async function loadSuggestions(){
    const button=event.target.closest('[data-home-add-friend]');if(!button||button.disabled)return;
    const targetId=button.dataset.homeAddFriend;if(!targetId||!FX.user)return;
    button.disabled=true;button.textContent='Sending…';
-   const {data:request,error:requestError}=await FX.client.from('friend_requests').insert({sender_id:FX.user.id,receiver_id:targetId}).select('id').single();
-   if(requestError&&requestError.code!=='23505'){
-     button.disabled=false;button.textContent='＋ Add friend';FX.toast(requestError.message||'Friend request could not be sent.');return;
+   const {data:requestId,error:requestError}=await FX.client.rpc('frnxup_send_friend_request',{p_receiver_id:targetId});
+   if(requestError||!requestId){
+     button.disabled=false;button.textContent='＋ Add friend';FX.toast(requestError?.message||'Friend request could not be sent.');return;
    }
    button.textContent='Request sent ✓';button.classList.add('is-sent');button.removeAttribute('data-home-add-friend');button.disabled=true;
-   FX.toast(requestError?'A friend request is already pending.':'Friend request sent.');
+   FX.toast('Friend request sent.');
  };
 }
 async function loadRooms(){
