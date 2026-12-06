@@ -12,57 +12,6 @@
     ? `<div class="avatar ${extra}"><img src="${FX.esc(url)}" alt=""></div>`
     : `<div class="avatar ${extra}">${FX.esc((name || 'F').trim().slice(0, 2).toUpperCase())}</div>`;
 
-  const EDU_CHALLENGE_CARD_MARKER = '[[EDU_AFRIKA_CHALLENGE_CARD_V1]]';
-
-  function parseEduChallengeCard(body) {
-    if (typeof body !== 'string' || !body.startsWith(EDU_CHALLENGE_CARD_MARKER)) return null;
-    try {
-      const payload = JSON.parse(body.slice(EDU_CHALLENGE_CARD_MARKER.length).trim());
-      if (payload?.version !== 1 || !/^AFRK-[0-9]{4}-[0-9]{4}$/.test(payload.challengeCode || '') || !payload.recipientId) return null;
-      return payload;
-    } catch (_) { return null; }
-  }
-
-  function eduChallengeAvatar(profile, role) {
-    const name = profile?.display_name || profile?.username || (role === 'challenger' ? 'Challenger' : 'Student');
-    const url = profile?.avatarUrl || '';
-    return url
-      ? `<div class="edu-challenge-dm-avatar"><img src="${FX.esc(url)}" alt="${FX.esc(name)}" loading="lazy"></div>`
-      : `<div class="edu-challenge-dm-avatar is-fallback" aria-label="EDU-AFRIKA student avatar"><span>🎓</span><small>${FX.esc((name.trim()[0] || 'E').toUpperCase())}</small></div>`;
-  }
-
-  function renderEduChallengeCard(payload, message, profiles) {
-    const challenger = profiles.get(message.sender_id) || message.profiles || {};
-    const opponent = profiles.get(payload.recipientId) || {};
-    const challengerName = challenger.display_name || challenger.username || 'EDU-AFRIKA Challenger';
-    const opponentName = opponent.display_name || opponent.username || 'Your Frnxup friend';
-    const code = payload.challengeCode;
-    const arenaUrl = `/Edu-Afrika/challenges.html?code=${encodeURIComponent(code)}`;
-    const exam = String(payload.examCode || 'EDU-AFRIKA').replace(/[^A-Za-z0-9 _-]/g, '').slice(0, 48) || 'EDU-AFRIKA';
-    const questions = Math.max(1, Math.min(500, Number(payload.questionCount) || 0));
-    const minutes = Math.max(1, Math.min(360, Number(payload.durationMinutes) || 0));
-    return `<section class="edu-challenge-dm-card" aria-label="EDU-AFRIKA instant competition invitation">
-      <div class="edu-challenge-dm-topline"><span class="edu-challenge-dm-brand-mark">⚔</span><span>EDU-AFRIKA</span><b>INSTANT CHALLENGE</b></div>
-      <div class="edu-challenge-dm-headline"><span>YOUR NEXT ACADEMIC SHOWDOWN</span><strong>Ready to compete?</strong><small>A Frnxup friend has challenged you to a live quiz battle.</small></div>
-      <div class="edu-challenge-dm-players">
-        <div class="edu-challenge-dm-player">${eduChallengeAvatar(challenger, 'challenger')}<b>${FX.esc(challengerName)}</b><small>CHALLENGER</small></div>
-        <div class="edu-challenge-dm-versus">VS</div>
-        <div class="edu-challenge-dm-player">${eduChallengeAvatar(opponent, 'opponent')}<b>${FX.esc(opponentName)}</b><small>YOU · OPPONENT</small></div>
-      </div>
-      <div class="edu-challenge-dm-details"><div><small>EXAMINATION</small><b>${FX.esc(exam)}</b></div><div><small>QUESTION COUNT</small><b>${questions} questions</b></div><div><small>COUNTDOWN</small><b>${minutes} minutes</b></div></div>
-      <div class="edu-challenge-dm-code"><div><small>YOUR PRIVATE CHALLENGE CODE</small><strong>${FX.esc(code)}</strong></div><button type="button" data-copy-edu-challenge-code="${FX.esc(code)}">Copy code</button></div>
-      <a class="edu-challenge-dm-cta" href="${arenaUrl}">Open Challenge Arena <span aria-hidden="true">→</span></a>
-      <p class="edu-challenge-dm-footnote">Open the Arena, sign in to EDU-AFRIKA, enter this code and accept to start the shared countdown. Only the invited student can use this code.</p>
-    </section>`;
-  }
-
-  function messagePreview(message) {
-    if (!message) return 'Start a conversation';
-    if (message.deleted_at) return 'Message deleted';
-    if (parseEduChallengeCard(message.body)) return '⚔️ EDU-AFRIKA instant competition invitation';
-    return message.body || (message.media_type ? 'Shared a file' : 'New message');
-  }
-
   async function friendIds() {
     const { data, error } = await FX.client.from('friendships')
       .select('user_a,user_b')
@@ -344,7 +293,7 @@
       const first = peers[0]?.profiles;
       const avatarUrl = conversation.kind === 'dm' && first?.avatar_path ? await FX.mediaUrl(first.avatar_path) : '';
       const message = latest.get(conversation.id);
-      const preview = messagePreview(message);
+      const preview = message ? (message.deleted_at ? 'Message deleted' : message.body || (message.media_type ? 'Shared a file' : 'New message')) : 'Start a conversation';
       const stamp = message?.created_at || conversation.last_message_at;
       const groupCount = (conversation.conversation_members || []).length;
       return `<a class="message-row" data-conversation-row href="chat.html?id=${encodeURIComponent(conversation.id)}">
@@ -417,9 +366,7 @@
     }
   }
 
-  function renderMessageBody(value, message, profiles = new Map()) {
-    const challengeCard = parseEduChallengeCard(value);
-    if (challengeCard && message) return renderEduChallengeCard(challengeCard, message, profiles);
+  function renderMessageBody(value) {
     const safeText = FX.esc(String(value || ''));
     return safeText.replace(/(\/Edu-Afrika\/challenges\.html\?code=AFRK-[0-9]{4}-[0-9]{4})/g,
       link => `<a class="message-challenge-link" href="${link}">${link}</a>`);
@@ -429,7 +376,7 @@
     const host = $('#chat-messages');
     if (host.dataset.fxHasContent !== 'true') FXStates.loading(host, { title: 'Loading messages', message: 'Fetching this conversation.' });
     const { data, error } = await FX.client.from('messages')
-      .select('id,body,media_path,media_type,created_at,sender_id,reply_to,edited_at,deleted_at,profiles!messages_sender_id_fkey(username,display_name,avatar_path),message_receipts(user_id,read_at)')
+      .select('id,body,media_path,media_type,created_at,sender_id,reply_to,edited_at,deleted_at,system_label,system_card,profiles!messages_sender_id_fkey(username,display_name),message_receipts(user_id,read_at)')
       .eq('conversation_id', cid).order('created_at', { ascending: true }).limit(500);
     if (error) {
       FXStates.fail(host, error, { retry: loadMessages });
@@ -438,49 +385,24 @@
     const urls = await Promise.all((data || []).map(message => FX.mediaUrl(message.media_path)));
     const messageMap = new Map((data || []).map(message => [message.id, message]));
     if (!(data || []).length) { FXStates.empty(host, { title: 'Start the conversation', message: 'There are no messages in this chat yet.' }); return; }
-
-    // Resolve both participants' visible Frnxup profile photos for structured
-    // EDU-AFRIKA invitation cards. RLS remains authoritative: hidden profile
-    // rows/photos are omitted and the card uses its EDU-AFRIKA avatar fallback.
-    const challengeCards = (data || []).map(message => ({ message, payload: parseEduChallengeCard(message.body) })).filter(item => item.payload);
-    const cardProfileIds = new Set();
-    challengeCards.forEach(({ message, payload }) => { cardProfileIds.add(message.sender_id); cardProfileIds.add(payload.recipientId); });
-    const profileMap = new Map();
-    if (cardProfileIds.size) {
-      const { data: cardProfiles, error: cardProfilesError } = await FX.client.from('profiles')
-        .select('id,username,display_name,avatar_path')
-        .in('id', [...cardProfileIds]);
-      if (!cardProfilesError) {
-        await Promise.all((cardProfiles || []).map(async profile => {
-          let avatarUrl = '';
-          try { avatarUrl = profile.avatar_path ? await FX.mediaUrl(profile.avatar_path) : ''; } catch (_) {}
-          profileMap.set(profile.id, { ...profile, avatarUrl });
-        }));
-      }
-      await Promise.all((data || []).map(async message => {
-        if (message.profiles && !profileMap.has(message.sender_id)) {
-          let avatarUrl = '';
-          try { avatarUrl = message.profiles.avatar_path ? await FX.mediaUrl(message.profiles.avatar_path) : ''; } catch (_) {}
-          profileMap.set(message.sender_id, { ...message.profiles, avatarUrl });
-        }
-      }));
-    }
-
     host.innerHTML = (data || []).map((message, index) => {
       const own = message.sender_id === FX.user.id;
       const text = message.deleted_at ? 'This message was deleted' : message.body;
-      const isChallengeCard = !message.deleted_at && !!parseEduChallengeCard(text);
       const seen = (message.message_receipts || []).filter(receipt => receipt.read_at).length;
       const reply = message.reply_to ? messageMap.get(message.reply_to) : null;
-      const author = message.profiles?.display_name || message.profiles?.username || 'Member';
-      const replyPreview = reply ? (parseEduChallengeCard(reply.body) ? 'EDU-AFRIKA challenge invitation' : (reply.body || 'Attachment')) : '';
-      return `<article class="message-bubble ${own ? 'mine' : ''} ${isChallengeCard ? 'edu-challenge-message' : ''}" style="align-self:${own ? 'flex-end' : 'flex-start'}">
-        <b class="message-author">${FX.esc(own ? 'You' : author)}</b>
-        ${reply ? `<small class="message-reply-preview">↳ ${FX.esc(replyPreview)}</small>` : ''}
-        ${text ? `<div class="message-body">${renderMessageBody(text, message, profileMap)}</div>` : ''}
+      const author = message.system_label || message.profiles?.display_name || message.profiles?.username || 'Member';
+      const rawCard=message.system_card&&typeof message.system_card==='object'?message.system_card:null;
+      const cardUrl=value=>{const u=String(value||'');return u.startsWith('/Asset/celebrations/')||/^https:\/\//i.test(u)?u:''};
+      let celebrationAnimations=true;try{celebrationAnimations=JSON.parse(localStorage.getItem('frnxup:celebrations:v1')||'{"event_animations_enabled":true}').event_animations_enabled!==false;}catch(_){}
+      const cardMedia=rawCard?(celebrationAnimations?(cardUrl(rawCard.animation_url)||cardUrl(rawCard.image_url)):cardUrl(rawCard.image_url)):'';
+      const cardHtml=rawCard?`<div class="fx-system-card" style="--card-accent:${FX.esc(/^#[0-9A-Fa-f]{6}$/.test(rawCard.accent||'')?rawCard.accent:'#76519B')}"><div class="fx-system-label">${FX.esc(message.system_label||'Frnxup Celebration')}</div>${cardMedia?`<img src="${cardMedia}" alt="${FX.esc(rawCard.title||'Celebration greeting')}" loading="lazy">`:''}<h4>${FX.esc(rawCard.emoji||'🎉')} ${FX.esc(rawCard.title||'A special greeting')}</h4><p>${FX.esc(rawCard.body||text||'')}</p></div>`:'';
+      return `<article class="message-bubble ${own ? 'mine' : ''} ${rawCard?'fx-message-card-bubble':''}" style="align-self:${own ? 'flex-end' : 'flex-start'}">
+        ${!rawCard?`<b class="message-author">${FX.esc(own ? 'You' : author)}</b>`:''}
+        ${reply ? `<small class="message-reply-preview">↳ ${FX.esc(reply.body || 'Attachment')}</small>` : ''}
+        ${cardHtml || (text ? `<div class="message-body">${renderMessageBody(text)}</div>` : '')}
         ${urls[index] ? (message.media_type === 'video' ? `<video src="${urls[index]}" controls playsinline></video>` : message.media_type === 'audio' ? `<audio src="${urls[index]}" controls></audio>` : `<img src="${urls[index]}" alt="Message attachment">`) : ''}
         <small class="message-time">${FX.esc(FX.relative(message.created_at))} ${message.edited_at ? '· edited' : ''} ${own && seen ? `· Seen by ${seen}` : ''}</small>
-        ${!message.deleted_at ? `<div class="msg-tools"><button data-reply="${message.id}" data-name="${FX.esc(author)}">Reply</button>${own ? `<button data-edit="${message.id}">Edit</button><button data-delete="${message.id}">Delete</button>` : ''}</div>` : ''}
+        ${!message.deleted_at&&!rawCard ? `<div class="msg-tools"><button data-reply="${message.id}" data-name="${FX.esc(author)}">Reply</button>${own ? `<button data-edit="${message.id}">Edit</button><button data-delete="${message.id}">Delete</button>` : ''}</div>` : ''}
       </article>`;
     }).join('') || '<div class="empty">Start the conversation.</div>';
     host.scrollTop = host.scrollHeight;
@@ -630,24 +552,6 @@
         const button = event.target.closest('button');
         if (!button) return;
         try {
-          if (button.dataset.copyEduChallengeCode) {
-            const code = button.dataset.copyEduChallengeCode;
-            if (navigator.clipboard?.writeText) {
-              await navigator.clipboard.writeText(code);
-            } else {
-              const temporary = document.createElement('textarea');
-              temporary.value = code;
-              temporary.setAttribute('readonly', '');
-              temporary.style.position = 'fixed';
-              temporary.style.opacity = '0';
-              document.body.appendChild(temporary);
-              temporary.select();
-              document.execCommand('copy');
-              temporary.remove();
-            }
-            FX.toast('Challenge code copied.');
-            return;
-          }
           if (button.dataset.reply) {
             replyTo = button.dataset.reply;
             $('#reply-context').textContent = `Replying to ${button.dataset.name || 'member'} · tap to cancel`;

@@ -22,3 +22,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   }).join('');
   FXStates.loaded(host);
 });
+
+
+// Celebration greeting cards are archived separately from social-post memories.
+document.addEventListener('DOMContentLoaded', async () => {
+  const host=document.querySelector('#fx-celebration-memories');if(!host)return;
+  try{await FX.loadUser();if(!FX.user){host.innerHTML='<div class="empty">Sign in to view your celebration memories.</div>';return;}
+    const {data,error}=await FX.client.from('frnxup_celebration_memories').select('id,occasion_key,card_title,card_body,emoji,accent,image_url,animation_url,celebration_date,received_at').eq('user_id',FX.user.id).order('received_at',{ascending:false}).limit(100);
+    if(error)throw error;if(!data?.length){host.innerHTML='<div class="empty">Your celebration cards will be saved here when Frnxup sends them.</div>';return;}
+    const safe=u=>String(u||'').startsWith('/Asset/celebrations/')||/^https:\/\//i.test(String(u||''))?u:'';
+    let animationsEnabled=true;try{animationsEnabled=JSON.parse(localStorage.getItem('frnxup:celebrations:v1')||'{"event_animations_enabled":true}').event_animations_enabled!==false;}catch(_){}
+    host.innerHTML=data.map(row=>{const media=(animationsEnabled?safe(row.animation_url):'')||safe(row.image_url);return `<article class="fx-memory-celebration" style="--event-accent:${FX.esc(row.accent||'#76519B')}"><span class="fx-event-pill">${FX.esc(row.occasion_key||'celebration')}</span><h3>${FX.esc(row.emoji||'🎉')} ${FX.esc(row.card_title)}</h3>${media?`<img src="${media}" alt="Celebration greeting" loading="lazy">`:''}<p>${FX.esc(row.card_body||'')}</p><small class="muted">Received ${FX.esc(FX.time(row.received_at))}</small></article>`}).join('');
+  }catch(error){host.innerHTML=`<div class="empty">${FX.esc(error.message||'Celebration memories could not be loaded.')}</div>`;}
+});

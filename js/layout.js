@@ -3,14 +3,25 @@
 
   // Load the saved-language layer on every page using the shared layout so a
   // preference selected in the home footer continues across Frnxup navigation.
+  const layoutScriptUrl = document.currentScript?.src || new URL('js/layout.js', location.origin).href;
+  const appRootUrl = new URL('../', layoutScriptUrl);
   if (!document.querySelector('script[data-frnxup-language-layer]')) {
     const languageScript = document.createElement('script');
-    const layoutScriptUrl = document.currentScript?.src || new URL('js/layout.js', location.origin).href;
     languageScript.src = new URL('language.js?v=20261204-language-60-v1', layoutScriptUrl).href;
     languageScript.async = false;
     languageScript.dataset.frnxupLanguageLayer = '';
     document.head.appendChild(languageScript);
   }
+  if (!document.getElementById('fx-frnxup-preferences-css')) {
+    const prefCss = document.createElement('link'); prefCss.id='fx-frnxup-preferences-css'; prefCss.rel='stylesheet';
+    prefCss.href=new URL('Css/frnxup-preferences.css?v=20261207-celebrations-v1',appRootUrl).href; document.head.appendChild(prefCss);
+  }
+  const loadSharedScript = (marker,file) => {
+    if (document.querySelector(`script[data-${marker}]`) || [...document.scripts].some(el=>el.src.includes(file))) return;
+    const node=document.createElement('script'); node.src=new URL(`js/${file}?v=20261207-celebrations-v1`,appRootUrl).href; node.async=false; node.dataset[marker.replace(/-([a-z])/g,(_,c)=>c.toUpperCase())]=''; document.body.appendChild(node);
+  };
+  loadSharedScript('frnxupPreferencesLayer','frnxup-preferences.js');
+  loadSharedScript('frnxupCelebrationsLayer','frnxup-global-celebrations.js');
   if (!shell) return;
 
   // Resolve shared navigation routes from this app's own folder. This keeps
@@ -45,6 +56,9 @@
     edit: '<path d="m15 5 4 4M4 20l4.2-.9L19 8.3a2.1 2.1 0 0 0-3-3L5.2 16.1 4 20Z"/>',
     pages: '<path d="M4 10h16v10H4z"/><path d="m3 10 1.5-6h15L21 10"/><path d="M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M9 20v-5h6v5"/>',
     memory: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 3.1-.2-.1a1.7 1.7 0 0 0-1.8.2l-.2.1h-3.6l-.1-.2a1.7 1.7 0 0 0-1.5-1l-.2-.1-1.8-3.1.1-.2a1.7 1.7 0 0 0 .1-1.8l-.1-.2v-3.6l.2-.1a1.7 1.7 0 0 0 1-1.5l.1-.2 3.1-1.8.2.1a1.7 1.7 0 0 0 1.8.1l.2-.1h3.6l.1.2a1.7 1.7 0 0 0 1.5 1l.2.1 1.8 3.1-.1.2a1.7 1.7 0 0 0-.1 1.8l.1.2z"/>',
+    celebrations: '<path d="M12 3v3M12 18v3M4.5 4.5l2.1 2.1m10.8 10.8 2.1 2.1M3 12h3m12 0h3M4.5 19.5l2.1-2.1M17.4 6.6l2.1-2.1"/><path d="M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9Z"/>',
+    friendsHeart: '<path d="M12 20s-7-4.3-7-9.1A4 4 0 0 1 12 8a4 4 0 0 1 7 2.9C19 15.7 12 20 12 20Z"/><path d="M4 4h4M6 2v4M18 3h3M19.5 1.5v3"/>',
     education: '<path d="m3 9 9-5 9 5-9 5-9-5Z"/><path d="M7 11v5c3.2 2.5 6.8 2.5 10 0v-5M21 9v6"/>',
     privacy: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>',
     help: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.3 1.8c-1.2 1.1-1.9 1.4-1.9 3M12 17h.01"/>',
@@ -127,6 +141,9 @@
         <a class="fx-sidebar-link" data-sidebar-route="profile-settings" href="${appHref('/Dashboard/profile-settings.html')}">${icon('edit')}<span>Edit profile</span></a>
         <a class="fx-sidebar-link" data-sidebar-route="pages" href="${appHref('/Pages/index.html')}">${icon('pages')}<span>Your Pages</span></a>
         <a class="fx-sidebar-link" data-sidebar-route="memories" href="${appHref('/Dashboard/memories.html')}">${icon('memory')}<span>Your memories</span></a>
+        <a class="fx-sidebar-link" data-sidebar-route="page-settings" href="${appHref('/Dashboard/page-settings.html')}">${icon('settings')}<span>Page Settings</span></a>
+        <a class="fx-sidebar-link" data-sidebar-route="celebrations" href="${appHref('/Dashboard/celebrations.html')}">${icon('celebrations')}<span>Celebrations</span></a>
+        <a class="fx-sidebar-link" data-sidebar-route="close-friends" href="${appHref('/Dashboard/close-friends.html')}">${icon('friendsHeart')}<span>Close Friends</span></a>
       </div>
       <div class="fx-sidebar-group">
         <span class="fx-sidebar-label">Learning &amp; support</span>
@@ -162,6 +179,9 @@
     'profile-settings': () => current === routePath('/Dashboard/profile-settings.html'),
     pages: () => current.startsWith(routePath('/Pages/')),
     memories: () => current === routePath('/Dashboard/memories.html'),
+    'page-settings': () => current === routePath('/Dashboard/page-settings.html'),
+    celebrations: () => current === routePath('/Dashboard/celebrations.html'),
+    'close-friends': () => current === routePath('/Dashboard/close-friends.html'),
     education: () => current.startsWith(routePath('/Edu-Afrika/')),
     privacy: () => current === routePath('/Dashboard/privacy.html') || current === routePath('/Dashboard/security.html'),
     help: () => current === routePath('/help.html')
