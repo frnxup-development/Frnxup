@@ -7,9 +7,11 @@
     user:null, password:'', displayName:'Student', examTypes:[], activeExam:null, competitionMode:'scheduled',
     subjects:[], programmes:[], challenge:null, challengeCode:'', currentIndex:0,
     directory:[], directoryHasMore:false, directoryQuery:'', selectedOpponent:null, invitations:[], modalInviteId:null, modalMode:'', popupSeen:new Set(),
-    profile:null, matchProfiles:null,
-    musicEnabled:true, musicContext:null, musicMaster:null, musicTimer:null, musicStep:0, musicBlocked:false,
-    timer:null, poller:null, polling:false, directorySearchTimer:null, deadlineChecking:false, saveTimers:new Map(), pendingSaves:new Map(), saveErrors:new Set(), serverOffsetMs:0, busy:false
+    profile:null, matchProfiles:null, pendingCreation:null, currentTurnAnswer:'', currentTurnQuestionId:null,
+    musicEnabled:true, musicUserDisabled:false, musicContext:null, musicMaster:null, musicTimer:null, musicStep:0, musicBlocked:false,
+    voiceEnabled:true, voiceQueue:[], voiceSpeaking:false, voiceUnlocked:false, lastAnnouncedTurnKey:'', lastFeedbackAnnouncedKey:'', completedVoiceChallengeId:'', lastSpokenQuestionKey:'',
+    realtimeChannel:null, realtimeChallengeId:null, realtimeReady:false, realtimeRefreshPending:false,
+    timer:null, poller:null, polling:false, lastIdlePollAt:0, directorySearchTimer:null, deadlineChecking:false, turnDeadlineChecking:false, saveTimers:new Map(), pendingSaves:new Map(), saveErrors:new Set(), serverOffsetMs:0, busy:false
   };
   const escapeHtml = (value) => window.FX?.esc ? FX.esc(String(value ?? '')) : String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const showGlobal = (text, kind='error') => {
@@ -55,12 +57,12 @@
     state.password=token;writeStudentSession(token);return true;
   }
   async function openArena(){
-    try{const saved=localStorage.getItem('frnxup_edu_competition_music');if(saved==='off')state.musicEnabled=false;else if(saved==='on')state.musicEnabled=true;}catch(_){}
+    try{const saved=localStorage.getItem('frnxup_edu_competition_music');if(saved==='off'){state.musicEnabled=false;state.musicUserDisabled=true;}else if(saved==='on'){state.musicEnabled=true;state.musicUserDisabled=false;}const voice=localStorage.getItem('frnxup_edu_competition_voice');if(voice==='off')state.voiceEnabled=false;else if(voice==='on')state.voiceEnabled=true;}catch(_){}
     $('eca-auth-panel').hidden=true;$('eca-app').hidden=false;
     initialiseScheduleInput();
     await Promise.all([loadExams(),loadDirectory('')]);
     await refreshScheduledStart();
-    await Promise.all([loadInvitations(false),loadCurrent(false),loadLeaderboard(),loadStats()]);
+    await Promise.all([loadInvitations(false),loadCurrent(false),loadLeaderboard(),loadStats(),loadChallengeHistory()]);
     await handleIncomingCodeLink();startPolling();
   }
 
@@ -115,6 +117,11 @@
     finally{setBusy('eca-login',false);}
   }
 
+
+  function updateMarkModeControls(){
+    const mode=$('eca-mark-mode')?.value||'bank';
+    if($('eca-uniform-mark-wrap'))$('eca-uniform-mark-wrap').hidden=mode!=='uniform';
+  }
 
   function setCompetitionMode(mode){
     state.competitionMode=mode==='scheduled'?'scheduled':'instant';
@@ -434,7 +441,7 @@
     if(!instant&&(!scheduledDate||!Number.isFinite(scheduledDate.getTime())||scheduledDate.getTime()<Date.now()+15*60*1000||scheduledDate.getTime()>Date.now()+30*24*60*60*1000)){feedback('eca-create-feedback','Choose a date and time at least 15 minutes from now and within the next 30 days.','error');return;}
     if(!exam||!subjects.length){feedback('eca-create-feedback','Choose an examination and at least one subject.','error');return;}
     if((exam.requires_course_selection||state.programmes.length>0)&&!programme){feedback('eca-create-feedback','Choose an approved course or subject combination.','error');return;}
-    state.busy=true;updateCreateState();setBusy('eca-create',true,instant?'Preparing instant challenge…':'Preparing invitation…');feedback('eca-create-feedback','');
+    state.busy=true;updateCreateState();setBusy('eca-create',true,instant?'Preparing competition paper…':'Preparing scheduled paper…');feedback('eca-create-feedback','');
     let prepared=null;
     try{
       prepared=await rpc('edu_challenge_create',{
@@ -442,30 +449,108 @@
         p_question_count:Number($('eca-count').value),p_duration_minutes:Number($('eca-duration').value),
         p_programme_id:programme?.id||null
       });
-      let sent;
-      if(instant){
-        sent=await rpc('edu_challenge_send_instant_invite',{
-          p_password:state.password,p_challenge_id:prepared.challenge_id,
-          p_opponent_id:selected.user_id,p_challenge_code:prepared.challenge_code
-        });
-        state.challengeCode=prepared.challenge_code||'';
-        try{sessionStorage.setItem(`edu_challenge_code_${prepared.challenge_id}`,state.challengeCode);}catch(_){}
-        feedback('eca-create-feedback',`Instant challenge sent to @${selected.username}. The AFRK code was included in the invitation notification and sent to their Frnxup direct messages. The exam starts when they accept.`, 'success');
-      }else{
-        sent=await rpc('edu_challenge_send_invite',{
-          p_password:state.password,p_challenge_id:prepared.challenge_id,
-          p_opponent_id:selected.user_id,p_scheduled_at:scheduledDate.toISOString()
-        });
-        state.challengeCode='';
-        feedback('eca-create-feedback',`Scheduled invitation sent to @${selected.username}.`, 'success');
+      state.pendingCreation={
+        prepared,selected,instant,scheduledAt:scheduledDate?.toISOString()||null,
+        competitionFormat:$('eca-question-format')?.value||'same',
+        markMode:$('eca-mark-mode')?.value||'bank',
+        defaultMarks:Number($('eca-default-marks')?.value||1),
+        turnTimeout:Number($('eca-turn-timeout')?.value||60),
+        examName:exam.name||exam.code
+      };
+      if(state.pendingCreation.markMode==='custom'){
+        const preview=await rpc('edu_challenge_question_preview',{p_password:state.password,p_challenge_id:prepared.challenge_id});
+        if(!Array.isArray(preview)||preview.length!==Number($('eca-count').value))throw new Error('The prepared question list could not be verified. Cancel this challenge and try again.');
+        state.pendingCreation.preview=preview;
+        renderCustomMarkEditor(preview);
+        $('eca-custom-marks-modal').hidden=false;
+        $('eca-custom-marks-confirm').focus();
+        feedback('eca-create-feedback','Your question paper is ready. Allocate the marks before sending the invitation.','success');
+        return;
       }
-      await loadInvitations(false);
-      await loadCurrent(false);
-      $('eca-selected-student').hidden=true;state.selectedOpponent=null;renderDirectory();updateCreateState();
+      await finalizePreparedChallenge({});
     }catch(error){
       if(prepared?.challenge_id){try{await rpc('edu_challenge_cancel',{p_password:state.password,p_challenge_id:prepared.challenge_id});}catch(_){} }
+      state.pendingCreation=null;
+      $('eca-custom-marks-modal').hidden=true;
       feedback('eca-create-feedback',displayError(error),'error');
     }finally{state.busy=false;setBusy('eca-create',false);updateCreateState();}
+  }
+
+  function renderCustomMarkEditor(rows){
+    const host=$('eca-custom-marks-list');
+    host.innerHTML=rows.map(row=>{
+      const initial=Math.max(1,Math.min(5,Math.round(Number(row.marks)||1)));
+      return `<label class="eca-custom-mark-row"><span><b>Question ${Number(row.question_order)}</b><small>${escapeHtml(row.subject_name||row.subject_code||'Subject')}</small></span><select class="eca-input" data-mark-order="${Number(row.question_order)}" aria-label="Marks for question ${Number(row.question_order)}">${[1,2,3,4,5].map(mark=>`<option value="${mark}" ${mark===initial?'selected':''}>${mark} ${mark===1?'mark':'marks'}</option>`).join('')}</select></label>`;
+    }).join('');
+    $('eca-custom-marks-count').textContent=`${rows.length} questions`;
+    host.querySelectorAll('select[data-mark-order]').forEach(select=>select.addEventListener('change',updateCustomMarksTotal));
+    updateCustomMarksTotal();
+  }
+
+  function updateCustomMarksTotal(){
+    const selects=[...$('eca-custom-marks-list').querySelectorAll('select[data-mark-order]')];
+    const total=selects.reduce((sum,select)=>sum+Number(select.value||0),0);
+    $('eca-custom-marks-total').textContent=`${total.toLocaleString()} total marks`;
+  }
+
+  function getCustomMarkMap(){
+    const result={};
+    $('eca-custom-marks-list').querySelectorAll('select[data-mark-order]').forEach(select=>{result[String(select.dataset.markOrder)]=Number(select.value);});
+    return result;
+  }
+
+  async function finalizePreparedChallenge(questionMarks){
+    const pending=state.pendingCreation;if(!pending)return;
+    state.busy=true;updateCreateState();
+    const finalizeButton=$('eca-custom-marks-confirm');if(finalizeButton){finalizeButton.disabled=true;finalizeButton.textContent='Securing paper & sending…';}
+    try{
+      await rpc('edu_challenge_configure',{
+        p_password:state.password,
+        p_challenge_id:pending.prepared.challenge_id,
+        p_competition_format:pending.competitionFormat,
+        p_mark_mode:pending.markMode,
+        p_default_marks:pending.defaultMarks,
+        p_question_marks:questionMarks||{},
+        p_turn_timeout_seconds:pending.turnTimeout
+      });
+      if(pending.instant){
+        await rpc('edu_challenge_send_instant_invite',{
+          p_password:state.password,p_challenge_id:pending.prepared.challenge_id,
+          p_opponent_id:pending.selected.user_id,p_challenge_code:pending.prepared.challenge_code
+        });
+        state.challengeCode=pending.prepared.challenge_code||'';
+        try{sessionStorage.setItem(`edu_challenge_code_${pending.prepared.challenge_id}`,state.challengeCode);}catch(_){}
+        feedback('eca-create-feedback',`Instant challenge sent to @${pending.selected.username}. Both students will answer ${pending.competitionFormat==='same'?'the same questions':'their allocated half'} in alternating turns.`, 'success');
+      }else{
+        await rpc('edu_challenge_send_invite',{
+          p_password:state.password,p_challenge_id:pending.prepared.challenge_id,
+          p_opponent_id:pending.selected.user_id,p_scheduled_at:pending.scheduledAt
+        });
+        state.challengeCode='';
+        feedback('eca-create-feedback',`Scheduled invitation sent to @${pending.selected.username}.`, 'success');
+      }
+      state.pendingCreation=null;
+      $('eca-custom-marks-modal').hidden=true;
+      $('eca-selected-student').hidden=true;state.selectedOpponent=null;renderDirectory();updateCreateState();
+      await loadInvitations(false);await loadCurrent(false);
+    }catch(error){
+      try{await rpc('edu_challenge_cancel',{p_password:state.password,p_challenge_id:pending.prepared.challenge_id});}catch(_){}
+      state.pendingCreation=null;$('eca-custom-marks-modal').hidden=true;
+      feedback('eca-create-feedback',displayError(error),'error');
+    }finally{
+      state.busy=false;updateCreateState();
+      if(finalizeButton){finalizeButton.disabled=false;finalizeButton.textContent='Confirm marks & send invitation →';}
+    }
+  }
+
+  async function cancelPreparedChallenge(){
+    const pending=state.pendingCreation;if(!pending)return;
+    $('eca-custom-marks-cancel').disabled=true;
+    try{await rpc('edu_challenge_cancel',{p_password:state.password,p_challenge_id:pending.prepared.challenge_id});
+      state.pendingCreation=null;$('eca-custom-marks-modal').hidden=true;
+      feedback('eca-create-feedback','The prepared challenge was cancelled. No invitation was sent.','');
+    }catch(error){feedback('eca-custom-marks-feedback',displayError(error),'error');}
+    finally{$('eca-custom-marks-cancel').disabled=false;}
   }
 
   async function cancelInvitation(){
@@ -498,22 +583,25 @@
     try{
       const result=await rpc('edu_challenge_current',{p_password:state.password});
       if(result?.server_now){const serverTime=Date.parse(result.server_now);if(Number.isFinite(serverTime))state.serverOffsetMs=serverTime-Date.now();}
-      if(!result?.active){state.challenge=null;$('eca-current').hidden=true;return;}
+      if(!result?.active){state.challenge=null;$('eca-current').hidden=true;unsubscribeChallengeRealtime();state.currentTurnQuestionId=null;state.currentTurnAnswer='';return true;}
       const next=result.challenge;
-      if(!next)return;
+      if(!next)return true;
+      if(['waiting','active'].includes(next.status))subscribeChallengeRealtime(next.id);else unsubscribeChallengeRealtime();
       if(!state.challenge||state.challenge.id!==next.id){
         state.challengeCode=state.challengeCode||getStoredCode(next.id);
         state.challenge=next;state.currentIndex=0;renderChallenge();
       }else{
-        const before=`${state.challenge.status}|${state.challenge.is_me_submitted}|${state.challenge.creator_submitted}|${state.challenge.opponent_submitted}|${state.challenge.opponent_id}|${state.challenge.winner_id}`;
-        const after=`${next.status}|${next.is_me_submitted}|${next.creator_submitted}|${next.opponent_submitted}|${next.opponent_id}|${next.winner_id}`;
+        const signature=c=>[c.status,c.is_me_submitted,c.creator_submitted,c.opponent_submitted,c.opponent_id,c.winner_id,c.turn_state?.turn_number||0,c.turn_state?.current_student_id||'',c.turn_state?.current_question_id||'',c.turn_state?.last_feedback?.question_id||'',c.my_answered_count||0,c.opponent_answered_count||0,c.my_marks||0,c.opponent_marks||0,c.my_score||0,c.opponent_score||0].join('|');
+        const before=signature(state.challenge);
+        const after=signature(next);
         state.challenge=next;
-        if(before!==after){renderChallenge();if(['completed','forfeited'].includes(next.status)){void loadLeaderboard();void loadStats();}}
+        if(before!==after){renderChallenge();if(['completed','forfeited'].includes(next.status)){void loadLeaderboard();void loadStats();void loadChallengeHistory();}}
         else if(next.status==='active')updateCountdown();
         else if(!silent)renderChallenge();
       }
       updateStatsFromChallenge(next);
-    }catch(error){if(!silent)showGlobal(displayError(error));}
+      return true;
+    }catch(error){if(!silent)showGlobal(displayError(error));return false;}
   }
   function getStoredCode(id){try{return sessionStorage.getItem(`edu_challenge_code_${id}`)||'';}catch(_){return '';}}
 
@@ -632,7 +720,7 @@
   async function setCompetitionMusic(enabled,persist=true){
     const toggle=$('eca-music-toggle');const caption=$('eca-music-caption');
     if(!enabled){
-      state.musicEnabled=false;state.musicBlocked=false;
+      state.musicEnabled=false;state.musicBlocked=false;if(persist)state.musicUserDisabled=true;
       if(state.musicTimer)clearInterval(state.musicTimer);state.musicTimer=null;
       if(state.musicMaster&&state.musicContext){try{state.musicMaster.gain.setTargetAtTime(0.0001,state.musicContext.currentTime,0.08);}catch(_){}}
       if(persist){try{localStorage.setItem('frnxup_edu_competition_music','off');}catch(_){}}
@@ -645,7 +733,7 @@
       await state.musicContext.resume();
       state.musicMaster.gain.cancelScheduledValues(state.musicContext.currentTime);
       state.musicMaster.gain.setTargetAtTime(0.34,state.musicContext.currentTime,0.12);
-      state.musicEnabled=true;state.musicBlocked=false;
+      state.musicEnabled=true;state.musicBlocked=false;if(persist)state.musicUserDisabled=false;
       if(!state.musicTimer){state.musicStep=0;playCompetitionMusicStep();state.musicTimer=setInterval(playCompetitionMusicStep,620);}
       if(persist){try{localStorage.setItem('frnxup_edu_competition_music','on');}catch(_){}}
       if(toggle)toggle.checked=true;if(caption)caption.textContent='Music on';
@@ -662,14 +750,200 @@
     if(closeContext&&state.musicContext){try{void state.musicContext.close();}catch(_){}state.musicContext=null;state.musicMaster=null;}
   }
 
+  function chooseCompetitionVoice(){
+    if(!('speechSynthesis' in window))return null;
+    const voices=window.speechSynthesis.getVoices()||[];
+    return voices.find(v=>/^en-NG$/i.test(v.lang))
+      ||voices.find(v=>/^en-GB$/i.test(v.lang))
+      ||voices.find(v=>/^en(-|$)/i.test(v.lang))
+      ||null;
+  }
+  function pumpVoiceQueue(){
+    if(!state.voiceEnabled||!state.voiceUnlocked||state.voiceSpeaking||!state.voiceQueue.length)return;
+    if(!('speechSynthesis' in window))return;
+    const text=state.voiceQueue.shift();
+    const utterance=new SpeechSynthesisUtterance(text);
+    const voice=chooseCompetitionVoice();if(voice)utterance.voice=voice;
+    utterance.lang=voice?.lang||'en-GB';utterance.rate=0.96;utterance.pitch=1;utterance.volume=1;
+    state.voiceSpeaking=true;
+    if(state.musicMaster&&state.musicContext&&state.musicEnabled){
+      try{state.musicMaster.gain.setTargetAtTime(0.065,state.musicContext.currentTime,0.12);}catch(_){}
+    }
+    const finish=()=>{
+      state.voiceSpeaking=false;
+      if(state.musicMaster&&state.musicContext&&state.musicEnabled){
+        try{state.musicMaster.gain.setTargetAtTime(0.34,state.musicContext.currentTime,0.22);}catch(_){}
+      }
+      pumpVoiceQueue();
+    };
+    utterance.onend=finish;utterance.onerror=finish;
+    try{window.speechSynthesis.speak(utterance);}catch(_){finish();}
+  }
+  function enqueueVoice(text){
+    if(!state.voiceEnabled||!text||!('speechSynthesis' in window))return;
+    state.voiceQueue.push(String(text));pumpVoiceQueue();
+  }
+  function unlockCompetitionVoice(){
+    if(!state.voiceUnlocked){
+      state.voiceUnlocked=true;
+      try{window.speechSynthesis?.resume();}catch(_){}
+      pumpVoiceQueue();
+    }
+    // The first tap can happen on the login screen, before the competition
+    // audio context is created. Keep listening for genuine user gestures so
+    // browser-blocked music can be resumed once the Arena is actually open.
+    if(state.musicBlocked&&!state.musicUserDisabled)void setCompetitionMusic(true,false);
+  }
+  function stopCompetitionVoice(){
+    state.voiceQueue.length=0;state.voiceSpeaking=false;
+    if('speechSynthesis' in window){try{window.speechSynthesis.cancel();}catch(_){}}
+    if(state.musicMaster&&state.musicContext&&state.musicEnabled){
+      try{state.musicMaster.gain.setTargetAtTime(0.34,state.musicContext.currentTime,0.18);}catch(_){}
+    }
+  }
+  function setCompetitionVoice(enabled,persist=true){
+    state.voiceEnabled=!!enabled;
+    if(persist){try{localStorage.setItem('frnxup_edu_competition_voice',enabled?'on':'off');}catch(_){}}
+    const toggle=$('eca-voice-toggle');if(toggle)toggle.checked=state.voiceEnabled;
+    document.querySelectorAll('.eca-voice-label').forEach(label=>{label.textContent=state.voiceEnabled?'Voice on':'Voice off';});
+    if(!state.voiceEnabled)stopCompetitionVoice();
+    else if(!('speechSynthesis' in window)){state.voiceEnabled=false;if(toggle)toggle.checked=false;showGlobal('Question voice is not supported by this browser. Your written questions and answer options remain available.','warning');}
+    else{try{window.speechSynthesis.resume();}catch(_){};if(state.challenge?.status==='active'&&['same','half'].includes(state.challenge.competition_format)){state.lastAnnouncedTurnKey='';handleTurnAnnouncements(state.challenge);}}
+  }
+  function questionSpeechText(q){
+    const options=Array.isArray(q?.options)?q.options:[];
+    const choices=options.map((option,index)=>{
+      const key=typeof option==='string'?String.fromCharCode(65+index):(option.key||option.id||String.fromCharCode(65+index));
+      const text=typeof option==='string'?option:option.text;
+      return `${key}. ${text||''}`;
+    }).join('. ');
+    return `${subjectName(q?.subject_code)}. Question ${q?.order||''}. ${q?.question||''}. ${choices?`Answer options. ${choices}`:''}`;
+  }
+  function readCompetitionQuestion(q){
+    if(!q||!state.voiceEnabled)return;
+    const key=`${state.challenge?.id||''}:${q.id||q.order||''}`;
+    if(state.lastSpokenQuestionKey===key)return;
+    state.lastSpokenQuestionKey=key;
+    enqueueVoice(questionSpeechText(q));
+  }
+  function handleTurnAnnouncements(c){
+    const turn=c?.turn_state;if(!turn)return;
+    const feedbackRow=turn.last_feedback;
+    if(feedbackRow&&feedbackRow.my_correct!==undefined&&feedbackRow.my_correct!==null){
+      const feedbackKey=`${c.id}:${feedbackRow.question_id}:${feedbackRow.my_correct}`;
+      if(feedbackKey!==state.lastFeedbackAnnouncedKey){
+        state.lastFeedbackAnnouncedKey=feedbackKey;
+        if(feedbackRow.timed_out)enqueueVoice('Your answering time is over. The next turn is beginning.');
+        else if(feedbackRow.my_correct===true)enqueueVoice('Correct answer.');
+        else enqueueVoice(`Not quite. The correct answer is ${feedbackRow.correct_answer||'shown on your screen'}.`);
+        if(feedbackRow.explanation)enqueueVoice(`Explanation. ${feedbackRow.explanation}`);
+      }
+    }
+    if(!turn.current_student_id)return;
+    const turnKey=`${c.id}:${turn.turn_number}:${turn.current_student_id}`;
+    if(turnKey===state.lastAnnouncedTurnKey)return;
+    state.lastAnnouncedTurnKey=turnKey;
+    if(turn.is_my_turn){
+      enqueueVoice('It is your turn.');
+      const q=c.questions?.[0];if(q)enqueueVoice(questionSpeechText(q));
+    }else{
+      enqueueVoice('Wait, it is not your turn.');
+      enqueueVoice('Your opponent is now answering.');
+    }
+  }
+
   function renderMatch(){
+    const c=state.challenge;
+    if(c?.competition_format==='same'||c?.competition_format==='half')renderTurnMatch();
+    else renderLegacyMatch();
+  }
+
+  function turnDraftKey(challengeId,questionId){return `frnxup_edu_challenge_draft_${challengeId}_${questionId}`;}
+  function readTurnDraft(challengeId,questionId){
+    if(state.currentTurnQuestionId===questionId)return state.currentTurnAnswer;
+    try{return localStorage.getItem(turnDraftKey(challengeId,questionId))||'';}catch(_){return '';}
+  }
+  function saveTurnDraft(challengeId,questionId,answer){
+    state.currentTurnQuestionId=questionId;state.currentTurnAnswer=answer;
+    try{localStorage.setItem(turnDraftKey(challengeId,questionId),answer);}catch(_){}
+  }
+  function renderTurnMatch(){
+    const c=state.challenge;const turn=c.turn_state||{};const host=$('eca-current-host');
+    const myTurn=turn.is_my_turn===true;const q=myTurn?c.questions?.[0]:null;
+    const myDone=Number(turn.my_completed_count||0);const opponentDone=Number(turn.opponent_completed_count||0);
+    const myTotal=Number(turn.my_question_count||c.my_question_count||0);
+    const opponentTotal=Number(turn.opponent_question_count||myTotal);
+    const timeout=Number(c.turn_timeout_seconds||60);
+    const playerText=myTurn?'YOUR TURN':turn.current_student_id?'OPPONENT’S TURN':'PREPARING NEXT TURN';
+    host.innerHTML=`<div id="eca-connection-status" class="eca-connection-status" role="status" aria-live="polite" hidden></div><div class="eca-room-head"><div><span class="eca-eyebrow">LIVE TURN-BY-TURN COMPETITION</span><h2>${escapeHtml(c.exam_code)} challenge</h2><p>${c.competition_format==='same'?'Both students answer the same paper, one at a time.':'Each student answers their allocated half, one question per turn.'}</p></div><div class="eca-live-side"><label class="eca-music-control" for="eca-music-toggle"><input id="eca-music-toggle" type="checkbox" ${state.musicEnabled?'checked':''}><span class="eca-music-switch" aria-hidden="true"></span><span id="eca-music-caption">${state.musicEnabled?'Music on':'Music off'}</span></label><label class="eca-voice-control" for="eca-voice-toggle"><input id="eca-voice-toggle" type="checkbox" ${state.voiceEnabled?'checked':''}><span class="eca-voice-label">${state.voiceEnabled?'Voice on':'Voice off'}</span></label><button id="eca-voice-replay" class="eca-btn eca-outline eca-small" type="button" ${!myTurn||!q?'disabled':''}>Read again</button><div class="eca-live-count"><small>EXAM TIME LEFT</small><strong id="eca-live-timer">--:--</strong></div></div></div>
+      <div class="eca-player-pair" aria-label="Students competing"><div class="eca-player-card ${myTurn?'is-turn-active':''}"><div class="eca-player-avatar" data-player-avatar="me">${eduAvatarMarkup('me')}</div><div class="eca-player-details"><span>YOU · ${c.is_creator?'CHALLENGER':'INVITED STUDENT'}</span><b data-player-name="me">${escapeHtml(state.displayName||'You')}</b><small>${myDone}/${myTotal} answered</small></div></div><div class="eca-player-vs">VS</div><div class="eca-player-card eca-player-opponent ${!myTurn&&turn.current_student_id?'is-turn-active':''}"><div class="eca-player-avatar" data-player-avatar="opponent">${eduAvatarMarkup('opponent')}</div><div class="eca-player-details"><span>OPPONENT</span><b data-player-name="opponent">${escapeHtml(c.opponent_name||'Opponent')}</b><small>${opponentDone}/${opponentTotal} answered</small></div></div></div>
+      <section class="eca-live-scoreboard" aria-label="Live marks scoreboard"><div><small>YOUR LIVE SCORE</small><strong>${Number(c.my_marks||0).toLocaleString()}/${Number(c.my_possible_marks||0).toLocaleString()}</strong><span>${Number(c.my_score||0).toFixed(1)}% · ${myDone}/${myTotal} answered</span></div><b>VS</b><div><small>${escapeHtml(c.opponent_name||'OPPONENT')} · LIVE SCORE</small><strong>${Number(c.opponent_marks||0).toLocaleString()}/${Number(c.opponent_possible_marks||0).toLocaleString()}</strong><span>${Number(c.opponent_score||0).toFixed(1)}% · ${opponentDone}/${opponentTotal} answered</span></div></section>
+      <div class="eca-match-strip"><span>${Number(c.question_count)} total questions</span><span>${timeout}-second turns</span><span>${playerText}</span><span>${escapeHtml(c.competition_format==='same'?'Same question paper':'Half question paper')}</span></div>
+      ${myTurn&&q?`<section class="eca-turn-indicator is-your-turn" aria-live="polite"><div><span class="eca-eyebrow">YOUR TURN</span><h3>It is your turn. Answer carefully.</h3><p>Submit your answer before the turn timer reaches zero.</p></div><div class="eca-turn-clock"><small>TURN TIME LEFT</small><strong id="eca-turn-timer">--</strong></div></section>
+        <section class="eca-turn-question"><div class="eca-question-meta"><span>Question ${Number(q.order||turn.current_question_order||1)} of ${myTotal}</span><span>${Number(q.marks)||1} ${Number(q.marks)===1?'mark':'marks'}</span></div><span class="eca-subject-label">${escapeHtml(subjectName(q.subject_code))} · ${q.question_type==='mcq'?'MULTIPLE CHOICE':'FILL IN THE GAP'}</span><h3>${escapeHtml(q.question)}</h3><div id="eca-turn-answer-list" class="eca-answer-list"></div><div class="eca-turn-actions"><button id="eca-turn-submit" class="eca-btn eca-primary" type="button">Submit answer →</button><span class="eca-muted">Once submitted, your answer is locked.</span></div><p id="eca-turn-feedback" class="eca-feedback" aria-live="polite"></p></section>`:
+      `<section class="eca-turn-indicator is-waiting" aria-live="polite"><div><span class="eca-eyebrow">${escapeHtml(playerText)}</span><h3>WAIT — NOT YOUR TURN</h3><p>Please wait while ${escapeHtml(c.opponent_name||'your opponent')} answers. Your turn will begin automatically.</p></div><div class="eca-turn-clock"><small>NEXT TURN IN</small><strong id="eca-turn-timer">--</strong></div></section><div class="eca-wait-note">Do not refresh repeatedly. Your competition reconnects automatically if you lose connection. If the active player does not answer before the turn deadline, the unanswered question is recorded and the next turn begins.</div>`}
+      ${turn.last_feedback?.my_correct!==undefined&&turn.last_feedback?.my_correct!==null?`<div class="eca-turn-feedback ${turn.last_feedback.my_correct?'is-correct':'is-incorrect'}"><b>${turn.last_feedback.my_correct?'Correct answer.':'Review the correct answer'}</b><p>Correct answer: ${escapeHtml(turn.last_feedback.correct_answer||'Not available')}</p>${turn.last_feedback.explanation?`<small>${escapeHtml(turn.last_feedback.explanation)}</small>`:''}</div>`:''}
+      <div class="eca-forfeit-row"><span>Leaving or closing the page does not automatically forfeit. Your current turn deadline continues on the server.</span><button id="eca-forfeit" class="eca-btn eca-danger" type="button">Give up / Forfeit</button></div>`;
+    $('eca-music-toggle')?.addEventListener('change',event=>{void setCompetitionMusic(event.target.checked,true);});
+    $('eca-voice-toggle')?.addEventListener('change',event=>setCompetitionVoice(event.target.checked,true));
+    $('eca-voice-replay')?.addEventListener('click',()=>{if(q)enqueueVoice(questionSpeechText(q));});
+    $('eca-forfeit')?.addEventListener('click',forfeitChallenge);
+    $('eca-turn-submit')?.addEventListener('click',submitTurnAnswer);
+    if(q){
+      if(state.currentTurnQuestionId&&state.currentTurnQuestionId!==q.id){try{localStorage.removeItem(turnDraftKey(c.id,state.currentTurnQuestionId));}catch(_){}}
+      const draft=readTurnDraft(c.id,q.id);
+      state.currentTurnQuestionId=q.id;state.currentTurnAnswer=draft;
+      const options=Array.isArray(q.options)?q.options:[];
+      $('eca-turn-answer-list').innerHTML=q.question_type==='mcq'
+        ?options.map((option,index)=>{
+          const key=typeof option==='string'?String.fromCharCode(65+index):(option.key||option.id||String.fromCharCode(65+index));
+          const text=typeof option==='string'?option:option.text;
+          return `<label class="eca-answer"><input type="radio" name="eca-turn-answer" value="${escapeHtml(key)}" ${draft===key?'checked':''}><span><b>${escapeHtml(key)}.</b> ${escapeHtml(text||'')}</span></label>`;
+        }).join('')
+        :`<input class="eca-input" id="eca-turn-fill-answer" type="text" maxlength="1000" autocomplete="off" placeholder="Type your answer" value="${escapeHtml(draft)}">`;
+      if(q.question_type==='mcq')$('eca-turn-answer-list').querySelectorAll('input[type="radio"]').forEach(input=>input.addEventListener('change',()=>saveTurnDraft(c.id,q.id,input.value)));
+      else $('eca-turn-fill-answer').addEventListener('input',event=>saveTurnDraft(c.id,q.id,event.target.value));
+    }else if(state.currentTurnQuestionId!==turn.current_question_id){
+      if(state.currentTurnQuestionId){try{localStorage.removeItem(turnDraftKey(c.id,state.currentTurnQuestionId));}catch(_){}}
+      state.currentTurnQuestionId=null;state.currentTurnAnswer='';
+    }
+    if(state.musicEnabled&&!state.musicBlocked)void setCompetitionMusic(true,false);
+    if(navigator.onLine===false)setConnectionStatus(false);
+    void hydrateMatchAvatars(c);
+    handleTurnAnnouncements(c);
+    updateCountdown();
+  }
+
+  async function submitTurnAnswer(){
+    const c=state.challenge;const q=c?.questions?.[0];
+    if(!q||c.turn_state?.is_my_turn!==true)return;
+    const selected=document.querySelector('input[name="eca-turn-answer"]:checked');
+    const fill=$('eca-turn-fill-answer');
+    const answer=q.question_type==='mcq'?(selected?.value||state.currentTurnAnswer||''):(fill?.value??state.currentTurnAnswer??'');
+    if(!String(answer).trim()&&!confirm('Submit this question without an answer? It will be marked unanswered.'))return;
+    setBusy('eca-turn-submit',true,'Submitting answer…');
+    try{
+      await rpc('edu_challenge_submit_turn',{
+        p_password:state.password,p_challenge_id:c.id,p_question_id:q.id,p_answer:String(answer).slice(0,1000)
+      });
+      try{localStorage.removeItem(turnDraftKey(c.id,q.id));}catch(_){}
+      state.currentTurnAnswer='';state.currentTurnQuestionId=null;
+      enqueueVoice('Your answer has been submitted.');
+      await loadCurrent(false);
+    }catch(error){
+      feedback('eca-turn-feedback',displayError(error),'error');
+      await loadCurrent(true);
+    }finally{setBusy('eca-turn-submit',false);}
+  }
+
+  function renderLegacyMatch(){
     const c=state.challenge;const qs=Array.isArray(c.questions)?c.questions:[];
     const host=$('eca-current-host');
     if(!qs.length){host.innerHTML='<p class="eca-muted">Loading the challenge questions…</p>';return;}
     state.currentIndex=Math.min(state.currentIndex,qs.length-1);
     const submitted=!!c.is_me_submitted;
     const myLabel=state.displayName||'You';
-    host.innerHTML=`<div class="eca-room-head"><div><span class="eca-eyebrow">LIVE HEAD-TO-HEAD</span><h2>${escapeHtml(c.exam_code)} challenge</h2><p>Compete fairly, answer carefully and watch the shared countdown.</p></div><div class="eca-live-side"><label class="eca-music-control" for="eca-music-toggle"><input id="eca-music-toggle" type="checkbox" ${state.musicEnabled?'checked':''}><span class="eca-music-switch" aria-hidden="true"></span><span id="eca-music-caption">${state.musicEnabled?'Music on':'Music off'}</span></label><div class="eca-live-count"><small>TIME LEFT</small><strong id="eca-live-timer">--:--</strong></div></div></div>
+    host.innerHTML=`<div class="eca-room-head"><div><span class="eca-eyebrow">LIVE HEAD-TO-HEAD</span><h2>${escapeHtml(c.exam_code)} challenge</h2><p>Compete fairly, answer carefully and watch the shared countdown.</p></div><div class="eca-live-side"><label class="eca-music-control" for="eca-music-toggle"><input id="eca-music-toggle" type="checkbox" ${state.musicEnabled?'checked':''}><span class="eca-music-switch" aria-hidden="true"></span><span id="eca-music-caption">${state.musicEnabled?'Music on':'Music off'}</span></label><label class="eca-voice-control" for="eca-voice-toggle"><input id="eca-voice-toggle" type="checkbox" ${state.voiceEnabled?'checked':''}><span class="eca-voice-label">${state.voiceEnabled?'Voice on':'Voice off'}</span></label><button id="eca-voice-replay" class="eca-btn eca-outline eca-small" type="button">Read again</button><div class="eca-live-count"><small>TIME LEFT</small><strong id="eca-live-timer">--:--</strong></div></div></div>
       <div class="eca-player-pair" aria-label="Students competing"><div class="eca-player-card"><div class="eca-player-avatar" data-player-avatar="me">${eduAvatarMarkup('me')}</div><div class="eca-player-details"><span>YOU · ${c.is_creator?'CHALLENGER':'INVITED STUDENT'}</span><b data-player-name="me">${escapeHtml(myLabel)}</b></div></div><div class="eca-player-vs">VS</div><div class="eca-player-card eca-player-opponent"><div class="eca-player-avatar" data-player-avatar="opponent">${eduAvatarMarkup('opponent')}</div><div class="eca-player-details"><span>OPPONENT</span><b data-player-name="opponent">${escapeHtml(c.opponent_name||'Opponent')}</b></div></div></div>
       <div class="eca-match-strip"><span>${Number(c.question_count)} questions</span><span>${Number(c.duration_minutes)} minutes</span><span>${submitted?'Your answers submitted':'Your answers auto-save'}</span><span>${c.creator_submitted||c.opponent_submitted?'One player has submitted':''}</span></div>
       <div class="eca-match-grid"><aside class="eca-question-nav"><b>Questions</b><div id="eca-question-nav">${qs.map((q,i)=>`<button type="button" data-index="${i}" class="${i===state.currentIndex?'is-current':''} ${String(q.answer||'').trim()?'is-answered':''}">${i+1}</button>`).join('')}</div><small>Purple = answered</small></aside>
@@ -678,6 +952,8 @@
       ${submitted?'<div class="eca-wait-note">Your answers are locked. You will see the final score when your opponent submits or the countdown ends.</div>':'<div class="eca-warning-note">You can give up at any time. Giving up immediately awards the win to your opponent, even if your score is higher.</div>'}
       <div class="eca-forfeit-row"><span>Leaving or closing this page does not automatically count as giving up. Use the button below to forfeit.</span><button id="eca-forfeit" class="eca-btn eca-danger" type="button">Give up / Forfeit</button></div>`;
     $('eca-music-toggle').addEventListener('change',event=>{void setCompetitionMusic(event.target.checked,true);});
+    $('eca-voice-toggle')?.addEventListener('change',event=>setCompetitionVoice(event.target.checked,true));
+    $('eca-voice-replay')?.addEventListener('click',()=>{const q=state.challenge?.questions?.[state.currentIndex];if(q)readCompetitionQuestion(q);});
     if(state.musicEnabled&&!state.musicBlocked)void setCompetitionMusic(true,false);
     void hydrateMatchAvatars(c);
     host.querySelectorAll('#eca-question-nav button').forEach(btn=>btn.addEventListener('click',()=>{flushPending();state.currentIndex=Number(btn.dataset.index);renderQuestion();}));
@@ -704,6 +980,7 @@
       answers=`<input class="eca-input" id="eca-fill-answer" type="text" maxlength="1000" autocomplete="off" placeholder="Type your answer" value="${escapeHtml(q.answer||'')}" ${c.is_me_submitted?'disabled':''}>`;
     }
     $('eca-question-card').innerHTML=`<span class="eca-subject-label">${escapeHtml(subjectName(q.subject_code))} · ${q.question_type==='mcq'?'MULTIPLE CHOICE':'FILL IN THE GAP'}</span><h3>${escapeHtml(q.question)}</h3><div class="eca-answer-list">${answers}</div>`;
+    readCompetitionQuestion(q);
     if(!c.is_me_submitted){
       if(q.question_type==='mcq')$('eca-question-card').querySelectorAll('input[type="radio"]').forEach(input=>input.addEventListener('change',()=>{q.answer=input.value;updateAnswerCount();void saveAnswer(q.id,input.value);}));
       else{
@@ -780,12 +1057,26 @@
     if(c.result_kind==='forfeit'&&!meWon)detail='You gave up. Your opponent wins automatically, even if your score was higher.';
     if(c.result_kind==='forfeit'&&meWon)detail='Your opponent gave up. You are the winner automatically, regardless of the points on the scoreboard.';
     const reward=c.reward||{};const badges=Array.isArray(reward.badge_codes)?reward.badge_codes:[];
+    const myPossible=Number(c.my_possible_marks||0);const oppPossible=Number(c.opponent_possible_marks||0);
+    const myPercent=Number(c.my_score||0);const oppPercent=Number(c.opponent_score||0);
+    const myMarks=Number(c.my_marks||0);const oppMarks=Number(c.opponent_marks||0);
+    const myRows=Array.isArray(c.my_subject_scores)?c.my_subject_scores:[];
+    const opponentRows=Array.isArray(c.opponent_subject_scores)?c.opponent_subject_scores:[];
+    const myMap=new Map(myRows.map(row=>[row.subject_code,row]));
+    const oppMap=new Map(opponentRows.map(row=>[row.subject_code,row]));
+    const subjectCodes=[...new Set([...myRows,...opponentRows].map(row=>row.subject_code))];
+    const subjectRows=subjectCodes.map(code=>{
+      const row=myMap.get(code)||{};const other=oppMap.get(code)||{};
+      return `<div class="eca-subject-result-row"><b>${escapeHtml(row.subject_name||other.subject_name||code)}</b><span>You: <strong>${Number(row.earned_marks||0).toLocaleString()}/${Number(row.possible_marks||0).toLocaleString()}</strong><small>${Number(row.percentage||0).toFixed(1)}%</small></span><span>Opponent: <strong>${Number(other.earned_marks||0).toLocaleString()}/${Number(other.possible_marks||0).toLocaleString()}</strong><small>${Number(other.percentage||0).toFixed(1)}%</small></span></div>`;
+    }).join('');
     $('eca-current-host').innerHTML=`<div class="eca-result-banner ${draw?'neutral':meWon?'win':'loss'}"><span>${draw?'🤝':meWon?'🏆':'📘'}</span><div><span class="eca-eyebrow">CHALLENGE RESULT</span><h2>${title}</h2><p>${detail}</p></div></div>
-      <div class="eca-final-score"><div><small>YOUR SCORE</small><b>${Number(c.my_score||0).toLocaleString()}</b></div><div class="eca-versus">VS</div><div><small>${escapeHtml(c.opponent_name||'Opponent')}</small><b>${Number(c.opponent_score||0).toLocaleString()}</b></div></div>
+      <div class="eca-final-score eca-marks-final"><div><small>YOUR MARKS</small><b>${myMarks.toLocaleString()}/${myPossible.toLocaleString()}</b><span>${myPercent.toFixed(2)}%</span></div><div class="eca-versus">VS</div><div><small>${escapeHtml(c.opponent_name||'Opponent')} · MARKS</small><b>${oppMarks.toLocaleString()}/${oppPossible.toLocaleString()}</b><span>${oppPercent.toFixed(2)}%</span></div></div>
+      ${subjectRows?`<section class="eca-subject-results"><h3>Separate subject performance</h3><div class="eca-subject-result-head"><span>SUBJECT</span><span>YOUR RESULT</span><span>OPPONENT RESULT</span></div>${subjectRows}</section>`:''}
       <div class="eca-reward-grid"><div><small>XP EARNED</small><b>+${Number(reward.xp_delta||0)}</b></div><div><small>RATING CHANGE</small><b>${Number(reward.rating_delta||0)>0?'+':''}${Number(reward.rating_delta||0)}</b></div><div><small>CORRECT ANSWERS</small><b>${Number(reward.correct_count||0)}</b></div></div>
       ${badges.length?`<div class="eca-badges"><b>Achievement unlocked</b>${badges.map(b=>`<span>🏅 ${escapeHtml(b.replaceAll('_',' '))}</span>`).join('')}</div>`:''}
       <div class="eca-room-actions"><button id="eca-new-challenge" class="eca-btn eca-primary" type="button">Create another challenge</button><a href="/Edu-Afrika/index.html" class="eca-btn eca-outline">Back to study workspace</a></div>`;
-    $('eca-new-challenge').addEventListener('click',()=>{state.challenge=null;state.challengeCode='';$('eca-current').hidden=true;window.scrollTo({top:0,behavior:'smooth'});});
+    if(state.completedVoiceChallengeId!==c.id){state.completedVoiceChallengeId=c.id;enqueueVoice('Competition completed.');}
+    $('eca-new-challenge').addEventListener('click',()=>{state.challenge=null;state.challengeCode='';state.lastAnnouncedTurnKey='';state.lastFeedbackAnnouncedKey='';state.completedVoiceChallengeId='';$('eca-current').hidden=true;window.scrollTo({top:0,behavior:'smooth'});});
   }
 
   function startCountdown(){stopTimer();tickTimer();state.timer=setInterval(tickTimer,1000);}
@@ -795,6 +1086,14 @@
     const target=new Date(c.ends_at).getTime();const remaining=Math.max(0,Math.ceil((target-(Date.now()+state.serverOffsetMs))/1000));
     const minutes=Math.floor(remaining/60).toString().padStart(2,'0');const seconds=(remaining%60).toString().padStart(2,'0');
     const timer=$('eca-live-timer');if(timer){timer.textContent=`${minutes}:${seconds}`;timer.classList.toggle('is-low',remaining<=60);}
+    const turn= c.turn_state;
+    const turnTimer=$('eca-turn-timer');
+    if(turnTimer&&turn?.turn_deadline){
+      const turnRemaining=Math.max(0,Math.ceil((Date.parse(turn.turn_deadline)-(Date.now()+state.serverOffsetMs))/1000));
+      turnTimer.textContent=`${turnRemaining}s`;
+      turnTimer.classList.toggle('is-low',turnRemaining<=10);
+      if(turnRemaining<=0&&!state.turnDeadlineChecking){state.turnDeadlineChecking=true;void loadCurrent(true).finally(()=>{state.turnDeadlineChecking=false;});}
+    }
     if(remaining<=0&&!state.deadlineChecking){state.deadlineChecking=true;void loadCurrent(true).finally(()=>{state.deadlineChecking=false;});}
   }
   function updateCountdown(){tickTimer();}
@@ -803,19 +1102,90 @@
     catch(error){if(!String(displayError(error)).includes('function'))console.warn('Scheduled challenge check:',displayError(error));}
   }
   function startPolling(){
-    if(state.poller)clearInterval(state.poller);
-    state.poller=setInterval(async()=>{
-      if(state.polling)return;
-      state.polling=true;
-      try{await refreshScheduledStart();await Promise.all([loadInvitations(true),loadCurrent(true)]);}
-      finally{state.polling=false;}
-    },8000);
+    if(state.poller)clearTimeout(state.poller);
+    const poll=async()=>{
+      if(!state.polling){
+        if(navigator.onLine===false){setConnectionStatus(false);}
+        else{
+          state.polling=true;
+          try{
+            let loaded=false;
+            if(state.challenge?.status==='active'){loaded=await loadCurrent(true);}
+            else{
+              await refreshScheduledStart();
+              const results=await Promise.all([loadInvitations(true),loadCurrent(true)]);
+              loaded=results[1]===true;
+            }
+            setConnectionStatus(loaded);
+          }finally{state.polling=false;}
+        }
+      }
+      const delay=state.challenge?.status==='active'?1600:8000;
+      state.poller=setTimeout(poll,delay);
+    };
+    void poll();
   }
+
+  function setConnectionStatus(online){
+    const node=$('eca-connection-status');if(!node)return;
+    if(!online){node.hidden=false;node.textContent='Connection interrupted. Your turn is saved on the server; EDU-AFRIKA will reconnect automatically.';node.dataset.state='offline';}
+    else if(node.dataset.state==='offline'){node.hidden=false;node.textContent='Connection restored. Synchronizing the current turn…';node.dataset.state='restored';}
+    else if(node.dataset.state==='restored'){node.hidden=true;node.textContent='';node.dataset.state='';}
+  }
+
+  function unsubscribeChallengeRealtime(){
+    const old=state.realtimeChannel;state.realtimeChannel=null;state.realtimeChallengeId=null;state.realtimeReady=false;
+    if(old&&FX.client){try{void FX.client.removeChannel(old);}catch(_){}}
+  }
+
+  function subscribeChallengeRealtime(challengeId){
+    if(!challengeId||!FX.client?.channel)return;
+    if(state.realtimeChallengeId===challengeId&&state.realtimeChannel)return;
+    unsubscribeChallengeRealtime();
+    try{
+      const topic=`edu-challenge:${challengeId}`;
+      const channel=FX.client.channel(topic)
+        .on('broadcast',{event:'turn_update'},()=>{
+          if(state.realtimeRefreshPending)return;
+          state.realtimeRefreshPending=true;
+          setTimeout(()=>{state.realtimeRefreshPending=false;if(!state.polling&&navigator.onLine!==false)void loadCurrent(true);},75);
+        })
+        .subscribe(status=>{state.realtimeReady=status==='SUBSCRIBED';});
+      state.realtimeChannel=channel;state.realtimeChallengeId=challengeId;
+    }catch(error){console.info('Challenge Realtime unavailable; fast polling remains enabled.',displayError(error));}
+  }
+
 
   function updateStatsFromChallenge(c){if(c?.rating)renderStats(c.rating);}
   function renderStats(stats){
     $('eca-my-stats').innerHTML=`<div><small>CHALLENGE RATING</small><b>${Number(stats.rating||1000).toLocaleString()}</b></div><div><small>TOTAL XP</small><b>${Number(stats.total_xp||0).toLocaleString()}</b></div><div><small>WINS</small><b>${Number(stats.wins||0).toLocaleString()}</b></div><div><small>WIN STREAK</small><b>${Number(stats.win_streak||0).toLocaleString()}</b></div>`;
   }
+  function renderChallengeHistory(rows){
+    const host=$('eca-history-list');
+    if(!Array.isArray(rows)||!rows.length){host.innerHTML='<p class="eca-muted">No completed competitions yet. Your results will be saved here after your first match.</p>';return;}
+    host.innerHTML=rows.map(row=>{
+      const won=!!row.did_win;const draw=!!row.is_draw;
+      const result=draw?'DRAW':won?'VICTORY':'DEFEAT';
+      const when=row.completed_at?new Date(row.completed_at).toLocaleString():'Completed competition';
+      const myRows=Array.isArray(row.my_subject_scores)?row.my_subject_scores:[];
+      const oppRows=Array.isArray(row.opponent_subject_scores)?row.opponent_subject_scores:[];
+      const mine=new Map(myRows.map(item=>[item.subject_code,item]));
+      const theirs=new Map(oppRows.map(item=>[item.subject_code,item]));
+      const codes=[...new Set([...myRows,...oppRows].map(item=>item.subject_code))];
+      const breakdown=codes.map(code=>{
+        const a=mine.get(code)||{},b=theirs.get(code)||{};
+        return `<div class="eca-history-subject"><b>${escapeHtml(a.subject_name||b.subject_name||code)}</b><span>You ${Number(a.earned_marks||0).toLocaleString()}/${Number(a.possible_marks||0).toLocaleString()} (${Number(a.percentage||0).toFixed(1)}%)</span><span>Opponent ${Number(b.earned_marks||0).toLocaleString()}/${Number(b.possible_marks||0).toLocaleString()} (${Number(b.percentage||0).toFixed(1)}%)</span></div>`;
+      }).join('');
+      const myMarks=Number(row.my_marks||0),myPossible=Number(row.my_possible_marks||0);
+      const opponentMarks=Number(row.opponent_marks||0),opponentPossible=Number(row.opponent_possible_marks||0);
+      return `<article class="eca-history-item"><div class="eca-history-top"><div><span class="eca-eyebrow">${escapeHtml(row.exam_name||row.exam_code||'EDU-AFRIKA')}</span><h3>vs ${escapeHtml(row.opponent_name||'Opponent')}</h3><small>${escapeHtml(when)} · ${row.competition_format==='half'?'Half Question Paper':row.competition_format==='same'?'Same Question Paper':'Earlier competition format'}</small></div><b class="eca-history-result ${draw?'is-draw':won?'is-win':'is-loss'}">${result}</b></div><div class="eca-history-scores"><div><small>YOUR RESULT</small><strong>${myMarks.toLocaleString()}/${myPossible.toLocaleString()}</strong><span>${Number(row.my_percentage||0).toFixed(2)}%</span></div><b>VS</b><div><small>OPPONENT</small><strong>${opponentMarks.toLocaleString()}/${opponentPossible.toLocaleString()}</strong><span>${Number(row.opponent_percentage||0).toFixed(2)}%</span></div></div>${breakdown?`<details class="eca-history-details"><summary>View subject-by-subject results</summary><div class="eca-history-subjects">${breakdown}</div></details>`:''}</article>`;
+    }).join('');
+  }
+  async function loadChallengeHistory(){
+    try{const rows=await rpc('edu_challenge_history',{p_password:state.password,p_limit:10});renderChallengeHistory(rows);}
+    catch(error){$('eca-history-list').innerHTML=`<p class="eca-error-inline">${escapeHtml(displayError(error))}</p>`;}
+  }
+
   async function loadStats(){try{renderStats(await rpc('edu_challenge_my_stats',{p_password:state.password}));}catch(error){showGlobal(displayError(error));}}
   async function loadLeaderboard(){
     try{
@@ -826,13 +1196,24 @@
   }
 
   document.addEventListener('DOMContentLoaded',()=>{
+    // Speech synthesis on mobile browsers may need a user gesture. Queue the
+    // first turn/question announcements until the student's first tap or key.
+    document.addEventListener('pointerdown',unlockCompetitionVoice,{capture:true,passive:true});
+    document.addEventListener('touchstart',unlockCompetitionVoice,{capture:true,passive:true});
+    document.addEventListener('keydown',unlockCompetitionVoice,{capture:true});
     $('eca-login').addEventListener('click',login);
     $('eca-password').addEventListener('keydown',event=>{if(event.key==='Enter')login();});
     $('eca-toggle-password').addEventListener('click',()=>{const input=$('eca-password');input.type=input.type==='password'?'text':'password';$('eca-toggle-password').textContent=input.type==='password'?'Show':'Hide';});
     $('eca-create').addEventListener('click',createChallenge);
+    $('eca-mark-mode')?.addEventListener('change',updateMarkModeControls);
+    updateMarkModeControls();
+    $('eca-custom-marks-confirm')?.addEventListener('click',()=>finalizePreparedChallenge(getCustomMarkMap()));
+    $('eca-custom-marks-cancel')?.addEventListener('click',cancelPreparedChallenge);
+    $('eca-custom-marks-modal')?.addEventListener('click',event=>{if(event.target.id==='eca-custom-marks-modal')cancelPreparedChallenge();});
     document.querySelectorAll('[data-competition-mode]').forEach(button=>button.addEventListener('click',()=>setCompetitionMode(button.dataset.competitionMode)));
     $('eca-join').addEventListener('click',joinChallenge);
     $('eca-refresh-board').addEventListener('click',loadLeaderboard);
+    $('eca-refresh-history')?.addEventListener('click',loadChallengeHistory);
     $('eca-refresh-directory').addEventListener('click',()=>loadDirectory($('eca-directory-search').value));
     $('eca-refresh-invitations').addEventListener('click',()=>loadInvitations(false));
     $('eca-directory-search').addEventListener('input',()=>{clearTimeout(state.directorySearchTimer);state.directorySearchTimer=setTimeout(()=>loadDirectory($('eca-directory-search').value),300);});
@@ -843,7 +1224,9 @@
     $('eca-invite-modal-close').addEventListener('click',closeInviteModal);
     $('eca-invite-modal').addEventListener('click',event=>{if(event.target.id==='eca-invite-modal')closeInviteModal();});
     document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('eca-invite-modal').hidden)closeInviteModal();});
+    window.addEventListener('offline',()=>setConnectionStatus(false));
+    window.addEventListener('online',()=>{setConnectionStatus(true);if(state.password)void loadCurrent(true);});
     init();
   });
-  window.addEventListener('beforeunload',()=>{stopTimer();stopCompetitionMusic(true);if(state.poller)clearInterval(state.poller);});
+  window.addEventListener('beforeunload',()=>{stopTimer();stopCompetitionMusic(true);stopCompetitionVoice();if(state.poller)clearTimeout(state.poller);unsubscribeChallengeRealtime();});
 })();

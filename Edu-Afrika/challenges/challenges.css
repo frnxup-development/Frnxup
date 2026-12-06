@@ -76,3 +76,101 @@
   .eca-player-pair{grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr);gap:5px;margin:12px 0;padding:13px 6px}
   .eca-player-avatar{width:68px;height:68px;border-width:2px}.eca-player-details>span{font-size:7px;letter-spacing:.4px}.eca-player-details>b{font-size:10px}.eca-player-vs{width:31px;height:31px;font-size:9px}
 }
+
+
+/* Turn-based competition controls, live marks and reconnect feedback. */
+.eca-voice-control{display:inline-flex;align-items:center;gap:7px;color:#655473;font-size:9px;font-weight:850;cursor:pointer;user-select:none}
+.eca-voice-control input{accent-color:#765092;width:16px;height:16px;cursor:pointer}
+.eca-voice-control:focus-within{outline:3px solid #D8C6E8;outline-offset:3px;border-radius:6px}
+.eca-live-scoreboard{display:grid;grid-template-columns:minmax(0,1fr) 36px minmax(0,1fr);align-items:center;gap:9px;margin:0 0 13px;padding:13px;border:1px solid #E7DDED;border-radius:13px;background:#fff}
+.eca-live-scoreboard>div{display:grid;gap:4px;min-width:0}
+.eca-live-scoreboard>div:last-child{text-align:right}
+.eca-live-scoreboard small{color:#8A7A95;font-size:8px;font-weight:950;letter-spacing:.7px}
+.eca-live-scoreboard strong{color:#3D2451;font-size:clamp(15px,2.4vw,21px);font-variant-numeric:tabular-nums}
+.eca-live-scoreboard span{color:#887F8E;font-size:8px}
+.eca-live-scoreboard>b{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#F3EDF7;color:#785394;font-size:9px}
+.eca-player-card.is-turn-active .eca-player-avatar{border-color:#A67BC2;box-shadow:0 0 0 4px #EDE2F4,0 4px 16px #39204A20}
+.eca-turn-indicator{display:flex;align-items:center;justify-content:space-between;gap:15px;margin:13px 0;padding:15px;border:1px solid #D8C6E7;border-radius:13px;background:#F8F3FB}
+.eca-turn-indicator h3{margin:5px 0;color:#3D2451;font-size:clamp(15px,2vw,20px)}
+.eca-turn-indicator p{margin:0;color:#756981;font-size:10px;line-height:1.6}
+.eca-turn-indicator.is-waiting{border-color:#EAD9B8;background:#FFFBF2}
+.eca-turn-clock{display:grid;gap:4px;flex:0 0 auto;min-width:82px;padding:9px 12px;border-radius:10px;background:#fff;text-align:center}
+.eca-turn-clock small{color:#8A7A95;font-size:7px;font-weight:950;letter-spacing:.6px}
+.eca-turn-clock strong{color:#4C2A63;font-size:22px;font-variant-numeric:tabular-nums}
+.eca-turn-clock strong.is-low{color:#B04B43}
+.eca-turn-question{padding:17px;border:1px solid #E7DDED;border-radius:14px;background:#fff}
+.eca-turn-question>h3{margin:12px 0 16px;color:#2E1A40;font-size:clamp(15px,2vw,19px);line-height:1.6}
+.eca-turn-actions{display:flex;align-items:center;flex-wrap:wrap;gap:11px;margin-top:15px}
+.eca-turn-actions .eca-muted{font-size:9px}
+.eca-turn-feedback{margin-top:12px;padding:12px;border-radius:10px;font-size:10px;line-height:1.6}
+.eca-turn-feedback.is-correct{border:1px solid #C9E7D2;background:#F1FAF4;color:#28633D}
+.eca-turn-feedback.is-incorrect{border:1px solid #EED9BB;background:#FFF9F0;color:#81551F}
+.eca-turn-feedback p{margin:5px 0}
+.eca-turn-feedback small{display:block;margin-top:6px;color:#6D6374}
+.eca-wait-note{margin:12px 0;padding:12px;border-radius:10px;background:#F6F2F8;color:#776A81;font-size:9px;line-height:1.65}
+.eca-connection-status{margin-bottom:12px;padding:10px 12px;border:1px solid #EAD9B8;border-radius:9px;background:#FFFBF2;color:#805A27;font-size:10px;line-height:1.5}
+.eca-connection-status[hidden]{display:none!important}
+.eca-connection-status[data-state="restored"]{border-color:#C9E7D2;background:#F1FAF4;color:#28633D}
+.eca-custom-marks-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:15px 0;padding:11px 13px;border-radius:10px;background:#F5F1F8;color:#695977;font-size:10px}
+.eca-custom-marks-summary strong{color:#45255C;font-size:12px}
+.eca-custom-marks-list{display:grid;gap:7px;max-height:min(48vh,420px);overflow:auto;padding-right:3px}
+.eca-custom-mark-row{display:flex!important;align-items:center;justify-content:space-between;gap:12px;margin:0!important;padding:9px 10px;border:1px solid #EEE8F2;border-radius:9px;background:#fff}
+.eca-custom-mark-row>span{display:grid;gap:3px;min-width:0}
+.eca-custom-mark-row b{color:#49345A;font-size:10px}
+.eca-custom-mark-row small{color:#8C8392;font-size:8px}
+.eca-custom-mark-row .eca-input{width:112px;min-width:100px;min-height:37px;margin:0;padding:7px;font-size:10px}
+.eca-subject-results{margin-top:15px;padding:14px;border:1px solid #E8E0ED;border-radius:12px;background:#fff}
+.eca-subject-results h3{margin:0 0 12px;color:#442A58;font-size:13px}
+.eca-subject-result-head,.eca-subject-result-row{display:grid;grid-template-columns:minmax(100px,1.1fr) minmax(105px,1fr) minmax(105px,1fr);gap:8px;align-items:center}
+.eca-subject-result-head{padding:7px 0;border-bottom:1px solid #E8E0ED;color:#8A7A95;font-size:7px;font-weight:950;letter-spacing:.45px}
+.eca-subject-result-row{padding:10px 0;border-bottom:1px solid #F0EDF2;font-size:9px}
+.eca-subject-result-row:last-child{border-bottom:0}
+.eca-subject-result-row>b{color:#4C355C}
+.eca-subject-result-row>span{display:grid;gap:3px;color:#766A7F}
+.eca-subject-result-row strong{color:#362147;font-size:10px}
+.eca-subject-result-row small{color:#8A7A95;font-size:8px}
+@media(max-width:580px){
+  .eca-turn-indicator{align-items:flex-start;padding:12px;gap:8px}
+  .eca-turn-clock{min-width:68px;padding:8px 6px}
+  .eca-turn-clock strong{font-size:19px}
+  .eca-turn-question{padding:13px}
+  .eca-turn-actions{align-items:stretch;flex-direction:column}
+  .eca-turn-actions .eca-btn{width:100%}
+  .eca-live-scoreboard{grid-template-columns:minmax(0,1fr) 29px minmax(0,1fr);gap:5px;padding:10px 7px}
+  .eca-live-scoreboard small{font-size:7px;letter-spacing:.2px}
+  .eca-live-scoreboard strong{font-size:15px}
+  .eca-live-scoreboard span{font-size:7px}
+  .eca-live-scoreboard>b{width:26px;height:26px;font-size:8px}
+  .eca-custom-mark-row .eca-input{width:98px;min-width:90px}
+  .eca-subject-results{padding:10px}
+  .eca-subject-result-head,.eca-subject-result-row{grid-template-columns:minmax(76px,1fr) minmax(84px,1fr) minmax(84px,1fr);gap:4px}
+  .eca-subject-result-head{font-size:6px;letter-spacing:0}
+  .eca-subject-result-row{font-size:8px}
+  .eca-subject-result-row strong{font-size:9px}
+}
+
+
+/* Recent competition history */
+.eca-history-item{padding:14px 0;border-bottom:1px solid #EEE8F2}
+.eca-history-item:last-child{border-bottom:0}
+.eca-history-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.eca-history-top h3{margin:4px 0;color:#3D2451;font-size:14px}
+.eca-history-top small{color:#8C8293;font-size:9px}
+.eca-history-result{flex:0 0 auto;padding:6px 9px;border-radius:20px;font-size:8px;letter-spacing:.5px}
+.eca-history-result.is-win{color:#23663D;background:#EAF7EE}
+.eca-history-result.is-loss{color:#8A4B45;background:#FCEFED}
+.eca-history-result.is-draw{color:#715A8A;background:#F2ECF8}
+.eca-history-scores{display:grid;grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr);align-items:center;gap:8px;margin-top:12px;padding:11px;border:1px solid #ECE5F0;border-radius:11px;background:#FCFAFD}
+.eca-history-scores>div{display:grid;gap:4px}
+.eca-history-scores>div:last-child{text-align:right}
+.eca-history-scores small{color:#8A7A95;font-size:8px;font-weight:900;letter-spacing:.5px}
+.eca-history-scores strong{color:#3D2451;font-size:18px;font-variant-numeric:tabular-nums}
+.eca-history-scores span{color:#877B8E;font-size:9px}
+.eca-history-scores>b{display:grid;place-items:center;color:#795995;font-size:9px}
+.eca-history-details{margin-top:10px;border-top:1px solid #EEE8F2;padding-top:8px}
+.eca-history-details summary{cursor:pointer;color:#684A89;font-size:10px;font-weight:850}
+.eca-history-subjects{display:grid;gap:7px;margin-top:9px}
+.eca-history-subject{display:grid;grid-template-columns:minmax(110px,1fr) minmax(0,1fr) minmax(0,1fr);gap:8px;padding:7px 8px;border-radius:7px;background:#F9F6FB;font-size:9px}
+.eca-history-subject b{color:#4B385B}
+.eca-history-subject span{color:#746A7D}
+@media(max-width:560px){.eca-history-subject{grid-template-columns:1fr 1fr}.eca-history-subject b{grid-column:1/-1}.eca-history-scores strong{font-size:15px}}
