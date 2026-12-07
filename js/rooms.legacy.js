@@ -115,12 +115,18 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         var button = $('#send-room-message');
         var mediaInput = $('#room-message-media');
         var hint = $('#room-compose-hint');
+        var trigger = $('#room-composer-open');
+        var topButton = $('#send-room-message-top');
         if (input)
             input.disabled = !enabled;
         if (button)
             button.disabled = !enabled;
+        if (topButton)
+            topButton.disabled = !enabled;
         if (mediaInput)
             mediaInput.disabled = !enabled;
+        if (trigger)
+            trigger.disabled = !enabled;
         if (hint)
             hint.textContent = enabled
                 ? 'Be respectful and keep the conversation helpful.'
@@ -859,30 +865,33 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         if (files.length > 20) {
             FX.toast('A Room post can contain at most 20 photos and videos.');
             input.value = '';
-            host.replaceChildren();
+            host.innerHTML = '';
             return;
         }
         if (files.some(function (file) { return !(file.type.startsWith('image/') || file.type.startsWith('video/')); })) {
             FX.toast('Choose image or video files only.');
             input.value = '';
-            host.replaceChildren();
+            host.innerHTML = '';
             return;
         }
         host.innerHTML = files.map(function (file) { return "<span>".concat(esc(file.name), " \u00B7 ").concat(file.type.startsWith('video/') ? 'Video' : 'Photo', "</span>"); }).join('');
     }
     function sendRoomMessage(event) {
         return __awaiter(this, void 0, void 0, function () {
-            var input, body, mediaInput, files, button, uploaded, messageId, files_1, files_1_1, file, path, e_2_1, _a, message, error, rows, mediaError, error_3, _3, _4;
+            var input, body, roomLocation, mediaInput, files, button, topButton, uploaded, messageId, files_1, files_1_1, file, path, e_2_1, _a, message, error, rows, mediaError, roomLocationInput, roomEditor, messageText, error_3, _3, _4, composerTrigger;
             var e_2, _b;
-            var _c, _d;
-            return __generator(this, function (_e) {
-                switch (_e.label) {
+            var _c, _d, _e;
+            return __generator(this, function (_f) {
+                switch (_f.label) {
                     case 0:
                         event === null || event === void 0 ? void 0 : event.preventDefault();
                         if (sendingMessage || (currentMembership === null || currentMembership === void 0 ? void 0 : currentMembership.status) !== 'active' || !((_c = FX.user) === null || _c === void 0 ? void 0 : _c.id))
                             return [2 /*return*/];
                         input = $('#room-message');
                         body = input.value.trim();
+                        roomLocation = safeSearchTerm(((_d = $('#room-post-modal [data-fx-location-input]')) === null || _d === void 0 ? void 0 : _d.value) || '');
+                        if (roomLocation)
+                            body = (body ? body + '\n' : '') + '⌖ ' + roomLocation;
                         mediaInput = $('#room-message-media');
                         files = __spreadArray([], __read(((mediaInput === null || mediaInput === void 0 ? void 0 : mediaInput.files) || [])), false);
                         if (!body && !files.length)
@@ -897,31 +906,34 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         }
                         sendingMessage = true;
                         button = $('#send-room-message');
+                        topButton = $('#send-room-message-top');
                         button.disabled = true;
+                        if (topButton)
+                            topButton.disabled = true;
                         uploaded = [];
                         messageId = null;
-                        _e.label = 1;
+                        _f.label = 1;
                     case 1:
-                        _e.trys.push([1, 14, 23, 24]);
-                        _e.label = 2;
+                        _f.trys.push([1, 14, 23, 24]);
+                        _f.label = 2;
                     case 2:
-                        _e.trys.push([2, 7, 8, 9]);
+                        _f.trys.push([2, 7, 8, 9]);
                         files_1 = __values(files), files_1_1 = files_1.next();
-                        _e.label = 3;
+                        _f.label = 3;
                     case 3:
                         if (!!files_1_1.done) return [3 /*break*/, 6];
                         file = files_1_1.value;
                         return [4 /*yield*/, FX.upload(file, 'rooms')];
                     case 4:
-                        path = _e.sent();
+                        path = _f.sent();
                         uploaded.push({ media_path: path, media_type: file.type.startsWith('video/') ? 'video' : 'image', sort_order: uploaded.length + 1 });
-                        _e.label = 5;
+                        _f.label = 5;
                     case 5:
                         files_1_1 = files_1.next();
                         return [3 /*break*/, 3];
                     case 6: return [3 /*break*/, 9];
                     case 7:
-                        e_2_1 = _e.sent();
+                        e_2_1 = _f.sent();
                         e_2 = { error: e_2_1 };
                         return [3 /*break*/, 9];
                     case 8:
@@ -934,7 +946,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             .insert({ room_id: roomId, user_id: FX.user.id, body: body || 'Shared photos and videos' })
                             .select('id').single()];
                     case 10:
-                        _a = _e.sent(), message = _a.data, error = _a.error;
+                        _a = _f.sent(), message = _a.data, error = _a.error;
                         if (error)
                             throw error;
                         messageId = message.id;
@@ -942,43 +954,62 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         rows = uploaded.map(function (item) { return (__assign({ room_message_id: messageId }, item)); });
                         return [4 /*yield*/, FX.client.from('room_message_media').insert(rows)];
                     case 11:
-                        mediaError = (_e.sent()).error;
+                        mediaError = (_f.sent()).error;
                         if (mediaError)
                             throw mediaError;
-                        _e.label = 12;
+                        _f.label = 12;
                     case 12:
                         input.value = '';
+                        roomLocationInput = $('#room-post-modal [data-fx-location-input]');
+                        if (roomLocationInput)
+                            roomLocationInput.value = '';
                         if (mediaInput)
                             mediaInput.value = '';
-                        (_d = $('#room-media-preview')) === null || _d === void 0 ? void 0 : _d.replaceChildren();
+                        if ($('#room-media-preview'))
+                            $('#room-media-preview').innerHTML = '';
+                        roomEditor = $('#room-post-modal');
+                        if (roomEditor) {
+                            roomEditor.querySelectorAll('[data-fx-composer-panel]').forEach(function (panel) { panel.hidden = true; });
+                            (_e = roomEditor.querySelector('[data-fx-composer-details]')) === null || _e === void 0 ? void 0 : _e.setAttribute('hidden', '');
+                            roomEditor.querySelectorAll('[data-fx-tag-list]').forEach(function (host) { host.innerHTML = ''; });
+                            roomEditor.querySelectorAll('[data-fx-tag-input],[data-fx-event-title],[data-fx-event-date],[data-fx-event-location]').forEach(function (field) { field.value = ''; });
+                            roomEditor.querySelectorAll('[data-fx-feeling]').forEach(function (item) { return item.classList.remove('is-selected'); });
+                            roomEditor.querySelectorAll('[data-fx-meta-tagged-people],[data-fx-meta-feeling],[data-fx-meta-event-title],[data-fx-meta-event-date],[data-fx-meta-event-location]').forEach(function (field) { field.value = ''; });
+                            messageText = $('#room-message');
+                            if (messageText)
+                                messageText.style.backgroundColor = '#FBF8FE';
+                            roomEditor.querySelectorAll('[data-post-bg]').forEach(function (item, index) { return item.classList.toggle('is-active', index === 0); });
+                            roomEditor.classList.remove('open');
+                        }
+                        document.body.classList.remove('fx-create-post-open');
                         return [4 /*yield*/, loadRoomMessages()];
                     case 13:
-                        _e.sent();
+                        _f.sent();
                         return [3 /*break*/, 24];
                     case 14:
-                        error_3 = _e.sent();
+                        error_3 = _f.sent();
                         if (!messageId) return [3 /*break*/, 18];
-                        _e.label = 15;
+                        _f.label = 15;
                     case 15:
-                        _e.trys.push([15, 17, , 18]);
+                        _f.trys.push([15, 17, , 18]);
                         return [4 /*yield*/, FX.client.from('room_messages').delete().eq('id', messageId)];
                     case 16:
-                        _e.sent();
+                        _f.sent();
                         return [3 /*break*/, 18];
                     case 17:
-                        _3 = _e.sent();
+                        _3 = _f.sent();
                         return [3 /*break*/, 18];
                     case 18:
                         if (!uploaded.length) return [3 /*break*/, 22];
-                        _e.label = 19;
+                        _f.label = 19;
                     case 19:
-                        _e.trys.push([19, 21, , 22]);
+                        _f.trys.push([19, 21, , 22]);
                         return [4 /*yield*/, FX.client.storage.from('frnxup-media').remove(uploaded.map(function (item) { return item.media_path; }))];
                     case 20:
-                        _e.sent();
+                        _f.sent();
                         return [3 /*break*/, 22];
                     case 21:
-                        _4 = _e.sent();
+                        _4 = _f.sent();
                         return [3 /*break*/, 22];
                     case 22:
                         FX.toast(error_3.message || 'Your message could not be sent.');
@@ -986,7 +1017,11 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     case 23:
                         sendingMessage = false;
                         button.disabled = (currentMembership === null || currentMembership === void 0 ? void 0 : currentMembership.status) !== 'active';
-                        input.focus();
+                        if (topButton)
+                            topButton.disabled = (currentMembership === null || currentMembership === void 0 ? void 0 : currentMembership.status) !== 'active';
+                        composerTrigger = $('#room-composer-open');
+                        if (composerTrigger && !composerTrigger.disabled)
+                            composerTrigger.focus();
                         return [7 /*endfinally*/];
                     case 24: return [2 /*return*/];
                 }
@@ -1191,14 +1226,31 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         });
     }
     function bindRoomView() {
-        var _a, _b, _c, _d, _e, _f, _g;
+        var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
         (_a = $('#join-room')) === null || _a === void 0 ? void 0 : _a.addEventListener('click', joinRoom);
-        (_b = $('#room-message-form')) === null || _b === void 0 ? void 0 : _b.addEventListener('submit', sendRoomMessage);
-        (_c = $('#room-message-media')) === null || _c === void 0 ? void 0 : _c.addEventListener('change', renderRoomMediaPreview);
-        (_d = $('#invite-member')) === null || _d === void 0 ? void 0 : _d.addEventListener('click', inviteMember);
-        (_e = $('#room-moderation')) === null || _e === void 0 ? void 0 : _e.addEventListener('click', handleModeration);
-        (_f = $('#report-room')) === null || _f === void 0 ? void 0 : _f.addEventListener('click', reportRoom);
-        (_g = $('#room-messages')) === null || _g === void 0 ? void 0 : _g.addEventListener('click', function (event) {
+        (_b = $('#room-composer-open')) === null || _b === void 0 ? void 0 : _b.addEventListener('click', function () {
+            var _a, _b;
+            if ((currentMembership === null || currentMembership === void 0 ? void 0 : currentMembership.status) !== 'active') {
+                FX.toast('Join this Room before posting.');
+                return;
+            }
+            (_a = $('#room-post-modal')) === null || _a === void 0 ? void 0 : _a.classList.add('open');
+            document.body.classList.add('fx-create-post-open');
+            (_b = $('#room-message')) === null || _b === void 0 ? void 0 : _b.focus();
+        });
+        var closeRoomComposer = function () { var _a; (_a = $('#room-post-modal')) === null || _a === void 0 ? void 0 : _a.classList.remove('open'); document.body.classList.remove('fx-create-post-open'); };
+        (_c = $('#room-post-close')) === null || _c === void 0 ? void 0 : _c.addEventListener('click', closeRoomComposer);
+        (_d = $('#room-post-dismiss')) === null || _d === void 0 ? void 0 : _d.addEventListener('click', closeRoomComposer);
+        (_e = $('#room-post-modal')) === null || _e === void 0 ? void 0 : _e.addEventListener('click', function (event) { if (event.target.id === 'room-post-modal')
+            closeRoomComposer(); });
+        document.addEventListener('keydown', function (event) { var _a; if (event.key === 'Escape' && ((_a = $('#room-post-modal')) === null || _a === void 0 ? void 0 : _a.classList.contains('open')))
+            closeRoomComposer(); });
+        (_f = $('#room-message-form')) === null || _f === void 0 ? void 0 : _f.addEventListener('submit', sendRoomMessage);
+        (_g = $('#room-message-media')) === null || _g === void 0 ? void 0 : _g.addEventListener('change', renderRoomMediaPreview);
+        (_h = $('#invite-member')) === null || _h === void 0 ? void 0 : _h.addEventListener('click', inviteMember);
+        (_j = $('#room-moderation')) === null || _j === void 0 ? void 0 : _j.addEventListener('click', handleModeration);
+        (_k = $('#report-room')) === null || _k === void 0 ? void 0 : _k.addEventListener('click', reportRoom);
+        (_l = $('#room-messages')) === null || _l === void 0 ? void 0 : _l.addEventListener('click', function (event) {
             var button = event.target.closest('[data-room-comment]');
             if (!button)
                 return;

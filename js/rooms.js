@@ -35,9 +35,13 @@
     const button = $('#send-room-message');
     const mediaInput = $('#room-message-media');
     const hint = $('#room-compose-hint');
+    const trigger = $('#room-composer-open');
+    const topButton = $('#send-room-message-top');
     if (input) input.disabled = !enabled;
     if (button) button.disabled = !enabled;
+    if (topButton) topButton.disabled = !enabled;
     if (mediaInput) mediaInput.disabled = !enabled;
+    if (trigger) trigger.disabled = !enabled;
     if (hint) hint.textContent = enabled
       ? 'Be respectful and keep the conversation helpful.'
       : 'Join this Room to participate in the conversation.';
@@ -562,8 +566,8 @@
     const input=$('#room-message-media'),host=$('#room-media-preview');
     if(!input||!host)return;
     const files=[...(input.files||[])];
-    if(files.length>20){FX.toast('A Room post can contain at most 20 photos and videos.');input.value='';host.replaceChildren();return;}
-    if(files.some(file=>!(file.type.startsWith('image/')||file.type.startsWith('video/')))){FX.toast('Choose image or video files only.');input.value='';host.replaceChildren();return;}
+    if(files.length>20){FX.toast('A Room post can contain at most 20 photos and videos.');input.value='';host.innerHTML='';return;}
+    if(files.some(file=>!(file.type.startsWith('image/')||file.type.startsWith('video/')))){FX.toast('Choose image or video files only.');input.value='';host.innerHTML='';return;}
     host.innerHTML=files.map(file=>`<span>${esc(file.name)} · ${file.type.startsWith('video/')?'Video':'Photo'}</span>`).join('');
   }
 
@@ -571,7 +575,9 @@
     event?.preventDefault();
     if (sendingMessage || currentMembership?.status !== 'active' || !FX.user?.id) return;
     const input = $('#room-message');
-    const body = input.value.trim();
+    let body = input.value.trim();
+    const roomLocation = safeSearchTerm($('#room-post-modal [data-fx-location-input]')?.value || '');
+    if (roomLocation) body = (body ? body + '\n' : '') + '⌖ ' + roomLocation;
     const mediaInput=$('#room-message-media');
     const files=[...(mediaInput?.files||[])];
     if (!body && !files.length) return;
@@ -585,7 +591,9 @@
 
     sendingMessage = true;
     const button = $('#send-room-message');
+    const topButton = $('#send-room-message-top');
     button.disabled = true;
+    if (topButton) topButton.disabled = true;
     const uploaded=[];
     let messageId=null;
     try {
@@ -604,8 +612,22 @@
         if(mediaError)throw mediaError;
       }
       input.value = '';
+      const roomLocationInput=$('#room-post-modal [data-fx-location-input]');if(roomLocationInput)roomLocationInput.value='';
       if(mediaInput)mediaInput.value='';
-      $('#room-media-preview')?.replaceChildren();
+      if ($('#room-media-preview')) $('#room-media-preview').innerHTML='';
+      const roomEditor = $('#room-post-modal');
+      if (roomEditor) {
+        roomEditor.querySelectorAll('[data-fx-composer-panel]').forEach(panel => { panel.hidden = true; });
+        roomEditor.querySelector('[data-fx-composer-details]')?.setAttribute('hidden', '');
+        roomEditor.querySelectorAll('[data-fx-tag-list]').forEach(host => { host.innerHTML = ''; });
+        roomEditor.querySelectorAll('[data-fx-tag-input],[data-fx-event-title],[data-fx-event-date],[data-fx-event-location]').forEach(field => { field.value = ''; });
+        roomEditor.querySelectorAll('[data-fx-feeling]').forEach(item => item.classList.remove('is-selected'));
+        roomEditor.querySelectorAll('[data-fx-meta-tagged-people],[data-fx-meta-feeling],[data-fx-meta-event-title],[data-fx-meta-event-date],[data-fx-meta-event-location]').forEach(field => { field.value = ''; });
+        const messageText = $('#room-message'); if (messageText) messageText.style.backgroundColor = '#FBF8FE';
+        roomEditor.querySelectorAll('[data-post-bg]').forEach((item, index) => item.classList.toggle('is-active', index === 0));
+        roomEditor.classList.remove('open');
+      }
+      document.body.classList.remove('fx-create-post-open');
       await loadRoomMessages();
     } catch (error) {
       if(messageId){try{await FX.client.from('room_messages').delete().eq('id',messageId);}catch(_){}}
@@ -614,7 +636,9 @@
     } finally {
       sendingMessage = false;
       button.disabled = currentMembership?.status !== 'active';
-      input.focus();
+      if (topButton) topButton.disabled = currentMembership?.status !== 'active';
+      const composerTrigger = $('#room-composer-open');
+      if (composerTrigger && !composerTrigger.disabled) composerTrigger.focus();
     }
   }
 
@@ -740,6 +764,17 @@
 
   function bindRoomView() {
     $('#join-room')?.addEventListener('click', joinRoom);
+    $('#room-composer-open')?.addEventListener('click', () => {
+      if (currentMembership?.status !== 'active') { FX.toast('Join this Room before posting.'); return; }
+      $('#room-post-modal')?.classList.add('open');
+      document.body.classList.add('fx-create-post-open');
+      $('#room-message')?.focus();
+    });
+    const closeRoomComposer = () => { $('#room-post-modal')?.classList.remove('open'); document.body.classList.remove('fx-create-post-open'); };
+    $('#room-post-close')?.addEventListener('click', closeRoomComposer);
+    $('#room-post-dismiss')?.addEventListener('click', closeRoomComposer);
+    $('#room-post-modal')?.addEventListener('click', event => { if (event.target.id === 'room-post-modal') closeRoomComposer(); });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape' && $('#room-post-modal')?.classList.contains('open')) closeRoomComposer(); });
     $('#room-message-form')?.addEventListener('submit', sendRoomMessage);
     $('#room-message-media')?.addEventListener('change', renderRoomMediaPreview);
     $('#invite-member')?.addEventListener('click', inviteMember);

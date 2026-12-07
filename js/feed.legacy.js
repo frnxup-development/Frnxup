@@ -710,7 +710,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function createPost() {
         return __awaiter(this, void 0, void 0, function () {
-            var body, files, visibility, msg, pollActive, question, options, submit, uploaded, postId, files_1, files_1_1, file, path, e_3_1, first, activePageId, _a, post, error, uploaded_1, uploaded_1_1, item, mediaError, e_4_1, expiry, pollError, e_5;
+            var body, files, visibility, msg, pollActive, question, options, submit, uploaded, postId, files_1, files_1_1, file, path, e_3_1, first, activePageId, _a, post, error, uploaded_1, uploaded_1_1, item, mediaError, e_4_1, expiry, pollError, uploadPreview, postEditor, e_5;
             var e_3, _b, e_4, _c;
             var _d, _e;
             return __generator(this, function (_f) {
@@ -735,6 +735,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         }
                         submit = $('#publish-post');
                         submit.disabled = true;
+                        if ($('#publish-post-top'))
+                            $('#publish-post-top').disabled = true;
                         uploaded = [], postId = null;
                         _f.label = 1;
                     case 1:
@@ -814,13 +816,26 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         _f.label = 20;
                     case 20:
                         $('#post-modal').classList.remove('open');
+                        document.body.classList.remove('fx-create-post-open');
                         $('#post-content').value = '';
                         $('#post-media').value = '';
                         $('#post-location-label').value = '';
                         $('#poll-question').value = '';
                         document.querySelectorAll('.poll-option').forEach(function (x) { return x.value = ''; });
                         $('#poll-builder').hidden = true;
-                        (_d = document.querySelector('.fx-upload-preview[data-for="post-media"]')) === null || _d === void 0 ? void 0 : _d.replaceChildren();
+                        uploadPreview = document.querySelector('.fx-upload-preview[data-for="post-media"]');
+                        if (uploadPreview)
+                            uploadPreview.innerHTML = '';
+                        postEditor = $('#post-modal');
+                        postEditor.querySelectorAll('[data-fx-composer-panel]').forEach(function (panel) { return panel.hidden = true; });
+                        (_d = postEditor.querySelector('[data-fx-composer-details]')) === null || _d === void 0 ? void 0 : _d.setAttribute('hidden', '');
+                        postEditor.querySelectorAll('[data-fx-meta-tagged-people],[data-fx-meta-feeling],[data-fx-meta-event-title],[data-fx-meta-event-date],[data-fx-meta-event-location],[data-fx-meta-background]').forEach(function (input) { return input.value = ''; });
+                        postEditor.querySelectorAll('[data-fx-tag-list]').forEach(function (host) { return host.innerHTML = ''; });
+                        postEditor.querySelectorAll('[data-fx-tag-input],[data-fx-event-title],[data-fx-event-date],[data-fx-event-location]').forEach(function (input) { return input.value = ''; });
+                        postEditor.querySelectorAll('[data-fx-feeling]').forEach(function (button) { return button.classList.remove('is-selected'); });
+                        $('#post-content').style.backgroundColor = '#FBF8FE';
+                        postEditor.querySelectorAll('[data-post-bg]').forEach(function (button, index) { return button.classList.toggle('is-active', index === 0); });
+                        $('#post-content-count').textContent = '0';
                         FX.toast(uploaded.length > 1 ? 'Your photo and video post has been published.' : pollActive ? 'Your poll has been published.' : 'Your post has been published.');
                         ((_e = msg.nextElementSibling) === null || _e === void 0 ? void 0 : _e.matches('[data-fx-upload-state-slot]')) && msg.nextElementSibling.remove();
                         msg.textContent = '';
@@ -846,6 +861,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         return [3 /*break*/, 28];
                     case 27:
                         submit.disabled = false;
+                        if ($('#publish-post-top'))
+                            $('#publish-post-top').disabled = false;
                         return [7 /*endfinally*/];
                     case 28: return [2 /*return*/];
                 }
@@ -875,43 +892,45 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         window.FXCamera.open({ mode: mode, onFile: setCapturedPostFile });
     }
     function createStatus() {
-        return __awaiter(this, void 0, void 0, function () { var body, file, path, kind, expires, error, msg, e_6; var _a, _b; return __generator(this, function (_c) {
-            switch (_c.label) {
+        return __awaiter(this, void 0, void 0, function () { var body, file, path, kind, expires, error, preview, msg, e_6; var _a; return __generator(this, function (_b) {
+            switch (_b.label) {
                 case 0:
                     body = $('#status-text').value.trim(), file = $('#status-media').files[0];
                     if (!body && !file) {
                         FX.setMessage('#status-message', 'Write a status or attach media.');
                         return [2 /*return*/];
                     }
-                    _c.label = 1;
+                    _b.label = 1;
                 case 1:
-                    _c.trys.push([1, 5, , 6]);
+                    _b.trys.push([1, 5, , 6]);
                     path = null, kind = null;
                     if (!file) return [3 /*break*/, 3];
                     return [4 /*yield*/, FX.upload(file, 'statuses')];
                 case 2:
-                    path = _c.sent();
+                    path = _b.sent();
                     kind = file.type.startsWith('video/') ? 'video' : 'image';
-                    _c.label = 3;
+                    _b.label = 3;
                 case 3:
                     expires = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
                     return [4 /*yield*/, FX.client.from('statuses').insert({ user_id: FX.user.id, text: body, media_path: path, media_type: kind, visibility: $('#status-visibility').value, expires_at: expires })];
                 case 4:
-                    error = (_c.sent()).error;
+                    error = (_b.sent()).error;
                     if (error)
                         throw error;
                     $('#status-modal').classList.remove('open');
                     $('#status-text').value = '';
                     $('#status-media').value = '';
-                    (_a = document.querySelector('.fx-upload-preview[data-for="status-media"]')) === null || _a === void 0 ? void 0 : _a.replaceChildren();
+                    preview = document.querySelector('.fx-upload-preview[data-for="status-media"]');
+                    if (preview)
+                        preview.innerHTML = '';
                     FX.toast('Status shared for 24 hours.');
                     msg = $('#status-message');
-                    ((_b = msg.nextElementSibling) === null || _b === void 0 ? void 0 : _b.matches('[data-fx-upload-state-slot]')) && msg.nextElementSibling.remove();
+                    ((_a = msg.nextElementSibling) === null || _a === void 0 ? void 0 : _a.matches('[data-fx-upload-state-slot]')) && msg.nextElementSibling.remove();
                     msg.textContent = '';
                     loadStatuses();
                     return [3 /*break*/, 6];
                 case 5:
-                    e_6 = _c.sent();
+                    e_6 = _b.sent();
                     FXStates.failUpload('#status-message', e_6, { retry: createStatus });
                     return [3 /*break*/, 6];
                 case 6: return [2 /*return*/];
@@ -921,18 +940,18 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     document.addEventListener('visibilitychange', function () { if (document.hidden)
         document.querySelectorAll('[data-feed-video]').forEach(function (video) { return video.pause(); }); });
     document.addEventListener('DOMContentLoaded', function () { return __awaiter(void 0, void 0, void 0, function () {
-        var initError_1, avatarUrl, next_1;
-        var _a, _b, _c;
-        return __generator(this, function (_d) {
-            switch (_d.label) {
+        var initError_1, avatarUrl, next_1, openCreatePost;
+        var _a, _b, _c, _d, _e, _f;
+        return __generator(this, function (_g) {
+            switch (_g.label) {
                 case 0:
-                    _d.trys.push([0, 2, , 3]);
+                    _g.trys.push([0, 2, , 3]);
                     return [4 /*yield*/, FX.loadUser()];
                 case 1:
-                    _d.sent();
+                    _g.sent();
                     return [3 /*break*/, 3];
                 case 2:
-                    initError_1 = _d.sent();
+                    initError_1 = _g.sent();
                     ['#suggestions', '#status-list', '#popular-rooms', '#feed-list'].forEach(function (selector) { var host = $(selector); if (host)
                         FXStates.fail(host, initError_1, { retry: function () { return location.reload(); }, title: 'Frnxup feed could not be initialized' }); });
                     return [2 /*return*/];
@@ -946,25 +965,31 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     if (FX.settings.posting_enabled === false) {
                         $('#open-post').disabled = true;
                         $('#open-post').textContent = 'Posting is temporarily disabled';
-                        $('#post-photo').disabled = true;
-                        $('#post-video').disabled = true;
-                        $('#post-camera').disabled = true;
-                        $('#post-take-photo').disabled = true;
-                        $('#post-record-video').disabled = true;
-                        $('#post-poll').disabled = true;
+                        if ($('#post-take-photo'))
+                            $('#post-take-photo').disabled = true;
+                        if ($('#post-record-video'))
+                            $('#post-record-video').disabled = true;
+                        if ($('#publish-post'))
+                            $('#publish-post').disabled = true;
+                        if ($('#publish-post-top'))
+                            $('#publish-post-top').disabled = true;
                     }
                     if (FX.settings.statuses_enabled === false) {
                         $('#add-status').disabled = true;
                         $('#add-status').textContent = 'Statuses disabled';
                     }
                     $('#composer-avatar').textContent = (((_a = FX.profile) === null || _a === void 0 ? void 0 : _a.display_name) || 'F').slice(0, 1).toUpperCase();
-                    if (!((_b = FX.profile) === null || _b === void 0 ? void 0 : _b.avatar_path)) return [3 /*break*/, 5];
+                    $('#composer-modal-name').textContent = ((_b = FX.profile) === null || _b === void 0 ? void 0 : _b.display_name) || ((_c = FX.profile) === null || _c === void 0 ? void 0 : _c.username) || 'Your profile';
+                    $('#composer-modal-avatar').textContent = (((_d = FX.profile) === null || _d === void 0 ? void 0 : _d.display_name) || 'F').slice(0, 1).toUpperCase();
+                    if (!((_e = FX.profile) === null || _e === void 0 ? void 0 : _e.avatar_path)) return [3 /*break*/, 5];
                     return [4 /*yield*/, FX.mediaUrl(FX.profile.avatar_path)];
                 case 4:
-                    avatarUrl = _d.sent();
-                    if (avatarUrl)
+                    avatarUrl = _g.sent();
+                    if (avatarUrl) {
                         $('#composer-avatar').innerHTML = "<img src=\"".concat(FX.esc(avatarUrl), "\" alt=\"Your profile photo\">");
-                    _d.label = 5;
+                        $('#composer-modal-avatar').innerHTML = "<img src=\"".concat(FX.esc(avatarUrl), "\" alt=\"Your profile photo\">");
+                    }
+                    _g.label = 5;
                 case 5:
                     loadSuggestions();
                     loadStatuses();
@@ -978,27 +1003,38 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         if (host)
                             FXStates.render(host, 'auth', { title: title, message: 'This Frnxup feature is available after you sign in.', href: next_1 });
                     });
-                    _d.label = 7;
+                    _g.label = 7;
                 case 7:
                     loadRooms();
-                    (_c = document.querySelector('.fx-home-suggestions-panel')) === null || _c === void 0 ? void 0 : _c.addEventListener('click', function (event) { var control = event.target.closest('[data-home-suggestions-scroll]'); if (!control)
+                    (_f = document.querySelector('.fx-home-suggestions-panel')) === null || _f === void 0 ? void 0 : _f.addEventListener('click', function (event) { var control = event.target.closest('[data-home-suggestions-scroll]'); if (!control)
                         return; var track = $('#suggestions'); if (!track)
                         return; var direction = control.dataset.homeSuggestionsScroll === 'prev' ? -1 : 1; track.scrollBy({ left: direction * Math.max(230, track.clientWidth * .78), behavior: 'smooth' }); });
-                    $('#open-post').onclick = function () { $('#post-media').accept = 'image/*,video/*'; $('#post-media').multiple = true; $('#post-modal').classList.add('open'); };
-                    $('#post-photo').onclick = function () { $('#post-media').accept = 'image/*'; $('#post-media').multiple = true; $('#post-modal').classList.add('open'); $('#post-media').click(); };
-                    $('#post-video').onclick = function () { $('#post-media').accept = 'video/*'; $('#post-media').multiple = true; $('#post-modal').classList.add('open'); $('#post-media').click(); };
-                    $('#post-camera').onclick = function () { return launchPostCamera('all'); };
-                    $('#post-take-photo').onclick = function () { return launchPostCamera('photo'); };
-                    $('#post-record-video').onclick = function () { return launchPostCamera('video'); };
-                    $('#post-poll').onclick = function () { $('#poll-builder').hidden = false; $('#post-modal').classList.add('open'); $('#poll-question').focus(); };
+                    openCreatePost = function () { if (!FX.user) {
+                        location.href = '/Auth/index.html';
+                        return;
+                    } $('#post-media').accept = 'image/*,video/*'; $('#post-media').multiple = true; $('#post-modal').classList.add('open'); document.body.classList.add('fx-create-post-open'); $('#post-content').focus(); };
+                    $('#open-post').onclick = openCreatePost;
+                    $('#post-modal').addEventListener('click', function (event) { if (event.target === $('#post-modal')) {
+                        $('#post-modal').classList.remove('open');
+                        document.body.classList.remove('fx-create-post-open');
+                    } });
+                    document.addEventListener('keydown', function (event) { if (event.key === 'Escape' && $('#post-modal').classList.contains('open')) {
+                        $('#post-modal').classList.remove('open');
+                        document.body.classList.remove('fx-create-post-open');
+                    } });
+                    if ($('#post-take-photo'))
+                        $('#post-take-photo').onclick = function () { return launchPostCamera('photo'); };
+                    if ($('#post-record-video'))
+                        $('#post-record-video').onclick = function () { return launchPostCamera('video'); };
+                    if ($('#publish-post-top'))
+                        $('#publish-post-top').onclick = createPost;
                     $('#add-poll-option').onclick = function () { var fields = document.querySelectorAll('.poll-option'); if (fields.length >= 6)
                         return FX.toast('A poll can have up to six options.'); var input = document.createElement('input'); input.className = 'poll-option'; input.maxLength = 80; input.placeholder = "Option ".concat(fields.length + 1); $('#poll-options').append(input); };
-                    $('#post-location').onclick = function () { $('#post-modal').classList.add('open'); $('#post-location-label').focus(); };
                     $('#add-status').onclick = function () { if (!FX.user)
                         return location.href = '/Auth/index.html'; $('#status-modal').classList.add('open'); };
                     $('#publish-post').onclick = createPost;
                     $('#publish-status').onclick = createStatus;
-                    FX.qsa('[data-close]').forEach(function (b) { return b.onclick = function () { return document.getElementById(b.dataset.close).classList.remove('open'); }; });
+                    FX.qsa('[data-close]').forEach(function (b) { return b.onclick = function () { document.getElementById(b.dataset.close).classList.remove('open'); document.body.classList.remove('fx-create-post-open'); }; });
                     $('#feed-filter').onchange = function () { activeFilter = $('#feed-filter').value; loadFeed(); };
                     $('#feed-content-filters').addEventListener('click', function (event) { var button = event.target.closest('[data-feed-type]'); if (!button)
                         return; activeContentFilter = button.dataset.feedType; $('#feed-content-filters').querySelectorAll('[data-feed-type]').forEach(function (item) { return item.setAttribute('aria-pressed', String(item === button)); }); $('#feed-list').dataset.feedType = activeContentFilter; loadFeed(); });
