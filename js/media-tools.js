@@ -303,7 +303,7 @@
   });
 
   document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('input[type="file"]').forEach(buildPreview);
+    document.querySelectorAll('input[type="file"]').forEach(function(input){ if (!input.hasAttribute('data-fx-no-auto-preview')) buildPreview(input); });
   });
   window.addEventListener('pagehide', () => {
     document.querySelectorAll('.fx-upload-preview').forEach(panel => (panel._fxObjectUrls || []).forEach(url => URL.revokeObjectURL(url)));

@@ -221,7 +221,7 @@
       ensureHidden(editor, 'event-location');
       ensureHidden(editor, 'background');
       var defaultBg = editor.querySelector('[data-post-bg]');
-      if (defaultBg) ensureHidden(editor, 'background').value = defaultBg.getAttribute('data-post-bg');
+      ensureHidden(editor, 'background').value = defaultBg ? defaultBg.getAttribute('data-post-bg') : '#FBF8FE';
     });
   });
 })();

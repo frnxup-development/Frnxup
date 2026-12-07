@@ -434,7 +434,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         renderCarousel(root, Number((root === null || root === void 0 ? void 0 : root.dataset.fxPhotoIndex) || 0) + (event.key === 'ArrowRight' ? 1 : -1));
     });
     document.addEventListener('DOMContentLoaded', function () {
-        document.querySelectorAll('input[type="file"]').forEach(buildPreview);
+        document.querySelectorAll('input[type="file"]').forEach(function(input){ if (!input.hasAttribute('data-fx-no-auto-preview')) buildPreview(input); });
     });
     window.addEventListener('pagehide', function () {
         document.querySelectorAll('.fx-upload-preview').forEach(function (panel) { return (panel._fxObjectUrls || []).forEach(function (url) { return URL.revokeObjectURL(url); }); });
