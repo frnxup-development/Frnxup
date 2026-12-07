@@ -10,7 +10,7 @@
     {key:'sad',emoji:'😢',label:'Sad'},{key:'angry',emoji:'😡',label:'Angry'},
     {key:'support',emoji:'🤗',label:'Support'}
   ];
-  const ALLOWED_CONTEXTS = new Set(['post','reel','room','group']);
+  const ALLOWED_CONTEXTS = new Set(['post','reel','room','group','media','room_media']);
   let activeModal = null;
   const ROOT_PAGE_SIZE = 25;
   const REPLY_PAGE_SIZE = 20;
