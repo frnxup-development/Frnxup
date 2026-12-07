@@ -1,12 +1,18 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <script src="../js/theme.js?v=20261204-support-purple-v1"></script>
+<script src="/js/frnxup-legacy-compat.js?v=20261207-legacy-compat-v1"></script>
+
+<script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
+
+<script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
+
+  <script src="../js/theme.legacy.js?v=20261204-support-purple-v1"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Posts Interactions Flow · Frnxup Admin</title>
-  <link rel="stylesheet" href="css/admin.css?v=20261204-support-purple-v1">
-  <style>
+  <link rel="stylesheet" href="css/admin.legacy.css?v=20261204-support-purple-v1">
+  <style data-frnxup-legacy-css-built="1">
     .fx-flow-admin{max-width:940px;padding:18px 4px 10px;color:var(--text,#25202a)}
     .fx-flow-admin-intro{margin-bottom:22px}.fx-flow-admin-intro .badge{display:inline-flex;padding:6px 10px;border-radius:20px;background:#F1E8F7;color:#684580;font-size:10px;font-weight:800;letter-spacing:.06em}
     .fx-flow-admin-intro h3{margin:12px 0 7px;font-size:22px}.fx-flow-admin-intro p{max-width:720px;color:var(--muted,#746b7a);line-height:1.65}
@@ -20,7 +26,22 @@
     .fx-flow-admin-preserve{display:flex;flex-direction:column;gap:5px;margin-top:19px;padding:15px;border:1px solid #E8DDF0;border-radius:13px;background:#FBF8FD}.fx-flow-admin-preserve b{font-size:13px;color:#67427E}.fx-flow-admin-preserve span{font-size:12px;line-height:1.6;color:#756A7D}
     .fx-flow-admin-save-row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:18px}.fx-flow-admin-save-row>span{font-size:12px;color:var(--muted,#746b7a)}.fx-flow-admin-save-row button{padding:11px 16px;border:0;border-radius:10px;background:#76518D;color:#fff;font-weight:800;cursor:pointer}.fx-flow-admin-save-row button:disabled{opacity:.6;cursor:wait}
     @media(max-width:760px){.fx-flow-admin-options{grid-template-columns:1fr}.fx-flow-admin{padding:12px 0}}
+    html.fx-no-flex-gap .fx-flow-admin-option > * + *{margin-left:11px !important;margin-top:11px !important}
+    html.fx-no-flex-gap .fx-flow-admin-choice > * + *{margin-top:9px !important;margin-left:9px !important}
+    html.fx-no-flex-gap .fx-flow-mini-stacked i > * + *{margin-top:7px !important;margin-left:7px !important}
+    html.fx-no-flex-gap .fx-flow-admin-preserve > * + *{margin-top:5px !important;margin-left:5px !important}
+    html.fx-no-flex-gap .fx-flow-admin-save-row > *{margin-right:14px !important;margin-bottom:14px !important}
+    html.fx-no-flex-gap .fx-flow-admin-save-row{margin-right:calc(-1 * (14px)) !important;margin-bottom:calc(-1 * (14px)) !important}
+    html.fx-no-flex-gap .fx-flow-admin-option > * + *{margin-left:11px !important;margin-top:11px !important}
+    html.fx-no-flex-gap .fx-flow-admin-choice > * + *{margin-top:9px !important;margin-left:9px !important}
+    html.fx-no-flex-gap .fx-flow-mini-stacked i > * + *{margin-top:7px !important;margin-left:7px !important}
+    html.fx-no-flex-gap .fx-flow-admin-preserve > * + *{margin-top:5px !important;margin-left:5px !important}
+    html.fx-no-flex-gap .fx-flow-admin-save-row > *{margin-right:14px !important;margin-bottom:14px !important}
+    html.fx-no-flex-gap .fx-flow-admin-save-row{margin-right:calc(-1 * (14px)) !important;margin-bottom:calc(-1 * (14px)) !important}
   </style>
+<link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
+<link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
+<link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
 </head>
 <body data-view="posts-interactions-flow">
   <aside class="admin-side">
@@ -38,9 +59,9 @@
     </section>
     <div id="admin-toast" class="toast" role="status" aria-live="polite"></div>
   </main>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="../js/config.js?v=20261204-support-purple-v1"></script>
-  <script src="../js/core.js?v=20261204-support-purple-v1"></script>
-  <script src="js/admin.js?v=20261207-media-flow-v1"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+  <script src="../js/config.legacy.js?v=20261204-support-purple-v1"></script>
+  <script src="../js/core.legacy.js?v=20261204-support-purple-v1"></script>
+  <script src="js/admin.legacy.js?v=20261207-media-flow-v1"></script>
 </body>
 </html>

@@ -1,6 +1,224 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#110916"><title>Staff Registration · Frnxup</title><style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 10% 5%,#2C183B 0,transparent 42%),#110916;color:#FAF8FC;font:15px system-ui,sans-serif}.card{width:min(100%,520px);background:#1F1129;border:1px solid #3D264D;border-radius:20px;padding:26px;box-shadow:0 24px 70px #0008}.brand{font-size:23px;font-weight:900;margin-bottom:20px}.brand img{width:36px;vertical-align:middle;margin-right:8px}.eyebrow{font-size:11px;font-weight:900;letter-spacing:1.5px;color:#C3A4DA}.card h1{font-size:28px;margin:8px 0}.card p{color:#BEAACD;line-height:1.6}.rolebox{padding:12px 14px;border:1px solid #572F74;background:#1D1027;border-radius:10px;color:#E1D2EC;margin:16px 0}.form-row{margin:15px 0}.form-row label{display:block;margin-bottom:7px;font-size:13px;font-weight:800}.form-row input{width:100%;padding:14px;border-radius:10px;border:1px solid #4B305E;background:#180D20;color:#fff;font:inherit}.form-row input:focus{outline:2px solid #583075}.hint{font-size:12px!important;color:#B29EC1!important}.check{display:flex;gap:9px;align-items:flex-start;font-size:12px;color:#DCCBE8;line-height:1.45}.check input{margin-top:2px;accent-color:#7C43A4}.btn{width:100%;padding:14px;border:1px solid #583075;border-radius:10px;background:#3B204F;color:#F4EFF8;font-weight:900;font-size:15px;margin-top:15px}.btn:disabled{opacity:.6}.msg{display:none;padding:12px;border-radius:10px;margin-top:14px;white-space:pre-wrap;overflow-wrap:anywhere}.msg.show{display:block}.error{background:#351b23;border:1px solid #9c4658;color:#ffe9ed}.success{background:#21142B;border:1px solid #4E2D66;color:#F2EBF7}.staff-id{font-size:28px;font-weight:900;letter-spacing:3px;margin:10px 0}.back{display:block;color:#f4c84a;text-align:center;margin-top:16px;text-decoration:none;font-size:13px}
-</style><link rel="stylesheet" href="../Css/frnxup-wordmark.css?v=20261204-support-purple-v1"></head><body><main class="card"><div class="brand"><img src="../Asset/frnxup-mark.svg" alt=""><span class="frnxup-wordmark-text frnxup-on-dark" role="img" aria-label="FRNXUP"><span class="frnxup-navy">FRN</span><span class="frnxup-x">X</span><span class="frnxup-navy">UP</span></span></div><div class="eyebrow">SECURE STAFF REGISTRATION</div><h1>Create your staff password</h1><p>This registration is for a Frnxup user who has already been appointed by the platform owner. Your public Frnxup password remains unchanged.</p><div class="rolebox" id="rolebox">Checking your Frnxup account…</div><form id="registration" hidden><div class="form-row" id="staff-id-row"><label for="staff-id">Your 10-digit staff ID</label><input id="staff-id" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" placeholder="10-digit ID" required></div><div class="form-row"><label for="staff-password">New staff password</label><input id="staff-password" type="password" minlength="10" autocomplete="new-password" required placeholder="At least 10 characters"></div><div class="form-row"><label for="staff-password-confirm">Confirm staff password</label><input id="staff-password-confirm" type="password" minlength="10" autocomplete="new-password" required placeholder="Enter it again"></div><p class="hint">Use at least 10 characters with letters and numbers. For better protection, use 12 or more characters. Do not reuse your public Frnxup password.</p><label class="check"><input id="different-password" type="checkbox" required><span>I confirm this staff password is different from my public Frnxup account password.</span></label><button class="btn" id="submit" type="submit">Complete staff registration</button></form><div id="message" class="msg" role="alert"></div><a class="back" href="login.html">Return to Admin sign in</a></main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="../js/config.js?v=20261204-support-purple-v1"></script><script src="../js/core.js?v=20261204-support-purple-v1"></script><script>
-(()=>{const $=s=>document.querySelector(s);let access=null;function show(m,k='error'){$('#message').className='msg show '+k;$('#message').textContent=m}async function init(){try{await FX.loadUser();if(!FX.user){location.replace('/Auth/index.html?next='+encodeURIComponent('/Admin/staff-registration.html'));return}access=await FX.admin('verify_access');if(!access?.ok||!['owner','admin','moderator'].includes(access.role))throw new Error('This Frnxup account has not been assigned an administrator or moderator role by the platform owner.');if(access.role==='owner'){$('#rolebox').textContent='Platform owner access is already active. The owner does not need appointed-staff registration or a separate staff password. Use the Admin sign-in page with your normal Frnxup owner account.';return}if(access.staff_status==='active'&&!access.staff_registration_required){throw new Error('Your separate staff registration is already complete. Use the Admin sign-in page with your staff ID and staff password.')}if(!access.staff_id)throw new Error('No staff ID has been assigned to this account yet. Contact the platform owner.');$('#rolebox').textContent=`Signed in as @${FX.profile?.username||FX.user.id} · Assigned role: ${access.role==='admin'?'Administrator':'Moderator'}`;$('#staff-id').value=access.staff_id;$('#staff-id').readOnly=true;$('#registration').hidden=false}catch(e){$('#rolebox').textContent='Registration could not be started.';show(e.message)}}
-$('#registration').addEventListener('submit',async e=>{e.preventDefault();const p=$('#staff-password').value,c=$('#staff-password-confirm').value;if(p!==c){show('The staff passwords do not match.');return}if(p.length<10||!/[A-Za-z]/.test(p)||!/[0-9]/.test(p)){show('Use at least 10 characters containing both letters and numbers.');return}if(!$('#different-password').checked){show('Please confirm that this is different from your public Frnxup password.');return}const b=$('#submit');b.disabled=true;b.textContent='Creating secure staff account…';try{const d=await FX.admin('complete_staff_registration',{staff_id:$('#staff-id').value.trim(),staff_password:p});try{sessionStorage.setItem('frnxup_admin_staff_session',d.staff_session_token)}catch(_){}$('#registration').hidden=true;$('#rolebox').textContent='Your separate staff account is now active.';show(`Registration completed successfully. Your 10-digit staff ID is:\n${d.staff_id}\n\nKeep this ID private. You can now enter the Admin Control Centre.`, 'success');const next=document.createElement('a');next.className='btn';next.href='index.html';next.textContent='Open Admin Control Centre';next.style.display='block';next.style.textAlign='center';next.style.textDecoration='none';$('#message').after(next)}catch(err){show(err.message||'Staff registration failed.')}finally{b.disabled=false;b.textContent='Complete staff registration'}});init()})();
+<!doctype html><html lang="en"><head>
+<script src="/js/frnxup-legacy-compat.js?v=20261207-legacy-compat-v1"></script>
+
+<script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
+
+<script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
+
+<script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#110916"><title>Staff Registration · Frnxup</title><style data-frnxup-legacy-css-built="1">
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 10% 5%,#2C183B 0,transparent 42%),#110916;color:#FAF8FC;font:15px system-ui,sans-serif}.card{width:100%;width:100%;width:min(100%,520px);background:#1F1129;border:1px solid #3D264D;border-radius:20px;padding:26px;box-shadow:0 24px 70px #0008}.brand{font-size:23px;font-weight:900;margin-bottom:20px}.brand img{width:36px;vertical-align:middle;margin-right:8px}.eyebrow{font-size:11px;font-weight:900;letter-spacing:1.5px;color:#C3A4DA}.card h1{font-size:28px;margin:8px 0}.card p{color:#BEAACD;line-height:1.6}.rolebox{padding:12px 14px;border:1px solid #572F74;background:#1D1027;border-radius:10px;color:#E1D2EC;margin:16px 0}.form-row{margin:15px 0}.form-row label{display:block;margin-bottom:7px;font-size:13px;font-weight:800}.form-row input{width:100%;padding:14px;border-radius:10px;border:1px solid #4B305E;background:#180D20;color:#fff;font:inherit}.form-row input:focus{outline:2px solid #583075}.hint{font-size:12px!important;color:#B29EC1!important}.check{display:flex;gap:9px;align-items:flex-start;font-size:12px;color:#DCCBE8;line-height:1.45}.check input{margin-top:2px;accent-color:#7C43A4}.btn{width:100%;padding:14px;border:1px solid #583075;border-radius:10px;background:#3B204F;color:#F4EFF8;font-weight:900;font-size:15px;margin-top:15px}.btn:disabled{opacity:.6}.msg{display:none;padding:12px;border-radius:10px;margin-top:14px;white-space:pre-wrap;overflow-wrap:anywhere}.msg.show{display:block}.error{background:#351b23;border:1px solid #9c4658;color:#ffe9ed}.success{background:#21142B;border:1px solid #4E2D66;color:#F2EBF7}.staff-id{font-size:28px;font-weight:900;letter-spacing:3px;margin:10px 0}.back{display:block;color:#f4c84a;text-align:center;margin-top:16px;text-decoration:none;font-size:13px}html.fx-no-flex-gap .check > * + *{margin-left:9px !important;margin-top:9px !important}html.fx-no-flex-gap .check > * + *{margin-left:9px !important;margin-top:9px !important}
+</style><link rel="stylesheet" href="../Css/frnxup-wordmark.legacy.css?v=20261204-support-purple-v1"><link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
+<link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
+<link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
+<link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
+</head><body><main class="card"><div class="brand"><img src="../Asset/frnxup-mark.svg" alt=""><span class="frnxup-wordmark-text frnxup-on-dark" role="img" aria-label="FRNXUP"><span class="frnxup-navy">FRN</span><span class="frnxup-x">X</span><span class="frnxup-navy">UP</span></span></div><div class="eyebrow">SECURE STAFF REGISTRATION</div><h1>Create your staff password</h1><p>This registration is for a Frnxup user who has already been appointed by the platform owner. Your public Frnxup password remains unchanged.</p><div class="rolebox" id="rolebox">Checking your Frnxup account…</div><form id="registration" hidden><div class="form-row" id="staff-id-row"><label for="staff-id">Your 10-digit staff ID</label><input id="staff-id" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" placeholder="10-digit ID" required></div><div class="form-row"><label for="staff-password">New staff password</label><input id="staff-password" type="password" minlength="10" autocomplete="new-password" required placeholder="At least 10 characters"></div><div class="form-row"><label for="staff-password-confirm">Confirm staff password</label><input id="staff-password-confirm" type="password" minlength="10" autocomplete="new-password" required placeholder="Enter it again"></div><p class="hint">Use at least 10 characters with letters and numbers. For better protection, use 12 or more characters. Do not reuse your public Frnxup password.</p><label class="check"><input id="different-password" type="checkbox" required><span>I confirm this staff password is different from my public Frnxup account password.</span></label><button class="btn" id="submit" type="submit">Complete staff registration</button></form><div id="message" class="msg" role="alert"></div><a class="back" href="login.html">Return to Admin sign in</a></main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script><script src="../js/config.legacy.js?v=20261204-support-purple-v1"></script><script src="../js/core.legacy.js?v=20261204-support-purple-v1"></script><script data-frnxup-legacy-js-built="1">var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) {
+            try {
+                step(generator.next(value));
+            }
+            catch (e) {
+                reject(e);
+            }
+        }
+        function rejected(value) {
+            try {
+                step(generator["throw"](value));
+            }
+            catch (e) {
+                reject(e);
+            }
+        }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+var __generator = (this && this.__generator) || function (thisArg, body) {
+    var _ = { label: 0, sent: function () {
+            if (t[0] & 1)
+                throw t[1];
+            return t[1];
+        }, trys: [], ops: [] }, f, y, t, g = Object.create((typeof Iterator === "function" ? Iterator : Object).prototype);
+    return g.next = verb(0), g["throw"] = verb(1), g["return"] = verb(2), typeof Symbol === "function" && (g[Symbol.iterator] = function () { return this; }), g;
+    function verb(n) { return function (v) { return step([n, v]); }; }
+    function step(op) {
+        if (f)
+            throw new TypeError("Generator is already executing.");
+        while (g && (g = 0, op[0] && (_ = 0)), _)
+            try {
+                if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done)
+                    return t;
+                if (y = 0, t)
+                    op = [op[0] & 2, t.value];
+                switch (op[0]) {
+                    case 0:
+                    case 1:
+                        t = op;
+                        break;
+                    case 4:
+                        _.label++;
+                        return { value: op[1], done: false };
+                    case 5:
+                        _.label++;
+                        y = op[1];
+                        op = [0];
+                        continue;
+                    case 7:
+                        op = _.ops.pop();
+                        _.trys.pop();
+                        continue;
+                    default:
+                        if (!(t = _.trys, t = t.length > 0 && t[t.length - 1]) && (op[0] === 6 || op[0] === 2)) {
+                            _ = 0;
+                            continue;
+                        }
+                        if (op[0] === 3 && (!t || (op[1] > t[0] && op[1] < t[3]))) {
+                            _.label = op[1];
+                            break;
+                        }
+                        if (op[0] === 6 && _.label < t[1]) {
+                            _.label = t[1];
+                            t = op;
+                            break;
+                        }
+                        if (t && _.label < t[2]) {
+                            _.label = t[2];
+                            _.ops.push(op);
+                            break;
+                        }
+                        if (t[2])
+                            _.ops.pop();
+                        _.trys.pop();
+                        continue;
+                }
+                op = body.call(thisArg, _);
+            }
+            catch (e) {
+                op = [6, e];
+                y = 0;
+            }
+            finally {
+                f = t = 0;
+            }
+        if (op[0] & 5)
+            throw op[1];
+        return { value: op[0] ? op[1] : void 0, done: true };
+    }
+};
+(function () {
+    var $ = function (s) { return document.querySelector(s); };
+    var access = null;
+    function show(m, k) {
+        if (k === void 0) {
+            k = 'error';
+        }
+        $('#message').className = 'msg show ' + k;
+        $('#message').textContent = m;
+    }
+    function init() {
+        return __awaiter(this, void 0, void 0, function () {
+            var e_1;
+            var _a;
+            return __generator(this, function (_b) {
+                switch (_b.label) {
+                    case 0:
+                        _b.trys.push([0, 3, , 4]);
+                        return [4 /*yield*/, FX.loadUser()];
+                    case 1:
+                        _b.sent();
+                        if (!FX.user) {
+                            location.replace('/Auth/index.html?next=' + encodeURIComponent('/Admin/staff-registration.html'));
+                            return [2 /*return*/];
+                        }
+                        return [4 /*yield*/, FX.admin('verify_access')];
+                    case 2:
+                        access = _b.sent();
+                        if (!(access === null || access === void 0 ? void 0 : access.ok) || !['owner', 'admin', 'moderator'].includes(access.role))
+                            throw new Error('This Frnxup account has not been assigned an administrator or moderator role by the platform owner.');
+                        if (access.role === 'owner') {
+                            $('#rolebox').textContent = 'Platform owner access is already active. The owner does not need appointed-staff registration or a separate staff password. Use the Admin sign-in page with your normal Frnxup owner account.';
+                            return [2 /*return*/];
+                        }
+                        if (access.staff_status === 'active' && !access.staff_registration_required) {
+                            throw new Error('Your separate staff registration is already complete. Use the Admin sign-in page with your staff ID and staff password.');
+                        }
+                        if (!access.staff_id)
+                            throw new Error('No staff ID has been assigned to this account yet. Contact the platform owner.');
+                        $('#rolebox').textContent = "Signed in as @".concat(((_a = FX.profile) === null || _a === void 0 ? void 0 : _a.username) || FX.user.id, " \u00B7 Assigned role: ").concat(access.role === 'admin' ? 'Administrator' : 'Moderator');
+                        $('#staff-id').value = access.staff_id;
+                        $('#staff-id').readOnly = true;
+                        $('#registration').hidden = false;
+                        return [3 /*break*/, 4];
+                    case 3:
+                        e_1 = _b.sent();
+                        $('#rolebox').textContent = 'Registration could not be started.';
+                        show(e_1.message);
+                        return [3 /*break*/, 4];
+                    case 4: return [2 /*return*/];
+                }
+            });
+        });
+    }
+    $('#registration').addEventListener('submit', function (e) {
+        return __awaiter(void 0, void 0, void 0, function () {
+            var p, c, b, d, next, err_1;
+            return __generator(this, function (_a) {
+                switch (_a.label) {
+                    case 0:
+                        e.preventDefault();
+                        p = $('#staff-password').value, c = $('#staff-password-confirm').value;
+                        if (p !== c) {
+                            show('The staff passwords do not match.');
+                            return [2 /*return*/];
+                        }
+                        if (p.length < 10 || !/[A-Za-z]/.test(p) || !/[0-9]/.test(p)) {
+                            show('Use at least 10 characters containing both letters and numbers.');
+                            return [2 /*return*/];
+                        }
+                        if (!$('#different-password').checked) {
+                            show('Please confirm that this is different from your public Frnxup password.');
+                            return [2 /*return*/];
+                        }
+                        b = $('#submit');
+                        b.disabled = true;
+                        b.textContent = 'Creating secure staff account…';
+                        _a.label = 1;
+                    case 1:
+                        _a.trys.push([1, 3, 4, 5]);
+                        return [4 /*yield*/, FX.admin('complete_staff_registration', { staff_id: $('#staff-id').value.trim(), staff_password: p })];
+                    case 2:
+                        d = _a.sent();
+                        try {
+                            sessionStorage.setItem('frnxup_admin_staff_session', d.staff_session_token);
+                        }
+                        catch (_) { }
+                        $('#registration').hidden = true;
+                        $('#rolebox').textContent = 'Your separate staff account is now active.';
+                        show("Registration completed successfully. Your 10-digit staff ID is:\n".concat(d.staff_id, "\n\nKeep this ID private. You can now enter the Admin Control Centre."), 'success');
+                        next = document.createElement('a');
+                        next.className = 'btn';
+                        next.href = 'index.html';
+                        next.textContent = 'Open Admin Control Centre';
+                        next.style.display = 'block';
+                        next.style.textAlign = 'center';
+                        next.style.textDecoration = 'none';
+                        $('#message').after(next);
+                        return [3 /*break*/, 5];
+                    case 3:
+                        err_1 = _a.sent();
+                        show(err_1.message || 'Staff registration failed.');
+                        return [3 /*break*/, 5];
+                    case 4:
+                        b.disabled = false;
+                        b.textContent = 'Complete staff registration';
+                        return [7 /*endfinally*/];
+                    case 5: return [2 /*return*/];
+                }
+            });
+        });
+    });
+    init();
+})();
 </script></body></html>
