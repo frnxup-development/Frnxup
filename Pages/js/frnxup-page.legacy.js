@@ -279,6 +279,10 @@ var __values = (this && this.__values) || function(o) {
                         $('#page-avatar-fallback').textContent = (page.name || 'F').slice(0, 1).toUpperCase();
                         avatar.onerror = function () { avatar.hidden = true; $('#page-avatar-fallback').hidden = false; };
                         $('#page-composer-avatar').textContent = (page.name || 'F').slice(0, 1).toUpperCase();
+                        if ($('#page-post-modal-avatar'))
+                            $('#page-post-modal-avatar').textContent = (page.name || 'F').slice(0, 1).toUpperCase();
+                        if ($('#page-post-author-name'))
+                            $('#page-post-author-name').textContent = page.name || 'Your Page';
                         return [2 /*return*/];
                 }
             });
@@ -333,7 +337,7 @@ var __values = (this && this.__values) || function(o) {
         var url = page.action_button_enabled ? safeWebUrl(page.action_button_url) : '';
         if (!url) {
             host.hidden = true;
-            host.replaceChildren();
+            host.innerHTML = '';
             return;
         }
         var link = document.createElement('a');
@@ -341,7 +345,8 @@ var __values = (this && this.__values) || function(o) {
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
         link.textContent = page.action_button_label || 'Learn more';
-        host.replaceChildren(link);
+        host.innerHTML = '';
+        host.appendChild(link);
         host.hidden = false;
     }
     function loadSupportState() {
@@ -845,6 +850,8 @@ var __values = (this && this.__values) || function(o) {
                         return [3 /*break*/, 6];
                     case 5:
                         submit.disabled = false;
+                        if (topSubmit)
+                            topSubmit.disabled = false;
                         return [7 /*endfinally*/];
                     case 6: return [2 /*return*/];
                 }
@@ -904,6 +911,8 @@ var __values = (this && this.__values) || function(o) {
                         return [3 /*break*/, 8];
                     case 7:
                         submit.disabled = false;
+                        if (topSubmit)
+                            topSubmit.disabled = false;
                         return [7 /*endfinally*/];
                     case 8: return [2 /*return*/];
                 }
@@ -1281,15 +1290,44 @@ var __values = (this && this.__values) || function(o) {
         });
     }
     function openPostModal() {
+        var _a;
         $('#page-post-text').value = '';
         $('#page-post-media').value = '';
-        $('#page-post-preview').replaceChildren();
+        $('#page-post-preview').innerHTML = '';
         $('#page-post-message').textContent = '';
+        var pollBuilder = $('#poll-builder');
+        if (pollBuilder)
+            pollBuilder.hidden = true;
+        if ($('#poll-question'))
+            $('#poll-question').value = '';
+        var pollOptions = $('#poll-options');
+        if (pollOptions)
+            pollOptions.innerHTML = '<div class="field"><label>Poll options</label><input class="poll-option" maxlength="80" placeholder="Option 1"><input class="poll-option" maxlength="80" placeholder="Option 2"></div>';
+        if ($('#poll-duration'))
+            $('#poll-duration').value = '7';
+        var editor = $('#page-post-modal');
+        editor.querySelectorAll('[data-fx-composer-panel]').forEach(function (panel) { panel.hidden = true; });
+        (_a = editor.querySelector('[data-fx-composer-details]')) === null || _a === void 0 ? void 0 : _a.setAttribute('hidden', '');
+        editor.querySelectorAll('[data-fx-meta-tagged-people],[data-fx-meta-feeling],[data-fx-meta-event-title],[data-fx-meta-event-date],[data-fx-meta-event-location],[data-fx-meta-background]').forEach(function (input) { input.value = ''; });
+        var pageText = $('#page-post-text');
+        if (pageText) {
+            pageText.style.backgroundColor = '#FBF8FE';
+            var count = $('#page-post-content-count');
+            if (count)
+                count.textContent = '0';
+        }
+        editor.querySelectorAll('[data-post-bg]').forEach(function (button, index) { return button.classList.toggle('is-active', index === 0); });
+        editor.querySelectorAll('[data-fx-tag-list]').forEach(function (host) { host.innerHTML = ''; });
+        editor.querySelectorAll('[data-fx-tag-input],[data-fx-event-title],[data-fx-event-date],[data-fx-event-location],[data-fx-location-input]').forEach(function (input) { input.value = ''; });
+        editor.querySelectorAll('[data-fx-feeling]').forEach(function (button) { return button.classList.remove('is-selected'); });
+        var topSubmit = editor.querySelector('.fx-create-post-top-submit');
+        if (topSubmit)
+            topSubmit.disabled = false;
         showModal('page-post-modal');
     }
     function previewPostMedia() {
         var host = $('#page-post-preview');
-        host.replaceChildren();
+        host.innerHTML = '';
         __spreadArray([], __read($('#page-post-media').files), false).forEach(function (file) {
             var url = URL.createObjectURL(file);
             var el = document.createElement(file.type.startsWith('video/') ? 'video' : 'img');
@@ -1303,17 +1341,26 @@ var __values = (this && this.__values) || function(o) {
     }
     function createPost(event) {
         return __awaiter(this, void 0, void 0, function () {
-            var text, files, message, submit, uploaded, postId, files_1, files_1_1, file, path, e_1_1, first, _a, post, error, uploaded_1, uploaded_1_1, item, mediaError, e_2_1, url, error_12;
+            var text, pollActive, pollQuestion, pollOptions, pageLocation, files, message, submit, topSubmit, uploaded, postId, files_1, files_1_1, file, path, e_1_1, first, _a, post, error, uploaded_1, uploaded_1_1, item, mediaError, e_2_1, expiresAt, pollError, url, error_12;
             var e_1, _b, e_2, _c;
-            return __generator(this, function (_d) {
-                switch (_d.label) {
+            var _d;
+            return __generator(this, function (_e) {
+                switch (_e.label) {
                     case 0:
                         event.preventDefault();
                         text = $('#page-post-text').value.trim();
+                        pollActive = !!$('#poll-builder') && !$('#poll-builder').hidden;
+                        pollQuestion = $('#poll-question') ? $('#poll-question').value.trim() : '';
+                        pollOptions = Array.from(document.querySelectorAll('.poll-option')).map(function (input) { return input.value.trim(); }).filter(Boolean);
+                        pageLocation = ((_d = $('#page-post-modal [data-fx-location-input]')) === null || _d === void 0 ? void 0 : _d.value.trim()) || '';
                         files = __spreadArray([], __read($('#page-post-media').files), false);
                         message = $('#page-post-message');
-                        if (!text && !files.length) {
-                            message.textContent = 'Write something or add a photo or video.';
+                        if (!text && !files.length && !pollActive) {
+                            message.textContent = 'Write something, add media or create a poll.';
+                            return [2 /*return*/];
+                        }
+                        if (pollActive && (pollQuestion.length < 3 || pollOptions.length < 2)) {
+                            message.textContent = 'Add a poll question and at least two options.';
                             return [2 /*return*/];
                         }
                         if (files.length > 20 || files.some(function (file) { return !file.type.startsWith('image/') && !file.type.startsWith('video/'); })) {
@@ -1321,32 +1368,35 @@ var __values = (this && this.__values) || function(o) {
                             return [2 /*return*/];
                         }
                         submit = $('#page-post-submit');
+                        topSubmit = $('#page-post-modal .fx-create-post-top-submit');
                         submit.disabled = true;
+                        if (topSubmit)
+                            topSubmit.disabled = true;
                         message.textContent = 'Publishing your Page post…';
                         uploaded = [];
                         postId = null;
-                        _d.label = 1;
+                        _e.label = 1;
                     case 1:
-                        _d.trys.push([1, 19, 24, 25]);
-                        _d.label = 2;
+                        _e.trys.push([1, 21, 26, 27]);
+                        _e.label = 2;
                     case 2:
-                        _d.trys.push([2, 7, 8, 9]);
+                        _e.trys.push([2, 7, 8, 9]);
                         files_1 = __values(files), files_1_1 = files_1.next();
-                        _d.label = 3;
+                        _e.label = 3;
                     case 3:
                         if (!!files_1_1.done) return [3 /*break*/, 6];
                         file = files_1_1.value;
                         return [4 /*yield*/, FX.upload(file, 'posts')];
                     case 4:
-                        path = _d.sent();
+                        path = _e.sent();
                         uploaded.push({ media_path: path, media_type: file.type.startsWith('video/') ? 'video' : 'image', sort_order: uploaded.length + 1 });
-                        _d.label = 5;
+                        _e.label = 5;
                     case 5:
                         files_1_1 = files_1.next();
                         return [3 /*break*/, 3];
                     case 6: return [3 /*break*/, 9];
                     case 7:
-                        e_1_1 = _d.sent();
+                        e_1_1 = _e.sent();
                         e_1 = { error: e_1_1 };
                         return [3 /*break*/, 9];
                     case 8:
@@ -1358,35 +1408,35 @@ var __values = (this && this.__values) || function(o) {
                     case 9:
                         first = uploaded[0] || null;
                         return [4 /*yield*/, FX.client.from('posts').insert({
-                                user_id: FX.user.id, page_id: page.id, body: text,
+                                user_id: FX.user.id, page_id: page.id, body: text || pollQuestion,
                                 media_path: (first === null || first === void 0 ? void 0 : first.media_path) || null, media_type: (first === null || first === void 0 ? void 0 : first.media_type) || null,
-                                visibility: 'public', status: 'published'
+                                visibility: 'public', status: 'published', location_label: pageLocation || null
                             }).select('id').single()];
                     case 10:
-                        _a = _d.sent(), post = _a.data, error = _a.error;
+                        _a = _e.sent(), post = _a.data, error = _a.error;
                         if (error)
                             throw error;
                         postId = post.id;
-                        _d.label = 11;
+                        _e.label = 11;
                     case 11:
-                        _d.trys.push([11, 16, 17, 18]);
+                        _e.trys.push([11, 16, 17, 18]);
                         uploaded_1 = __values(uploaded), uploaded_1_1 = uploaded_1.next();
-                        _d.label = 12;
+                        _e.label = 12;
                     case 12:
                         if (!!uploaded_1_1.done) return [3 /*break*/, 15];
                         item = uploaded_1_1.value;
                         return [4 /*yield*/, FX.client.from('post_media').insert(__assign({ post_id: post.id }, item))];
                     case 13:
-                        mediaError = (_d.sent()).error;
+                        mediaError = (_e.sent()).error;
                         if (mediaError)
                             throw mediaError;
-                        _d.label = 14;
+                        _e.label = 14;
                     case 14:
                         uploaded_1_1 = uploaded_1.next();
                         return [3 /*break*/, 12];
                     case 15: return [3 /*break*/, 18];
                     case 16:
-                        e_2_1 = _d.sent();
+                        e_2_1 = _e.sent();
                         e_2 = { error: e_2_1 };
                         return [3 /*break*/, 18];
                     case 17:
@@ -1396,36 +1446,47 @@ var __values = (this && this.__values) || function(o) {
                         finally { if (e_2) throw e_2.error; }
                         return [7 /*endfinally*/];
                     case 18:
+                        if (!pollActive) return [3 /*break*/, 20];
+                        expiresAt = new Date(Date.now() + Number($('#poll-duration').value || 7) * 86400000).toISOString();
+                        return [4 /*yield*/, FX.client.from('post_polls').insert({ post_id: post.id, question: pollQuestion, options: pollOptions, expires_at: expiresAt })];
+                    case 19:
+                        pollError = (_e.sent()).error;
+                        if (pollError)
+                            throw pollError;
+                        _e.label = 20;
+                    case 20:
                         closeModal($('#page-post-modal'));
                         $('#page-post-form').reset();
-                        $('#page-post-preview').replaceChildren();
-                        showToast('Your Page post has been published.');
+                        $('#page-post-preview').innerHTML = '';
+                        showToast(pollActive ? 'Your Page poll has been published.' : 'Your Page post has been published.');
                         updateTabUI('all');
                         url = new URL(location.href);
                         url.searchParams.set('tab', 'all');
                         history.pushState({ frnxupPageTab: 'all' }, '', "".concat(url.pathname).concat(url.search));
                         renderFeed('all');
-                        return [3 /*break*/, 25];
-                    case 19:
-                        error_12 = _d.sent();
-                        if (!postId) return [3 /*break*/, 21];
-                        return [4 /*yield*/, FX.client.from('posts').delete().eq('id', postId)];
-                    case 20:
-                        _d.sent();
-                        _d.label = 21;
+                        return [3 /*break*/, 27];
                     case 21:
-                        if (!uploaded.length) return [3 /*break*/, 23];
-                        return [4 /*yield*/, FX.client.storage.from('frnxup-media').remove(uploaded.map(function (item) { return item.media_path; }))];
+                        error_12 = _e.sent();
+                        if (!postId) return [3 /*break*/, 23];
+                        return [4 /*yield*/, FX.client.from('posts').delete().eq('id', postId)];
                     case 22:
-                        _d.sent();
-                        _d.label = 23;
+                        _e.sent();
+                        _e.label = 23;
                     case 23:
-                        message.textContent = error_12.message || 'Your post could not be published. Your text has been kept.';
-                        return [3 /*break*/, 25];
+                        if (!uploaded.length) return [3 /*break*/, 25];
+                        return [4 /*yield*/, FX.client.storage.from('frnxup-media').remove(uploaded.map(function (item) { return item.media_path; }))];
                     case 24:
+                        _e.sent();
+                        _e.label = 25;
+                    case 25:
+                        message.textContent = error_12.message || 'Your post could not be published. Your text has been kept.';
+                        return [3 /*break*/, 27];
+                    case 26:
                         submit.disabled = false;
+                        if (topSubmit)
+                            topSubmit.disabled = false;
                         return [7 /*endfinally*/];
-                    case 25: return [2 /*return*/];
+                    case 27: return [2 /*return*/];
                 }
             });
         });
@@ -1589,10 +1650,13 @@ var __values = (this && this.__values) || function(o) {
     }
     function bindActions() {
         var _this = this;
+        var _a;
         $('#page-support-button').addEventListener('click', toggleSupport);
         $('#page-share-button').addEventListener('click', sharePage);
         $('#page-create-post-button').addEventListener('click', openPostModal);
         $('#page-composer-open').addEventListener('click', openPostModal);
+        (_a = $('#add-poll-option')) === null || _a === void 0 ? void 0 : _a.addEventListener('click', function () { var fields = document.querySelectorAll('#page-post-form .poll-option'); if (fields.length >= 6)
+            return showToast('A poll can have up to six options.'); var input = document.createElement('input'); input.className = 'poll-option'; input.maxLength = 80; input.placeholder = "Option ".concat(fields.length + 1); $('#poll-options').append(input); });
         $('#page-edit-button').addEventListener('click', openEditPage);
         $('#page-change-cover').addEventListener('click', function () { return $('#page-cover-input').click(); });
         $('#page-change-avatar').addEventListener('click', function () { return $('#page-avatar-input').click(); });

@@ -136,6 +136,8 @@
     $('#page-avatar-fallback').textContent = (page.name || 'F').slice(0, 1).toUpperCase();
     avatar.onerror = () => { avatar.hidden = true; $('#page-avatar-fallback').hidden = false; };
     $('#page-composer-avatar').textContent = (page.name || 'F').slice(0, 1).toUpperCase();
+    if ($('#page-post-modal-avatar')) $('#page-post-modal-avatar').textContent = (page.name || 'F').slice(0, 1).toUpperCase();
+    if ($('#page-post-author-name')) $('#page-post-author-name').textContent = page.name || 'Your Page';
   }
 
   function renderPageDetails() {
@@ -176,13 +178,14 @@
   function renderCustomCta() {
     const host = $('#page-custom-cta');
     const url = page.action_button_enabled ? safeWebUrl(page.action_button_url) : '';
-    if (!url) { host.hidden = true; host.replaceChildren(); return; }
+    if (!url) { host.hidden = true; host.innerHTML = ''; return; }
     const link = document.createElement('a');
     link.href = url;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     link.textContent = page.action_button_label || 'Learn more';
-    host.replaceChildren(link);
+    host.innerHTML = '';
+    host.appendChild(link);
     host.hidden = false;
   }
 
@@ -519,7 +522,7 @@
       showToast('Page details saved.');
     } catch (error) {
       message.textContent = error.code === '23505' ? 'That Page link is already in use. Choose another.' : (error.message || 'Page details could not be saved.');
-    } finally { submit.disabled = false; }
+    } finally { submit.disabled = false; if (topSubmit) topSubmit.disabled = false; }
   }
 
   function openSettings() {
@@ -556,7 +559,7 @@
       showToast(payload.visibility_mode === 'hidden' ? 'Page hidden. Your Page and content have not been deleted.' : 'Page settings saved.');
     } catch (error) {
       $('#page-settings-message').textContent = error.message || 'Page settings could not be saved.';
-    } finally { submit.disabled = false; }
+    } finally { submit.disabled = false; if (topSubmit) topSubmit.disabled = false; }
   }
 
   function updatePrimaryControls() {
@@ -762,14 +765,29 @@
   function openPostModal() {
     $('#page-post-text').value = '';
     $('#page-post-media').value = '';
-    $('#page-post-preview').replaceChildren();
+    $('#page-post-preview').innerHTML = '';
     $('#page-post-message').textContent = '';
+    const pollBuilder = $('#poll-builder'); if (pollBuilder) pollBuilder.hidden = true;
+    if ($('#poll-question')) $('#poll-question').value = '';
+    const pollOptions = $('#poll-options'); if (pollOptions) pollOptions.innerHTML = '<div class="field"><label>Poll options</label><input class="poll-option" maxlength="80" placeholder="Option 1"><input class="poll-option" maxlength="80" placeholder="Option 2"></div>';
+    if ($('#poll-duration')) $('#poll-duration').value = '7';
+    const editor = $('#page-post-modal');
+    editor.querySelectorAll('[data-fx-composer-panel]').forEach(panel => { panel.hidden = true; });
+    editor.querySelector('[data-fx-composer-details]')?.setAttribute('hidden', '');
+    editor.querySelectorAll('[data-fx-meta-tagged-people],[data-fx-meta-feeling],[data-fx-meta-event-title],[data-fx-meta-event-date],[data-fx-meta-event-location],[data-fx-meta-background]').forEach(input => { input.value = ''; });
+    const pageText = $('#page-post-text');
+    if (pageText) { pageText.style.backgroundColor = '#FBF8FE'; const count = $('#page-post-content-count'); if (count) count.textContent = '0'; }
+    editor.querySelectorAll('[data-post-bg]').forEach((button, index) => button.classList.toggle('is-active', index === 0));
+    editor.querySelectorAll('[data-fx-tag-list]').forEach(host => { host.innerHTML = ''; });
+    editor.querySelectorAll('[data-fx-tag-input],[data-fx-event-title],[data-fx-event-date],[data-fx-event-location],[data-fx-location-input]').forEach(input => { input.value = ''; });
+    editor.querySelectorAll('[data-fx-feeling]').forEach(button => button.classList.remove('is-selected'));
+    const topSubmit = editor.querySelector('.fx-create-post-top-submit'); if (topSubmit) topSubmit.disabled = false;
     showModal('page-post-modal');
   }
 
   function previewPostMedia() {
     const host = $('#page-post-preview');
-    host.replaceChildren();
+    host.innerHTML = '';
     [...$('#page-post-media').files].forEach(file => {
       const url = URL.createObjectURL(file);
       const el = document.createElement(file.type.startsWith('video/') ? 'video' : 'img');
@@ -781,15 +799,22 @@
 
   async function createPost(event) {
     event.preventDefault();
-    const text = $('#page-post-text').value.trim();
+    let text = $('#page-post-text').value.trim();
+    const pollActive = !!$('#poll-builder') && !$('#poll-builder').hidden;
+    const pollQuestion = $('#poll-question') ? $('#poll-question').value.trim() : '';
+    const pollOptions = Array.from(document.querySelectorAll('.poll-option')).map(input => input.value.trim()).filter(Boolean);
+    const pageLocation = $('#page-post-modal [data-fx-location-input]')?.value.trim() || '';
     const files = [...$('#page-post-media').files];
     const message = $('#page-post-message');
-    if (!text && !files.length) { message.textContent = 'Write something or add a photo or video.'; return; }
+    if (!text && !files.length && !pollActive) { message.textContent = 'Write something, add media or create a poll.'; return; }
+    if (pollActive && (pollQuestion.length < 3 || pollOptions.length < 2)) { message.textContent = 'Add a poll question and at least two options.'; return; }
     if (files.length > 20 || files.some(file => !file.type.startsWith('image/') && !file.type.startsWith('video/'))) {
       message.textContent = 'Choose up to 20 photos and videos.'; return;
     }
     const submit = $('#page-post-submit');
+    const topSubmit = $('#page-post-modal .fx-create-post-top-submit');
     submit.disabled = true;
+    if (topSubmit) topSubmit.disabled = true;
     message.textContent = 'Publishing your Page post…';
     let uploaded = [];
     let postId = null;
@@ -800,9 +825,9 @@
       }
       const first = uploaded[0] || null;
       const {data:post, error} = await FX.client.from('posts').insert({
-        user_id: FX.user.id, page_id: page.id, body: text,
+        user_id: FX.user.id, page_id: page.id, body: text || pollQuestion,
         media_path: first?.media_path || null, media_type: first?.media_type || null,
-        visibility: 'public', status: 'published'
+        visibility: 'public', status: 'published', location_label: pageLocation || null
       }).select('id').single();
       if (error) throw error;
       postId = post.id;
@@ -810,10 +835,15 @@
         const {error:mediaError} = await FX.client.from('post_media').insert({post_id:post.id, ...item});
         if (mediaError) throw mediaError;
       }
+      if (pollActive) {
+        const expiresAt = new Date(Date.now() + Number($('#poll-duration').value || 7) * 86400000).toISOString();
+        const {error:pollError} = await FX.client.from('post_polls').insert({post_id:post.id, question:pollQuestion, options:pollOptions, expires_at:expiresAt});
+        if (pollError) throw pollError;
+      }
       closeModal($('#page-post-modal'));
       $('#page-post-form').reset();
-      $('#page-post-preview').replaceChildren();
-      showToast('Your Page post has been published.');
+      $('#page-post-preview').innerHTML = '';
+      showToast(pollActive ? 'Your Page poll has been published.' : 'Your Page post has been published.');
       updateTabUI('all');
       const url = new URL(location.href); url.searchParams.set('tab', 'all');
       history.pushState({frnxupPageTab:'all'}, '', `${url.pathname}${url.search}`);
@@ -822,7 +852,7 @@
       if (postId) await FX.client.from('posts').delete().eq('id', postId);
       if (uploaded.length) await FX.client.storage.from('frnxup-media').remove(uploaded.map(item => item.media_path));
       message.textContent = error.message || 'Your post could not be published. Your text has been kept.';
-    } finally { submit.disabled = false; }
+    } finally { submit.disabled = false; if (topSubmit) topSubmit.disabled = false; }
   }
 
   function openEditPost(postId) {
@@ -921,6 +951,7 @@
     $('#page-share-button').addEventListener('click', sharePage);
     $('#page-create-post-button').addEventListener('click', openPostModal);
     $('#page-composer-open').addEventListener('click', openPostModal);
+    $('#add-poll-option')?.addEventListener('click', () => { const fields = document.querySelectorAll('#page-post-form .poll-option'); if (fields.length >= 6) return showToast('A poll can have up to six options.'); const input = document.createElement('input'); input.className = 'poll-option'; input.maxLength = 80; input.placeholder = `Option ${fields.length + 1}`; $('#poll-options').append(input); });
     $('#page-edit-button').addEventListener('click', openEditPage);
     $('#page-change-cover').addEventListener('click', () => $('#page-cover-input').click());
     $('#page-change-avatar').addEventListener('click', () => $('#page-avatar-input').click());
