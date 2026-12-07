@@ -1,0 +1,933 @@
+var __assign = (this && this.__assign) || function () {
+    __assign = Object.assign || function(t) {
+        for (var s, i = 1, n = arguments.length; i < n; i++) {
+            s = arguments[i];
+            for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p))
+                t[p] = s[p];
+        }
+        return t;
+    };
+    return __assign.apply(this, arguments);
+};
+var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+var __generator = (this && this.__generator) || function (thisArg, body) {
+    var _ = { label: 0, sent: function() { if (t[0] & 1) throw t[1]; return t[1]; }, trys: [], ops: [] }, f, y, t, g = Object.create((typeof Iterator === "function" ? Iterator : Object).prototype);
+    return g.next = verb(0), g["throw"] = verb(1), g["return"] = verb(2), typeof Symbol === "function" && (g[Symbol.iterator] = function() { return this; }), g;
+    function verb(n) { return function (v) { return step([n, v]); }; }
+    function step(op) {
+        if (f) throw new TypeError("Generator is already executing.");
+        while (g && (g = 0, op[0] && (_ = 0)), _) try {
+            if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
+            if (y = 0, t) op = [op[0] & 2, t.value];
+            switch (op[0]) {
+                case 0: case 1: t = op; break;
+                case 4: _.label++; return { value: op[1], done: false };
+                case 5: _.label++; y = op[1]; op = [0]; continue;
+                case 7: op = _.ops.pop(); _.trys.pop(); continue;
+                default:
+                    if (!(t = _.trys, t = t.length > 0 && t[t.length - 1]) && (op[0] === 6 || op[0] === 2)) { _ = 0; continue; }
+                    if (op[0] === 3 && (!t || (op[1] > t[0] && op[1] < t[3]))) { _.label = op[1]; break; }
+                    if (op[0] === 6 && _.label < t[1]) { _.label = t[1]; t = op; break; }
+                    if (t && _.label < t[2]) { _.label = t[2]; _.ops.push(op); break; }
+                    if (t[2]) _.ops.pop();
+                    _.trys.pop(); continue;
+            }
+            op = body.call(thisArg, _);
+        } catch (e) { op = [6, e]; y = 0; } finally { f = t = 0; }
+        if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
+    }
+};
+var __read = (this && this.__read) || function (o, n) {
+    var m = typeof Symbol === "function" && o[Symbol.iterator];
+    if (!m) return o;
+    var i = m.call(o), r, ar = [], e;
+    try {
+        while ((n === void 0 || n-- > 0) && !(r = i.next()).done) ar.push(r.value);
+    }
+    catch (error) { e = { error: error }; }
+    finally {
+        try {
+            if (r && !r.done && (m = i["return"])) m.call(i);
+        }
+        finally { if (e) throw e.error; }
+    }
+    return ar;
+};
+var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
+    if (pack || arguments.length === 2) for (var i = 0, l = from.length, ar; i < l; i++) {
+        if (ar || !(i in from)) {
+            if (!ar) ar = Array.prototype.slice.call(from, 0, i);
+            ar[i] = from[i];
+        }
+    }
+    return to.concat(ar || Array.prototype.slice.call(from));
+};
+(function () {
+    var $ = FX.qs;
+    var cid = new URLSearchParams(location.search).get('id');
+    var selectedFriends = [];
+    var selectedNames = new Map();
+    var chatKind = 'dm';
+    var replyTo = null;
+    var realtimeChannel = null;
+    var avatar = function (name, url, extra) {
+        if (extra === void 0) { extra = ''; }
+        return url
+            ? "<div class=\"avatar ".concat(extra, "\"><img src=\"").concat(FX.esc(url), "\" alt=\"\"></div>")
+            : "<div class=\"avatar ".concat(extra, "\">").concat(FX.esc((name || 'F').trim().slice(0, 2).toUpperCase()), "</div>");
+    };
+    function friendIds() {
+        return __awaiter(this, void 0, void 0, function () {
+            var _a, data, error;
+            return __generator(this, function (_b) {
+                switch (_b.label) {
+                    case 0: return [4 /*yield*/, FX.client.from('friendships')
+                            .select('user_a,user_b')
+                            .or("user_a.eq.".concat(FX.user.id, ",user_b.eq.").concat(FX.user.id))];
+                    case 1:
+                        _a = _b.sent(), data = _a.data, error = _a.error;
+                        if (error)
+                            throw error;
+                        return [2 /*return*/, (data || []).map(function (row) { return row.user_a === FX.user.id ? row.user_b : row.user_a; })];
+                }
+            });
+        });
+    }
+    function renderSelected() {
+        var host = $('#selected-friends');
+        if (!host)
+            return;
+        host.innerHTML = selectedFriends.map(function (id) { return "<span class=\"selected-friend\">".concat(FX.esc(selectedNames.get(id) || 'Friend'), "<button type=\"button\" data-unselect-person=\"").concat(id, "\" aria-label=\"Remove ").concat(FX.esc(selectedNames.get(id) || 'friend'), "\">\u00D7</button></span>"); }).join('');
+        if (!selectedFriends.length)
+            host.innerHTML = "<small class=\"muted\">".concat(chatKind === 'dm' ? 'Select one friend to start a private conversation.' : 'Select friends to add to your private group.', "</small>");
+    }
+    function renderFriendRows(rows) {
+        var host = $('#chat-friend-results');
+        host.innerHTML = rows.map(function (person) {
+            var name = person.display_name || person.username || 'Frnxup member';
+            var picked = selectedFriends.includes(person.id);
+            return "<button type=\"button\" class=\"chat-friend-row ".concat(picked ? 'picked' : '', "\" data-person=\"").concat(person.id, "\">\n        ").concat(avatar(name, person.avatar_url, 'sm'), "\n        <span class=\"grow\"><b>").concat(FX.esc(name), "</b><small>@").concat(FX.esc(person.username || 'member'), "</small></span>\n        <span class=\"friend-select-mark\">").concat(picked ? '✓' : '+', "</span>\n      </button>");
+        }).join('') || '<div class="empty">No matching friends found.</div>';
+    }
+    function searchFriends() {
+        return __awaiter(this, void 0, void 0, function () {
+            var host, q, ids, query, _a, data, error, rows, error_1;
+            var _this = this;
+            return __generator(this, function (_b) {
+                switch (_b.label) {
+                    case 0:
+                        host = $('#chat-friend-results');
+                        q = $('#chat-friend-search').value.trim().replace(/[(),]/g, ' ');
+                        host.innerHTML = '<div class="empty">Searching your friends…</div>';
+                        _b.label = 1;
+                    case 1:
+                        _b.trys.push([1, 5, , 6]);
+                        return [4 /*yield*/, friendIds()];
+                    case 2:
+                        ids = _b.sent();
+                        if (!ids.length) {
+                            host.innerHTML = '<div class="empty">Add friends before starting a one-to-one or group conversation.</div>';
+                            return [2 /*return*/];
+                        }
+                        query = FX.client.from('profiles').select('id,username,display_name,avatar_path').in('id', ids).order('display_name').limit(50);
+                        if (q)
+                            query = query.or("username.ilike.%".concat(q, "%,display_name.ilike.%").concat(q, "%"));
+                        return [4 /*yield*/, query];
+                    case 3:
+                        _a = _b.sent(), data = _a.data, error = _a.error;
+                        if (error)
+                            throw error;
+                        return [4 /*yield*/, Promise.all((data || []).map(function (person) { return __awaiter(_this, void 0, void 0, function () {
+                                var _a, _b;
+                                var _c;
+                                return __generator(this, function (_d) {
+                                    switch (_d.label) {
+                                        case 0:
+                                            _a = [__assign({}, person)];
+                                            _c = {};
+                                            if (!person.avatar_path) return [3 /*break*/, 2];
+                                            return [4 /*yield*/, FX.mediaUrl(person.avatar_path)];
+                                        case 1:
+                                            _b = _d.sent();
+                                            return [3 /*break*/, 3];
+                                        case 2:
+                                            _b = '';
+                                            _d.label = 3;
+                                        case 3: return [2 /*return*/, (__assign.apply(void 0, _a.concat([(_c.avatar_url = _b, _c)])))];
+                                    }
+                                });
+                            }); }))];
+                    case 4:
+                        rows = _b.sent();
+                        rows.forEach(function (person) { return selectedNames.set(person.id, person.display_name || person.username); });
+                        renderSelected();
+                        renderFriendRows(rows);
+                        return [3 /*break*/, 6];
+                    case 5:
+                        error_1 = _b.sent();
+                        host.innerHTML = "<div class=\"empty\">".concat(FX.esc(error_1.message), "</div>");
+                        return [3 /*break*/, 6];
+                    case 6: return [2 /*return*/];
+                }
+            });
+        });
+    }
+    function setChatKind(kind) {
+        chatKind = kind;
+        selectedFriends = [];
+        selectedNames.clear();
+        FX.qsa('[data-chat-kind]').forEach(function (button) { return button.classList.toggle('active', button.dataset.chatKind === kind); });
+        $('#group-name-wrap').hidden = kind !== 'group';
+        $('#start-dm').hidden = kind !== 'dm';
+        $('#start-group').hidden = kind !== 'group';
+        $('#group-name').value = '';
+        renderSelected();
+        searchFriends();
+    }
+    function createChat(kind) {
+        return __awaiter(this, void 0, void 0, function () {
+            var title, _a, data, error, error_2;
+            return __generator(this, function (_b) {
+                switch (_b.label) {
+                    case 0:
+                        if (kind === 'dm' && selectedFriends.length !== 1) {
+                            FX.toast('Choose exactly one friend for a private conversation.');
+                            return [2 /*return*/];
+                        }
+                        if (kind === 'group' && selectedFriends.length < 1) {
+                            FX.toast('Choose at least one friend for the group.');
+                            return [2 /*return*/];
+                        }
+                        title = kind === 'group' ? $('#group-name').value.trim() : null;
+                        if (kind === 'group' && !title) {
+                            FX.toast('Give your group a name.');
+                            $('#group-name').focus();
+                            return [2 /*return*/];
+                        }
+                        _b.label = 1;
+                    case 1:
+                        _b.trys.push([1, 3, , 4]);
+                        return [4 /*yield*/, FX.client.rpc('create_conversation', {
+                                p_kind: kind,
+                                p_title: title,
+                                p_member_ids: selectedFriends
+                            })];
+                    case 2:
+                        _a = _b.sent(), data = _a.data, error = _a.error;
+                        if (error)
+                            throw error;
+                        location.href = "chat.html?id=".concat(encodeURIComponent(data));
+                        return [3 /*break*/, 4];
+                    case 3:
+                        error_2 = _b.sent();
+                        FX.toast(error_2.message);
+                        return [3 /*break*/, 4];
+                    case 4: return [2 /*return*/];
+                }
+            });
+        });
+    }
+    function setupSuggestionCarousel(root) {
+        var _a, _b;
+        var section = root === null || root === void 0 ? void 0 : root.querySelector('.people-suggestions');
+        var track = section === null || section === void 0 ? void 0 : section.querySelector('.suggestion-track');
+        var previous = section === null || section === void 0 ? void 0 : section.querySelector('[data-suggestion-scroll="prev"]');
+        var next = section === null || section === void 0 ? void 0 : section.querySelector('[data-suggestion-scroll="next"]');
+        if (!section || !track || !previous || !next || track.dataset.carouselReady === 'true')
+            return;
+        var cards = function () { return Array.from(track.querySelectorAll('.suggestion-card')); };
+        var motionPreference = (_a = window.matchMedia) === null || _a === void 0 ? void 0 : _a.call(window, '(prefers-reduced-motion: reduce)');
+        var reducedMotion = function () { return Boolean(motionPreference === null || motionPreference === void 0 ? void 0 : motionPreference.matches); };
+        var autoplayTimer = null;
+        var resumeTimer = null;
+        var hovering = false;
+        var focused = false;
+        var interacting = false;
+        var pageVisible = !document.hidden;
+        track.dataset.carouselReady = 'true';
+        section.setAttribute('role', 'region');
+        section.setAttribute('aria-roledescription', 'carousel');
+        section.setAttribute('aria-label', 'People you may know');
+        track.setAttribute('aria-live', 'off');
+        function maxScroll() {
+            return Math.max(0, track.scrollWidth - track.clientWidth);
+        }
+        function updateControls() {
+            var canMove = cards().length > 1 && maxScroll() > 2;
+            previous.disabled = !canMove;
+            next.disabled = !canMove;
+            previous.setAttribute('aria-disabled', String(!canMove));
+            next.setAttribute('aria-disabled', String(!canMove));
+            section.classList.toggle('suggestions-can-slide', canMove);
+        }
+        function move(direction, automatic) {
+            if (automatic === void 0) { automatic = false; }
+            var list = cards();
+            var maximum = maxScroll();
+            if (list.length < 2 || maximum <= 2) {
+                updateControls();
+                return;
+            }
+            var firstCard = list[0];
+            var cardWidth = (firstCard === null || firstCard === void 0 ? void 0 : firstCard.getBoundingClientRect().width) || 270;
+            var gap = parseFloat(getComputedStyle(track).columnGap || getComputedStyle(track).gap) || 13;
+            var step = cardWidth + gap;
+            var current = Math.max(0, track.scrollLeft);
+            var target;
+            if (direction > 0)
+                target = current >= maximum - 3 ? 0 : Math.min(maximum, current + step);
+            else
+                target = current <= 3 ? maximum : Math.max(0, current - step);
+            track.scrollTo({ left: target, behavior: reducedMotion() ? 'auto' : 'smooth' });
+            if (automatic)
+                track.setAttribute('aria-label', 'People you may know. Automatically showing suggested members.');
+        }
+        function clearAutoplay() {
+            if (autoplayTimer)
+                window.clearTimeout(autoplayTimer);
+            autoplayTimer = null;
+        }
+        function canAutoplay() {
+            return !reducedMotion() && pageVisible && !hovering && !focused && !interacting && cards().length > 1 && maxScroll() > 2;
+        }
+        function scheduleAutoplay(delay) {
+            if (delay === void 0) { delay = 4300; }
+            clearAutoplay();
+            if (!canAutoplay())
+                return;
+            autoplayTimer = window.setTimeout(function () {
+                if (!canAutoplay())
+                    return;
+                move(1, true);
+                scheduleAutoplay(4300);
+            }, delay);
+        }
+        function pauseForInteraction() {
+            interacting = true;
+            clearAutoplay();
+            if (resumeTimer)
+                window.clearTimeout(resumeTimer);
+        }
+        function resumeAfterInteraction() {
+            if (resumeTimer)
+                window.clearTimeout(resumeTimer);
+            resumeTimer = window.setTimeout(function () {
+                interacting = false;
+                scheduleAutoplay(1800);
+            }, 7000);
+        }
+        previous.addEventListener('click', function () { move(-1); scheduleAutoplay(6500); });
+        next.addEventListener('click', function () { move(1); scheduleAutoplay(6500); });
+        track.addEventListener('scroll', updateControls, { passive: true });
+        section.addEventListener('mouseenter', function () { hovering = true; clearAutoplay(); });
+        section.addEventListener('mouseleave', function () { hovering = false; scheduleAutoplay(1800); });
+        section.addEventListener('focusin', function () { focused = true; clearAutoplay(); });
+        section.addEventListener('focusout', function () {
+            window.setTimeout(function () {
+                focused = section.contains(document.activeElement);
+                if (!focused)
+                    scheduleAutoplay(2500);
+            }, 0);
+        });
+        section.addEventListener('touchstart', pauseForInteraction, { passive: true });
+        section.addEventListener('touchend', resumeAfterInteraction, { passive: true });
+        section.addEventListener('touchcancel', resumeAfterInteraction, { passive: true });
+        section.addEventListener('pointerdown', pauseForInteraction, { passive: true });
+        section.addEventListener('pointerup', resumeAfterInteraction, { passive: true });
+        document.addEventListener('visibilitychange', function () {
+            pageVisible = !document.hidden;
+            if (pageVisible)
+                scheduleAutoplay(1800);
+            else
+                clearAutoplay();
+        });
+        (_b = motionPreference === null || motionPreference === void 0 ? void 0 : motionPreference.addEventListener) === null || _b === void 0 ? void 0 : _b.call(motionPreference, 'change', function () {
+            if (reducedMotion())
+                clearAutoplay();
+            else
+                scheduleAutoplay(1800);
+        });
+        if ('ResizeObserver' in window) {
+            var observer = new ResizeObserver(updateControls);
+            observer.observe(track);
+            observer.observe(section);
+        }
+        else {
+            window.addEventListener('resize', updateControls, { passive: true });
+        }
+        window.requestAnimationFrame(function () {
+            updateControls();
+            scheduleAutoplay(4300);
+        });
+    }
+    function loadSuggestions() {
+        return __awaiter(this, void 0, void 0, function () {
+            var _a, data, error, ids, profiles, paths, rows;
+            var _this = this;
+            return __generator(this, function (_b) {
+                switch (_b.label) {
+                    case 0: return [4 /*yield*/, FX.client.rpc('frnxup_friend_suggestions', { p_limit: 8 })];
+                    case 1:
+                        _a = _b.sent(), data = _a.data, error = _a.error;
+                        if (error || !(data === null || data === void 0 ? void 0 : data.length))
+                            return [2 /*return*/, ''];
+                        ids = data.map(function (person) { return person.id; });
+                        return [4 /*yield*/, FX.client.from('profiles').select('id,avatar_path').in('id', ids)];
+                    case 2:
+                        profiles = (_b.sent()).data;
+                        paths = new Map((profiles || []).map(function (profile) { return [profile.id, profile.avatar_path]; }));
+                        return [4 /*yield*/, Promise.all(data.map(function (person) { return __awaiter(_this, void 0, void 0, function () {
+                                var _a, _b;
+                                var _c;
+                                return __generator(this, function (_d) {
+                                    switch (_d.label) {
+                                        case 0:
+                                            _a = [__assign({}, person)];
+                                            _c = {};
+                                            if (!paths.get(person.id)) return [3 /*break*/, 2];
+                                            return [4 /*yield*/, FX.mediaUrl(paths.get(person.id))];
+                                        case 1:
+                                            _b = _d.sent();
+                                            return [3 /*break*/, 3];
+                                        case 2:
+                                            _b = '';
+                                            _d.label = 3;
+                                        case 3: return [2 /*return*/, (__assign.apply(void 0, _a.concat([(_c.avatar_url = _b, _c)])))];
+                                    }
+                                });
+                            }); }))];
+                    case 3:
+                        rows = _b.sent();
+                        return [2 /*return*/, "<section class=\"people-suggestions\">\n      <div class=\"suggestions-heading\"><h2>People you may know <span aria-label=\"Suggestions based on your network\">i</span></h2><div class=\"suggestion-heading-actions\"><a href=\"/Friends/suggestions.html\" aria-label=\"See all suggestions\">See all</a><button type=\"button\" data-suggestion-scroll=\"prev\" aria-label=\"Show previous people\" title=\"Previous people\">\u2039</button><button type=\"button\" data-suggestion-scroll=\"next\" aria-label=\"Show next people\" title=\"Next people\">\u203A</button></div></div>\n      <div class=\"suggestion-track-wrap\"><div class=\"suggestion-track\" tabindex=\"0\" aria-label=\"Swipe or scroll horizontally to see suggested members\">".concat(rows.map(function (person) {
+                                var name = person.display_name || person.username || 'Frnxup member';
+                                var count = Number(person.mutual_count || person.mutual_friends || 0);
+                                return "<article class=\"suggestion-card\" data-suggestion=\"".concat(person.id, "\">\n          <button class=\"suggestion-dismiss\" data-dismiss-suggestion=\"").concat(person.id, "\" type=\"button\" aria-label=\"Hide suggestion\">\u00D7</button>\n          <a class=\"avatar suggestion-avatar\" href=\"/Dashboard/profile.html?id=").concat(encodeURIComponent(person.id), "\" aria-label=\"View ").concat(FX.esc(name), " profile\"><span class=\"suggestion-avatar-fallback\">").concat(FX.esc(name.trim().slice(0, 2).toUpperCase()), "</span>").concat(person.avatar_url ? "<img src=\"".concat(FX.esc(person.avatar_url), "\" alt=\"").concat(FX.esc(name), " profile picture\" loading=\"lazy\" decoding=\"async\" onerror=\"this.remove()\">") : '', "</a>\n          <b class=\"suggestion-name\">").concat(FX.esc(name), "</b>\n          <small class=\"suggestion-mutual\">").concat(count, " mutual friend").concat(count === 1 ? '' : 's', "</small>\n          <button class=\"suggestion-add\" data-add-person=\"").concat(person.id, "\" type=\"button\">\uFF0B Add Friend</button>\n        </article>");
+                            }).join(''), "</div></div>\n    </section>")];
+                }
+            });
+        });
+    }
+    function loadConversations() {
+        return __awaiter(this, void 0, void 0, function () {
+            var host, _a, data, error, byId, rows, ids, latest, messages, suggestionMarkup, rendered;
+            var _this = this;
+            return __generator(this, function (_b) {
+                switch (_b.label) {
+                    case 0:
+                        host = $('#conversation-list');
+                        return [4 /*yield*/, FX.client.from('conversation_members')
+                                .select('conversation_id,joined_at,conversations(id,kind,title,last_message_at,conversation_members(user_id,profiles(username,display_name,avatar_path)))')
+                                .eq('user_id', FX.user.id)];
+                    case 1:
+                        _a = _b.sent(), data = _a.data, error = _a.error;
+                        if (error) {
+                            host.innerHTML = "<div class=\"empty\">".concat(FX.esc(error.message), "</div>");
+                            return [2 /*return*/];
+                        }
+                        byId = new Map();
+                        (data || []).forEach(function (row) { if (row.conversations)
+                            byId.set(row.conversations.id, row.conversations); });
+                        rows = __spreadArray([], __read(byId.values()), false).filter(function (row) { return row.kind !== 'group' || FX.settings.groups_enabled !== false; }).sort(function (a, b) { return new Date(b.last_message_at) - new Date(a.last_message_at); });
+                        ids = rows.map(function (row) { return row.id; });
+                        latest = new Map();
+                        if (!ids.length) return [3 /*break*/, 3];
+                        return [4 /*yield*/, FX.client.from('messages')
+                                .select('id,conversation_id,body,media_type,sender_id,created_at,deleted_at')
+                                .in('conversation_id', ids)
+                                .order('created_at', { ascending: false })
+                                .limit(Math.max(200, ids.length * 5))];
+                    case 2:
+                        messages = (_b.sent()).data;
+                        (messages || []).forEach(function (message) { if (!latest.has(message.conversation_id))
+                            latest.set(message.conversation_id, message); });
+                        _b.label = 3;
+                    case 3: return [4 /*yield*/, loadSuggestions()];
+                    case 4:
+                        suggestionMarkup = _b.sent();
+                        return [4 /*yield*/, Promise.all(rows.map(function (conversation) { return __awaiter(_this, void 0, void 0, function () {
+                                var peers, name, first, avatarUrl, _a, message, preview, stamp, groupCount;
+                                var _b;
+                                return __generator(this, function (_c) {
+                                    switch (_c.label) {
+                                        case 0:
+                                            peers = (conversation.conversation_members || []).filter(function (member) { return member.user_id !== FX.user.id; });
+                                            name = conversation.title || peers.map(function (member) { var _a, _b; return ((_a = member.profiles) === null || _a === void 0 ? void 0 : _a.display_name) || ((_b = member.profiles) === null || _b === void 0 ? void 0 : _b.username); }).join(', ') || 'Private conversation';
+                                            first = (_b = peers[0]) === null || _b === void 0 ? void 0 : _b.profiles;
+                                            if (!(conversation.kind === 'dm' && (first === null || first === void 0 ? void 0 : first.avatar_path))) return [3 /*break*/, 2];
+                                            return [4 /*yield*/, FX.mediaUrl(first.avatar_path)];
+                                        case 1:
+                                            _a = _c.sent();
+                                            return [3 /*break*/, 3];
+                                        case 2:
+                                            _a = '';
+                                            _c.label = 3;
+                                        case 3:
+                                            avatarUrl = _a;
+                                            message = latest.get(conversation.id);
+                                            preview = message ? (message.deleted_at ? 'Message deleted' : message.body || (message.media_type ? 'Shared a file' : 'New message')) : 'Start a conversation';
+                                            stamp = (message === null || message === void 0 ? void 0 : message.created_at) || conversation.last_message_at;
+                                            groupCount = (conversation.conversation_members || []).length;
+                                            return [2 /*return*/, "<a class=\"message-row\" data-conversation-row href=\"chat.html?id=".concat(encodeURIComponent(conversation.id), "\">\n        ").concat(avatar(conversation.kind === 'group' ? 'G' : name, avatarUrl, 'message-avatar'), "\n        <span class=\"message-row-copy\"><b>").concat(FX.esc(name), "</b><small>").concat(conversation.kind === 'group' ? "Group chat \u00B7 ".concat(groupCount, " members") : 'One-to-one message', "</small><span>").concat(FX.esc(preview), "</span></span>\n        <time>").concat(FX.esc(FX.relative(stamp)), "</time>\n      </a>")];
+                                    }
+                                });
+                            }); }))];
+                    case 5:
+                        rendered = _b.sent();
+                        if (rendered.length) {
+                            host.innerHTML = rendered.slice(0, 2).join('') + suggestionMarkup + rendered.slice(2).join('');
+                        }
+                        else {
+                            host.innerHTML = (suggestionMarkup || '') + '<div class="messages-empty">No conversations yet. Start a private message with one friend or create a group chat.</div>';
+                        }
+                        if (!suggestionMarkup && !rendered.length)
+                            host.innerHTML = '<div class="messages-empty">No conversations or friend suggestions yet.</div>';
+                        setupSuggestionCarousel(host);
+                        return [2 /*return*/];
+                }
+            });
+        });
+    }
+    function addFriend(id, button) {
+        return __awaiter(this, void 0, void 0, function () {
+            var error, error_3;
+            return __generator(this, function (_a) {
+                switch (_a.label) {
+                    case 0:
+                        button.disabled = true;
+                        _a.label = 1;
+                    case 1:
+                        _a.trys.push([1, 3, , 4]);
+                        return [4 /*yield*/, FX.client.rpc('frnxup_send_friend_request', { p_receiver_id: id })];
+                    case 2:
+                        error = (_a.sent()).error;
+                        if (error)
+                            throw error;
+                        button.textContent = 'Request sent';
+                        button.classList.add('sent');
+                        FX.toast('Friend request sent.');
+                        return [3 /*break*/, 4];
+                    case 3:
+                        error_3 = _a.sent();
+                        button.disabled = false;
+                        FX.toast(error_3.message);
+                        return [3 /*break*/, 4];
+                    case 4: return [2 /*return*/];
+                }
+            });
+        });
+    }
+    function loadChat() {
+        return __awaiter(this, void 0, void 0, function () {
+            var _a, conversation, error, members, peers, names, myMembership, manager;
+            return __generator(this, function (_b) {
+                switch (_b.label) {
+                    case 0: return [4 /*yield*/, FX.client.from('conversations')
+                            .select('id,kind,title,created_by,conversation_members(user_id,role,profiles(username,display_name,avatar_path))')
+                            .eq('id', cid).single()];
+                    case 1:
+                        _a = _b.sent(), conversation = _a.data, error = _a.error;
+                        if (error) {
+                            FX.toast(error.message);
+                            return [2 /*return*/];
+                        }
+                        if (conversation.kind === 'group' && FX.settings.groups_enabled === false) {
+                            $('#chat-messages').innerHTML = '<div class="empty">Group chats are temporarily disabled by Frnxup administrators.</div>';
+                            $('#message-input').disabled = true;
+                            $('#send-message').disabled = true;
+                            $('#group-tools').hidden = true;
+                            return [2 /*return*/];
+                        }
+                        members = conversation.conversation_members || [];
+                        peers = members.filter(function (member) { return member.user_id !== FX.user.id; });
+                        names = peers.map(function (member) { var _a, _b; return ((_a = member.profiles) === null || _a === void 0 ? void 0 : _a.display_name) || ((_b = member.profiles) === null || _b === void 0 ? void 0 : _b.username); }).filter(Boolean);
+                        $('#chat-title').textContent = conversation.title || names.join(', ') || 'Private chat';
+                        $('#chat-subtitle').textContent = conversation.kind === 'group' ? "Group conversation \u00B7 ".concat(members.length, " members") : 'One-to-one conversation';
+                        myMembership = members.find(function (member) { return member.user_id === FX.user.id; });
+                        manager = (myMembership === null || myMembership === void 0 ? void 0 : myMembership.role) === 'admin' || conversation.created_by === FX.user.id;
+                        if (conversation.kind === 'group') {
+                            $('#group-tools').hidden = false;
+                            $('#group-add-member').hidden = !manager;
+                            $('#group-members').innerHTML = members.map(function (member) { var _a, _b; return "<span class=\"tag\">".concat(FX.esc(((_a = member.profiles) === null || _a === void 0 ? void 0 : _a.display_name) || ((_b = member.profiles) === null || _b === void 0 ? void 0 : _b.username) || 'Member')).concat(manager && member.user_id !== conversation.created_by ? " <button data-group-remove=\"".concat(member.user_id, "\" aria-label=\"Remove member\">\u00D7</button>") : '', "</span>"); }).join('');
+                        }
+                        else {
+                            $('#group-tools').hidden = true;
+                        }
+                        return [4 /*yield*/, loadMessages()];
+                    case 2:
+                        _b.sent();
+                        if (!realtimeChannel) {
+                            realtimeChannel = FX.client.channel("frnxup-chat-".concat(cid)).on('postgres_changes', {
+                                event: 'INSERT', schema: 'public', table: 'messages', filter: "conversation_id=eq.".concat(cid)
+                            }, function () { return loadMessages(); }).subscribe();
+                        }
+                        return [2 /*return*/];
+                }
+            });
+        });
+    }
+    function loadMessages() {
+        return __awaiter(this, void 0, void 0, function () {
+            var host, _a, data, error, urls, messageMap, unread;
+            return __generator(this, function (_b) {
+                switch (_b.label) {
+                    case 0:
+                        host = $('#chat-messages');
+                        return [4 /*yield*/, FX.client.from('messages')
+                                .select('id,body,media_path,media_type,created_at,sender_id,reply_to,edited_at,deleted_at,profiles!messages_sender_id_fkey(username,display_name),message_receipts(user_id,read_at)')
+                                .eq('conversation_id', cid).order('created_at', { ascending: true }).limit(500)];
+                    case 1:
+                        _a = _b.sent(), data = _a.data, error = _a.error;
+                        if (error) {
+                            host.innerHTML = "<div class=\"empty\">".concat(FX.esc(error.message), "</div>");
+                            return [2 /*return*/];
+                        }
+                        return [4 /*yield*/, Promise.all((data || []).map(function (message) { return FX.mediaUrl(message.media_path); }))];
+                    case 2:
+                        urls = _b.sent();
+                        messageMap = new Map((data || []).map(function (message) { return [message.id, message]; }));
+                        host.innerHTML = (data || []).map(function (message, index) {
+                            var _a, _b;
+                            var own = message.sender_id === FX.user.id;
+                            var text = message.deleted_at ? 'This message was deleted' : message.body;
+                            var seen = (message.message_receipts || []).filter(function (receipt) { return receipt.read_at; }).length;
+                            var reply = message.reply_to ? messageMap.get(message.reply_to) : null;
+                            var author = ((_a = message.profiles) === null || _a === void 0 ? void 0 : _a.display_name) || ((_b = message.profiles) === null || _b === void 0 ? void 0 : _b.username) || 'Member';
+                            return "<article class=\"message-bubble ".concat(own ? 'mine' : '', "\" style=\"align-self:").concat(own ? 'flex-end' : 'flex-start', "\">\n        <b class=\"message-author\">").concat(FX.esc(own ? 'You' : author), "</b>\n        ").concat(reply ? "<small class=\"message-reply-preview\">\u21B3 ".concat(FX.esc(reply.body || 'Attachment'), "</small>") : '', "\n        ").concat(text ? "<div class=\"message-body\">".concat(FX.esc(text), "</div>") : '', "\n        ").concat(urls[index] ? (message.media_type === 'video' ? "<video src=\"".concat(urls[index], "\" controls playsinline></video>") : message.media_type === 'audio' ? "<audio src=\"".concat(urls[index], "\" controls></audio>") : "<img src=\"".concat(urls[index], "\" alt=\"Message attachment\">")) : '', "\n        <small class=\"message-time\">").concat(FX.esc(FX.relative(message.created_at)), " ").concat(message.edited_at ? '· edited' : '', " ").concat(own && seen ? "\u00B7 Seen by ".concat(seen) : '', "</small>\n        ").concat(!message.deleted_at ? "<div class=\"msg-tools\"><button data-reply=\"".concat(message.id, "\" data-name=\"").concat(FX.esc(author), "\">Reply</button>").concat(own ? "<button data-edit=\"".concat(message.id, "\">Edit</button><button data-delete=\"").concat(message.id, "\">Delete</button>") : '', "</div>") : '', "\n      </article>");
+                        }).join('') || '<div class="empty">Start the conversation.</div>';
+                        host.scrollTop = host.scrollHeight;
+                        unread = (data || []).filter(function (message) { return message.sender_id !== FX.user.id && !(message.message_receipts || []).some(function (receipt) { return receipt.user_id === FX.user.id && receipt.read_at; }); });
+                        if (!unread.length) return [3 /*break*/, 4];
+                        return [4 /*yield*/, FX.client.from('message_receipts').upsert(unread.map(function (message) { return ({ message_id: message.id, user_id: FX.user.id, read_at: new Date().toISOString() }); }), { onConflict: 'message_id,user_id' })];
+                    case 3:
+                        _b.sent();
+                        _b.label = 4;
+                    case 4: return [2 /*return*/];
+                }
+            });
+        });
+    }
+    function sendMessage() {
+        return __awaiter(this, arguments, void 0, function (overrideFile) {
+            var body, file, path, type, error, error_4;
+            var _a;
+            if (overrideFile === void 0) { overrideFile = null; }
+            return __generator(this, function (_b) {
+                switch (_b.label) {
+                    case 0:
+                        body = $('#message-input').value.trim();
+                        file = overrideFile || $('#message-file').files[0];
+                        if (!body && !file)
+                            return [2 /*return*/];
+                        _b.label = 1;
+                    case 1:
+                        _b.trys.push([1, 5, , 6]);
+                        path = null;
+                        type = null;
+                        if (!file) return [3 /*break*/, 3];
+                        return [4 /*yield*/, FX.upload(file, 'messages')];
+                    case 2:
+                        path = _b.sent();
+                        type = file.type.startsWith('video/') ? 'video' : file.type.startsWith('audio/') ? 'audio' : 'image';
+                        _b.label = 3;
+                    case 3: return [4 /*yield*/, FX.client.from('messages').insert({
+                            conversation_id: cid, sender_id: FX.user.id,
+                            body: body,
+                            media_path: path, media_type: type, reply_to: replyTo
+                        })];
+                    case 4:
+                        error = (_b.sent()).error;
+                        if (error)
+                            throw error;
+                        $('#message-input').value = '';
+                        $('#message-file').value = '';
+                        (_a = document.querySelector('.fx-upload-preview[data-for="message-file"]')) === null || _a === void 0 ? void 0 : _a.replaceChildren();
+                        $('#reply-context').textContent = '';
+                        replyTo = null;
+                        loadMessages();
+                        return [3 /*break*/, 6];
+                    case 5:
+                        error_4 = _b.sent();
+                        FX.toast(error_4.message);
+                        return [3 /*break*/, 6];
+                    case 6: return [2 /*return*/];
+                }
+            });
+        });
+    }
+    document.addEventListener('DOMContentLoaded', function () { return __awaiter(void 0, void 0, void 0, function () {
+        var next, notice, recorder_1, voiceChunks_1;
+        var _a, _b, _c;
+        return __generator(this, function (_d) {
+            switch (_d.label) {
+                case 0: return [4 /*yield*/, FX.loadUser()];
+                case 1:
+                    _d.sent();
+                    if (!FX.user) {
+                        next = encodeURIComponent(location.pathname + location.search);
+                        notice = "<div class=\"empty\"><a href=\"/Auth/index.html?next=".concat(next, "\">Sign in</a> to view conversations and send messages.</div>");
+                        if ($('#conversation-list'))
+                            $('#conversation-list').innerHTML = notice;
+                        else if ($('#chat-messages'))
+                            $('#chat-messages').innerHTML = notice;
+                        return [2 /*return*/];
+                    }
+                    if (FX.settings.messaging_enabled === false) {
+                        FX.toast('Messaging is temporarily disabled by administrators.');
+                        return [2 /*return*/];
+                    }
+                    if (!$('#conversation-list')) return [3 /*break*/, 3];
+                    return [4 /*yield*/, loadConversations()];
+                case 2:
+                    _d.sent();
+                    $('#new-chat').addEventListener('click', function () {
+                        $('#chat-modal').classList.add('open');
+                        setChatKind('dm');
+                        $('#chat-friend-search').focus();
+                    });
+                    $('#close-chat-modal').addEventListener('click', function () { return $('#chat-modal').classList.remove('open'); });
+                    $('#chat-modal').addEventListener('click', function (event) { if (event.target.id === 'chat-modal')
+                        $('#chat-modal').classList.remove('open'); });
+                    FX.qsa('[data-chat-kind]').forEach(function (button) { if (button.dataset.chatKind === 'group' && FX.settings.groups_enabled === false) {
+                        button.disabled = true;
+                        button.title = 'Group chats are temporarily disabled by administrators.';
+                    } button.addEventListener('click', function () { if (!button.disabled)
+                        setChatKind(button.dataset.chatKind); }); });
+                    $('#chat-friend-search').addEventListener('input', searchFriends);
+                    $('#chat-friend-results').addEventListener('click', function (event) {
+                        var _a;
+                        var button = event.target.closest('[data-person]');
+                        if (!button)
+                            return;
+                        var id = button.dataset.person;
+                        var name = ((_a = button.querySelector('.grow b')) === null || _a === void 0 ? void 0 : _a.textContent) || 'Friend';
+                        if (selectedFriends.includes(id))
+                            selectedFriends = selectedFriends.filter(function (value) { return value !== id; });
+                        else if (chatKind === 'dm')
+                            selectedFriends = [id];
+                        else if (selectedFriends.length < 49)
+                            selectedFriends.push(id);
+                        selectedNames.set(id, name);
+                        renderSelected();
+                        $('#chat-friend-results').querySelectorAll('[data-person]').forEach(function (row) {
+                            var selected = selectedFriends.includes(row.dataset.person);
+                            row.classList.toggle('picked', selected);
+                            row.querySelector('.friend-select-mark').textContent = selected ? '✓' : '+';
+                        });
+                    });
+                    $('#selected-friends').addEventListener('click', function (event) {
+                        var button = event.target.closest('[data-unselect-person]');
+                        if (!button)
+                            return;
+                        selectedFriends = selectedFriends.filter(function (id) { return id !== button.dataset.unselectPerson; });
+                        renderSelected();
+                        $('#chat-friend-results').querySelectorAll('[data-person]').forEach(function (row) {
+                            var selected = selectedFriends.includes(row.dataset.person);
+                            row.classList.toggle('picked', selected);
+                            row.querySelector('.friend-select-mark').textContent = selected ? '✓' : '+';
+                        });
+                    });
+                    $('#start-dm').addEventListener('click', function () { return createChat('dm'); });
+                    $('#start-group').addEventListener('click', function () { return createChat('group'); });
+                    $('#toggle-chat-search').addEventListener('click', function () {
+                        var wrap = $('#chat-search-wrap');
+                        wrap.hidden = !wrap.hidden;
+                        if (!wrap.hidden)
+                            $('#chat-search').focus();
+                        else
+                            $('#chat-search').value = '';
+                        document.querySelectorAll('[data-conversation-row]').forEach(function (row) { return row.hidden = false; });
+                    });
+                    $('#chat-search').addEventListener('input', function (event) {
+                        var q = event.target.value.toLowerCase();
+                        document.querySelectorAll('[data-conversation-row]').forEach(function (row) { return row.hidden = !row.textContent.toLowerCase().includes(q); });
+                    });
+                    $('#conversation-list').addEventListener('click', function (event) { return __awaiter(void 0, void 0, void 0, function () {
+                        var add, dismiss, card;
+                        return __generator(this, function (_a) {
+                            switch (_a.label) {
+                                case 0:
+                                    add = event.target.closest('[data-add-person]');
+                                    if (!add) return [3 /*break*/, 2];
+                                    event.preventDefault();
+                                    return [4 /*yield*/, addFriend(add.dataset.addPerson, add)];
+                                case 1:
+                                    _a.sent();
+                                    return [2 /*return*/];
+                                case 2:
+                                    dismiss = event.target.closest('[data-dismiss-suggestion]');
+                                    if (dismiss) {
+                                        card = dismiss.closest('.suggestion-card');
+                                        card === null || card === void 0 ? void 0 : card.remove();
+                                        return [2 /*return*/];
+                                    }
+                                    return [2 /*return*/];
+                            }
+                        });
+                    }); });
+                    return [2 /*return*/];
+                case 3:
+                    if (!$('#chat-messages')) return [3 /*break*/, 5];
+                    if (!cid)
+                        return [2 /*return*/, FX.toast('Conversation not specified.')];
+                    return [4 /*yield*/, loadChat()];
+                case 4:
+                    _d.sent();
+                    $('#send-message').addEventListener('click', function () { return sendMessage(); });
+                    (_a = $('#group-add-member')) === null || _a === void 0 ? void 0 : _a.addEventListener('click', function () { return __awaiter(void 0, void 0, void 0, function () {
+                        var username, _a, profile, profileError, error, error_5;
+                        return __generator(this, function (_b) {
+                            switch (_b.label) {
+                                case 0:
+                                    username = prompt('Enter the exact username of your Frnxup friend to add');
+                                    if (!username)
+                                        return [2 /*return*/];
+                                    _b.label = 1;
+                                case 1:
+                                    _b.trys.push([1, 4, , 5]);
+                                    return [4 /*yield*/, FX.client.from('profiles').select('id').ilike('username', username.replace(/^@/, '')).maybeSingle()];
+                                case 2:
+                                    _a = _b.sent(), profile = _a.data, profileError = _a.error;
+                                    if (profileError || !profile)
+                                        throw new Error('Friend not found or profile is not visible.');
+                                    return [4 /*yield*/, FX.client.rpc('manage_group_member', { p_conversation_id: cid, p_user_id: profile.id, p_action: 'add' })];
+                                case 3:
+                                    error = (_b.sent()).error;
+                                    if (error)
+                                        throw error;
+                                    FX.toast('Friend added to the group.');
+                                    loadChat();
+                                    return [3 /*break*/, 5];
+                                case 4:
+                                    error_5 = _b.sent();
+                                    FX.toast(error_5.message);
+                                    return [3 /*break*/, 5];
+                                case 5: return [2 /*return*/];
+                            }
+                        });
+                    }); });
+                    (_b = $('#group-members')) === null || _b === void 0 ? void 0 : _b.addEventListener('click', function (event) { return __awaiter(void 0, void 0, void 0, function () {
+                        var button, error;
+                        return __generator(this, function (_a) {
+                            switch (_a.label) {
+                                case 0:
+                                    button = event.target.closest('[data-group-remove]');
+                                    if (!button || !confirm('Remove this member from the group?'))
+                                        return [2 /*return*/];
+                                    return [4 /*yield*/, FX.client.rpc('manage_group_member', { p_conversation_id: cid, p_user_id: button.dataset.groupRemove, p_action: 'remove' })];
+                                case 1:
+                                    error = (_a.sent()).error;
+                                    if (error)
+                                        FX.toast(error.message);
+                                    else {
+                                        FX.toast('Group member removed.');
+                                        loadChat();
+                                    }
+                                    return [2 /*return*/];
+                            }
+                        });
+                    }); });
+                    $('#chat-messages').addEventListener('click', function (event) { return __awaiter(void 0, void 0, void 0, function () {
+                        var button, next, error, error, error_6;
+                        return __generator(this, function (_a) {
+                            switch (_a.label) {
+                                case 0:
+                                    button = event.target.closest('button');
+                                    if (!button)
+                                        return [2 /*return*/];
+                                    _a.label = 1;
+                                case 1:
+                                    _a.trys.push([1, 6, , 7]);
+                                    if (button.dataset.reply) {
+                                        replyTo = button.dataset.reply;
+                                        $('#reply-context').textContent = "Replying to ".concat(button.dataset.name || 'member', " \u00B7 tap to cancel");
+                                        $('#reply-context').onclick = function () { replyTo = null; $('#reply-context').textContent = ''; };
+                                        $('#message-input').focus();
+                                    }
+                                    if (!button.dataset.edit) return [3 /*break*/, 3];
+                                    next = prompt('Edit your message');
+                                    if (next === null || !next.trim())
+                                        return [2 /*return*/];
+                                    return [4 /*yield*/, FX.client.from('messages').update({ body: next.trim(), edited_at: new Date().toISOString() }).eq('id', button.dataset.edit).eq('sender_id', FX.user.id)];
+                                case 2:
+                                    error = (_a.sent()).error;
+                                    if (error)
+                                        throw error;
+                                    loadMessages();
+                                    _a.label = 3;
+                                case 3:
+                                    if (!button.dataset.delete) return [3 /*break*/, 5];
+                                    if (!confirm('Delete this message?'))
+                                        return [2 /*return*/];
+                                    return [4 /*yield*/, FX.client.from('messages').update({ body: 'Message deleted', deleted_at: new Date().toISOString() }).eq('id', button.dataset.delete).eq('sender_id', FX.user.id)];
+                                case 4:
+                                    error = (_a.sent()).error;
+                                    if (error)
+                                        throw error;
+                                    loadMessages();
+                                    _a.label = 5;
+                                case 5: return [3 /*break*/, 7];
+                                case 6:
+                                    error_6 = _a.sent();
+                                    FX.toast(error_6.message);
+                                    return [3 /*break*/, 7];
+                                case 7: return [2 /*return*/];
+                            }
+                        });
+                    }); });
+                    recorder_1 = null;
+                    voiceChunks_1 = [];
+                    (_c = $('#record-voice')) === null || _c === void 0 ? void 0 : _c.addEventListener('click', function () { return __awaiter(void 0, void 0, void 0, function () {
+                        var stream_1, _1;
+                        return __generator(this, function (_a) {
+                            switch (_a.label) {
+                                case 0:
+                                    _a.trys.push([0, 2, , 3]);
+                                    if ((recorder_1 === null || recorder_1 === void 0 ? void 0 : recorder_1.state) === 'recording') {
+                                        recorder_1.stop();
+                                        $('#record-voice').textContent = '🎙 Voice';
+                                        return [2 /*return*/];
+                                    }
+                                    return [4 /*yield*/, navigator.mediaDevices.getUserMedia({ audio: true })];
+                                case 1:
+                                    stream_1 = _a.sent();
+                                    recorder_1 = new MediaRecorder(stream_1);
+                                    voiceChunks_1 = [];
+                                    recorder_1.ondataavailable = function (event) { if (event.data.size)
+                                        voiceChunks_1.push(event.data); };
+                                    recorder_1.onstop = function () {
+                                        var blob = new Blob(voiceChunks_1, { type: recorder_1.mimeType || 'audio/webm' });
+                                        var file = new File([blob], "voice-".concat(Date.now(), ".webm"), { type: blob.type });
+                                        stream_1.getTracks().forEach(function (track) { return track.stop(); });
+                                        sendMessage(file);
+                                    };
+                                    recorder_1.start();
+                                    $('#record-voice').textContent = '■ Stop recording';
+                                    return [3 /*break*/, 3];
+                                case 2:
+                                    _1 = _a.sent();
+                                    FX.toast('Microphone permission is unavailable on this device or browser.');
+                                    return [3 /*break*/, 3];
+                                case 3: return [2 /*return*/];
+                            }
+                        });
+                    }); });
+                    $('#message-input').addEventListener('keydown', function (event) {
+                        if (event.key === 'Enter' && !event.shiftKey) {
+                            event.preventDefault();
+                            sendMessage();
+                        }
+                    });
+                    _d.label = 5;
+                case 5: return [2 /*return*/];
+            }
+        });
+    }); });
+})();

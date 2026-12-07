@@ -1,0 +1,235 @@
+/* Frnxup universal browser compatibility layer.
+   This file is intentionally written with conservative CSS syntax. */
+
+html, body {
+  max-width: 100%;
+}
+
+html.fx-no-focus-visible :focus {
+  outline: 3px solid rgba(149, 102, 179, .62);
+  outline-offset: 2px;
+}
+
+.fx-browser-compat-notice {
+  position: sticky;
+  top: 0;
+  z-index: 99999;
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  border-bottom: 1px solid #d9c5e7;
+  background: #f7f0fb;
+  color: #39234b;
+  font: 14px/1.45 Arial, sans-serif;
+  text-align: center;
+}
+
+.fx-browser-compat-notice strong {
+  display: inline-block;
+  margin-right: 4px;
+  color: #542e6f;
+}
+
+html.fx-no-aspect-ratio .fx-home-suggestion-photo {
+  height: 0 !important;
+  padding-bottom: 100% !important;
+}
+
+html.fx-no-aspect-ratio .fx-photo-stage {
+  height: 68vw !important;
+  min-height: 260px !important;
+  max-height: 680px !important;
+}
+
+html.fx-no-aspect-ratio .fx-feed-video-card {
+  height: auto !important;
+  min-height: 200px;
+}
+
+html.fx-no-aspect-ratio .fx-feed-video-card video {
+  height: auto !important;
+  max-height: 90vh;
+}
+
+html.fx-no-aspect-ratio .fx-profile-reel-tile {
+  height: 0 !important;
+  min-height: 0 !important;
+  padding-bottom: 133.333% !important;
+}
+
+html.fx-no-aspect-ratio .fx-progress-ring {
+  width: 110px !important;
+  height: 110px !important;
+}
+
+html.fx-no-aspect-ratio .cbt-palette-btn {
+  min-height: 34px;
+}
+
+html.fx-no-dvh .fx-comments-sheet, html.fx-no-dvh .fx-unified-comments-modal .fx-unified-comments-panel, html.fx-no-dvh .fx-profile-reel-modal-panel {
+  max-height: 92vh;
+}
+
+html.fx-no-dvh .fx-photo-lightbox .fx-lightbox-panel {
+  height: 94vh;
+}
+
+html.fx-no-dvh .fx-unified-comments-panel {
+  max-height: 88vh;
+}
+
+img, video, iframe, canvas, svg {
+  max-width: 100%;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+}
+
+@media (max-width: 700px) {
+  html.fx-no-aspect-ratio .fx-photo-stage {
+    height: 100vw !important;
+    min-height: 250px !important;
+    max-height: none !important;
+  }
+
+  .fx-browser-compat-notice {
+    font-size: 13px;
+    text-align: left;
+  }
+}
+
+
+/* Inline flex layouts are annotated by the build when they use CSS gap. */
+html.fx-no-flex-gap .fx-inline-flex-gap.fx-inline-flex-row:not(.fx-inline-flex-wrap) > * + * {
+  margin-left: var(--fx-legacy-column-gap, 0px) !important;
+  margin-top: var(--fx-legacy-row-gap, 0px) !important;
+}
+
+html.fx-no-flex-gap .fx-inline-flex-gap.fx-inline-flex-row-reverse:not(.fx-inline-flex-wrap) > * + * {
+  margin-right: var(--fx-legacy-column-gap, 0px) !important;
+  margin-top: var(--fx-legacy-row-gap, 0px) !important;
+}
+
+html.fx-no-flex-gap .fx-inline-flex-gap.fx-inline-flex-column:not(.fx-inline-flex-wrap) > * + * {
+  margin-top: var(--fx-legacy-row-gap, 0px) !important;
+  margin-left: var(--fx-legacy-column-gap, 0px) !important;
+}
+
+html.fx-no-flex-gap .fx-inline-flex-gap.fx-inline-flex-wrap > * {
+  margin-right: var(--fx-legacy-column-gap, 0px) !important;
+  margin-bottom: var(--fx-legacy-row-gap, 0px) !important;
+}
+
+html.fx-no-flex-gap .fx-inline-flex-gap.fx-inline-flex-wrap {
+  margin-right: calc(-1 * var(--fx-legacy-column-gap, 0px)) !important;
+  margin-bottom: calc(-1 * var(--fx-legacy-row-gap, 0px)) !important;
+}
+
+/* Additional aspect-ratio fallbacks for media galleries, reels, marketplace and CBT. */
+html.fx-no-aspect-ratio .fx-home-suggestion-photo {
+  height: auto !important;
+  padding-bottom: 0 !important;
+}
+html.fx-no-aspect-ratio .fx-home-suggestion-photo:before {
+  content: "";
+  display: block;
+  padding-top: 100%;
+}
+
+html.fx-no-aspect-ratio .fx-profile-reel-tile {
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+}
+html.fx-no-aspect-ratio .fx-profile-reel-tile:before {
+  content: "";
+  display: block;
+  padding-top: 133.333%;
+}
+html.fx-no-aspect-ratio .fx-profile-reel-tile img, html.fx-no-aspect-ratio .fx-profile-reel-tile video {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+html.fx-no-aspect-ratio .fx-media-flow-tile {
+  height: auto !important;
+  aspect-ratio: auto !important;
+}
+html.fx-no-aspect-ratio .fx-media-flow-tile:before {
+  content: "";
+  display: block;
+  padding-top: 100%;
+}
+html.fx-no-aspect-ratio .fx-media-flow-tile:first-child:nth-last-child(1):before {
+  padding-top: 56.25%;
+}
+html.fx-no-aspect-ratio .fx-media-flow-tile img, html.fx-no-aspect-ratio .fx-media-flow-tile video {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+html.fx-no-aspect-ratio .fx-media-flow-stage {
+  height: auto !important;
+  aspect-ratio: auto !important;
+}
+html.fx-no-aspect-ratio .fx-media-flow-stage:before {
+  content: "";
+  display: block;
+  width: 100%;
+  padding-top: 62.5%;
+}
+html.fx-no-aspect-ratio .fx-media-flow-stage img, html.fx-no-aspect-ratio .fx-media-flow-stage video {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+html.fx-no-aspect-ratio .fx-feed-reel-media {
+  width: 42.75vh !important;
+  max-width: 100% !important;
+  height: 76vh !important;
+  max-height: 760px !important;
+}
+html.fx-no-aspect-ratio #feed-list > .fx-post-card-reel .fx-feed-reel-media {
+  width: 100% !important;
+  height: 88vh !important;
+  max-height: 88vh !important;
+  min-height: 360px !important;
+}
+
+html.fx-no-aspect-ratio .edu-exam-active .edu-question-nav button, html.fx-no-aspect-ratio .eca-question-nav button {
+  width: 100%;
+  height: 35px;
+  aspect-ratio: auto;
+}
+
+html.fx-no-aspect-ratio .market-card-image, html.fx-no-aspect-ratio .market-preview-tile, html.fx-no-aspect-ratio .market-item-hero {
+  height: auto !important;
+  aspect-ratio: auto !important;
+}
+html.fx-no-aspect-ratio .market-card-image:before, html.fx-no-aspect-ratio .market-preview-tile:before {
+  content: "";
+  display: block;
+  padding-top: 81.97%;
+}
+html.fx-no-aspect-ratio .market-item-hero:before {
+  content: "";
+  display: block;
+  padding-top: 78.125%;
+}
+html.fx-no-aspect-ratio .market-card-image img, html.fx-no-aspect-ratio .market-card-image .market-no-image, html.fx-no-aspect-ratio .market-preview-tile img, html.fx-no-aspect-ratio .market-item-hero img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}

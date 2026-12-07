@@ -1,0 +1,418 @@
+/* Unified Frnxup navigation drawer: one accessible sidebar on every page. */
+
+.fx-sidebar-backdrop {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  inset: 0;
+  z-index: 119;
+  background: rgba(23, 16, 28, .34);
+  opacity: 0;
+  transition: opacity .2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.fx-sidebar-backdrop[hidden] { display: none !important; }
+.fx-sidebar-backdrop.is-open { display: block !important; opacity: 1; }
+.fx-unified-sidebar {
+  position: fixed;
+  top: 0;
+  right: auto;
+  bottom: 0;
+  left: 0;
+  inset: 0 auto 0 0;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  width: 88vw;
+  width: min(326px, 88vw);
+  height: 100vh;
+  height: 100vh;
+  height: 100dvh;
+  box-sizing: border-box;
+  padding: 0 14px calc(10px + env(safe-area-inset-bottom, 0px));
+  overflow: hidden;
+  color: #19141D;
+  background: #ffffff;
+  border-right: 1px solid #e8e2ef;
+  box-shadow: 18px 0 48px rgba(34, 22, 49, .16);
+  transform: translateX(-105%);
+  transition: transform .24s cubic-bezier(.2,.75,.25,1);
+  visibility: hidden;
+}
+.fx-unified-sidebar.is-open { transform: translateX(0); visibility: visible; }
+.fx-sidebar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 70px;
+  flex: 0 0 auto;
+  border-bottom: 1px solid #eeeaf3;
+}
+.fx-unified-sidebar .fx-sidebar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: auto;
+  min-height: 0;
+  padding: 0 4px;
+  color: #19141D !important;
+  text-decoration: none;
+  font: 800 calc(23px * var(--fx-font-scale, 1)) Manrope, Arial, sans-serif;
+  letter-spacing: -.8px;
+}
+.fx-unified-sidebar .fx-sidebar-brand img { width: 36px; height: 36px; object-fit: contain; }
+.fx-sidebar-close {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid #e8e0f0;
+  border-radius: 12px;
+  background: #f3eef9;
+  color: #684a89;
+  font: 400 calc(27px * var(--fx-font-scale, 1))/1 Arial, sans-serif;
+  cursor: pointer;
+}
+.fx-sidebar-account {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 13px 9px;
+  margin: 12px 0 4px;
+  border: 1px solid #ece6f2;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #19141D !important;
+  text-decoration: none;
+}
+.fx-sidebar-avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #eee5f7, #d8c7e9);
+  color: #60417f;
+  font: 800 calc(16px * var(--fx-font-scale, 1)) Manrope, Arial, sans-serif;
+}
+.fx-sidebar-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.fx-sidebar-account-copy { display: grid; flex: 1; min-width: 0; gap: 3px; }
+.fx-sidebar-account-copy b { overflow: hidden; color: #19141D; font-size:calc(13px * var(--fx-font-scale, 1)); text-overflow: ellipsis; white-space: nowrap; }
+.fx-sidebar-account-copy small { color: #77717f; font-size:calc(11px * var(--fx-font-scale, 1)); }
+.fx-sidebar-account > svg { width: 19px; height: 19px; flex: 0 0 auto; stroke: #9475b2; }
+.fx-sidebar-scroll { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; padding: 3px 0 12px; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: #d9cbe8 transparent; }
+.fx-sidebar-scroll::-webkit-scrollbar { width: 5px; }
+.fx-sidebar-scroll::-webkit-scrollbar-thumb { border-radius: 8px; background: #d9cbe8; }
+.fx-sidebar-group { display: grid; gap: 3px; margin: 8px 0 14px; }
+.fx-sidebar-label { padding: 7px 10px 5px; color: #8a8292; font: 800 calc(9px * var(--fx-font-scale, 1))/1.2 Manrope, Arial, sans-serif; letter-spacing: .12em; text-transform: uppercase; }
+.fx-sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 43px;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  color: #2C2630 !important;
+  text-decoration: none;
+  font-size:calc(13px * var(--fx-font-scale, 1));
+  font-weight: 650;
+  transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+.fx-sidebar-link > svg { width: 19px; height: 19px; flex: 0 0 auto; fill: none; stroke: #8e78a5; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.fx-sidebar-link > span { flex: 1; min-width: 0; }
+.fx-sidebar-link:hover, .fx-sidebar-link:focus-visible { background: #f8f5fb; border-color: #eee8f4; color: #51405f !important; outline: none; }
+.fx-sidebar-link.is-active { background: #f1ebf7; border-color: #e8def1; color: #51405f !important; font-weight: 800; }
+.fx-sidebar-link.is-active > svg { stroke: #795b98; }
+.fx-sidebar-badge { display: grid; place-items: center; min-width: 19px; height: 19px; box-sizing: border-box; padding: 0 5px; border-radius: 999px; background: #d94b65; color: #fff; font: 800 calc(10px * var(--fx-font-scale, 1))/1 Manrope, Arial, sans-serif; }
+.fx-sidebar-badge[hidden] { display: none !important; }
+.fx-sidebar-link.fx-sidebar-edu { color: #51405f !important; }
+.fx-sidebar-invite { display: grid; gap: 5px; margin: 9px 2px 3px; padding: 13px; border: 1px solid #e9e0f1; border-radius: 14px; background: #fcfbfd; }
+.fx-sidebar-invite b { color: #2d2635; font: 800 calc(12px * var(--fx-font-scale, 1)) Manrope, Arial, sans-serif; }
+.fx-sidebar-invite span { color: #77717f; font-size:calc(10px * var(--fx-font-scale, 1)); }
+.fx-sidebar-invite a { justify-self: start; margin-top: 4px; color: #604a75 !important; font-size:calc(11px * var(--fx-font-scale, 1)); font-weight: 800; text-decoration: none; }
+.fx-sidebar-footer { display: grid; gap: 5px; flex: 0 0 auto; padding-top: 10px; border-top: 1px solid #eeeaf3; }
+.fx-sidebar-theme, .fx-sidebar-logout {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: transparent;
+  color: #4a4351;
+  text-align: left;
+  font: 650 calc(12px * var(--fx-font-scale, 1)) Manrope, Arial, sans-serif;
+  cursor: pointer;
+}
+.fx-sidebar-theme:hover { background: #f8f5fb; border-color: #eee8f4; }
+.fx-sidebar-theme[hidden], .fx-sidebar-logout[hidden], .fx-sidebar-auth[hidden] { display: none !important; }
+.fx-sidebar-theme:first-letter { color: #8e78a5; }
+.fx-sidebar-logout { color: #925260; }
+.fx-sidebar-logout:hover { background: #fbf1f3; border-color: #f0dfe3; }
+.fx-sidebar-logout svg { width: 19px; height: 19px; stroke: currentColor; }
+.fx-sidebar-auth { margin: 0; }
+.fx-sidebar-auth svg { width: 19px; height: 19px; stroke: #8e78a5; }
+.fx-sidebar-theme:focus-visible, .fx-sidebar-logout:focus-visible, .fx-sidebar-close:focus-visible, .fx-menu-trigger:focus-visible { outline: 3px solid #dfd2ec; outline-offset: 2px; }
+body.fx-sidebar-open { overflow: hidden; }
+.fx-menu-trigger {
+  display: inline-flex !important; align-items: center; justify-content: center;
+  flex: 0 0 42px; width: 42px; height: 42px; box-sizing: border-box;
+  padding: 0; border: 1px solid #eee8f4 !important; border-radius: 12px;
+  background: #faf8fc !important; color: #72558f !important;
+  font: 500 calc(20px * var(--fx-font-scale, 1))/1 Manrope, Arial, sans-serif; cursor: pointer;
+  box-shadow: none !important; text-decoration: none;
+}
+.fx-menu-trigger:hover { background: #f1ebf7 !important; border-color: #e8def1 !important; }
+.fx-menu-trigger span { line-height: 1; }
+.user-dashboard .fx-topbar .fx-menu-trigger { margin-right: 4px; }
+
+.dark .fx-unified-sidebar { background: #1E1922; border-color: #3A3140; color: #F8F5FA; }
+.dark .fx-sidebar-head, .dark .fx-sidebar-footer { border-color: #3A3140; }
+.dark .fx-sidebar-brand, .dark .fx-sidebar-account, .dark .fx-sidebar-account-copy b { color: #F8F5FA !important; }
+.dark .fx-sidebar-account, .dark .fx-sidebar-invite { background: #251E2A; border-color: #51405f; }
+.dark .fx-sidebar-account-copy small, .dark .fx-sidebar-invite span { color: #B6AABF; }
+.dark .fx-sidebar-close, .dark .fx-sidebar-link.is-active, .dark .fx-sidebar-link:hover, .dark .fx-sidebar-theme:hover { background: #302637; border-color: #51405f; color: #e5d7f1 !important; }
+.dark .fx-sidebar-link { color: #e8e2ef !important; }
+.dark .fx-sidebar-label { color: #B6AABF; }
+.dark .fx-sidebar-invite b, .dark .fx-sidebar-theme { color: #F8F5FA; }
+.dark .fx-sidebar-close { color: #e5d7f1; }
+.dark .fx-sidebar-backdrop { background: rgba(0, 0, 0, .58); }
+@media (prefers-reduced-motion: reduce) {
+  .fx-unified-sidebar, .fx-sidebar-backdrop { transition: none; }
+}
+
+
+/* Messages uses the same single Frnxup brand header and hamburger as other pages. */
+.messages-page .brand-header {
+  display: flex !important;
+  position: fixed;
+  top: 0;
+  z-index: 40;
+}
+.messages-page .action-header { display: none !important; }
+.messages-page [data-frnxup-shell] { height: var(--fx-header-one-height, 70px) !important; }
+
+
+/* Drawer-only mounting for nested Page tool screens with their own contextual header. */
+[data-frnxup-shell].fx-drawer-only-shell {
+  display: block !important; height: 0 !important; min-height: 0 !important; overflow: visible !important;
+}
+
+/* Desktop: keep the unified navigation available as a permanent, collapsible rail. */
+@media (min-width: 1200px) {
+  body.fx-sidebar-pinned {
+    box-sizing: border-box;
+    padding-left: 280px;
+  }
+  .fx-unified-sidebar { width: 280px; }
+  .fx-unified-sidebar.is-pinned {
+    transform: translateX(0);
+    visibility: visible;
+    box-shadow: none;
+    transition: transform .2s ease, visibility .2s ease;
+  }
+  .fx-sidebar-backdrop { display: none !important; }
+  .user-dashboard .fx-main-shell { margin-left: 0 !important; }
+}
+@media (max-width: 1199px) {
+  body.fx-sidebar-pinned { padding-left: 0 !important; }
+  .fx-unified-sidebar.is-pinned { transform: translateX(-105%); visibility: hidden; }
+}
+.user-dashboard [data-frnxup-shell] {
+  display: block !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+}
+.user-dashboard .fx-main-shell { margin-left: 0 !important; }
+
+.fx-unified-sidebar .fx-page-mode-card {
+  background: #faf7fd !important;
+  border-color: #e9e0f1 !important;
+  color: #2C2630 !important;
+}
+.fx-unified-sidebar .fx-page-mode-title { color: #8a8292 !important; }
+.fx-unified-sidebar .fx-page-mode-card b { color: #2d2635 !important; }
+.fx-unified-sidebar .fx-page-mode-card a, .fx-unified-sidebar .fx-page-mode-card button { color: #684a89 !important; }
+
+
+/* The unified sidebar replaces the former second row of navigation shortcuts. */
+body:not(.user-dashboard) [data-frnxup-shell]:not(.fx-drawer-only-shell) {
+  height: var(--fx-header-one-height, 70px) !important;
+  min-height: 0 !important;
+}
+@media (min-width: 1200px) {
+  body.fx-sidebar-pinned .brand-header {
+    left: 280px !important;
+    width: calc(100% - 280px) !important;
+  }
+}
+
+/* Small contextual label retained from the original dashboard EDU link. */
+.fx-sidebar-tag { display: inline-flex; align-items: center; padding: 3px 6px; border-radius: 999px; background: #eee7f6; color: #765792; font: 800 calc(8px * var(--fx-font-scale, 1))/1 Manrope, Arial, sans-serif; letter-spacing: .04em; }
+.dark .fx-sidebar-tag { background: #3a2e46; color: #ddc8ef; }
+
+
+/* Page details are informational, not a second global navigation sidebar. Keep the
+   posts first and move About/follower panels below them at every viewport width. */
+.fx-facebook-pages .frnx-page-content-layout {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 16px !important;
+}
+.fx-facebook-pages .frnx-page-main { order: 1 !important; width: 100% !important; min-width: 0 !important; }
+.fx-facebook-pages .frnx-page-sidebar {
+  order: 2 !important; display: grid !important; grid-template-columns: repeat(auto-fit, min1fr); grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  width: 100% !important; max-width: none !important; min-width: 0 !important; gap: 12px !important;
+}
+.fx-facebook-pages .frnx-page-sidebar > * { min-width: 0; }
+
+/* Keep the drawer above page content, while the desktop rail reserves real layout
+   space instead of covering content. */
+.fx-unified-sidebar { background: var(--bg, #F9F6FB); }
+@media (max-width: 1199px) {
+  .fx-unified-sidebar { width: 86vw; width: min(320px, 86vw); }
+  .fx-sidebar-backdrop { background: rgba(24, 18, 29, .16); }
+}
+@media (max-height: 560px) {
+  .fx-sidebar-head { min-height: 56px; }
+  .fx-sidebar-account { padding: 8px; margin-top: 7px; }
+  .fx-sidebar-footer { padding-top: 6px; }
+  .fx-sidebar-theme, .fx-sidebar-logout { min-height: 36px; }
+}
+
+/* One shared navigation drawer is used on desktop and mobile. */
+.fx-unified-sidebar {
+  width: 86vw;
+  width: min(320px, 86vw);
+  max-width: 320px;
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.fx-sidebar-link:hover, .fx-sidebar-link:focus-visible, .fx-sidebar-theme:hover, .fx-sidebar-theme:focus-visible {
+  background: #f3edf9;
+  border-color: #e7dcef;
+  color: #342b3e !important;
+}
+.fx-sidebar-link.is-active {
+  background: #eee5f6;
+  border-color: #dfd1ec;
+  color: #30263a !important;
+}
+.fx-sidebar-link.is-active > svg { stroke: #73558f; }
+.fx-sidebar-link.fx-sidebar-edu { color: #2C2630 !important; }
+.fx-sidebar-theme svg, .fx-sidebar-logout svg, .fx-sidebar-auth svg { width: 19px; height: 19px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.fx-sidebar-auth { display: flex; align-items: center; gap: 12px; min-height: 42px; box-sizing: border-box; padding: 8px 10px; border: 1px solid transparent; border-radius: 11px; color: #4a4351 !important; text-decoration: none; font-size:calc(12px * var(--fx-font-scale, 1)); font-weight: 650; }
+.fx-sidebar-auth:hover { background: #f3edf9; border-color: #e7dcef; }
+.fx-sidebar-auth[hidden] { display: none !important; }
+.fx-sidebar-close { flex: 0 0 auto; }
+.fx-unified-sidebar[aria-hidden="true"] { pointer-events: none; }
+.fx-unified-sidebar.is-open[aria-hidden="false"] { pointer-events: auto; }
+.fx-sidebar-backdrop { cursor: pointer; }
+@media (max-width: 700px) {
+  .fx-unified-sidebar { width: 88vw; width: min(320px, 88vw); }
+}
+
+/* The drawer is the only global navigation; retire the old shortcut row. */
+.action-header { display: none !important; }
+
+/* The home feed uses Header Two as its six-icon quick navigation. */
+body.fx-home-page .action-header { display: flex !important; }
+body.fx-home-page [data-frnxup-shell] {
+  height: calc(var(--fx-header-one-height, 70px) + var(--fx-header-two-height, 60px)) !important;
+}
+/* Theme-token overrides below keep the drawer synchronized with the page. */
+
+.fx-sidebar-account[hidden] { display: none !important; }
+.dark .fx-sidebar-account[hidden] { display: none !important; }
+
+/* -------------------------------------------------------------------------
+   Theme synchronization fix
+   The drawer must use the same global page surface in both appearances.
+   The old late .dark rule forced a white drawer over a dark page.
+   ------------------------------------------------------------------------- */
+html:not(.dark) .fx-unified-sidebar, html.dark .fx-unified-sidebar {
+  background: var(--bg, #F9F6FB) !important;
+  color: var(--text, #111111) !important;
+  border-right-color: var(--line, #EBE5F0) !important;
+}
+
+html:not(.dark) .fx-sidebar-head, html.dark .fx-sidebar-head, html:not(.dark) .fx-sidebar-footer, html.dark .fx-sidebar-footer {
+  border-color: var(--line, #EBE5F0) !important;
+}
+
+html:not(.dark) .fx-unified-sidebar .fx-sidebar-brand, html.dark .fx-unified-sidebar .fx-sidebar-brand, html:not(.dark) .fx-unified-sidebar .fx-sidebar-account, html.dark .fx-unified-sidebar .fx-sidebar-account, html:not(.dark) .fx-unified-sidebar .fx-sidebar-account-copy b, html.dark .fx-unified-sidebar .fx-sidebar-account-copy b, html:not(.dark) .fx-unified-sidebar .fx-sidebar-link, html.dark .fx-unified-sidebar .fx-sidebar-link, html:not(.dark) .fx-unified-sidebar .fx-sidebar-theme, html.dark .fx-unified-sidebar .fx-sidebar-theme, html:not(.dark) .fx-unified-sidebar .fx-sidebar-auth, html.dark .fx-unified-sidebar .fx-sidebar-auth {
+  color: var(--text, #111111) !important;
+}
+
+html:not(.dark) .fx-unified-sidebar .fx-sidebar-account, html.dark .fx-unified-sidebar .fx-sidebar-account, html:not(.dark) .fx-unified-sidebar .fx-sidebar-invite, html.dark .fx-unified-sidebar .fx-sidebar-invite {
+  background: var(--surface, #FFFFFF) !important;
+  border-color: var(--line, #EBE5F0) !important;
+}
+
+html:not(.dark) .fx-unified-sidebar .fx-sidebar-account-copy small, html.dark .fx-unified-sidebar .fx-sidebar-account-copy small, html:not(.dark) .fx-unified-sidebar .fx-sidebar-label, html.dark .fx-unified-sidebar .fx-sidebar-label, html:not(.dark) .fx-unified-sidebar .fx-sidebar-invite span, html.dark .fx-unified-sidebar .fx-sidebar-invite span {
+  color: var(--muted, #706C78) !important;
+}
+
+html:not(.dark) .fx-unified-sidebar .fx-sidebar-close, html.dark .fx-unified-sidebar .fx-sidebar-close {
+  background: var(--surface-2, #FCFBFD) !important;
+  border-color: var(--line, #EBE5F0) !important;
+  color: var(--frnxup-purple-dark, #684A89) !important;
+}
+
+html:not(.dark) .fx-unified-sidebar .fx-sidebar-link:hover, html.dark .fx-unified-sidebar .fx-sidebar-link:hover, html:not(.dark) .fx-unified-sidebar .fx-sidebar-link:focus-visible, html.dark .fx-unified-sidebar .fx-sidebar-link:focus-visible, html:not(.dark) .fx-unified-sidebar .fx-sidebar-theme:hover, html.dark .fx-unified-sidebar .fx-sidebar-theme:hover, html:not(.dark) .fx-unified-sidebar .fx-sidebar-theme:focus-visible, html.dark .fx-unified-sidebar .fx-sidebar-theme:focus-visible {
+  background: var(--surface-2, #FCFBFD) !important;
+  border-color: var(--line, #EBE5F0) !important;
+  color: var(--text, #111111) !important;
+}
+
+html:not(.dark) .fx-unified-sidebar .fx-sidebar-link.is-active, html.dark .fx-unified-sidebar .fx-sidebar-link.is-active {
+  background: var(--pink, #F5EDF9) !important;
+  border-color: var(--frnxup-purple-line, #E4D8F0) !important;
+  color: var(--frnxup-purple-dark, #684A89) !important;
+}
+
+html:not(.dark) .fx-unified-sidebar .fx-sidebar-link.is-active > svg, html.dark .fx-unified-sidebar .fx-sidebar-link.is-active > svg {
+  stroke: var(--frnxup-purple-dark, #684A89) !important;
+}
+
+html:not(.dark) .fx-unified-sidebar .fx-sidebar-invite b, html.dark .fx-unified-sidebar .fx-sidebar-invite b {
+  color: var(--text, #111111) !important;
+}
+html:not(.dark) .fx-unified-sidebar .fx-sidebar-invite a, html.dark .fx-unified-sidebar .fx-sidebar-invite a, html:not(.dark) .fx-unified-sidebar .fx-page-mode-card a, html.dark .fx-unified-sidebar .fx-page-mode-card a {
+  color: var(--frnxup-purple-dark, #684A89) !important;
+}
+
+html:not(.dark) .fx-unified-sidebar .fx-sidebar-theme, html.dark .fx-unified-sidebar .fx-sidebar-theme {
+  background: transparent;
+}
+html:not(.dark) .fx-unified-sidebar .fx-sidebar-logout, html.dark .fx-unified-sidebar .fx-sidebar-logout {
+  color: var(--red, #D94B62) !important;
+}
+
+html:not(.dark) .fx-unified-sidebar .fx-page-mode-card, html.dark .fx-unified-sidebar .fx-page-mode-card {
+  background: var(--surface-2, #FCFBFD) !important;
+  border-color: var(--line, #EBE5F0) !important;
+  color: var(--text, #111111) !important;
+}
+html:not(.dark) .fx-unified-sidebar .fx-page-mode-card b, html.dark .fx-unified-sidebar .fx-page-mode-card b {
+  color: var(--text, #111111) !important;
+}
+
+html.dark .fx-sidebar-backdrop { background: rgba(0, 0, 0, .42) !important; }
+html:not(.dark) .fx-sidebar-backdrop { background: rgba(24, 18, 29, .16) !important; }
+html.fx-no-flex-gap .fx-unified-sidebar .fx-sidebar-brand > * + *{margin-left:10px !important;margin-top:10px !important}
+html.fx-no-flex-gap .fx-sidebar-account > * + *{margin-left:11px !important;margin-top:11px !important}
+html.fx-no-flex-gap .fx-sidebar-link > * + *{margin-left:12px !important;margin-top:12px !important}
+html.fx-no-flex-gap .fx-sidebar-theme > * + *{margin-left:12px !important;margin-top:12px !important}
+html.fx-no-flex-gap .fx-sidebar-logout > * + *{margin-left:12px !important;margin-top:12px !important}
+html.fx-no-flex-gap .fx-facebook-pages .frnx-page-content-layout > * + *{margin-top:16px !important;margin-left:16px !important}
+html.fx-no-flex-gap .fx-sidebar-auth > * + *{margin-left:12px !important;margin-top:12px !important}
+

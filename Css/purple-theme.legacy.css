@@ -1,0 +1,361 @@
+/* FRNXUP SOFT LAVENDER THEME — light, understated accents with white surfaces. */
+:root {
+  --bg: #F9F6FB;
+  --surface: #FFFFFF;
+  --surface-2: #FCFBFD;
+  --text: #111111;
+  --muted: #706C78;
+  --line: #EBE5F0;
+  --frnxup-purple: #A98BCB;
+  --frnxup-purple-dark: #684A89;
+  --frnxup-purple-soft: #F1EAF8;
+  --frnxup-purple-line: #E4D8F0;
+  accent-color: #9272B7;
+  --frnxup-control-text: #684A89;
+  --frnxup-control-border: #E4D8F0;
+  --frnxup-control-hover: #ECE2F5;
+  --frnxup-control-bg: linear-gradient(135deg, #F3EDF9, #EDE4F6);
+  --frnxup-control-bg-hover: linear-gradient(135deg, #EDE3F6, #E6D9F1);
+  --frnxup-control-focus: rgba(153, 122, 191, .22);
+  --frnxup-control-glow: 0 5px 16px rgba(104, 74, 137, .075);
+}
+.dark {
+  --bg: #151019;
+  --surface: #1E1922;
+  --surface-2: #251E2A;
+  --text: #F8F5FA;
+  --muted: #B6AABF;
+  --line: #3A3140;
+  --frnxup-purple: #B99DD8;
+  --frnxup-purple-dark: #D8C6EB;
+  --frnxup-purple-soft: #302637;
+  --frnxup-purple-line: #51405F;
+  accent-color: #B99DD8;
+  --frnxup-control-text: #E5D7F1;
+  --frnxup-control-border: #51405F;
+  --frnxup-control-hover: #3A2E45;
+  --frnxup-control-bg: linear-gradient(135deg, #392D45, #302637);
+  --frnxup-control-bg-hover: linear-gradient(135deg, #463653, #392D45);
+  --frnxup-control-focus: rgba(185, 157, 216, .30);
+  --frnxup-control-glow: 0 5px 18px rgba(0, 0, 0, .20);
+}
+
+html, body { accent-color: var(--frnxup-purple) !important; }
+body { background-color: var(--bg) !important; color: var(--text); }
+
+/* Shared surfaces and page cards. */
+.card, .post-card, .composer, .modal, .panel, .fx-home-composer, .fx-home-stories, .fx-home-suggestions-panel, .fx-home-suggestion, .fx-person-suggestion, .fx-notification-card, .pages-quick-card, .pa-action-card, .row-card, .fx-friends-hub-card {
+  background-color: var(--surface) !important;
+  border-color: var(--line) !important;
+  box-shadow: var(--shadow);
+}
+
+/* The compact second navigation row should stay light, not charcoal. */
+.action-header {
+  background: var(--surface) !important;
+  border-color: var(--line) !important;
+  color: var(--muted) !important;
+}
+.action-link { color: #81778B !important; }
+.action-link.selected { color: var(--frnxup-purple-dark) !important; }
+.action-link.selected:after { background: #B99DD8 !important; }
+.action-link svg, .dashboard-icon svg {
+  stroke: var(--frnxup-purple) !important;
+}
+.dashboard-icon {
+  background: var(--frnxup-purple-soft) !important;
+  border-color: var(--frnxup-purple-line) !important;
+  color: var(--frnxup-purple-dark) !important;
+}
+
+/* Small labels, links and navigation highlights. */
+.eyebrow, .pages-eyebrow, .pa-heading > span, .panel-head a, .fx-profile-reels-back, .fx-section-heading > a, .fx-widget-heading > a, .fx-quick-links a span, .fx-quick-links a b, .fx-quote-mark, .auth-state-notice a {
+  color: var(--frnxup-purple-dark) !important;
+}
+body a[href]:not(.brand):not(.fx-notification-card):not(.row-card):not(.post-card)
+:not(.pa-action-card):not(.pages-quick-card):not(.fx-home-suggestion)
+:not(.fx-person-suggestion):not(.fx-friends-hub-card):not(.button):not(.btn)
+:not([role="button"]) {
+  color: var(--frnxup-purple-dark) !important;
+}
+body a.brand, body .brand a, body a.fx-notification-card, body a.row-card, body a.post-card, body a.pa-action-card, body a.pages-quick-card, body a.fx-home-suggestion, body a.fx-person-suggestion, body a.fx-friends-hub-card {
+  color: inherit !important;
+}
+
+/* Primary actions use a pale lavender surface and deep-purple label, never neon purple. */
+body .button.primary:not(.danger):not(.danger-button):not(.action-red):not([class*="danger"]), body .primary:not(.danger):not(.danger-button):not(.action-red):not([class*="danger"]), body .btn-primary:not(.danger):not(.danger-button):not(.action-red):not([class*="danger"]), body button.primary:not(.danger):not(.danger-button):not(.action-red):not([class*="danger"]), body a.primary:not(.danger):not(.danger-button):not(.action-red):not([class*="danger"]), body button[type="submit"]:not(.danger):not(.danger-button):not(.action-red):not([class*="danger"]), body input[type="submit"]:not(.danger):not(.danger-button):not(.action-red):not([class*="danger"]), body button[class*="primary"]:not(.danger):not(.danger-button):not(.action-red):not([class*="danger"]), body a[class*="primary"]:not(.danger):not(.danger-button):not(.action-red):not([class*="danger"]), body .fx-state-retry:not(.danger):not(.danger-button):not(.action-red):not([class*="danger"]), body .fx-state-link:not(.danger):not(.danger-button):not(.action-red):not([class*="danger"]), body .fx-camera-preview-actions [data-camera-use]:not(.danger):not(.danger-button):not(.action-red):not([class*="danger"]), body .fx-profile-reels-upload:not(.danger):not(.danger-button):not(.action-red):not([class*="danger"]), body .fx-profile-reels-follow:not(.danger):not(.danger-button):not(.action-red):not([class*="danger"]), body .fx-profile-reels-state button:not(.danger):not(.danger-button):not(.action-red):not([class*="danger"]), body #profile-reel-publish:not(.danger):not(.danger-button):not(.action-red):not([class*="danger"]), body .fx-reels-create-link:not(.danger):not(.danger-button):not(.action-red):not([class*="danger"]), body .fx-reels-create-fab:not(.danger):not(.danger-button):not(.action-red):not([class*="danger"]), body .fx-reels-empty button:not(.danger):not(.danger-button):not(.action-red):not([class*="danger"]), body .fx-reel-publish:not(.danger):not(.danger-button):not(.action-red):not([class*="danger"]), body .fx-reel-comment-form button:not(.danger):not(.danger-button):not(.action-red):not([class*="danger"]), body .pa-primary:not(.danger):not(.danger-button):not(.action-red):not([class*="danger"]), body .pa-public-cta:not(.danger):not(.danger-button):not(.action-red):not([class*="danger"]), body .pa-tabs button.active:not(.danger):not(.danger-button):not(.action-red):not([class*="danger"]), body .pages-button.primary:not(.danger):not(.danger-button):not(.action-red):not([class*="danger"]), body .pages-tabs button.active:not(.danger):not(.danger-button):not(.action-red):not([class*="danger"]), body .frnx-page-follow-btn:not(.danger):not(.danger-button):not(.action-red):not([class*="danger"]), body .frnx-page-tabs button.active:not(.danger):not(.danger-button):not(.action-red):not([class*="danger"]), body .fx-complete-button:not(.danger):not(.danger-button):not(.action-red):not([class*="danger"]), body .fx-publish-button:not(.danger):not(.danger-button):not(.action-red):not([class*="danger"]), body .fx-post-button:not(.danger):not(.danger-button):not(.action-red):not([class*="danger"]), body .fx-dashboard-app .fx-post-button:not(.danger):not(.danger-button):not(.action-red):not([class*="danger"]), body .admin-side nav a.active:not(.danger):not(.danger-button):not(.action-red):not([class*="danger"]), body .content-tabs button.active:not(.danger):not(.danger-button):not(.action-red):not([class*="danger"]), body .fx-feed-filters button[aria-pressed="true"]:not(.danger):not(.danger-button):not(.action-red):not([class*="danger"]), body .fx-profile-reels-tabs button.active:not(.danger):not(.danger-button):not(.action-red):not([class*="danger"]), body .edu-button:not(.edu-button-secondary):not(.edu-button-quiet):not(.danger):not(.danger-button):not(.action-red):not([class*="danger"]), body .edu-submit-row button:not(.danger):not(.danger-button):not(.action-red):not([class*="danger"]), body .edu-result-actions button:not(.danger):not(.danger-button):not(.action-red):not([class*="danger"]) {
+  background: var(--frnxup-control-bg) !important;
+  background-color: var(--frnxup-purple-soft) !important;
+  background-image: var(--frnxup-control-bg) !important;
+  border: 1px solid var(--frnxup-control-border) !important;
+  color: var(--frnxup-control-text) !important;
+  -webkit-text-fill-color: var(--frnxup-control-text) !important;
+  box-shadow: var(--frnxup-control-glow) !important;
+  text-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transition: background .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+body .button.primary:not(.danger):not(.danger-button):not(.action-red):hover, body .primary:not(.danger):not(.danger-button):not(.action-red):hover, body .btn-primary:not(.danger):not(.danger-button):not(.action-red):hover, body button.primary:not(.danger):not(.danger-button):not(.action-red):hover, body a.primary:not(.danger):not(.danger-button):not(.action-red):hover, body button[type="submit"]:not(.danger):not(.danger-button):not(.action-red):hover, body input[type="submit"]:not(.danger):not(.danger-button):not(.action-red):hover, body button[class*="primary"]:not(.danger):not(.danger-button):not(.action-red):hover, body a[class*="primary"]:not(.danger):not(.danger-button):not(.action-red):hover, body .fx-state-retry:not(.danger):not(.danger-button):not(.action-red):hover, body .fx-state-link:not(.danger):not(.danger-button):not(.action-red):hover, body .fx-profile-reels-upload:not(.danger):not(.danger-button):not(.action-red):hover, body .fx-profile-reels-follow:not(.danger):not(.danger-button):not(.action-red):hover, body .fx-reels-create-link:not(.danger):not(.danger-button):not(.action-red):hover, body .fx-reels-create-fab:not(.danger):not(.danger-button):not(.action-red):hover, body .fx-reel-publish:not(.danger):not(.danger-button):not(.action-red):hover, body .pa-primary:not(.danger):not(.danger-button):not(.action-red):hover, body .pa-public-cta:not(.danger):not(.danger-button):not(.action-red):hover, body .pages-button.primary:not(.danger):not(.danger-button):not(.action-red):hover, body .frnx-page-follow-btn:not(.danger):not(.danger-button):not(.action-red):hover, body .fx-complete-button:not(.danger):not(.danger-button):not(.action-red):hover, body .fx-publish-button:not(.danger):not(.danger-button):not(.action-red):hover, body .fx-post-button:not(.danger):not(.danger-button):not(.action-red):hover, body .edu-button:not(.danger):not(.danger-button):not(.action-red):hover, body .edu-submit-row button:not(.danger):not(.danger-button):not(.action-red):hover, body .edu-result-actions button:not(.danger):not(.danger-button):not(.action-red):hover {
+  background: var(--frnxup-control-bg-hover) !important;
+  background-color: var(--frnxup-control-hover) !important;
+  background-image: var(--frnxup-control-bg-hover) !important;
+  border-color: #D5C3E7 !important;
+  color: var(--frnxup-control-text) !important;
+  -webkit-text-fill-color: var(--frnxup-control-text) !important;
+  box-shadow: 0 6px 18px rgba(104, 74, 137, .11) !important;
+}
+
+/* Quiet, outline and composer controls remain white with a gentle purple edge. */
+body .button.secondary, body .secondary, body button.secondary, body a.button.secondary, body .subtle, body .menu-button, body .icon-button, body .close, body .composer-tools button, body .fx-composer-tools button, body .post-actions button, body .comment-actions button, body .reply-context button, body .menu-popover a, body .menu-popover button, body .fx-mark-all-read, body .pages-tabs button, body .pages-chip, body .frnx-page-media-open {
+  color: var(--frnxup-purple-dark) !important;
+  border-color: var(--frnxup-purple-line) !important;
+}
+body .button.secondary, body .secondary, body button.secondary, body a.button.secondary, body .button.subtle, body .subtle, body .fx-create-reel-shortcut, body .dashboard-icon, body .pages-chip, body .page-switch, body .frnx-page-media-open {
+  background: var(--frnxup-purple-soft) !important;
+}
+body .composer-tools button, body .fx-composer-tools button, body .post-actions button, body .comment-actions button, body .reply-context button {
+  background: var(--surface) !important;
+  box-shadow: none !important;
+}
+body .action-link.selected:after, body .content-tabs button.active:after, body .fx-profile-reels-tabs button.active:after, body .pages-tabs button.active:after {
+  background-color: #B99DD8 !important;
+}
+
+/* Inputs, selection, checkboxes and focus rings. */
+:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+  outline-color: var(--frnxup-purple) !important;
+}
+.field input:focus, .field textarea:focus, .field select:focus, .searchbar input:focus, .fx-discover-search input:focus {
+  border-color: var(--frnxup-purple) !important;
+  box-shadow: 0 0 0 3px var(--frnxup-control-focus) !important;
+}
+input[type="checkbox"], input[type="radio"], progress, meter, .pa-check input, .switch-card input { accent-color: var(--frnxup-purple) !important; }
+
+/* Feed, story, status, people and messaging accent details. */
+.composer-open, .field input, .field textarea, .field select, .searchbar input, .control {
+  border-color: var(--line);
+  background-color: var(--surface-2);
+  color: var(--text);
+}
+.fx-notification-avatar, .avatar.fx-no-child-img, .fx-home-suggestion-profile.fx-no-child-img, .fx-person-suggestion-profile.fx-no-child-img {
+  background: linear-gradient(145deg, #D8C8E9, #A98BCB) !important;
+}
+.fx-notification-type-icon, .fx-notification-type-icon.is-friend, .fx-notification-type-icon.is-message, .fx-notification-unread-dot {
+  background: var(--frnxup-purple) !important;
+}
+.fx-notification-card.is-unread {
+  background: var(--surface-2, #F5F1F8) !important;
+  background: linear-gradient(105deg,
+    color-mix(in srgb, var(--frnxup-purple) 9%, var(--surface)),
+    color-mix(in srgb, var(--frnxup-purple) 3%, var(--surface)) 62%,
+    var(--surface)) !important;
+  border-color: var(--line, #E7DFEA) !important;
+  border-color: color-mix(in srgb, var(--frnxup-purple) 24%, var(--line)) !important;
+}
+.fx-mark-all-read, .fx-friends-hub-icon, .fx-activity-icon, .fx-composer-tools button:first-child, .fx-profile-reel-picker span, .fx-post-gallery-pick, .fx-topic, .fx-feed-filters button[aria-pressed="true"] {
+  color: var(--frnxup-purple-dark) !important;
+}
+.fx-activity-icon, .fx-profile-reel-picker span, .fx-post-gallery-pick, .fx-topic { background: var(--frnxup-purple-soft) !important; }
+.fx-post-gallery-pick { border-color: var(--frnxup-purple-line) !important; }
+.fx-profile-reels-tabs button.active { border-bottom-color: var(--frnxup-purple) !important; }
+.fx-profile-reels-spinner { border-top-color: var(--frnxup-purple) !important; }
+.fx-home-suggestion-actions .button.primary, .fx-person-suggestion-actions .button.primary { background: var(--frnxup-control-bg) !important; }
+
+/* Pages, dashboard and Reels share the same reserved lavender accents. */
+.pages-eyebrow, .pages-pagebadge, .frnx-page-pagebadge, .frnx-page-media-open, .fx-section-heading > a, .fx-widget-heading > a { color: var(--frnxup-purple-dark) !important; }
+.frnx-page-pagebadge, .page-switch {
+  background: var(--frnxup-purple-soft) !important;
+  border-color: var(--frnxup-purple-line) !important;
+  color: var(--frnxup-purple-dark) !important;
+}
+.fx-dashboard-app, .user-dashboard { --fx-blue: var(--frnxup-purple) !important; }
+
+/* Admin active navigation and badges use pale surfaces with readable dark labels. */
+.admin-side nav a.active, .admin-side nav a:hover, .admin-main .panel-head a, .admin-main header small, .admin-main .dashboard-quicklink a, .admin-main .action-cell button:not(.danger), .admin-main .filter-bar button, .admin-main .admin-action:not(.danger-button), .content-tabs button.active, .admin-side nav a:focus-visible {
+  border-color: var(--frnxup-purple-line) !important;
+}
+.admin-side nav a.active {
+  background: var(--frnxup-purple-soft) !important;
+  color: var(--frnxup-purple-dark) !important;
+}
+.admin-main .badge {
+  background: var(--frnxup-purple-soft) !important;
+  color: var(--frnxup-purple-dark) !important;
+  border: 1px solid var(--frnxup-purple-line) !important;
+}
+
+/* Preserve semantic danger, warning and success colours. */
+button.danger, .danger-button, button.action-red, .action-red, [data-variant="danger"] { color: #fff !important; }
+
+
+/* Final refinements for pages that carry their own older component palettes. */
+#suggestions.fx-home-suggestions-track .fx-home-suggestion-profile, #suggestions .fx-home-suggestion-profile.fx-no-child-img {
+  background: linear-gradient(145deg, #F2ECF8, #DCCDEB) !important;
+  color: #684A89 !important;
+  box-shadow: 0 0 0 1px var(--line), 0 5px 14px rgba(104, 74, 137, .08) !important;
+}
+#suggestions.fx-home-suggestions-track .fx-home-suggestion-actions .button.primary {
+  background: var(--frnxup-control-bg) !important;
+  background-color: var(--frnxup-purple-soft) !important;
+  background-image: var(--frnxup-control-bg) !important;
+  color: var(--frnxup-control-text) !important;
+  -webkit-text-fill-color: var(--frnxup-control-text) !important;
+  border: 1px solid var(--frnxup-control-border) !important;
+  box-shadow: var(--frnxup-control-glow) !important;
+}
+.pages-subnav a.active, .frnx-page-tabs a.active {
+  background: var(--frnxup-purple-soft) !important;
+  color: var(--frnxup-purple-dark) !important;
+  border-bottom-color: var(--frnxup-purple) !important;
+}
+.pages-retry {
+  background: var(--frnxup-control-bg) !important;
+  border: 1px solid var(--frnxup-control-border) !important;
+  color: var(--frnxup-control-text) !important;
+}
+.pages-button.primary, .pages-create-actions .pages-button.primary {
+  background: var(--frnxup-control-bg) !important;
+  border: 1px solid var(--frnxup-control-border) !important;
+  color: var(--frnxup-control-text) !important;
+}
+.frnx-page-screen {
+  background: var(--bg) !important;
+  color: var(--text) !important;
+}
+.frnx-page-toolbar {
+  background: var(--surface) !important;
+  border-bottom-color: var(--line) !important;
+  color: var(--text) !important;
+}
+.frnx-page-toolbar a, .frnx-page-toolbar button { color: var(--text) !important; }
+.frnx-page-toolbar strong { color: var(--text) !important; }
+.frnx-page-avatar-wrap {
+  border-color: var(--surface) !important;
+  background: var(--surface-2) !important;
+}
+.frnx-page-about, .frnx-page-followers-panel {
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border-color: var(--line) !important;
+}
+.frnx-page-followers, .frnx-page-category, .frnx-page-personal p, .page-follower-row small {
+  color: var(--muted) !important;
+}
+.frnx-page-tabs, .frnx-page-personal, .page-follower-row {
+  border-color: var(--line) !important;
+}
+.page-follower-row a { color: var(--text) !important; }
+.page-follower-row button {
+  background: var(--frnxup-purple-soft) !important;
+  border: 1px solid var(--frnxup-purple-line) !important;
+  color: var(--frnxup-purple-dark) !important;
+}
+.frnx-page-feed .pages-empty { color: var(--muted) !important; border-color: var(--line) !important; }
+
+/* Convert legacy social-blue SVG icon strokes to the muted brand accent only. */
+svg [fill="#1877f2"], svg [fill="#287cf0"], svg [fill="#3b8dff"], svg [fill="#1765dc"], svg [fill="#1769e8"], svg [stroke="#1877f2"], svg [stroke="#287cf0"], svg [stroke="#3b8dff"], svg [stroke="#1765dc"], svg [stroke="#1769e8"] {
+  fill: var(--frnxup-purple) !important;
+  stroke: var(--frnxup-purple) !important;
+}
+
+
+/* Member dashboard: replace its separate #A98BCB/#9272B7 presentation with the same white and lavender system. */
+.user-dashboard {
+  --fx-green: var(--frnxup-purple) !important;
+  --fx-green-deep: var(--frnxup-purple-dark) !important;
+  --fx-blue: var(--frnxup-purple) !important;
+  --fx-purple: var(--frnxup-purple) !important;
+  --fx-violet: var(--frnxup-purple) !important;
+  --fx-bg: var(--bg) !important;
+  --fx-ink: var(--text) !important;
+  --fx-muted: var(--muted) !important;
+  --fx-line: var(--line) !important;
+  background: var(--bg) !important;
+  color: var(--text) !important;
+}
+.user-dashboard .fx-sidebar {
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border-right: 1px solid var(--line) !important;
+  box-shadow: none !important;
+}
+.user-dashboard .fx-sidebar-brand { color: var(--text) !important; }
+.user-dashboard .fx-side-nav a { color: var(--muted) !important; }
+.user-dashboard .fx-side-nav a:hover { background: var(--surface-2) !important; color: var(--frnxup-purple-dark) !important; }
+.user-dashboard .fx-side-nav a.is-active {
+  background: var(--frnxup-purple-soft) !important;
+  color: var(--frnxup-purple-dark) !important;
+  box-shadow: none !important;
+}
+.user-dashboard .fx-grow-card {
+  background: linear-gradient(145deg, var(--frnxup-purple-soft), var(--surface-2)) !important;
+  color: var(--text) !important;
+  border-color: var(--line) !important;
+  box-shadow: none !important;
+}
+.user-dashboard .fx-grow-card p { color: var(--muted) !important; }
+.user-dashboard .fx-grow-card a {
+  background: var(--surface) !important;
+  color: var(--frnxup-purple-dark) !important;
+  border: 1px solid var(--line) !important;
+}
+.user-dashboard .fx-logout {
+  color: var(--frnxup-purple-dark) !important;
+  background: var(--frnxup-purple-soft) !important;
+  border-color: var(--frnxup-purple-line) !important;
+}
+.user-dashboard .fx-top-icon { color: var(--frnxup-purple-dark) !important; }
+.user-dashboard .fx-mobile-menu {
+  background: var(--frnxup-purple-soft) !important;
+  color: var(--frnxup-purple-dark) !important;
+}
+.user-dashboard .fx-action-card, .user-dashboard .fx-action-card.action-blue, .user-dashboard .fx-action-card.action-purple, .user-dashboard .fx-action-card.action-green, .user-dashboard .fx-action-card.action-orange, .user-dashboard .fx-action-card.action-pink {
+  background: linear-gradient(145deg, var(--frnxup-purple-soft), var(--surface-2)) !important;
+  color: var(--frnxup-purple-dark) !important;
+  box-shadow: none !important;
+}
+.user-dashboard .fx-composer-tools button, .user-dashboard .fx-composer-tools button:first-child, .user-dashboard .fx-composer-tools button:nth-child(2), .user-dashboard .fx-composer-tools button:nth-child(3) {
+  color: var(--frnxup-purple-dark) !important;
+}
+.user-dashboard .fx-composer-tools .fx-post-button {
+  background: var(--frnxup-purple-soft) !important;
+  color: var(--frnxup-purple-dark) !important;
+  border: 1px solid var(--frnxup-purple-line) !important;
+}
+.user-dashboard .fx-profile-copy h1, .user-dashboard .fx-stat b, .user-dashboard .fx-section-heading h2, .user-dashboard .fx-widget h2 { color: var(--text) !important; }
+.user-dashboard .fx-profile-copy > p, .user-dashboard .fx-bio, .user-dashboard .fx-stat small { color: var(--muted) !important; }
+.user-dashboard .fx-edit-profile {
+  background: var(--frnxup-purple-soft) !important;
+  color: var(--frnxup-purple-dark) !important;
+  border-color: var(--frnxup-purple-line) !important;
+}
+.user-dashboard .fx-account-state {
+  background: var(--surface-2, #F5F1F8) !important;
+  background: color-mix(in srgb, var(--green) 12%, var(--surface)) !important;
+  color: var(--green) !important;
+}
+.user-dashboard .fx-stat-icon.blue, .user-dashboard .fx-stat-icon.purple, .user-dashboard .fx-stat-icon.violet, .user-dashboard .fx-verified { color: #FFFFFF !important; background-color: var(--frnxup-purple) !important; }
+
+.user-dashboard .fx-topbar, .user-dashboard .fx-profile-bar, .user-dashboard .fx-content-card, .user-dashboard .fx-widget, .user-dashboard .fx-stats {
+  background-color: var(--surface) !important;
+  border-color: var(--line) !important;
+  color: var(--text) !important;
+}
+.user-dashboard .fx-search, .user-dashboard .fx-composer-head > button {
+  background: var(--surface-2) !important;
+  border-color: var(--line) !important;
+  color: var(--muted) !important;
+}
+.user-dashboard .fx-stat { border-color: var(--line) !important; }
+
+
+/* Page discovery: discreet SUPPORT identity badge beside the member name. */
+.fx-post-author-line{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+.fx-post-author-line>b{min-width:0}
+.fx-post-support-badge, .fx-reels-support-badge{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;padding:3px 9px;border:1px solid var(--frnxup-purple-line);border-radius:999px;background:var(--frnxup-purple-soft);color:var(--frnxup-purple-dark)!important;font-size:calc(10px * var(--fx-font-scale, 1));line-height:1.35;font-weight:900;letter-spacing:.075em;text-decoration:none!important;white-space:nowrap;vertical-align:middle}
+.fx-post-support-badge:hover, .fx-reels-support-badge:hover{background:var(--frnxup-control-hover);border-color:var(--frnxup-purple);text-decoration:none!important}
+.fx-reels-support-badge{font-size:calc(10px * var(--fx-font-scale, 1));padding:4px 9px}
+.frnx-page-primary-state{display:block;flex-basis:100%;max-width:240px;color:var(--muted);font-size:calc(12px * var(--fx-font-scale, 1));line-height:1.4}
+html.fx-no-flex-gap .fx-post-author-line > *{margin-right:8px !important;margin-bottom:8px !important}
+html.fx-no-flex-gap .fx-post-author-line{margin-right:calc(-1 * (8px)) !important;margin-bottom:calc(-1 * (8px)) !important}

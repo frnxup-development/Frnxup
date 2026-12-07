@@ -1,0 +1,216 @@
+/* Frnxup compact lavender reaction pills — matches the approved visual reference. */
+.post-card .fx-post-actions-v4, .fx-room-message .fx-post-actions-v4, .fx-page-experience .fx-page-feed-card.post-card .fx-post-actions-v4 {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  align-items: center;
+  gap: 5px !important;
+  gap: clamp(5px, 1.7vw, 9px) !important;
+  margin: 12px 0 14px !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.fx-post-actions-v4 > .fx-post-action-button {
+  box-sizing: border-box;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  gap: clamp(3px, 1vw, 6px);
+  min-width: 0;
+  min-height: 40px;
+  width: 100%;
+  padding: 5px 6px !important;
+  margin: 0 !important;
+  border: 1px solid #E8DDF7 !important;
+  border-radius: 999px !important;
+  background: #F8F4FD !important;
+  color: #642A9D !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.85) !important;
+  font: inherit !important;
+  font-size: 13px !important;
+  line-height: 1 !important;
+  font-weight: 750 !important;
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease, color .15s ease, transform .12s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.fx-post-actions-v4 > .fx-post-action-button svg {
+  display: block;
+  width: 21px;
+  height: 21px;
+  flex: 0 0 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Like and share use the stronger filled glyph shown in the approved mockup. */
+.fx-post-actions-v4 > .fx-post-action-like svg, .fx-post-actions-v4 > .fx-post-action-share svg {
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.15;
+}
+
+/* The count is a small lavender chip INSIDE its corresponding action pill. */
+.fx-post-actions-v4 > .fx-post-action-button b {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 21px;
+  height: 21px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #EEE4FA;
+  color: #64249E;
+  font-size: 11px !important;
+  font-size: clamp(11px, 2.8vw, 13px) !important;
+  font-weight: 850 !important;
+  letter-spacing: -.02em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.fx-post-actions-v4 > .fx-post-action-button:hover {
+  background: #F1EAF9 !important;
+  border-color: #DCC9F0 !important;
+  color: #542084 !important;
+}
+
+.fx-post-actions-v4 > .fx-post-action-button:active {
+  transform: scale(.975);
+}
+
+.fx-post-actions-v4 > .fx-post-action-button.active {
+  background: #F0E7FA !important;
+  border-color: #D5BDEB !important;
+  color: #55208B !important;
+}
+
+.fx-post-actions-v4 > .fx-post-action-button.active b {
+  background: #E5D5F5;
+  color: #4C147F;
+}
+
+.fx-post-actions-v4 > .fx-post-action-button:focus-visible {
+  outline: 2px solid #9362BC !important;
+  outline-offset: 2px;
+}
+
+.fx-post-actions-v4 > .fx-post-action-button:disabled {
+  opacity: .55;
+  cursor: wait;
+}
+
+.fx-room-post-actions {
+  margin: 10px 0 2px !important;
+}
+
+/* Dark mode keeps the same compact shape while changing to a muted plum palette. */
+.dark .post-card .fx-post-actions-v4, .dark .fx-room-message .fx-post-actions-v4, .dark .fx-page-experience .fx-page-feed-card.post-card .fx-post-actions-v4 {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+.dark .fx-post-actions-v4 > .fx-post-action-button {
+  background: #2B2335 !important;
+  border-color: #49385B !important;
+  color: #DCC5F4 !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.035) !important;
+}
+
+.dark .fx-post-actions-v4 > .fx-post-action-button b {
+  background: #3B2C4B;
+  color: #E6D2FA;
+}
+
+.dark .fx-post-actions-v4 > .fx-post-action-button:hover, .dark .fx-post-actions-v4 > .fx-post-action-button.active {
+  background: #3B2B4D !important;
+  border-color: #644B7D !important;
+  color: #F0E3FF !important;
+}
+
+.dark .fx-post-actions-v4 > .fx-post-action-button.active b {
+  background: #513866;
+  color: #F5EAFE;
+}
+
+@media (max-width: 380px) {
+  .fx-post-actions-v4 > .fx-post-action-button {
+    min-height: 37px;
+    gap: 3px;
+    padding: 4px 4px !important;
+  }
+  .fx-post-actions-v4 > .fx-post-action-button svg {
+    width: 19px;
+    height: 19px;
+    flex-basis: 19px;
+  }
+  .fx-post-actions-v4 > .fx-post-action-button b {
+    min-width: 19px;
+    height: 19px;
+    padding: 0 4px;
+    font-size: 11px !important;
+  }
+}
+
+@media (max-width: 330px) {
+  .post-card .fx-post-actions-v4, .fx-room-message .fx-post-actions-v4, .fx-page-experience .fx-page-feed-card.post-card .fx-post-actions-v4 {
+    gap: 4px !important;
+  }
+  .fx-post-actions-v4 > .fx-post-action-button {
+    gap: 2px;
+    padding: 4px 2px !important;
+  }
+  .fx-post-actions-v4 > .fx-post-action-button svg {
+    width: 17px;
+    height: 17px;
+    flex-basis: 17px;
+  }
+  .fx-post-actions-v4 > .fx-post-action-button b {
+    min-width: 18px;
+    height: 18px;
+    padding: 0 3px;
+    font-size: 10px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-post-actions-v4 > .fx-post-action-button { transition: none; }
+}
+
+
+.fx-post-actions-v4 > .fx-post-action-button.is-disabled, .fx-post-actions-v4 > .fx-post-action-button:disabled.is-disabled {
+  opacity: .48 !important;
+  cursor: not-allowed !important;
+  background: #F7F3FA !important;
+  border-color: #E9E1EF !important;
+  color: #8C7B98 !important;
+  box-shadow: none !important;
+}
+.fx-post-actions-v4 > .fx-post-action-button.is-disabled b {
+  min-width: auto;
+  padding-inline: 7px;
+  background: #EEE8F3;
+  color: #786984;
+}
+.dark .fx-post-actions-v4 > .fx-post-action-button.is-disabled, .dark .fx-post-actions-v4 > .fx-post-action-button:disabled.is-disabled {
+  background: #28212F !important;
+  border-color: #40364B !important;
+  color: #A99BB4 !important;
+}
+.dark .fx-post-actions-v4 > .fx-post-action-button.is-disabled b {
+  background: #3A3044;
+  color: #BFB0CC;
+}
+html.fx-no-flex-gap .fx-post-actions-v4 > .fx-post-action-button > * + *{margin-left:clamp(3px, 1vw, 6px) !important;margin-top:clamp(3px, 1vw, 6px) !important}

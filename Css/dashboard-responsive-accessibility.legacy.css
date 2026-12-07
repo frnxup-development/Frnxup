@@ -1,0 +1,792 @@
+/*
+ * Frnxup dashboard responsive/accessibility repair.
+ * Layout responds to available viewport/card width, not the selected text size.
+ * Font sizes continue to honour --fx-font-scale (15px–22px user preference).
+ */
+
+.user-dashboard, .user-dashboard .fx-dashboard-app, .user-dashboard .fx-main-shell, .user-dashboard .fx-dashboard-content, .user-dashboard .fx-dashboard-grid, .user-dashboard .fx-primary-column, .user-dashboard .fx-right-column, .user-dashboard .fx-profile-hero, .user-dashboard .fx-stats, .user-dashboard .fx-widget, .user-dashboard .fx-content-card, .user-dashboard .fx-composer {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.user-dashboard {
+  overflow-x: hidden;
+  overflow-x: clip;
+}
+
+.user-dashboard .fx-main-shell {
+  width: 100%;
+}
+
+.user-dashboard .fx-dashboard-content {
+  width: 100%;
+  padding-inline: 12px;
+  padding-inline: clamp(12px, 2.4vw, 34px);
+}
+
+/* Keep the profile name, avatar and edit action in separate layout tracks. */
+.user-dashboard .fx-cover {
+  height: 190px;
+  height: clamp(190px, 21vw, 250px);
+  min-height: 190px;
+  background-position: center 48%;
+  background-size: cover;
+}
+
+.user-dashboard .fx-cover-change {
+  max-width: 85%;
+  max-width: min(85%, 220px);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+
+.user-dashboard .fx-profile-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  min-height: 0;
+  padding: 0 20px 18px;
+}
+
+.user-dashboard .fx-avatar-holder {
+  flex: 0 0 auto;
+  margin-top: -58px;
+}
+
+.user-dashboard .fx-profile-avatar {
+  width: 92px !important;
+  width: clamp(92px, 10vw, 126px) !important;
+  height: 92px !important;
+  height: clamp(92px, 10vw, 126px) !important;
+}
+
+.user-dashboard .fx-profile-copy {
+  flex: 1 1 250px;
+  min-width: 0;
+  max-width: 100%;
+  padding-top: 9px;
+}
+
+.user-dashboard .fx-profile-copy h1 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 8px;
+  min-width: 0;
+  max-width: 100%;
+  line-height: 1.18;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.user-dashboard .fx-profile-copy h1 > span:first-child, .user-dashboard .fx-profile-copy > p, .user-dashboard .fx-bio {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.user-dashboard .fx-bio {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.45;
+}
+
+.user-dashboard .fx-verified {
+  flex: 0 0 auto;
+}
+
+.user-dashboard .fx-edit-profile {
+  flex: 0 1 auto;
+  margin-left: auto;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  line-height: 1.35;
+}
+
+/* Five statistics become real grid cells; the account state gets its own track. */
+.user-dashboard .fx-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(170px, .95fr);
+  align-items: stretch;
+  gap: 0;
+  min-height: 0;
+  padding: 10px 12px;
+}
+
+.user-dashboard .fx-stat {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-width: 0;
+  gap: 7px;
+  gap: clamp(7px, 1vw, 12px);
+  padding: 10px 7px;
+  padding: 10px clamp(7px, 1vw, 13px);
+  border-right: 1px solid #eee5f4;
+  border-bottom: 0;
+}
+
+.user-dashboard .fx-stat > span:last-child {
+  min-width: 0;
+}
+
+.user-dashboard .fx-stat b, .user-dashboard .fx-stat small {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+
+.user-dashboard .fx-account-state {
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  padding: 12px 10px;
+  padding: 12px clamp(10px, 1vw, 15px);
+  gap: 8px;
+  justify-content: flex-start;
+  line-height: 1.35;
+}
+
+.user-dashboard .fx-account-state b {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.user-dashboard .fx-state-caret {
+  flex: 0 0 auto;
+}
+
+/* Primary content and supporting widgets keep clear columns on wide screens. */
+.user-dashboard .fx-dashboard-grid {
+  grid-template-columns: minmax(0, 1.55fr) minmax(265px, .85fr);
+  gap: 14px;
+  gap: clamp(14px, 1.6vw, 20px);
+}
+
+.user-dashboard .fx-quick-actions {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.user-dashboard .fx-action-card {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 78px;
+  height: auto;
+  padding: 12px 9px;
+  text-align: center;
+}
+
+.user-dashboard .fx-action-card b {
+  max-width: 100%;
+  line-height: 1.3;
+  text-align: center;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.user-dashboard .fx-dashboard-section-title, .user-dashboard .fx-section-heading, .user-dashboard .fx-widget-heading {
+  min-width: 0;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 7px 12px;
+}
+
+.user-dashboard .fx-dashboard-section-title > div, .user-dashboard .fx-section-heading > div, .user-dashboard .fx-widget-heading > h2 {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.user-dashboard .fx-dashboard-section-title > a, .user-dashboard .fx-section-heading > a, .user-dashboard .fx-widget-heading > a {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+
+/* The completion card stacks its progress and message whenever the card is narrow. */
+.user-dashboard .fx-completion-widget {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.user-dashboard .fx-completion-content {
+  display: grid;
+  grid-template-columns: minmax(88px, 112px) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  gap: clamp(12px, 3cqi, 20px);
+  min-width: 0;
+}
+
+.user-dashboard .fx-completion-content > div:last-child {
+  min-width: 0;
+}
+
+.user-dashboard .fx-progress-ring {
+  width: 88px;
+  width: clamp(88px, 27cqi, 116px);
+  height: auto;
+  aspect-ratio: 1;
+  margin-inline: auto;
+}
+
+.user-dashboard .fx-progress-ring:before {
+  top: 9%;
+  right: 9%;
+  bottom: 9%;
+  left: 9%;
+  inset: 9%;
+}
+
+.user-dashboard .fx-progress-ring b {
+  font-size: calc(22px * var(--fx-font-scale, 1));
+  line-height: 1.1;
+}
+
+.user-dashboard .fx-completion-content p {
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+.user-dashboard .fx-complete-button {
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+/* Composer, activity and quick links are allowed to grow with larger text. */
+.user-dashboard .fx-composer-head, .user-dashboard .fx-activity-item, .user-dashboard .fx-own-post-head {
+  min-width: 0;
+}
+
+.user-dashboard .fx-composer-head > button, .user-dashboard .fx-activity-copy, .user-dashboard .fx-own-post-head > div, .user-dashboard .fx-own-post-body, .user-dashboard .fx-loading {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  line-height: 1.5;
+}
+
+.user-dashboard .fx-composer-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-width: 0;
+}
+
+.user-dashboard .fx-composer-tools button {
+  max-width: 100%;
+  min-height: 38px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.user-dashboard .fx-composer-tools .fx-post-button {
+  margin-left: auto;
+}
+
+.user-dashboard .fx-quick-links {
+  min-width: 0;
+}
+
+.user-dashboard .fx-quick-links a {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
+.user-dashboard .fx-quick-links a span {
+  flex: 0 0 20px;
+}
+
+.user-dashboard .fx-quick-links a b {
+  flex: 0 0 auto;
+}
+
+.user-dashboard .fx-trending {
+  min-width: 0;
+  align-items: flex-start;
+}
+
+.user-dashboard .fx-topic {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+
+/* Tablet: prioritize the complete main dashboard before the supporting widgets. */
+@media (max-width: 1020px) {
+  .user-dashboard .fx-dashboard-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .user-dashboard .fx-right-column {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .user-dashboard .fx-quote-widget {
+    display: block;
+  }
+
+  .user-dashboard .fx-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .user-dashboard .fx-stat {
+    border-right: 0;
+    border-bottom: 1px solid #eee5f4;
+  }
+
+  .user-dashboard .fx-stat:nth-child(even) {
+    border-left: 1px solid #eee5f4;
+  }
+
+  .user-dashboard .fx-stat:nth-child(4) {
+    border-bottom: 0;
+  }
+
+  .user-dashboard .fx-account-state {
+    grid-column: 1 / -1;
+    margin-top: 8px;
+  }
+}
+
+@media (max-width: 760px) {
+  .user-dashboard .fx-topbar {
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: auto;
+    min-height: 64px;
+    padding: 8px 10px;
+  }
+
+  .user-dashboard .fx-topbar .fx-menu-trigger {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    margin: 0;
+  }
+
+  .user-dashboard .fx-search {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: auto;
+    height: auto;
+    min-height: 42px;
+    padding: 0 10px;
+    gap: 7px;
+  }
+
+  .user-dashboard .fx-search > span {
+    flex: 0 0 auto;
+  }
+
+  .user-dashboard .fx-search input {
+    width: 100%;
+    min-width: 0;
+    font-size: calc(13px * var(--fx-font-scale, 1));
+  }
+
+  .user-dashboard .fx-search button {
+    display: none;
+  }
+
+  .user-dashboard .fx-top-actions {
+    flex: 0 0 auto;
+    gap: 4px;
+    gap: clamp(4px, 1.1vw, 8px);
+    margin-left: 0;
+  }
+
+  .user-dashboard .fx-top-icon {
+    flex: 0 0 27px;
+    width: 27px;
+    height: 36px;
+    font-size: calc(19px * var(--fx-font-scale, 1));
+  }
+
+  .user-dashboard .fx-top-icon b {
+    right: -4px;
+    top: 0;
+  }
+
+  .user-dashboard .fx-top-user .avatar {
+    width: 34px;
+    height: 34px;
+  }
+
+  .user-dashboard .fx-dashboard-content {
+    padding: 12px 10px 30px;
+  }
+
+  .user-dashboard .fx-cover {
+    height: 166px;
+    height: clamp(166px, 30vw, 205px);
+    min-height: 166px;
+  }
+
+  .user-dashboard .fx-cover-change {
+    right: 10px;
+    top: 10px;
+    padding: 8px 10px;
+  }
+
+  .user-dashboard .fx-profile-bar {
+    display: grid;
+    grid-template-columns: 76px min1fr;
+    grid-template-columns: clamp(76px, 15vw, 104px) minmax(0, 1fr);
+    align-items: start;
+    gap: 9px 12px;
+    min-height: 0;
+    padding: 0 12px 15px;
+  }
+
+  .user-dashboard .fx-avatar-holder {
+    grid-column: 1;
+    grid-row: 1;
+    margin-top: -42px;
+  }
+
+  .user-dashboard .fx-profile-avatar {
+    width: 76px !important;
+    width: clamp(76px, 15vw, 104px) !important;
+    height: 76px !important;
+    height: clamp(76px, 15vw, 104px) !important;
+    border-width: 4px;
+  }
+
+  .user-dashboard .fx-avatar-camera {
+    width: 30px;
+    height: 30px;
+    right: 1px;
+    bottom: 2px;
+  }
+
+  .user-dashboard .fx-profile-copy {
+    grid-column: 2;
+    grid-row: 1;
+    flex: initial;
+    width: 100%;
+    padding-top: 9px;
+  }
+
+  .user-dashboard .fx-profile-copy h1 {
+    font-size: calc(22px * var(--fx-font-scale, 1)) !important;
+    line-height: 1.18;
+  }
+
+  .user-dashboard .fx-profile-copy > p, .user-dashboard .fx-bio {
+    font-size: calc(14px * var(--fx-font-scale, 1)) !important;
+    line-height: 1.4;
+  }
+
+  .user-dashboard .fx-welcome-kicker {
+    font-size: calc(10px * var(--fx-font-scale, 1));
+    line-height: 1.3;
+  }
+
+  .user-dashboard .fx-edit-profile {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: start;
+    align-self: start;
+    width: auto;
+    margin: 0;
+    padding: 10px 15px;
+    font-size: calc(13px * var(--fx-font-scale, 1));
+  }
+
+  .user-dashboard .fx-edit-profile span {
+    display: inline;
+  }
+
+  .user-dashboard .fx-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0;
+    padding: 7px;
+    min-height: 0;
+  }
+
+  .user-dashboard .fx-stat {
+    justify-content: flex-start;
+    gap: 9px;
+    min-width: 0;
+    padding: 12px 9px;
+    border: 0;
+    border-bottom: 1px solid #eee5f4;
+  }
+
+  .user-dashboard .fx-stat:nth-child(even) {
+    border-left: 1px solid #eee5f4;
+  }
+
+  .user-dashboard .fx-stat:nth-child(3), .user-dashboard .fx-stat:nth-child(4) {
+    border-bottom: 0;
+  }
+
+  .user-dashboard .fx-stat-icon {
+    flex: 0 0 auto;
+    font-size: calc(22px * var(--fx-font-scale, 1));
+  }
+
+  .user-dashboard .fx-stat b {
+    font-size: calc(19px * var(--fx-font-scale, 1));
+  }
+
+  .user-dashboard .fx-stat small {
+    font-size: calc(13px * var(--fx-font-scale, 1));
+  }
+
+  .user-dashboard .fx-account-state {
+    grid-column: 1 / -1;
+    margin: 8px 0 0;
+    min-height: 44px;
+    padding: 10px 12px;
+  }
+
+  .user-dashboard .fx-quick-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .user-dashboard .fx-action-card {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    min-height: 68px;
+    padding: 12px;
+    text-align: left;
+  }
+
+  .user-dashboard .fx-action-card span {
+    flex: 0 0 auto;
+    font-size: calc(22px * var(--fx-font-scale, 1));
+  }
+
+  .user-dashboard .fx-action-card b {
+    min-width: 0;
+    font-size: calc(13px * var(--fx-font-scale, 1));
+    text-align: left;
+  }
+
+  .user-dashboard .fx-composer {
+    padding: 13px;
+  }
+
+  .user-dashboard .fx-composer-tools {
+    gap: 5px;
+    margin: 10px 0 0;
+  }
+
+  .user-dashboard .fx-composer-tools button {
+    padding: 7px 8px;
+    font-size: calc(13px * var(--fx-font-scale, 1));
+  }
+
+  .user-dashboard .fx-composer-tools .fx-post-button {
+    margin-left: auto;
+    padding-inline: 14px;
+  }
+
+  .user-dashboard .fx-content-card, .user-dashboard .fx-widget {
+    padding: 15px;
+  }
+
+  .user-dashboard .fx-right-column {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .user-dashboard .fx-right-column > *, .user-dashboard .fx-completion-widget, .user-dashboard .fx-quote-widget {
+    grid-column: 1;
+  }html.fx-no-flex-gap .user-dashboard .fx-topbar > * + *{margin-left:8px !important;margin-top:8px !important}html.fx-no-flex-gap .user-dashboard .fx-action-card > * + *{margin-left:10px !important;margin-top:10px !important}
+}
+
+/* Compact Android widths and large text: keep everything in a single readable flow. */
+@media (max-width: 520px) {
+  .user-dashboard .fx-topbar {
+    gap: 6px;
+    padding-inline: 8px;
+  }
+
+  .user-dashboard .fx-topbar .fx-menu-trigger {
+    flex-basis: 38px;
+    width: 38px;
+    height: 38px;
+  }
+
+  .user-dashboard .fx-top-actions {
+    gap: 3px;
+  }
+
+  .user-dashboard .fx-top-icon {
+    flex-basis: 24px;
+    width: 24px;
+  }
+
+  .user-dashboard .fx-top-user .avatar {
+    width: 31px;
+    height: 31px;
+  }
+
+  .user-dashboard .fx-dashboard-content {
+    padding-inline: 9px;
+  }
+
+  .user-dashboard .fx-profile-bar {
+    grid-template-columns: 76px minmax(0, 1fr);
+    gap: 8px 10px;
+    padding-inline: 10px;
+  }
+
+  .user-dashboard .fx-profile-avatar {
+    width: 76px !important;
+    height: 76px !important;
+  }
+
+  .user-dashboard .fx-profile-copy h1 {
+    font-size: calc(20px * var(--fx-font-scale, 1)) !important;
+  }
+
+  .user-dashboard .fx-stats {
+    padding: 5px;
+  }
+
+  .user-dashboard .fx-stat {
+    padding: 11px 7px;
+    gap: 7px;
+  }
+
+  .user-dashboard .fx-quick-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .user-dashboard .fx-action-card {
+    min-height: 64px;
+    padding: 10px 9px;
+    gap: 7px;
+  }
+
+  .user-dashboard .fx-right-column {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .user-dashboard .fx-right-column > *, .user-dashboard .fx-completion-widget, .user-dashboard .fx-quote-widget {
+    grid-column: 1;
+  }
+
+  .user-dashboard .fx-section-heading, .user-dashboard .fx-widget-heading {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 360px) {
+  .user-dashboard .fx-top-actions .fx-theme-switch {
+    display: none;
+  }
+
+  .user-dashboard .fx-search {
+    padding-inline: 7px;
+  }
+
+  .user-dashboard .fx-search input {
+    font-size: calc(12px * var(--fx-font-scale, 1));
+  }
+
+  .user-dashboard .fx-profile-bar {
+    grid-template-columns: 68px minmax(0, 1fr);
+    padding-inline: 8px;
+  }
+
+  .user-dashboard .fx-profile-avatar {
+    width: 68px !important;
+    height: 68px !important;
+  }
+
+  .user-dashboard .fx-stat {
+    padding-inline: 5px;
+  }
+
+  .user-dashboard .fx-stat-icon {
+    font-size: calc(19px * var(--fx-font-scale, 1));
+  }
+
+  .user-dashboard .fx-action-card {
+    gap: 6px;
+    padding-inline: 8px;
+  }
+}
+
+/* A narrow completion card can stack independently of the page viewport. */
+@media (max-width: 380px) {
+  .user-dashboard .fx-completion-content {
+    grid-template-columns: minmax(0, 1fr);
+    text-align: center;
+  }
+
+  .user-dashboard .fx-progress-ring {
+    width: 42vw;
+    width: min(116px, 42cqi);
+  }
+
+  .user-dashboard .fx-completion-content > div:last-child {
+    width: 100%;
+  }
+
+  .user-dashboard .fx-complete-button {
+    width: 100%;
+    box-sizing: border-box;
+  }
+}
+
+/* Respect operating-system reduced-motion preferences. */
+@media (prefers-reduced-motion: reduce) {
+  .user-dashboard .fx-action-card {
+    transition: none;
+  }
+
+  .user-dashboard .fx-action-card:hover {
+    transform: none;
+  }
+}
+
+/* Dark theme continues to use the existing Frnxup dark surface tokens. */
+.dark.user-dashboard .fx-stat, .dark.user-dashboard .fx-quick-links a {
+  border-color: var(--line, #493956);
+}
+
+.dark.user-dashboard .fx-action-card {
+  background: linear-gradient(145deg, #302039, #25162f);
+  border-color: #493956;
+}
+
+html.fx-no-flex-gap .user-dashboard .fx-profile-bar > *{margin-right:16px !important;margin-bottom:12px !important}
+
+html.fx-no-flex-gap .user-dashboard .fx-profile-bar{margin-right:calc(-1 * (16px)) !important;margin-bottom:calc(-1 * (12px)) !important}
+
+html.fx-no-flex-gap .user-dashboard .fx-profile-copy h1 > *{margin-right:8px !important;margin-bottom:5px !important}
+
+html.fx-no-flex-gap .user-dashboard .fx-profile-copy h1{margin-right:calc(-1 * (8px)) !important;margin-bottom:calc(-1 * (5px)) !important}
+
+html.fx-no-flex-gap .user-dashboard .fx-stat > * + *{margin-left:clamp(7px, 1vw, 12px) !important;margin-top:clamp(7px, 1vw, 12px) !important}
