@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head>
+<script>
+(()=>{const p=location.pathname;if(p.startsWith('/Auth/')||p.startsWith('/Admin/'))return;document.documentElement.classList.add('fx-auth-pending');const s=document.createElement('style');s.textContent='html.fx-auth-pending body{visibility:hidden!important}html.fx-auth-pending:before{content:"";position:fixed;inset:0;background:#f9f6fb url("/Asset/frnxup-mark.svg") center/76px no-repeat;z-index:99999}';document.head.appendChild(s);setTimeout(()=>{if(document.documentElement.classList.contains('fx-auth-pending'))location.replace('/Auth/index.html?next='+encodeURIComponent(location.pathname+location.search))},12000)})();
+</script>
+<script src="../js/theme.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Frnxup Ads — Business Centre</title><link rel="stylesheet" href="../Css/app.css"><link rel="stylesheet" href="ads.css">
+</head><body class="fx-ads-page"><div data-frnxup-shell></div>
+<main class="page fx-ads-main">
+  <header class="fx-ads-hero"><div><span class="eyebrow">FRNXUP BUSINESS CENTRE</span><h1>Advertise on Frnxup</h1><p>Reach communities, promote your business and measure campaign performance.</p></div><a class="button secondary" href="/index.html">Back to Frnxup</a></header>
+  <div id="ads-alert" class="fx-ads-alert" role="status">Loading your advertising workspace…</div>
+  <section class="fx-ads-stats" id="ads-stats">
+    <article><small>Campaigns</small><b>—</b></article><article><small>Impressions</small><b>—</b></article><article><small>Clicks</small><b>—</b></article><article><small>Business status</small><b>—</b></article>
+  </section>
+  <div class="fx-ads-layout">
+    <section class="fx-ads-panel">
+      <div class="fx-ads-panel-head"><div><h2>Business profile</h2><p>Register your organisation to advertise on Frnxup.</p></div><span class="fx-ads-pill" id="business-status">Not registered</span></div>
+      <form id="business-form" class="fx-ads-form">
+        <label>Business or organisation name<input name="business_name" required minlength="2" maxlength="120" placeholder="e.g. Sunrise Fashion House"></label>
+        <div class="fx-ads-two"><label>Business category<select name="business_type"><option value="retail">Retail & shopping</option><option value="fashion">Fashion & beauty</option><option value="food">Food & hospitality</option><option value="education">Education</option><option value="technology">Technology</option><option value="real_estate">Real estate</option><option value="professional">Professional services</option><option value="other">Other</option></select></label><label>Contact email<input name="contact_email" type="email" maxlength="254" placeholder="business@example.com"></label></div>
+        <div class="fx-ads-two"><label>Phone number<input name="contact_phone" maxlength="30" placeholder="+234…"></label><label>Website (optional)<input name="website_url" type="url" placeholder="https://example.com"></label></div>
+        <label>Business address / location<input name="address" maxlength="240" placeholder="City, State, Nigeria"></label>
+        <button class="button primary" id="business-save" type="submit">Register business</button>
+      </form>
+      <p class="fx-ads-note">Business registration is reviewed by Frnxup. Campaign submission becomes available after verification.</p>
+    </section>
+    <section class="fx-ads-panel">
+      <div class="fx-ads-panel-head"><div><h2>Create a campaign</h2><p>Build an advertisement for Frnxup review.</p></div></div>
+      <form id="campaign-form" class="fx-ads-form">
+        <label>Campaign name<input name="campaign_name" required minlength="3" maxlength="120" placeholder="December product awareness"></label>
+        <div class="fx-ads-two"><label>Campaign objective<select name="objective"><option value="awareness">Brand awareness</option><option value="traffic">Website traffic</option><option value="engagement">Engagement</option><option value="leads">Lead generation</option></select></label><label>Ad format<select name="ad_format"><option value="feed_text">Sponsored text post</option><option value="feed_image">Sponsored image post</option><option value="feed_video">Sponsored video post</option></select></label></div>
+        <label>Total campaign budget (NGN)<input name="total_budget" type="number" min="1000" step="100" required placeholder="50000"></label>
+        <div class="fx-ads-two"><label>Target country<input name="target_country" value="Nigeria" maxlength="80"></label><label>Target state (optional)<input name="target_state" maxlength="80" placeholder="Lagos"></label></div>
+        <label>Audience category (optional)<select name="target_category"><option value="">General audience</option><option value="fashion">Fashion & beauty</option><option value="education">Education</option><option value="food">Food & hospitality</option><option value="technology">Technology</option><option value="real_estate">Real estate</option><option value="business">Business & careers</option></select></label>
+        <div class="fx-ads-two"><label>Start date<input name="starts_at" type="date"></label><label>End date<input name="ends_at" type="date"></label></div>
+        <label>Website / destination URL<input name="destination_url" type="url" placeholder="https://yourwebsite.com"></label>
+        <div class="fx-ads-subsection"><h3>Advertisement creative</h3>
+          <label>Headline<input name="headline" required maxlength="100" placeholder="Discover our new collection"></label>
+          <label>Ad text<textarea name="body" maxlength="500" rows="3" placeholder="Tell Frnxup users what you are promoting."></textarea></label>
+          <label>Image URL (optional; must be HTTPS)<input name="media_path" type="url" placeholder="https://…"></label>
+          <div class="fx-ads-two"><label>Media type<select name="media_type"><option value="image">Image</option><option value="video">Video</option></select></label><label>Button label<select name="call_to_action"><option>Learn more</option><option>Shop now</option><option>Sign up</option><option>Contact us</option><option>Visit website</option></select></label></div>
+        </div>
+        <button class="button primary" id="campaign-create" type="submit">Save campaign draft</button>
+        <p class="fx-ads-note">Saving a draft does not publish an advert or charge you. Campaigns require business verification, payment confirmation and Frnxup approval.</p>
+      </form>
+    </section>
+  </div>
+  <section class="fx-ads-panel fx-ads-campaigns"><div class="fx-ads-panel-head"><div><h2>Your campaigns</h2><p>Track reviews, payments and delivery.</p></div><button class="button subtle" id="ads-refresh" type="button">Refresh</button></div><div id="campaign-list" class="fx-ads-list"><p class="fx-ads-muted">Loading campaigns…</p></div></section>
+  <section class="fx-ads-panel fx-ads-payment"><div class="fx-ads-panel-head"><div><h2>Payment instructions</h2><p>Campaigns are prepaid. Frnxup will confirm payment before activation.</p></div></div><div id="payment-instructions" class="fx-ads-payment-copy">Loading payment instructions…</div><p class="fx-ads-note">Payment gateway checkout is not enabled until Frnxup configures and verifies its payment-provider credentials. Do not send funds to unverified accounts.</p></section>
+  <div id="ads-modal" class="fx-ads-modal" hidden><div class="fx-ads-modal-card"><button type="button" class="fx-ads-modal-close" id="ads-modal-close">×</button><h2>Submit campaign payment</h2><p id="payment-campaign-label"></p><button class="button primary" type="button" id="paystack-checkout">Pay securely with Paystack</button><p class="fx-ads-note">Secure online checkout is available after Frnxup configures its Paystack secret. Bank-transfer reference submission remains available as a fallback.</p><form id="payment-form" class="fx-ads-form"><input type="hidden" name="campaign_id"><label>Amount paid (NGN)<input name="amount" type="number" min="1" step="1" required></label><label>Bank transfer reference<input name="reference" maxlength="120" placeholder="Your transfer reference"></label><label>Payment note (optional)<textarea name="note" maxlength="500" rows="2"></textarea></label><button class="button primary" type="submit">Submit payment for verification</button></form><p class="fx-ads-note">This records a payment claim for manual review; it does not itself confirm receipt of funds.</p></div></div>
+  <div id="ads-toast" class="fx-ads-toast" role="status" aria-live="polite"></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="../js/config.js"></script><script src="../js/core.js"></script><script src="../js/layout.js"></script><script src="ads.js"></script>
+</body></html>
