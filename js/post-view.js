@@ -4,13 +4,15 @@ document.addEventListener('DOMContentLoaded', async () => {
   const postId = new URLSearchParams(location.search).get('id');
   if (!FX.client) { FXStates.render($('#post-detail'), 'configuration'); return; }
   if (!postId) { FXStates.render($('#post-detail'), 'unavailable', { title: 'No post selected', message: 'Open a post from the Frnxup feed to view it and join the discussion.' }); return; }
+  let postCommentsAllowed = true;
   async function loadPost() {
     const postHost = $('#post-detail');if(postHost.dataset.fxHasContent!=='true')FXStates.loading(postHost,{title:'Loading post',message:'Fetching the post and its media.'});
     const { data: post, error } = await FX.client.from('posts')
-      .select('id,user_id,page_id,body,media_path,media_type,visibility,location_label,status,created_at,profiles!posts_user_id_fkey(username,display_name,avatar_path),post_reactions(user_id,reaction),repost_of')
+      .select('id,user_id,page_id,body,media_path,media_type,visibility,comments_enabled,location_label,status,created_at,profiles!posts_user_id_fkey(username,display_name,avatar_path),post_reactions(user_id,reaction),repost_of')
       .eq('id', postId).eq('status', 'published').maybeSingle();
     if (error) { FXStates.fail(postHost,error,{retry:loadPost}); return; }
     if (!post) { FXStates.render(postHost,'unavailable',{title:'This post is unavailable',message:'It may have been removed, made private or is no longer accessible.'}); return; }
+    postCommentsAllowed = post.comments_enabled !== false;
     const [mediaResult, commentsResult, actionCounts] = await Promise.all([
       FX.client.from('post_media').select('media_path,media_type,sort_order').eq('post_id', post.id).order('sort_order', {ascending: true}),
       FX.client.from('post_comments').select('post_id').eq('post_id', post.id).eq('status','published'),
@@ -37,8 +39,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const supportHref=authorPage?`/Pages/view.html?slug=${encodeURIComponent(authorPage.slug)}`:'';
     const supportBadge=authorPage?`<a class="fx-post-support-badge" href="${supportHref}" aria-label="Open ${FX.esc(name)}’s Frnxup Page" title="Open Frnxup Page">SUPPORT</a>`:'';
     const authorAvatar=post.profiles?.avatar_path?await FX.mediaUrl(post.profiles.avatar_path):'';
-    const engagement=window.FXPostReactions?.markup(post.id,post.post_reactions||[],commentsResult.data?.length||0,actionCounts.get(post.id)||{})||`<div class="post-actions"><button data-comment="${post.id}">Comments</button></div>`;
-    postHost.innerHTML = `<article class="card post-card" data-post="${post.id}" data-owner="${post.user_id}" data-my-reaction="${FX.esc(myReaction)}">
+    const engagement=window.FXPostReactions?.markup(post.id,post.post_reactions||[],commentsResult.data?.length||0,actionCounts.get(post.id)||{},post.comments_enabled !== false)||`<div class="post-actions"><button type="button" ${post.comments_enabled === false ? 'disabled aria-disabled="true" title="Comments are off"' : `data-comment="${post.id}"`}>${post.comments_enabled === false ? 'Comments off' : 'Comments'}</button></div>`;
+    postHost.innerHTML = `<article class="card post-card" data-post="${post.id}" data-owner="${post.user_id}" data-comments-enabled="${post.comments_enabled === false ? '0' : '1'}" data-my-reaction="${FX.esc(myReaction)}">
       <div class="post-header">
         <a class="avatar" href="${authorHref}">${authorAvatar?`<img src="${FX.esc(authorAvatar)}" alt="">`:FX.esc(name.slice(0, 2).toUpperCase())}</a>
         <div class="post-head-copy"><b><a href="${authorHref}">${FX.esc(name)}</a> ${supportBadge}</b><small>@${FX.esc(post.profiles?.username || 'member')} · ${FX.esc(FX.relative(post.created_at))} · ${FX.esc(post.visibility)}</small></div>
@@ -73,7 +75,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   await loadPost();
   if (new URLSearchParams(location.search).get('comments') === '1' &&
-      $('#post-detail')?.dataset.fxHasContent === 'true' && window.FrnxupComments) {
+      $('#post-detail')?.dataset.fxHasContent === 'true' && postCommentsAllowed && window.FrnxupComments) {
     window.FrnxupComments.openModal({ type: 'post', contextId: postId, title: 'Comments' });
   }
 });

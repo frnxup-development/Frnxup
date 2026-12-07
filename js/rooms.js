@@ -54,6 +54,34 @@
     return String(value || '').replace(/[,%()]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
   }
 
+  // Resolve profile labels separately instead of relying on inferred PostgREST
+  // relationships. The core Room content remains usable when a profile join is
+  // missing from the API relationship cache or profile details are restricted.
+  async function attachRoomProfiles(rows = []) {
+    const userIds = [...new Set(rows.map(row => row.user_id).filter(Boolean))];
+    let profilesById = new Map();
+    if (userIds.length) {
+      const { data: profiles, error } = await FX.client.from('profiles')
+        .select('id,username,display_name')
+        .in('id', userIds);
+      if (!error) profilesById = new Map((profiles || []).map(profile => [profile.id, profile]));
+    }
+    return rows.map(row => ({ ...row, profiles: profilesById.get(row.user_id) || null }));
+  }
+
+  async function fetchRoomMessageRows(filters = {}) {
+    let request = FX.client.from('room_messages')
+      .select('id,body,status,created_at,user_id')
+      .eq('room_id', roomId)
+      .eq('status', 'published');
+    if (filters.id) request = request.eq('id', filters.id);
+    if (filters.order !== false) request = request.order('created_at', { ascending: false });
+    if (filters.limit) request = request.limit(filters.limit);
+    const { data, error } = await request;
+    if (error) throw error;
+    return attachRoomProfiles(data || []);
+  }
+
   async function loadRooms() {
     const host = $('#rooms-list');
     if (!host || !FX.client) return;
@@ -124,7 +152,7 @@
     }
 
     const { data, error } = await FX.client.from('room_members')
-      .select('user_id,role,profiles(username,display_name)')
+      .select('user_id,role,status')
       .eq('room_id', roomId)
       .eq('status', 'active')
       .order('joined_at', { ascending: true })
@@ -135,7 +163,7 @@
       return;
     }
 
-    const members = data || [];
+    const members = await attachRoomProfiles(data || []);
     const visibleCount = Number(currentRoom.member_count || members.length || 0);
     $('#room-members-count').textContent = visibleCount.toLocaleString();
     $('#room-member-count').textContent = `${visibleCount.toLocaleString()} ${visibleCount === 1 ? 'member' : 'members'}`;
@@ -147,15 +175,25 @@
 
     const canModerate = currentMembership?.status === 'active'
       && (['owner', 'moderator'].includes(currentMembership.role) || ['owner', 'admin'].includes(FX.profile?.role));
+    const canManageAdmins = currentMembership?.status === 'active'
+      && (currentMembership.role === 'owner' || ['owner', 'admin'].includes(FX.profile?.role));
 
     host.innerHTML = members.map(member => {
       const profile = member.profiles || {};
       const displayName = profile.display_name || profile.username || 'Member';
       const initial = (displayName.trim().charAt(0) || 'F').toUpperCase();
-      const actions = canModerate && member.user_id !== FX.user?.id && member.role !== 'owner'
-        ? `<button type="button" class="button danger" data-room-ban="${esc(member.user_id)}">Ban</button><button type="button" class="button subtle" data-room-remove="${esc(member.user_id)}">Remove</button>`
-        : '';
-      return `<div class="row-card fx-room-member"><div class="avatar sm">${esc(initial)}</div><div class="grow"><b>${esc(displayName)}</b><small>@${esc(profile.username || 'member')} · ${esc(member.role)}</small></div>${actions}</div>`;
+      const roleLabel = member.role === 'owner' ? 'Room owner' : member.role === 'moderator' ? 'Room administrator' : 'Member';
+      let actions = '';
+      if (canModerate && member.user_id !== FX.user?.id && member.role !== 'owner') {
+        actions += `<button type="button" class="button danger" data-room-ban="${esc(member.user_id)}">Ban</button><button type="button" class="button subtle" data-room-remove="${esc(member.user_id)}">Remove</button>`;
+      }
+      if (canManageAdmins && member.user_id !== FX.user?.id && member.role !== 'owner') {
+        actions += member.role === 'moderator'
+          ? `<button type="button" class="button subtle" data-room-admin-remove="${esc(member.user_id)}">Remove admin</button>`
+          : member.role === 'member' && member.status === 'active'
+            ? `<button type="button" class="button subtle fx-room-admin-add" data-room-admin-add="${esc(member.user_id)}">Make admin</button>` : '';
+      }
+      return `<div class="row-card fx-room-member"><div class="avatar sm">${esc(initial)}</div><div class="grow"><b>${esc(displayName)}</b><small>@${esc(profile.username || 'member')} · ${esc(roleLabel)}</small></div><div class="fx-room-member-actions">${actions}</div></div>`;
     }).join('');
     FXStates.loaded(host);
   }
@@ -168,7 +206,7 @@
     }
 
     const { data, error } = await FX.client.from('room_members')
-      .select('user_id,profiles(username,display_name)')
+      .select('user_id')
       .eq('room_id', roomId)
       .eq('status', 'pending')
       .limit(100);
@@ -181,7 +219,8 @@
       return;
     }
 
-    host.innerHTML = data.map(member => {
+    const requests = await attachRoomProfiles(data);
+    host.innerHTML = requests.map(member => {
       const profile = member.profiles || {};
       const name = profile.display_name || profile.username || 'Member';
       return `<div class="row-card fx-room-member"><div class="grow"><b>${esc(name)}</b><small>Requested to join</small></div><button type="button" class="button primary" data-room-approve="${esc(member.user_id)}">Approve</button><button type="button" class="button subtle" data-room-decline="${esc(member.user_id)}">Decline</button></div>`;
@@ -202,25 +241,20 @@
         FXStates.loading(host, { title: 'Loading Room conversation', message: 'Fetching the latest messages.' });
       }
       const wasNearBottom = host.scrollHeight - host.scrollTop - host.clientHeight < 90;
-      const { data, error } = await FX.client.from('room_messages')
-        .select('id,body,status,created_at,user_id,profiles(username,display_name)')
-        .eq('room_id', roomId)
-        .eq('status', 'published')
-        .order('created_at', { ascending: false })
-        .limit(150);
-
-      if (error) {
-        FXStates.fail(host, error, { retry: loadRoomMessages, title: 'Room messages could not be loaded' });
+      let messages;
+      try {
+        messages = (await fetchRoomMessageRows({ limit: 150 })).reverse();
+      } catch (error) {
+        FXStates.fail(host, error, { retry: loadRoomMessages, title: 'Room messages could not be loaded', showDetail: true });
         return;
       }
 
-      const messages = (data || []).reverse();
       const linkedMessageId = new URLSearchParams(location.search).get('message');
       if (linkedMessageId && !messages.some(message => message.id === linkedMessageId)) {
-        const { data: linkedMessage } = await FX.client.from('room_messages')
-          .select('id,body,status,created_at,user_id,profiles(username,display_name)')
-          .eq('id', linkedMessageId).eq('room_id', roomId).eq('status', 'published').maybeSingle();
-        if (linkedMessage) { messages.push(linkedMessage); messages.sort((a, b) => new Date(a.created_at) - new Date(b.created_at)); }
+        try {
+          const linkedRows = await fetchRoomMessageRows({ id: linkedMessageId, order: false, limit: 1 });
+          if (linkedRows[0]) { messages.push(linkedRows[0]); messages.sort((a, b) => new Date(a.created_at) - new Date(b.created_at)); }
+        } catch (_) { /* A missing deep-linked message must not block the Room conversation. */ }
       }
       const roomActionCounts = window.FXPostReactions?.loadRoomCounts(messages.map(message => message.id)) || new Map();
       const roomCounts = await roomActionCounts;
@@ -381,12 +415,22 @@
         FXStates.loading(memberHost, { title: 'Loading Room members', message: 'Checking your Room access.' });
       }
 
-      const { data: previewRows, error } = await FX.client.rpc('frnxup_room_preview', { p_room_id: roomId });
-      if (error) {
-        FXStates.fail(messageHost, error, { retry: loadRoom, title: 'Room details could not be loaded' });
-        return;
+      const { data: previewRows, error: previewError } = await FX.client.rpc('frnxup_room_preview', { p_room_id: roomId });
+      let room = Array.isArray(previewRows) ? previewRows[0] : previewRows;
+      if (previewError) {
+        // Older deployments may not have the preview RPC yet. Recover public or
+        // already-joined Rooms through the normal RLS-protected table read.
+        const { data: directRoom, error: directError } = await FX.client.from('rooms')
+          .select('id,name,description,category,visibility,status,created_by,member_count,created_at')
+          .eq('id', roomId)
+          .eq('status', 'active')
+          .maybeSingle();
+        if (directError || !directRoom) {
+          FXStates.fail(messageHost, previewError, { retry: loadRoom, title: 'Room details could not be loaded', showDetail: true });
+          return;
+        }
+        room = directRoom;
       }
-      const room = Array.isArray(previewRows) ? previewRows[0] : previewRows;
       if (!room || room.status !== 'active') {
         setRoomUnavailable('This Room may have been removed, suspended, or made unavailable.');
         return;
@@ -417,6 +461,9 @@
 
       const joinButton = $('#join-room');
       const isActive = membership?.status === 'active';
+      const canManageRoom = membership?.role === 'owner' || ['owner', 'admin'].includes(FX.profile?.role);
+      const deleteButton = $('#delete-room');
+      if (deleteButton) deleteButton.hidden = !canManageRoom;
       if (joinButton) {
         joinButton.disabled = isActive || membership?.status === 'pending' || membership?.status === 'banned';
         if (isActive) joinButton.textContent = '✓ Joined';
@@ -588,12 +635,27 @@
     const declineId = button.dataset.roomDecline;
     const banId = button.dataset.roomBan;
     const removeId = button.dataset.roomRemove;
-    const targetId = approveId || declineId || banId || removeId;
+    const makeAdminId = button.dataset.roomAdminAdd;
+    const removeAdminId = button.dataset.roomAdminRemove;
+    const targetId = approveId || declineId || banId || removeId || makeAdminId || removeAdminId;
     if (!targetId) return;
 
     try {
       button.disabled = true;
-      if (approveId) {
+      if (makeAdminId || removeAdminId) {
+        const assign = Boolean(makeAdminId);
+        if (!confirm(assign ? 'Make this member a Room administrator? They will be able to moderate the Room.' : 'Remove this member’s Room administrator role? They will remain a Room member.')) {
+          button.disabled = false;
+          return;
+        }
+        const { error } = await FX.client.rpc('frnxup_set_room_admin', {
+          p_room_id: roomId,
+          p_user_id: targetId,
+          p_make_admin: assign
+        });
+        if (error) throw error;
+        FX.toast(assign ? 'Room administrator assigned.' : 'Room administrator removed.');
+      } else if (approveId) {
         const { error } = await FX.client.from('room_members').update({ status: 'active' }).eq('room_id', roomId).eq('user_id', approveId);
         if (error) throw error;
         FX.toast('Member approved.');
@@ -618,6 +680,27 @@
     } catch (error) {
       button.disabled = false;
       FX.toast(error.message || 'Room moderation could not be completed.');
+    }
+  }
+
+  async function deleteRoom() {
+    if (!FX.user?.id || !roomId || !currentRoom) return;
+    if (currentRoom.created_by !== FX.user.id && !['owner', 'admin'].includes(FX.profile?.role)) {
+      FX.toast('Only the Room owner can delete this Room.');
+      return;
+    }
+    const confirmed = confirm(`Delete “${currentRoom.name}”? This permanently removes the Room, its messages, members and comments.`);
+    if (!confirmed) return;
+    const button = $('#delete-room');
+    if (button) { button.disabled = true; button.textContent = 'Deleting…'; }
+    try {
+      const { error } = await FX.client.rpc('frnxup_delete_room', { p_room_id: roomId });
+      if (error) throw error;
+      FX.toast('Room deleted.');
+      location.assign('/Rooms/index.html');
+    } catch (error) {
+      if (button) { button.disabled = false; button.textContent = 'Delete Room'; }
+      FX.toast(error.message || 'This Room could not be deleted.');
     }
   }
 
@@ -681,6 +764,7 @@
 
   function bindRoomView() {
     $('#join-room')?.addEventListener('click', joinRoom);
+    $('#delete-room')?.addEventListener('click', deleteRoom);
     $('#room-message-form')?.addEventListener('submit', sendRoomMessage);
     $('#invite-member')?.addEventListener('click', inviteMember);
     $('#room-moderation')?.addEventListener('click', handleModeration);

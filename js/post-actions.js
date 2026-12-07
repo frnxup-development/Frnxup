@@ -23,9 +23,9 @@
     await window.FXPostReactions?.refreshCard(postId);
   };
 
-  const menuMarkup = own => `
+  const menuMarkup = (own, commentsEnabled = true) => `
     <div class="post-menu" role="menu">
-      ${own ? '<button type="button" role="menuitem" data-post-action="delete" class="menu-danger">♲ <span>Delete</span></button><button type="button" role="menuitem" data-post-action="edit">✎ <span>Edit</span></button>' : ''}
+      ${own ? `<button type="button" role="menuitem" data-post-action="toggle-comments" data-comments-enabled="${commentsEnabled ? '1' : '0'}">${commentsEnabled ? '◌ <span>Turn off comments</span>' : '◉ <span>Turn on comments</span>'}</button><button type="button" role="menuitem" data-post-action="delete" class="menu-danger">♲ <span>Delete</span></button><button type="button" role="menuitem" data-post-action="edit">✎ <span>Edit</span></button>` : ''}
       <button type="button" role="menuitem" data-post-action="save">▣ <span>Save</span></button>
       <button type="button" role="menuitem" data-post-action="share">↗ <span>Share</span></button>
       <button type="button" role="menuitem" data-post-action="repost">⟳ <span>Repost</span></button>
@@ -45,11 +45,14 @@
       const postId = opener.dataset.postMenu;
       const postOwner = postCard.dataset.owner || postCard.querySelector('[data-post-owner]')?.dataset.postOwner;
       let ownerId = postOwner;
-      if (!ownerId) {
-        const { data } = await FX.client.from('posts').select('user_id').eq('id', postId).maybeSingle();
-        ownerId = data?.user_id;
+      let commentsEnabled = postCard.dataset.commentsEnabled === '0' ? false : true;
+      if (!ownerId || postCard.dataset.commentsEnabled == null) {
+        const { data, error } = await FX.client.from('posts').select('user_id,comments_enabled').eq('id', postId).maybeSingle();
+        if (error) { FX.toast(error.message || 'Post options could not be loaded.'); return; }
+        ownerId = ownerId || data?.user_id;
+        commentsEnabled = data?.comments_enabled !== false;
       }
-      postCard.insertAdjacentHTML('beforeend', menuMarkup(ownerId === FX.user.id));
+      postCard.insertAdjacentHTML('beforeend', menuMarkup(ownerId === FX.user.id, commentsEnabled));
       return;
     }
 
@@ -63,6 +66,45 @@
       if (!postId || !FX.user) return;
       closeMenus();
       try {
+        if (action.dataset.postAction === 'toggle-comments') {
+          const commentsEnabled = action.dataset.commentsEnabled !== '0';
+          const nextEnabled = !commentsEnabled;
+          const { data, error } = await FX.client.from('posts')
+            .update({ comments_enabled: nextEnabled })
+            .eq('id', postId)
+            .eq('user_id', FX.user.id)
+            .select('id,comments_enabled')
+            .maybeSingle();
+          if (error) throw error;
+          if (!data) throw new Error('Only the post owner can change this post’s comment settings.');
+          if (card) {
+            card.dataset.commentsEnabled = nextEnabled ? '1' : '0';
+            const commentButton = card.querySelector('.fx-post-action-comment, [data-comment]');
+            if (commentButton) {
+              const countNode = commentButton.querySelector('[data-fx-action-count="comment"], b');
+              if (!nextEnabled) {
+                if (countNode && !commentButton.dataset.previousCommentCount) commentButton.dataset.previousCommentCount = countNode.textContent;
+                if (countNode) countNode.textContent = 'Off';
+                commentButton.disabled = true;
+                commentButton.classList.add('is-disabled');
+                commentButton.removeAttribute('data-comment');
+                commentButton.setAttribute('aria-disabled', 'true');
+                commentButton.setAttribute('aria-label', 'Comments are turned off');
+                commentButton.title = 'Comments are off';
+              } else {
+                if (countNode) countNode.textContent = commentButton.dataset.previousCommentCount || '0';
+                delete commentButton.dataset.previousCommentCount;
+                commentButton.disabled = false;
+                commentButton.classList.remove('is-disabled');
+                commentButton.dataset.comment = postId;
+                commentButton.setAttribute('aria-disabled', 'false');
+                commentButton.setAttribute('aria-label', 'Comments');
+                commentButton.title = 'Comments';
+              }
+            }
+          }
+          FX.toast(nextEnabled ? 'Comments are now enabled on this post.' : 'Comments have been turned off for this post.');
+        }
         if (action.dataset.postAction === 'delete') {
           if (!confirm('Delete this post permanently?')) return;
           const { error } = await FX.client.from('posts').delete().eq('id', postId).eq('user_id', FX.user.id);

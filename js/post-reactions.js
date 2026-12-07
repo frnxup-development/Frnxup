@@ -56,7 +56,7 @@
     return `<button type="button" class="fx-post-action-button fx-post-action-${kind}${active ? ' active' : ''}" ${dataAttributes} aria-label="${label}, ${count(value)}" title="${label}" aria-pressed="${active ? 'true' : 'false'}">${icons[kind]}<b data-fx-action-count="${kind}">${count(value)}</b></button>`;
   }
 
-  function markup(postId, reactionRows = [], commentCount = 0, actionCounts = {}) {
+  function markup(postId, reactionRows = [], commentCount = 0, actionCounts = {}, commentsEnabled = true) {
     const own = (reactionRows || []).find(row => row.user_id === window.FX?.user?.id)?.reaction || '';
     const stats = normalizeCounts(actionCounts);
     const likes = actionCounts.likes_count != null || actionCounts.likes != null ? stats.likes : (reactionRows || []).length;
@@ -64,7 +64,7 @@
     const comments = actionCounts.comments_count != null || actionCounts.comments != null ? stats.comments : Number(commentCount || 0);
     return `<div class="post-actions fx-post-actions-v4" data-fx-action-post="${esc(postId)}" role="group" aria-label="Post actions">
       ${actionButton('like', likes, 'Like', isLiked, `data-fx-post-reaction-button="${esc(postId)}"`)}
-      <button type="button" class="fx-post-action-button fx-post-action-comment" data-comment="${esc(postId)}" aria-label="Comments, ${count(comments)}" title="Comments">${icons.comment}<b data-fx-action-count="comment">${count(comments)}</b></button>
+      <button type="button" class="fx-post-action-button fx-post-action-comment${commentsEnabled ? '' : ' is-disabled'}" ${commentsEnabled ? `data-comment="${esc(postId)}"` : 'disabled'} aria-label="${commentsEnabled ? `Comments, ${count(comments)}` : 'Comments are turned off'}" title="${commentsEnabled ? 'Comments' : 'Comments are off'}" aria-disabled="${commentsEnabled ? 'false' : 'true'}">${icons.comment}<b data-fx-action-count="comment">${commentsEnabled ? count(comments) : 'Off'}</b></button>
       ${actionButton('save', stats.saves, 'Save', stats.saved, `data-fx-save-button="${esc(postId)}"`)}
       ${actionButton('share', stats.shares, 'Share', false, `data-fx-share-button="${esc(postId)}"`)}
     </div>`;
@@ -85,6 +85,12 @@
     if (node) node.textContent = count(value);
     const button = node?.closest('button');
     if (button) {
+      if (key === 'comment' && button.classList.contains('is-disabled')) {
+        if (node) node.textContent = 'Off';
+        button.setAttribute('aria-label', 'Comments are turned off');
+        button.title = 'Comments are off';
+        return;
+      }
       const label = key === 'comment' ? 'Comments' : key[0].toUpperCase() + key.slice(1);
       button.setAttribute('aria-label', `${label}, ${count(value)}`);
     }

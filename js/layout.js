@@ -16,6 +16,13 @@
     const prefCss = document.createElement('link'); prefCss.id='fx-frnxup-preferences-css'; prefCss.rel='stylesheet';
     prefCss.href=new URL('Css/frnxup-preferences.css?v=20261207-celebrations-v1',appRootUrl).href; document.head.appendChild(prefCss);
   }
+  if (!document.getElementById('fx-second-header-layout-css')) {
+    const headerCss = document.createElement('link');
+    headerCss.id = 'fx-second-header-layout-css';
+    headerCss.rel = 'stylesheet';
+    headerCss.href = new URL('Css/second-header-layout.css?v=20261207-second-header-edge-v1', appRootUrl).href;
+    document.head.appendChild(headerCss);
+  }
   const loadSharedScript = (marker,file) => {
     if (document.querySelector(`script[data-${marker}]`) || [...document.scripts].some(el=>el.src.includes(file))) return;
     const node=document.createElement('script'); node.src=new URL(`js/${file}?v=20261207-celebrations-v1`,appRootUrl).href; node.async=false; node.dataset[marker.replace(/-([a-z])/g,(_,c)=>c.toUpperCase())]=''; document.body.appendChild(node);
