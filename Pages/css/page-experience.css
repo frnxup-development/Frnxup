@@ -173,3 +173,10 @@
 .fx-page-invite-empty{padding:18px 10px;border:1px dashed var(--fx-page-border);border-radius:11px;color:var(--fx-page-muted);font-size:10px;line-height:1.55;text-align:center}
 .fx-page-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @media(max-width:640px){.fx-page-invite-discovery{padding:16px}.fx-page-invite-candidates{max-height:360px}.fx-page-invite-person{grid-template-columns:34px minmax(0,1fr) auto;gap:7px;padding:7px}.fx-page-invite-person button,.fx-page-invite-state{padding:0 7px;font-size:8px}}
+
+
+/* Advertise the Page owner's own published post without exposing controls to visitors. */
+.fx-page-owner-post-tools .fx-page-promote-post{min-height:34px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 11px;border:1px solid #D9C6EA;border-radius:10px;background:#F2EAF8;color:#5F3C7D;text-decoration:none;font:inherit;font-size:11px;font-weight:850}
+.fx-page-owner-post-tools .fx-page-promote-post:hover{background:#E8DDF2;border-color:#BFA6D8}
+.fx-page-owner-post-tools .fx-page-promote-post:focus-visible{outline:3px solid rgba(137,99,174,.28);outline-offset:2px}
+@media(max-width:560px){.fx-page-owner-post-tools .fx-page-promote-post{flex:1 1 100%;justify-content:flex-start}}
