@@ -14,6 +14,8 @@
   <meta name="description" content="Discover and support a Frnxup Page.">
   <title>Frnxup Page</title>
   <link rel="stylesheet" href="/Css/app.legacy.css?v=20261204-page-experience-v1">
+  <link rel="stylesheet" href="/Css/post-composer.legacy.css?v=20261207-create-post-option2-v2">
+  <link rel="stylesheet" href="/Css/camera-capture.legacy.css?v=20261204-support-purple-v1">
   <link rel="stylesheet" href="/Css/comments.legacy.css?v=20261204-page-experience-v1">
   <link rel="stylesheet" href="/Css/photo-carousel-reactions.legacy.css?v=20261204-page-experience-v1">
   <link rel="stylesheet" href="/Css/post-media-interactions.legacy.css?v=20261207-posts-flow-v2">
@@ -267,7 +269,7 @@
       <section class="fx-page-feed-column" aria-label="Page timeline">
         <div class="fx-page-composer" data-owner-only hidden>
           <div class="fx-page-composer-avatar" id="page-composer-avatar">F</div>
-          <button type="button" id="page-composer-open">Share an update with your supporters…</button>
+          <button type="button" id="page-composer-open">What's on your mind?</button>
         </div>
         <div class="fx-page-feed-heading">
           <div><h2 id="page-feed-title">Posts</h2><p id="page-feed-subtitle">Updates shared by this Page</p></div>
@@ -308,14 +310,27 @@
   </div>
 
   <!-- Create Page post -->
-  <div class="fx-page-modal-backdrop" id="page-post-modal" hidden>
-    <form class="fx-page-modal" id="page-post-form">
-      <header><div><span class="fx-page-modal-kicker">SHARE WITH YOUR COMMUNITY</span><h2>Create a post</h2></div><button type="button" class="fx-page-modal-close" data-close-modal aria-label="Close">×</button></header>
-      <label>What's happening?<textarea id="page-post-text" maxlength="5000" rows="5" placeholder="Share an update with your supporters…"></textarea></label>
-      <label>Add photos or a video<input type="file" id="page-post-media" accept="image/*,video/*" multiple><small>Up to 20 photos and videos, including mixed uploads.</small></label>
-      <div id="page-post-preview" class="fx-page-upload-preview"></div>
-      <p class="fx-page-form-message" id="page-post-message" role="status"></p>
-      <footer><button type="button" class="fx-page-btn fx-page-btn-soft" data-close-modal>Cancel</button><button type="submit" class="fx-page-btn fx-page-btn-primary" id="page-post-submit">Publish</button></footer>
+  <div class="fx-page-modal-backdrop fx-create-post-backdrop" id="page-post-modal" hidden>
+    <form class="fx-page-modal fx-create-post-modal fx-page-create-post" id="page-post-form">
+      <header class="fx-create-post-header"><button type="button" class="fx-create-post-back" data-close-modal aria-label="Close">‹</button><div><span class="fx-create-post-kicker">FRNXUP PAGE</span><h2>Create post</h2></div><button type="submit" class="fx-page-btn fx-page-btn-primary fx-create-post-top-submit">Post</button></header>
+      <div class="fx-create-post-identity"><div class="fx-page-composer-avatar" id="page-post-modal-avatar">F</div><div class="fx-create-post-identity-copy"><b id="page-post-author-name">Your Page</b><small>Public · Visible to Page visitors</small></div><button type="button" class="fx-create-post-dismiss" data-close-modal aria-label="Close">×</button></div>
+      <div class="fx-create-post-scroll">
+        <div class="fx-create-post-text-wrap"><label class="sr-only" for="page-post-text">What's happening?</label><textarea id="page-post-text" data-fx-composer-text maxlength="5000" rows="6" placeholder="Share a highlight from your day..."></textarea><div class="fx-create-post-counter"><span>Share a thought, update or something amazing</span><b><span id="page-post-content-count" data-fx-composer-counter>0</span>/5000</b></div></div>
+        <div class="fx-create-post-palette" role="group" aria-label="Post background colour"><button type="button" class="fx-palette-swatch is-active" style="--swatch:#FBF8FE" data-post-bg="#FBF8FE" aria-label="Soft lavender"></button><button type="button" class="fx-palette-swatch" style="--swatch:#F3ECFA" data-post-bg="#F3ECFA" aria-label="Pale lilac"></button><button type="button" class="fx-palette-swatch" style="--swatch:#EDE3F7" data-post-bg="#EDE3F7" aria-label="Light purple"></button><button type="button" class="fx-palette-swatch" style="--swatch:#F8F0F6" data-post-bg="#F8F0F6" aria-label="Soft mauve"></button></div>
+        <div class="fx-create-post-iconbar"><button type="button" data-fx-composer-action="photo" aria-label="Photos and videos">▧</button><button type="button" data-fx-composer-action="video" aria-label="Video">▶</button><button type="button" data-fx-composer-action="camera" aria-label="Camera">◎</button><a href="/Reels/index.html?create=1" aria-label="Create Reel">▣</a><button type="button" data-fx-composer-action="poll" aria-label="Poll">▤</button><button type="button" data-fx-composer-action="location" aria-label="Location">⌖</button></div>
+        <div class="fx-create-post-actions"><button type="button" class="fx-create-post-action" data-fx-composer-action="photo"><span class="fx-tool-icon is-photo">▧</span><span>Photos/Videos</span><span class="fx-tool-chevron">›</span></button><button type="button" class="fx-create-post-action" data-fx-composer-action="music"><span class="fx-tool-icon is-music">♫</span><span>Music</span><span class="fx-tool-chevron">›</span></button><button type="button" class="fx-create-post-action" data-fx-composer-action="tag"><span class="fx-tool-icon is-tag">♟+</span><span>Tag people</span><span class="fx-tool-chevron">›</span></button><button type="button" class="fx-create-post-action" data-fx-composer-action="location"><span class="fx-tool-icon is-location">●</span><span>Add location</span><span class="fx-tool-chevron">›</span></button><button type="button" class="fx-create-post-action" data-fx-composer-action="feeling"><span class="fx-tool-icon is-feeling">☻</span><span>Feeling/activity</span><span class="fx-tool-chevron">›</span></button><button type="button" class="fx-create-post-action" data-fx-composer-action="event"><span class="fx-tool-icon is-event">▦</span><span>Create Event</span><span class="fx-tool-chevron">›</span></button><button type="button" class="fx-create-post-action" data-fx-composer-action="live"><span class="fx-tool-icon is-live">●</span><span>Go live</span><span class="fx-tool-chevron">›</span></button></div>
+        <div class="fx-create-post-details" data-fx-composer-details hidden><div class="fx-composer-detail-panel" data-fx-composer-panel="music" hidden><b>Add music</b><p>Music publishing is not enabled on this site yet.</p><input type="file" accept="audio/*" data-fx-music-file></div><div class="fx-composer-detail-panel" data-fx-composer-panel="tag" hidden><b>Tag people</b><div class="fx-composer-inline"><input type="text" maxlength="40" placeholder="Enter a username" data-fx-tag-input><button type="button" data-fx-add-tag>Add</button></div><div class="fx-composer-tags" data-fx-tag-list></div></div><div class="fx-composer-detail-panel" data-fx-composer-panel="location" hidden><b>Add location</b><input type="text" maxlength="120" placeholder="Add a city or place name" data-fx-location-input></div><div class="fx-composer-detail-panel" data-fx-composer-panel="feeling" hidden><b>How are you feeling?</b><div class="fx-feeling-options"><button type="button" data-fx-feeling="😊 Feeling happy">😊 Happy</button><button type="button" data-fx-feeling="❤️ Feeling loved">❤️ Loved</button><button type="button" data-fx-feeling="🙏 Feeling grateful">🙏 Grateful</button><button type="button" data-fx-feeling="🎉 Celebrating">🎉 Celebrating</button></div></div><div class="fx-composer-detail-panel" data-fx-composer-panel="event" hidden><b>Add event details to your post</b><input type="text" maxlength="100" placeholder="Event name" data-fx-event-title><input type="datetime-local" data-fx-event-date><input type="text" maxlength="120" placeholder="Event location" data-fx-event-location><button type="button" data-fx-add-event>Add event details</button></div></div>
+        <div id="poll-builder" class="poll-builder fx-page-poll-builder" hidden>
+          <div class="field"><label for="poll-question">Poll question</label><input id="poll-question" maxlength="240" placeholder="Ask your Page community a question"></div>
+          <div id="poll-options"><div class="field"><label>Poll options</label><input class="poll-option" maxlength="80" placeholder="Option 1"><input class="poll-option" maxlength="80" placeholder="Option 2"></div></div>
+          <button class="button subtle" type="button" id="add-poll-option">＋ Add option</button>
+          <div class="field"><label for="poll-duration">Poll duration</label><select id="poll-duration"><option value="1">1 day</option><option value="3">3 days</option><option value="7" selected>7 days</option></select></div>
+        </div>
+        <label class="fx-create-post-media-field">Add photos or videos<input type="file" id="page-post-media" data-fx-composer-media accept="image/*,video/*" multiple><small>Up to 20 photos and videos, including mixed uploads.</small></label>
+        <div id="page-post-preview" class="fx-page-upload-preview"></div>
+        <p class="fx-page-form-message" id="page-post-message" role="status"></p>
+        <footer class="fx-create-post-footer"><small class="muted">Share respectfully with your Page community.</small><button type="submit" class="fx-page-btn fx-page-btn-primary" id="page-post-submit">Post</button></footer>
+      </div>
     </form>
   </div>
 
@@ -365,6 +380,8 @@
   <script src="/js/post-reactions.legacy.js?v=20261207-option2-compact-v2"></script>
   <script src="/js/post-media-interactions.legacy.js?v=20261207-posts-flow-v2"></script>
   <script src="/js/comment-system.legacy.js?v=20261207-posts-flow-v2"></script>
-  <script src="/Pages/js/frnxup-page.legacy.js?v=20261207-posts-flow-v2"></script>
+  <script src="/js/camera-capture.legacy.js?v=20261204-support-purple-v1"></script>
+  <script src="/js/post-composer-tools.legacy.js?v=20261207-create-post-option2-v2"></script>
+  <script src="/Pages/js/frnxup-page.legacy.js?v=20261207-create-post-option2-v2"></script>
 </body>
 </html>
