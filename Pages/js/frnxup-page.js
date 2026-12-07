@@ -319,7 +319,7 @@
     const isCurrent = () => requestId === feedRequest;
     FXStates.loading(host, {title: `Loading ${tabNames[filter]}`, message: 'Loading this Page timeline.'});
     let query = FX.client.from('posts')
-      .select('id,user_id,page_id,body,media_path,media_type,visibility,comments_enabled,status,created_at')
+      .select('id,user_id,page_id,body,media_path,media_type,visibility,status,created_at')
       .eq('status', 'published')
       .order('created_at', {ascending: false})
       .limit(60);
@@ -345,7 +345,7 @@
 
     const postIds = posts.map(post => post.id);
     const [mediaResult, reactionsResult, commentsResult, actionCounts] = await Promise.all([
-      FX.client.from('post_media').select('post_id,media_path,media_type,sort_order').in('post_id', postIds).order('sort_order', {ascending:true}),
+      FX.client.from('post_media').select('id,post_id,media_path,media_type,sort_order').in('post_id', postIds).order('sort_order', {ascending:true}),
       FX.user ? FX.client.from('post_reactions').select('post_id,user_id,reaction').in('post_id', postIds) : Promise.resolve({data:[],error:null}),
       FX.client.from('post_comments').select('post_id').in('post_id', postIds).eq('status', 'published'),
       window.FXPostReactions?.loadCounts(postIds) || Promise.resolve(new Map())
@@ -409,6 +409,7 @@
         if (filter === 'reels') return item.type === 'video';
         return true;
       }).map(item => ({
+        id: item.id,
         url: urlByPath.get(item.media_path),
         type: item.type,
         name: `frnxup-page-${post.id}-${item.sort_order}.${(String(item.media_path || '').split('.').pop() || 'jpg').toLowerCase()}`
@@ -423,75 +424,27 @@
       const fallback = items.map(item => item.type === 'video'
         ? `<video controls playsinline preload="metadata" src="${esc(item.url)}" aria-label="Page Reel"></video>`
         : `<img loading="lazy" decoding="async" src="${esc(item.url)}" alt="Photo shared by ${esc(authorName)}">`).join('');
-      const gallery = window.FXMediaTools?.collage(items, `frnxup-page-post-${post.id}`, 'Page media') || fallback;
+      const mediaFlow = items.length>1 && items.every(item=>item.id) && window.FXPostMediaInteractions
+        ? await window.FXPostMediaInteractions.render(items,{scope:'post',parentId:post.id,title:'Page photos and videos'}) : '';
+      const gallery = mediaFlow || window.FXMediaTools?.collage(items, `frnxup-page-post-${post.id}`, 'Page media') || fallback;
       const badgeDestination = mention ? supportUrlsByUser.get(post.user_id) : supportDestinationUrl;
       const authorBadge = badgeDestination ? `<a class="fx-page-support-badge" href="${esc(badgeDestination)}" title="Open this member's primary Frnxup Page">SUPPORT</a>` : '';
       const meta = mention ? `Mentioned @${esc(page.slug)} · ${esc(FX.relative(post.created_at))}` : `Page update · ${esc(FX.relative(post.created_at))}`;
       const ownPost = isOwner && post.page_id === page.id && post.user_id === FX.user?.id;
       const reactions = reactionsByPost.get(post.id) || [];
       const ownReaction = reactions.find(row => row.user_id === FX.user?.id)?.reaction || '';
-      const engagement = window.FXPostReactions?.markup(post.id, reactions, commentCounts.get(post.id) || 0, actionCounts.get(post.id) || {}, post.comments_enabled !== false) || `<div class="post-actions"><button type="button" ${post.comments_enabled === false ? 'disabled aria-disabled="true" title="Comments are off"' : `data-comment="${esc(post.id)}"`}>${post.comments_enabled === false ? 'Comments off' : 'Comment'}</button><button type="button" data-share="${esc(post.id)}">Share</button></div>`;
-      return `<article class="fx-page-feed-card post-card" data-page-post="${esc(post.id)}" data-post="${esc(post.id)}" data-owner="${esc(post.user_id || '')}" data-comments-enabled="${post.comments_enabled === false ? '0' : '1'}" data-my-reaction="${esc(ownReaction)}">
+      const engagement = window.FXPostReactions?.markup(post.id, reactions, commentCounts.get(post.id) || 0, actionCounts.get(post.id) || {}) || `<div class="post-actions"><button type="button" data-comment="${esc(post.id)}">Comment</button><button type="button" data-share="${esc(post.id)}">Share</button></div>`;
+      return `<article class="fx-page-feed-card post-card" data-page-post="${esc(post.id)}" data-post="${esc(post.id)}" data-owner="${esc(post.user_id || '')}" data-my-reaction="${esc(ownReaction)}">
         <div class="fx-page-post-header"><div class="fx-page-post-avatar">${avatar}</div><div class="fx-page-post-author"><div class="fx-page-post-author-line"><strong><a class="fx-page-author-link" href="${esc(mention ? profileUrl(post.user_id) : currentPageUrl())}">${esc(authorName)}</a></strong>${authorBadge}</div><small>${meta}</small></div></div>
         ${post.body ? `<div class="fx-page-post-text">${esc(post.body)}</div>` : ''}
         ${gallery ? `<div class="fx-page-post-media">${gallery}</div>` : ''}
         ${engagement}
-        ${ownPost ? `<div class="fx-page-owner-post-tools"><button type="button" data-edit-page-post="${esc(post.id)}">Edit post</button><button type="button" data-delete-page-post="${esc(post.id)}">Delete post</button><button type="button" data-page-comments-toggle="${esc(post.id)}" data-comments-enabled="${post.comments_enabled === false ? '0' : '1'}">${post.comments_enabled === false ? 'Turn on comments' : 'Turn off comments'}</button>${page.status === 'active' && page.visibility_mode === 'public' && post.visibility === 'public' ? `<a class="fx-page-promote-post" href="/Ads/index.html?promote_post=${encodeURIComponent(post.id)}" aria-label="Enhance this post for more visibility">↗ Enhance your post for more visibility</a>` : ''}</div>` : ''}
+        ${ownPost ? `<div class="fx-page-owner-post-tools"><button type="button" data-edit-page-post="${esc(post.id)}">Edit post</button><button type="button" data-delete-page-post="${esc(post.id)}">Delete post</button>${page.status === 'active' && page.visibility_mode === 'public' && post.visibility === 'public' ? `<a class="fx-page-promote-post" href="/Ads/index.html?promote_post=${encodeURIComponent(post.id)}" aria-label="Enhance this post for more visibility">↗ Enhance your post for more visibility</a>` : ''}</div>` : ''}
       </article>`;
     }));
     if (!isCurrent()) return;
     host.innerHTML = cards.join('');
     FXStates.loaded(host);
-  }
-
-  async function togglePagePostComments(postId, button) {
-    if (!isOwner || !FX.user?.id || !page?.id) { showToast('Only this Page owner can change post comments.'); return; }
-    const card = button.closest('[data-page-post]');
-    const currentEnabled = card?.dataset.commentsEnabled !== '0';
-    const nextEnabled = !currentEnabled;
-    button.disabled = true;
-    try {
-      const { data, error } = await FX.client.from('posts')
-        .update({ comments_enabled: nextEnabled })
-        .eq('id', postId)
-        .eq('page_id', page.id)
-        .eq('user_id', FX.user.id)
-        .select('id,comments_enabled')
-        .maybeSingle();
-      if (error) throw error;
-      if (!data) throw new Error('Only the owner of this Page post can change its comment settings.');
-      if (card) {
-        card.dataset.commentsEnabled = nextEnabled ? '1' : '0';
-        const commentButton = card.querySelector('.fx-post-action-comment, [data-comment]');
-        if (commentButton) {
-          const countNode = commentButton.querySelector('[data-fx-action-count="comment"], b');
-          if (!nextEnabled) {
-            if (countNode) countNode.textContent = 'Off';
-            commentButton.disabled = true;
-            commentButton.classList.add('is-disabled');
-            commentButton.removeAttribute('data-comment');
-            commentButton.setAttribute('aria-disabled', 'true');
-            commentButton.setAttribute('aria-label', 'Comments are turned off');
-            commentButton.title = 'Comments are off';
-          } else {
-            if (countNode) countNode.textContent = '0';
-            commentButton.disabled = false;
-            commentButton.classList.remove('is-disabled');
-            commentButton.dataset.comment = postId;
-            commentButton.setAttribute('aria-disabled', 'false');
-            commentButton.setAttribute('aria-label', 'Comments');
-            commentButton.title = 'Comments';
-          }
-        }
-      }
-      button.dataset.commentsEnabled = nextEnabled ? '1' : '0';
-      button.textContent = nextEnabled ? 'Turn off comments' : 'Turn on comments';
-      showToast(nextEnabled ? 'Comments are now enabled on this post.' : 'Comments have been turned off for this post.');
-    } catch (error) {
-      showToast(error.message || 'The post comment setting could not be changed.');
-    } finally {
-      button.disabled = false;
-    }
   }
 
   async function uploadPageImage(file, folder, column, imageId, fallbackId) {
@@ -830,11 +783,10 @@
     event.preventDefault();
     const text = $('#page-post-text').value.trim();
     const files = [...$('#page-post-media').files];
-    const videos = files.filter(file => file.type.startsWith('video/'));
     const message = $('#page-post-message');
     if (!text && !files.length) { message.textContent = 'Write something or add a photo or video.'; return; }
-    if (files.length > 20 || videos.length > 1 || (videos.length && files.length > 1) || files.some(file => !file.type.startsWith('image/') && !file.type.startsWith('video/'))) {
-      message.textContent = 'Choose up to 20 photos OR one video.'; return;
+    if (files.length > 20 || files.some(file => !file.type.startsWith('image/') && !file.type.startsWith('video/'))) {
+      message.textContent = 'Choose up to 20 photos and videos.'; return;
     }
     const submit = $('#page-post-submit');
     submit.disabled = true;
@@ -1026,8 +978,6 @@
         } catch (error) { if (error?.name !== 'AbortError') showToast('The post link could not be shared.'); }
         return;
       }
-      const commentsToggle = event.target.closest('[data-page-comments-toggle]');
-      if (commentsToggle) { await togglePagePostComments(commentsToggle.dataset.pageCommentsToggle, commentsToggle); return; }
       const edit = event.target.closest('[data-edit-page-post]');
       if (edit) { openEditPost(edit.dataset.editPagePost); return; }
       const remove = event.target.closest('[data-delete-page-post]');
