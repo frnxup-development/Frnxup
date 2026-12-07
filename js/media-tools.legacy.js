@@ -311,16 +311,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             var files = __spreadArray([], __read((input.files || [])), false);
             if (!files.length)
                 return;
-            var imageFiles = files.filter(function (file) { return file.type.startsWith('image/'); });
-            var videoFiles = files.filter(function (file) { return file.type.startsWith('video/'); });
-            if (input.multiple && (files.length > 20 || videoFiles.length || imageFiles.length !== files.length)) {
-                var message = videoFiles.length ? 'Choose up to 20 photos, or choose one video separately.' : 'A post can contain at most 20 photos.';
-                panel.innerHTML = "<p class=\"fx-upload-error\">".concat(message, "</p>");
-                input.value = '';
-                return;
-            }
-            if (videoFiles.length > 1 || (videoFiles.length && imageFiles.length)) {
-                panel.innerHTML = '<p class="fx-upload-error">Choose one video or a group of photos. You cannot mix video and photos in one post.</p>';
+            if (files.length > 20 || files.some(function (file) { return !file.type.startsWith('image/') && !file.type.startsWith('video/'); })) {
+                panel.innerHTML = '<p class="fx-upload-error">Choose up to 20 photos and videos. Unsupported file types are not allowed.</p>';
                 input.value = '';
                 return;
             }

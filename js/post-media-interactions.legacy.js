@@ -1,4 +1,3 @@
-/* Frnxup media interactions — ES5 compatibility build. */
 var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
     function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
     return new (P || (P = Promise))(function (resolve, reject) {
@@ -234,7 +233,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                                     clean.map(function (item, index) {
                                         return galleryCard(item, index, key, counts.get(item.id), 0, true);
                                     }).join('') +
-                                    '</section><small class="fx-media-flow-hint">Each photo or video has its own reactions and comments. Tap any item to view all.</small>'];
+                                    '</section>'];
                         }
                         visible = clean.slice(0, 4);
                         tiles = visible.map(function (item, index) {
@@ -242,7 +241,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                             return galleryCard(item, index, key, counts.get(item.id), extraCount, false);
                         }).join('');
                         return [2 /*return*/, '<section class="fx-media-flow-gallery" data-fx-media-flow="gallery" data-fx-media-key="' + esc(key) + '" data-media-count="' + clean.length + '" aria-label="Photo and video collage">' + tiles +
-                                '</section><small class="fx-media-flow-hint">' + clean.length + ' photos/videos · Each item has its own Like, Comments, Save and Share. Tap the collage to view all.</small>'];
+                                '</section>'];
                 }
             });
         });

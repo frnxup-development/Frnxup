@@ -255,7 +255,11 @@
           let mediaBlock = '';
           if (mediaItems.length > 1 && window.FXPostMediaInteractions) {
             mediaBlock = await window.FXPostMediaInteractions.render(mediaItems,{scope:'room',roomId,messageId:message.id,title:'Room photos and videos'});
-          } else if (mediaItems.length === 1) {
+          }
+          if (!mediaBlock && mediaItems.length > 1 && window.FXMediaTools) {
+            mediaBlock = window.FXMediaTools.collage(mediaItems, 'room-' + message.id, 'Room photos and videos');
+          }
+          if (!mediaBlock && mediaItems.length === 1) {
             const item=mediaItems[0];
             mediaBlock = `<div class="fx-room-message-media">${item.type==='video'?`<video src="${esc(item.url)}" controls playsinline preload="metadata"></video>`:`<img src="${esc(item.url)}" loading="lazy" alt="Room photo">`}</div>`;
           }

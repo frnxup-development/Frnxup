@@ -398,14 +398,16 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                                         return [4 /*yield*/, window.FXPostMediaInteractions.render(mediaItems, { scope: 'room', roomId: roomId, messageId: message.id, title: 'Room photos and videos' })];
                                                     case 2:
                                                         mediaBlock = _b.sent();
-                                                        return [3 /*break*/, 4];
+                                                        _b.label = 3;
                                                     case 3:
-                                                        if (mediaItems.length === 1) {
+                                                        if (!mediaBlock && mediaItems.length > 1 && window.FXMediaTools) {
+                                                            mediaBlock = window.FXMediaTools.collage(mediaItems, 'room-' + message.id, 'Room photos and videos');
+                                                        }
+                                                        if (!mediaBlock && mediaItems.length === 1) {
                                                             item = mediaItems[0];
                                                             mediaBlock = "<div class=\"fx-room-message-media\">".concat(item.type === 'video' ? "<video src=\"".concat(esc(item.url), "\" controls playsinline preload=\"metadata\"></video>") : "<img src=\"".concat(esc(item.url), "\" loading=\"lazy\" alt=\"Room photo\">"), "</div>");
                                                         }
-                                                        _b.label = 4;
-                                                    case 4: return [2 /*return*/, "\n            <article class=\"fx-room-message\" id=\"room-message-".concat(esc(message.id), "\" data-room-post=\"").concat(esc(message.id), "\">\n              <b class=\"fx-room-message-author\">").concat(esc(author), "</b>\n              <div class=\"fx-room-message-body\">").concat(esc(message.body), "</div>\n              ").concat(mediaBlock, "\n              <div class=\"fx-room-message-tools\">\n                <time datetime=\"").concat(esc(message.created_at), "\" title=\"").concat(esc(time), "\">").concat(esc(FX.relative(message.created_at)), "</time>\n              </div>\n              ").concat(((_a = window.FXPostReactions) === null || _a === void 0 ? void 0 : _a.roomMarkup(message.id, roomId, roomCounts.get(message.id) || {})) || '', "\n            </article>")];
+                                                        return [2 /*return*/, "\n            <article class=\"fx-room-message\" id=\"room-message-".concat(esc(message.id), "\" data-room-post=\"").concat(esc(message.id), "\">\n              <b class=\"fx-room-message-author\">").concat(esc(author), "</b>\n              <div class=\"fx-room-message-body\">").concat(esc(message.body), "</div>\n              ").concat(mediaBlock, "\n              <div class=\"fx-room-message-tools\">\n                <time datetime=\"").concat(esc(message.created_at), "\" title=\"").concat(esc(time), "\">").concat(esc(FX.relative(message.created_at)), "</time>\n              </div>\n              ").concat(((_a = window.FXPostReactions) === null || _a === void 0 ? void 0 : _a.roomMarkup(message.id, roomId, roomCounts.get(message.id) || {})) || '', "\n            </article>")];
                                                 }
                                             });
                                         }); }))];

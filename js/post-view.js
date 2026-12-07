@@ -24,8 +24,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const galleryKey=`post-detail-${post.id}`;
     const mediaFlow = media.length>1&&media.every(item=>item.id)&&window.FXPostMediaInteractions
       ? await window.FXPostMediaInteractions.render(media,{scope:'post',parentId:post.id,title:'Photos and videos in post'}) : '';
-    const gallery = mediaFlow || (media.length>1&&media.every(item=>item.type==='image')
-      ? (window.FXMediaTools?.carousel(media,galleryKey,'Photos in post')||'')
+    const gallery = mediaFlow || (media.length>1
+      ? (window.FXMediaTools?.collage(media,galleryKey,'Photos and videos in post')||'')
       : (window.FXMediaTools?.collage(media,galleryKey,'Post media') || ''));
     const myReaction = post.post_reactions?.find(reaction => reaction.user_id === FX.user?.id)?.reaction || '';
     const name = post.profiles?.display_name || post.profiles?.username || 'Frnxup member';

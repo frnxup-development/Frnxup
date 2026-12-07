@@ -50,7 +50,8 @@ var __read = (this && this.__read) || function (o, n) {
     }
     return ar;
 };
-document.addEventListener('DOMContentLoaded', function () { return __awaiter(void 0, void 0, void 0, function () {
+var _this = this;
+document.addEventListener('DOMContentLoaded', function () { return __awaiter(_this, void 0, void 0, function () {
     function loadPost() {
         return __awaiter(this, void 0, void 0, function () {
             var postHost, _a, post, error, _b, mediaResult, commentsResult, actionCounts, mediaItems, mediaUrls, media, galleryKey, mediaFlow, _c, gallery, myReaction, name, _d, authorPage, pageError, authorHref, supportHref, supportBadge, authorAvatar, _e, engagement, linkedMediaId;
@@ -106,8 +107,8 @@ document.addEventListener('DOMContentLoaded', function () { return __awaiter(voi
                         _u.label = 6;
                     case 6:
                         mediaFlow = _c;
-                        gallery = mediaFlow || (media.length > 1 && media.every(function (item) { return item.type === 'image'; })
-                            ? (((_h = window.FXMediaTools) === null || _h === void 0 ? void 0 : _h.carousel(media, galleryKey, 'Photos in post')) || '')
+                        gallery = mediaFlow || (media.length > 1
+                            ? (((_h = window.FXMediaTools) === null || _h === void 0 ? void 0 : _h.collage(media, galleryKey, 'Photos and videos in post')) || '')
                             : (((_j = window.FXMediaTools) === null || _j === void 0 ? void 0 : _j.collage(media, galleryKey, 'Post media')) || ''));
                         myReaction = ((_l = (_k = post.post_reactions) === null || _k === void 0 ? void 0 : _k.find(function (reaction) { var _a; return reaction.user_id === ((_a = FX.user) === null || _a === void 0 ? void 0 : _a.id); })) === null || _l === void 0 ? void 0 : _l.reaction) || '';
                         name = ((_m = post.profiles) === null || _m === void 0 ? void 0 : _m.display_name) || ((_o = post.profiles) === null || _o === void 0 ? void 0 : _o.username) || 'Frnxup member';

@@ -81,6 +81,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     return to.concat(ar || Array.prototype.slice.call(from));
 };
+var _this = this;
 (function () {
     var $ = FX.qs;
     var activeFilter = 'latest', activeContentFilter = 'all', feedMediaObserver = null;
@@ -230,7 +231,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function loadStatuses() {
         return __awaiter(this, void 0, void 0, function () {
-            var host, _a, data, error, groups, cards, groups_1, groups_1_1, _b, userId, rows, latest, media, _c, name, avatar, _d, background, e_1_1;
+            var host, _a, data, error, groups, cards, groups_1, groups_1_1, _b, userId, rows, latest, media, _c, name_1, avatar, _d, background, e_1_1;
             var e_1, _e;
             var _this = this;
             var _f, _g, _h;
@@ -280,7 +281,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         _j.label = 6;
                     case 6:
                         media = _c;
-                        name = ((_f = latest.profiles) === null || _f === void 0 ? void 0 : _f.display_name) || ((_g = latest.profiles) === null || _g === void 0 ? void 0 : _g.username) || 'Frnxup member';
+                        name_1 = ((_f = latest.profiles) === null || _f === void 0 ? void 0 : _f.display_name) || ((_g = latest.profiles) === null || _g === void 0 ? void 0 : _g.username) || 'Frnxup member';
                         if (!((_h = latest.profiles) === null || _h === void 0 ? void 0 : _h.avatar_path)) return [3 /*break*/, 8];
                         return [4 /*yield*/, FX.mediaUrl(latest.profiles.avatar_path)];
                     case 7:
@@ -292,7 +293,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     case 9:
                         avatar = _d;
                         background = media && latest.media_type === 'image' ? " style=\"background-image:linear-gradient(0deg,#170F20CC,transparent 65%),url('".concat(FX.esc(media), "')\"") : '';
-                        cards.push("<button type=\"button\" class=\"fx-story-card\" data-story-user=\"".concat(FX.esc(userId), "\"").concat(background, ">").concat(latest.media_type === 'video' && media ? '<span class="fx-story-play">▶</span>' : '', "<span class=\"fx-story-count\">").concat(rows.length, "</span>").concat(avatar ? "<img class=\"fx-story-avatar\" src=\"".concat(FX.esc(avatar), "\" alt=\"\">") : "<span class=\"fx-story-avatar fx-story-initial\">".concat(FX.esc(name.slice(0, 1).toUpperCase()), "</span>"), "<span class=\"fx-story-name\">").concat(FX.esc(name), "</span></button>"));
+                        cards.push("<button type=\"button\" class=\"fx-story-card\" data-story-user=\"".concat(FX.esc(userId), "\"").concat(background, ">").concat(latest.media_type === 'video' && media ? '<span class="fx-story-play">▶</span>' : '', "<span class=\"fx-story-count\">").concat(rows.length, "</span>").concat(avatar ? "<img class=\"fx-story-avatar\" src=\"".concat(FX.esc(avatar), "\" alt=\"\">") : "<span class=\"fx-story-avatar fx-story-initial\">".concat(FX.esc(name_1.slice(0, 1).toUpperCase()), "</span>"), "<span class=\"fx-story-name\">").concat(FX.esc(name_1), "</span></button>"));
                         _j.label = 10;
                     case 10:
                         groups_1_1 = groups_1.next();
@@ -678,8 +679,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                             else if (media.length === 1 && ((_g = media[0]) === null || _g === void 0 ? void 0 : _g.type) === 'video') {
                                                 gallery = "<div class=\"fx-feed-video-card\"><video data-feed-video=\"".concat(p.id, "\" class=\"fx-feed-auto-video\" src=\"").concat(FX.esc(media[0].url), "\" muted playsinline controls preload=\"metadata\" aria-label=\"Video post\"></video><button type=\"button\" class=\"fx-feed-video-sound\" data-feed-sound=\"").concat(p.id, "\" aria-label=\"Turn sound on\">\uD83D\uDD07 Sound</button></div>");
                                             }
-                                            else if (media.length > 1 && media.every(function (item) { return item.type === 'image'; })) {
-                                                gallery = ((_h = window.FXMediaTools) === null || _h === void 0 ? void 0 : _h.carousel(media, galleryKey, 'Photos in post')) || '';
+                                            else if (media.length > 1) {
+                                                gallery = ((_h = window.FXMediaTools) === null || _h === void 0 ? void 0 : _h.collage(media, galleryKey, 'Photos and videos in post')) || '';
                                             }
                                             else if (media.length) {
                                                 gallery = ((_j = window.FXMediaTools) === null || _j === void 0 ? void 0 : _j.collage(media, galleryKey, 'Post media')) || '';
@@ -939,8 +940,9 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     document.addEventListener('visibilitychange', function () { if (document.hidden)
         document.querySelectorAll('[data-feed-video]').forEach(function (video) { return video.pause(); }); });
-    document.addEventListener('DOMContentLoaded', function () { return __awaiter(void 0, void 0, void 0, function () {
+    document.addEventListener('DOMContentLoaded', function () { return __awaiter(_this, void 0, void 0, function () {
         var initError_1, avatarUrl, next_1, openCreatePost;
+        var _this = this;
         var _a, _b, _c, _d, _e, _f;
         return __generator(this, function (_g) {
             switch (_g.label) {
@@ -1038,7 +1040,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     $('#feed-filter').onchange = function () { activeFilter = $('#feed-filter').value; loadFeed(); };
                     $('#feed-content-filters').addEventListener('click', function (event) { var button = event.target.closest('[data-feed-type]'); if (!button)
                         return; activeContentFilter = button.dataset.feedType; $('#feed-content-filters').querySelectorAll('[data-feed-type]').forEach(function (item) { return item.setAttribute('aria-pressed', String(item === button)); }); $('#feed-list').dataset.feedType = activeContentFilter; loadFeed(); });
-                    $('#feed-list').addEventListener('click', function (e) { return __awaiter(void 0, void 0, void 0, function () { var b, caption, expanded, error, url, error, type, url, field, following, kind, id, result, _a, _b, _c, next, video, err_1; var _d, _e, _f; return __generator(this, function (_g) {
+                    $('#feed-list').addEventListener('click', function (e) { return __awaiter(_this, void 0, void 0, function () { var b, caption, expanded, error, url, error, type, url, field, following, kind, id, result, _a, _b, _c, next, video, err_1; var _d, _e, _f; return __generator(this, function (_g) {
                         switch (_g.label) {
                             case 0:
                                 b = e.target.closest('button');
