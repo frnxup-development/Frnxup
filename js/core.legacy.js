@@ -1,0 +1,1401 @@
+var __assign = (this && this.__assign) || function () {
+    __assign = Object.assign || function(t) {
+        for (var s, i = 1, n = arguments.length; i < n; i++) {
+            s = arguments[i];
+            for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p))
+                t[p] = s[p];
+        }
+        return t;
+    };
+    return __assign.apply(this, arguments);
+};
+var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+var __generator = (this && this.__generator) || function (thisArg, body) {
+    var _ = { label: 0, sent: function() { if (t[0] & 1) throw t[1]; return t[1]; }, trys: [], ops: [] }, f, y, t, g = Object.create((typeof Iterator === "function" ? Iterator : Object).prototype);
+    return g.next = verb(0), g["throw"] = verb(1), g["return"] = verb(2), typeof Symbol === "function" && (g[Symbol.iterator] = function() { return this; }), g;
+    function verb(n) { return function (v) { return step([n, v]); }; }
+    function step(op) {
+        if (f) throw new TypeError("Generator is already executing.");
+        while (g && (g = 0, op[0] && (_ = 0)), _) try {
+            if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
+            if (y = 0, t) op = [op[0] & 2, t.value];
+            switch (op[0]) {
+                case 0: case 1: t = op; break;
+                case 4: _.label++; return { value: op[1], done: false };
+                case 5: _.label++; y = op[1]; op = [0]; continue;
+                case 7: op = _.ops.pop(); _.trys.pop(); continue;
+                default:
+                    if (!(t = _.trys, t = t.length > 0 && t[t.length - 1]) && (op[0] === 6 || op[0] === 2)) { _ = 0; continue; }
+                    if (op[0] === 3 && (!t || (op[1] > t[0] && op[1] < t[3]))) { _.label = op[1]; break; }
+                    if (op[0] === 6 && _.label < t[1]) { _.label = t[1]; t = op; break; }
+                    if (t && _.label < t[2]) { _.label = t[2]; _.ops.push(op); break; }
+                    if (t[2]) _.ops.pop();
+                    _.trys.pop(); continue;
+            }
+            op = body.call(thisArg, _);
+        } catch (e) { op = [6, e]; y = 0; } finally { f = t = 0; }
+        if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
+    }
+};
+var __read = (this && this.__read) || function (o, n) {
+    var m = typeof Symbol === "function" && o[Symbol.iterator];
+    if (!m) return o;
+    var i = m.call(o), r, ar = [], e;
+    try {
+        while ((n === void 0 || n-- > 0) && !(r = i.next()).done) ar.push(r.value);
+    }
+    catch (error) { e = { error: error }; }
+    finally {
+        try {
+            if (r && !r.done && (m = i["return"])) m.call(i);
+        }
+        finally { if (e) throw e.error; }
+    }
+    return ar;
+};
+var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
+    if (pack || arguments.length === 2) for (var i = 0, l = from.length, ar; i < l; i++) {
+        if (ar || !(i in from)) {
+            if (!ar) ar = Array.prototype.slice.call(from, 0, i);
+            ar[i] = from[i];
+        }
+    }
+    return to.concat(ar || Array.prototype.slice.call(from));
+};
+(function () {
+    var _a;
+    var cfg = window.FRNXUP_CONFIG || {};
+    var configured = !!(cfg.SUPABASE_URL && !cfg.SUPABASE_URL.includes('YOUR-PROJECT') && cfg.SUPABASE_ANON_KEY && !cfg.SUPABASE_ANON_KEY.includes('YOUR_'));
+    var REMEMBER_DEVICE_KEY = 'frnxup_remember_device';
+    // Supabase keeps only its session tokens in this adapter. Passwords are never stored.
+    // Remembered sessions use localStorage; ordinary sessions use sessionStorage.
+    var authStorage = {
+        getItem: function (key) {
+            try {
+                var choice = localStorage.getItem(REMEMBER_DEVICE_KEY);
+                if (choice === '1')
+                    return localStorage.getItem(key);
+                if (choice === '0')
+                    return sessionStorage.getItem(key);
+                // Preserve sessions created by earlier Frnxup versions until the member chooses otherwise.
+                var legacy = localStorage.getItem(key);
+                return legacy !== null ? legacy : sessionStorage.getItem(key);
+            }
+            catch (_) {
+                return null;
+            }
+        },
+        setItem: function (key, value) {
+            try {
+                var remember = localStorage.getItem(REMEMBER_DEVICE_KEY) === '1';
+                var target = remember ? localStorage : sessionStorage;
+                var other = remember ? sessionStorage : localStorage;
+                target.setItem(key, value);
+                other.removeItem(key);
+            }
+            catch (_) { }
+        },
+        removeItem: function (key) {
+            try {
+                localStorage.removeItem(key);
+            }
+            catch (_) { }
+            try {
+                sessionStorage.removeItem(key);
+            }
+            catch (_) { }
+        }
+    };
+    // Observe Supabase transport failures globally as well as inside each widget.
+    // Local components still classify individual 401/403/404 responses themselves.
+    var observedFetch = function (input, init) { return __awaiter(void 0, void 0, void 0, function () {
+        var requestUrl, isSupabaseRequest, response, error_1;
+        var _a, _b, _c;
+        return __generator(this, function (_d) {
+            switch (_d.label) {
+                case 0:
+                    requestUrl = typeof input === 'string' ? input : ((input === null || input === void 0 ? void 0 : input.url) || '');
+                    isSupabaseRequest = !!cfg.SUPABASE_URL && requestUrl.startsWith(cfg.SUPABASE_URL);
+                    _d.label = 1;
+                case 1:
+                    _d.trys.push([1, 3, , 4]);
+                    return [4 /*yield*/, window.fetch(input, init)];
+                case 2:
+                    response = _d.sent();
+                    if (isSupabaseRequest && (response.status >= 500 || response.status === 429)) {
+                        window.__frnxupTransportFailed = true;
+                        (_a = window.FXStates) === null || _a === void 0 ? void 0 : _a.banner('server', 'Frnxup is having trouble responding. Some content may be temporarily unavailable.');
+                    }
+                    else if (isSupabaseRequest && response.ok && window.__frnxupTransportFailed) {
+                        window.__frnxupTransportFailed = false;
+                        (_b = window.FXStates) === null || _b === void 0 ? void 0 : _b.banner('online', 'Connection restored. Frnxup is responding again.', 3500);
+                    }
+                    return [2 /*return*/, response];
+                case 3:
+                    error_1 = _d.sent();
+                    if (isSupabaseRequest) {
+                        window.__frnxupTransportFailed = true;
+                        (_c = window.FXStates) === null || _c === void 0 ? void 0 : _c.banner(navigator.onLine === false ? 'offline' : 'connection', navigator.onLine === false ? 'You are offline. Frnxup will retry when your connection returns.' : 'Frnxup could not reach its service. Check your connection and try again.');
+                    }
+                    throw error_1;
+                case 4: return [2 /*return*/];
+            }
+        });
+    }); };
+    var client = configured && window.supabase ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, {
+        auth: { storage: authStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+        global: { fetch: observedFetch }
+    }) : null;
+    // A member's saved session is read locally first so the app does not wait for
+    // profile/settings requests before opening the page. Supabase RLS still
+    // validates every protected data request on the server.
+    var authStorageKey = (function () {
+        try {
+            return "sb-".concat(new URL(cfg.SUPABASE_URL).hostname.split('.')[0], "-auth-token");
+        }
+        catch (_) {
+            return null;
+        }
+    })();
+    function readStoredSession() {
+        if (!authStorageKey)
+            return null;
+        try {
+            var raw = authStorage.getItem(authStorageKey);
+            if (!raw)
+                return null;
+            var parsed = JSON.parse(raw);
+            return parsed && parsed.access_token && parsed.user ? parsed : null;
+        }
+        catch (_) {
+            return null;
+        }
+    }
+    function tokenIsFresh(session, minimumSeconds) {
+        if (minimumSeconds === void 0) { minimumSeconds = 15; }
+        var token = session === null || session === void 0 ? void 0 : session.access_token;
+        if (!token)
+            return false;
+        try {
+            var payloadPart = token.split('.')[1];
+            if (!payloadPart)
+                return false;
+            var base64 = payloadPart.replace(/-/g, '+').replace(/_/g, '/');
+            var payload = JSON.parse(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '=')));
+            var exp = Number(payload.exp || session.expires_at || 0);
+            return Number.isFinite(exp) && exp > (Date.now() / 1000) + minimumSeconds;
+        }
+        catch (_) {
+            return false;
+        }
+    }
+    function withTimeout(task, milliseconds, fallback) {
+        if (fallback === void 0) { fallback = null; }
+        return new Promise(function (resolve) {
+            var settled = false;
+            var timer = setTimeout(function () {
+                if (!settled) {
+                    settled = true;
+                    resolve(fallback);
+                }
+            }, milliseconds);
+            Promise.resolve(task).then(function (value) {
+                if (!settled) {
+                    settled = true;
+                    clearTimeout(timer);
+                    resolve(value);
+                }
+            }).catch(function () {
+                if (!settled) {
+                    settled = true;
+                    clearTimeout(timer);
+                    resolve(fallback);
+                }
+            });
+        });
+    }
+    // Every member-facing page is private. Authentication and administration pages remain public entry points.
+    function requiresAccountSession(pathname) {
+        var path = String(pathname || '/');
+        // Language preferences are safe to configure without signing in. Keep this
+        // page public while still allowing signed-in visitors to sync their choice.
+        if (path === '/language.html' || path.endsWith('/language.html'))
+            return false;
+        return !(path === '/Auth' || path.startsWith('/Auth/') || path === '/Admin' || path.startsWith('/Admin/'));
+    }
+    var isChallengeArenaPage = function () { return /\/Edu-Afrika\/challenges\.html$/.test(location.pathname); };
+    function loginDestination() {
+        var next = location.pathname + location.search + location.hash;
+        return "/Auth/index.html?next=".concat(encodeURIComponent(next || '/'));
+    }
+    function safeNextPath() {
+        return location.pathname + location.search + location.hash;
+    }
+    function mfaSessionReadyForDatabase() {
+        return __awaiter(this, void 0, void 0, function () {
+            var _a, sessionData, sessionError, _b, aal, error, _1;
+            var _c, _d, _e;
+            return __generator(this, function (_f) {
+                switch (_f.label) {
+                    case 0:
+                        if (!((_d = (_c = client === null || client === void 0 ? void 0 : client.auth) === null || _c === void 0 ? void 0 : _c.mfa) === null || _d === void 0 ? void 0 : _d.getAuthenticatorAssuranceLevel))
+                            return [2 /*return*/, true];
+                        _f.label = 1;
+                    case 1:
+                        _f.trys.push([1, 4, , 5]);
+                        return [4 /*yield*/, client.auth.getSession()];
+                    case 2:
+                        _a = _f.sent(), sessionData = _a.data, sessionError = _a.error;
+                        if (sessionError || !((_e = sessionData === null || sessionData === void 0 ? void 0 : sessionData.session) === null || _e === void 0 ? void 0 : _e.user))
+                            return [2 /*return*/, true];
+                        return [4 /*yield*/, client.auth.mfa.getAuthenticatorAssuranceLevel()];
+                    case 3:
+                        _b = _f.sent(), aal = _b.data, error = _b.error;
+                        // This is only a UI preflight. Supabase RLS is the authoritative MFA
+                        // enforcement layer. A disabled/unavailable optional MFA endpoint must
+                        // never block accounts that have not enrolled a verified factor.
+                        if (error || !aal)
+                            return [2 /*return*/, true];
+                        return [2 /*return*/, !(aal.nextLevel === 'aal2' && aal.currentLevel !== 'aal2')];
+                    case 4:
+                        _1 = _f.sent();
+                        return [2 /*return*/, true];
+                    case 5: return [2 /*return*/];
+                }
+            });
+        });
+    }
+    var FX = {
+        client: client,
+        configured: configured,
+        user: null, profile: null, settings: {},
+        qs: function (selector, rootNode) {
+            if (rootNode === void 0) { rootNode = document; }
+            return rootNode.querySelector(selector);
+        },
+        qsa: function (selector, rootNode) {
+            if (rootNode === void 0) { rootNode = document; }
+            return __spreadArray([], __read(rootNode.querySelectorAll(selector)), false);
+        },
+        esc: function (value) { return String(value !== null && value !== void 0 ? value : '').replace(/[&<>"']/g, function (char) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]); }); },
+        toast: function (message) {
+            var el = document.getElementById('fx-toast');
+            if (!el) {
+                el = document.createElement('div');
+                el.id = 'fx-toast';
+                el.className = 'toast';
+                document.body.append(el);
+            }
+            el.textContent = message;
+            el.classList.add('show');
+            clearTimeout(this._toastTimer);
+            this._toastTimer = setTimeout(function () { return el.classList.remove('show'); }, 3600);
+        },
+        time: function (value) { if (!value)
+            return ''; var date = new Date(value); return isNaN(+date) ? '' : date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }); },
+        relative: function (value) { if (!value)
+            return ''; var elapsed = Math.max(0, Date.now() - new Date(value).getTime()); var minutes = Math.floor(elapsed / 60000); if (minutes < 1)
+            return 'just now'; if (minutes < 60)
+            return "".concat(minutes, "m ago"); var hours = Math.floor(minutes / 60); if (hours < 24)
+            return "".concat(hours, "h ago"); return "".concat(Math.floor(hours / 24), "d ago"); },
+        loadSettings: function () {
+            return __awaiter(this, void 0, void 0, function () {
+                var _this = this;
+                return __generator(this, function (_a) {
+                    switch (_a.label) {
+                        case 0:
+                            if (!client)
+                                return [2 /*return*/, this.settings];
+                            return [4 /*yield*/, mfaSessionReadyForDatabase()];
+                        case 1:
+                            if (!(_a.sent()))
+                                return [2 /*return*/, this.settings];
+                            if (this._settingsLoaded)
+                                return [2 /*return*/, this.settings];
+                            if (this._settingsPromise)
+                                return [2 /*return*/, this._settingsPromise];
+                            this._settingsPromise = (function () { return __awaiter(_this, void 0, void 0, function () {
+                                var result;
+                                return __generator(this, function (_a) {
+                                    switch (_a.label) {
+                                        case 0: return [4 /*yield*/, withTimeout(client.from('site_settings').select('key,value'), 2500, null)];
+                                        case 1:
+                                            result = _a.sent();
+                                            if (result && !result.error) {
+                                                this.settings = Object.fromEntries((result.data || []).map(function (item) { return [item.key, item.value]; }));
+                                                this._settingsLoaded = true;
+                                            }
+                                            return [2 /*return*/, this.settings];
+                                    }
+                                });
+                            }); })();
+                            _a.label = 2;
+                        case 2:
+                            _a.trys.push([2, , 4, 5]);
+                            return [4 /*yield*/, this._settingsPromise];
+                        case 3: return [2 /*return*/, _a.sent()];
+                        case 4:
+                            this._settingsPromise = null;
+                            return [7 /*endfinally*/];
+                        case 5: return [2 /*return*/];
+                    }
+                });
+            });
+        },
+        enabled: function (key) { return this.settings[key] !== false; },
+        session: function () {
+            return __awaiter(this, void 0, void 0, function () { var _a, data, error; return __generator(this, function (_b) {
+                switch (_b.label) {
+                    case 0:
+                        if (!client)
+                            return [2 /*return*/, null];
+                        return [4 /*yield*/, client.auth.getSession()];
+                    case 1:
+                        _a = _b.sent(), data = _a.data, error = _a.error;
+                        return [2 /*return*/, error ? null : (data.session || null)];
+                }
+            }); });
+        },
+        getRememberDevice: function () {
+            try {
+                var choice = localStorage.getItem(REMEMBER_DEVICE_KEY);
+                if (choice === '1')
+                    return true;
+                if (choice === '0')
+                    return false;
+                var projectRef = new URL(cfg.SUPABASE_URL).hostname.split('.')[0];
+                return !!localStorage.getItem("sb-".concat(projectRef, "-auth-token"));
+            }
+            catch (_) {
+                return false;
+            }
+        },
+        setRememberDevice: function (remember) {
+            try {
+                localStorage.setItem(REMEMBER_DEVICE_KEY, remember ? '1' : '0');
+            }
+            catch (_) { }
+        },
+        checkSessionFast: function () {
+            return __awaiter(this, void 0, void 0, function () {
+                var cached, result, session;
+                var _this = this;
+                var _a;
+                return __generator(this, function (_b) {
+                    switch (_b.label) {
+                        case 0:
+                            if (!client)
+                                return [2 /*return*/, null];
+                            if (this._fastSessionReady && this.user)
+                                return [2 /*return*/, this.user];
+                            cached = readStoredSession();
+                            if (cached && tokenIsFresh(cached)) {
+                                this.user = cached.user;
+                                this.profile = null;
+                                this.sessionPresent = true;
+                                this._fastSessionReady = true;
+                                // Let Supabase complete initialization/refresh in the background.
+                                withTimeout(client.auth.getSession(), 5000, null).then(function (result) {
+                                    var _a, _b, _c;
+                                    if ((_b = (_a = result === null || result === void 0 ? void 0 : result.data) === null || _a === void 0 ? void 0 : _a.session) === null || _b === void 0 ? void 0 : _b.user) {
+                                        _this.user = result.data.session.user;
+                                        _this.sessionPresent = true;
+                                    }
+                                    else if (result && !((_c = result.data) === null || _c === void 0 ? void 0 : _c.session)) {
+                                        _this.user = null;
+                                        _this.profile = null;
+                                        _this.sessionPresent = false;
+                                        if (requiresAccountSession(location.pathname) && !isChallengeArenaPage() && !FX._forcedAccessRedirect)
+                                            location.replace(loginDestination());
+                                    }
+                                });
+                                return [2 /*return*/, this.user];
+                            }
+                            return [4 /*yield*/, withTimeout(client.auth.getSession(), 6500, null)];
+                        case 1:
+                            result = _b.sent();
+                            session = ((_a = result === null || result === void 0 ? void 0 : result.data) === null || _a === void 0 ? void 0 : _a.session) || null;
+                            if ((session === null || session === void 0 ? void 0 : session.user) && tokenIsFresh(session, 5)) {
+                                this.user = session.user;
+                                this.profile = null;
+                                this.sessionPresent = true;
+                                this._fastSessionReady = true;
+                                return [2 /*return*/, this.user];
+                            }
+                            this.user = null;
+                            this.profile = null;
+                            this.sessionPresent = false;
+                            return [2 /*return*/, null];
+                    }
+                });
+            });
+        },
+        loadUser: function () {
+            return __awaiter(this, void 0, void 0, function () {
+                var _this = this;
+                return __generator(this, function (_a) {
+                    switch (_a.label) {
+                        case 0:
+                            if (!client)
+                                return [2 /*return*/, null];
+                            if (this.user && this._fastSessionReady) {
+                                // Return the authenticated member immediately. Profile/settings hydrate
+                                // in the background so mobile users can start using the page sooner.
+                                this.loadProfile().catch(function () { });
+                                return [2 /*return*/, this.user];
+                            }
+                            if (this._loadUserPromise)
+                                return [2 /*return*/, this._loadUserPromise];
+                            this._loadUserPromise = (function () { return __awaiter(_this, void 0, void 0, function () {
+                                var user;
+                                return __generator(this, function (_a) {
+                                    switch (_a.label) {
+                                        case 0: return [4 /*yield*/, this.checkSessionFast()];
+                                        case 1:
+                                            user = _a.sent();
+                                            if (user)
+                                                this.loadProfile().catch(function () { });
+                                            return [2 /*return*/, user];
+                                    }
+                                });
+                            }); })();
+                            _a.label = 1;
+                        case 1:
+                            _a.trys.push([1, , 3, 4]);
+                            return [4 /*yield*/, this._loadUserPromise];
+                        case 2: return [2 /*return*/, _a.sent()];
+                        case 3:
+                            this._loadUserPromise = null;
+                            return [7 /*endfinally*/];
+                        case 4: return [2 /*return*/];
+                    }
+                });
+            });
+        },
+        accountRestrictionMessage: function (status) {
+            if (status === 'banned')
+                return 'This account is banned from using Frnxup, contact Frnxup support at frnxup@gmail.com.';
+            if (status === 'suspended')
+                return 'This account has been suspended by Frnxup administrators. Submit an appeal at /Auth/appeal.html or contact Frnxup support at frnxup@gmail.com.';
+            return 'This account cannot currently access Frnxup. Contact support at frnxup@gmail.com.';
+        },
+        blockRestrictedAccount: function (status) {
+            return __awaiter(this, void 0, void 0, function () {
+                var state, _2, target;
+                return __generator(this, function (_a) {
+                    switch (_a.label) {
+                        case 0:
+                            state = status === 'banned' ? 'banned' : 'suspended';
+                            this._forcedAccessRedirect = true;
+                            this.user = null;
+                            this.profile = null;
+                            this.sessionPresent = false;
+                            this._fastSessionReady = false;
+                            this._profileLoadedUserId = null;
+                            try {
+                                sessionStorage.setItem('frnxup_account_restricted', state);
+                            }
+                            catch (_) { }
+                            _a.label = 1;
+                        case 1:
+                            _a.trys.push([1, 4, , 5]);
+                            if (!client) return [3 /*break*/, 3];
+                            return [4 /*yield*/, client.auth.signOut()];
+                        case 2:
+                            _a.sent();
+                            _a.label = 3;
+                        case 3: return [3 /*break*/, 5];
+                        case 4:
+                            _2 = _a.sent();
+                            return [3 /*break*/, 5];
+                        case 5:
+                            target = "/Auth/index.html?accountStatus=".concat(encodeURIComponent(state));
+                            if (!(location.pathname === '/Auth/index.html' && new URLSearchParams(location.search).get('accountStatus') === state)) {
+                                location.replace(target);
+                            }
+                            return [2 /*return*/, null];
+                    }
+                });
+            });
+        },
+        verifyAccountStatus: function () {
+            return __awaiter(this, void 0, void 0, function () {
+                var userId, _a, data, error;
+                return __generator(this, function (_b) {
+                    switch (_b.label) {
+                        case 0:
+                            if (!client || !this.user)
+                                return [2 /*return*/, null];
+                            userId = this.user.id;
+                            return [4 /*yield*/, client.from('profiles').select('account_status').eq('id', userId).maybeSingle()];
+                        case 1:
+                            _a = _b.sent(), data = _a.data, error = _a.error;
+                            if (error || !data)
+                                return [2 /*return*/, null];
+                            if (data.account_status !== 'active')
+                                return [2 /*return*/, this.blockRestrictedAccount(data.account_status)];
+                            return [2 /*return*/, data.account_status];
+                    }
+                });
+            });
+        },
+        loadProfile: function () {
+            return __awaiter(this, void 0, void 0, function () {
+                var userId;
+                var _this = this;
+                return __generator(this, function (_a) {
+                    switch (_a.label) {
+                        case 0:
+                            if (!client || !this.user)
+                                return [2 /*return*/, null];
+                            return [4 /*yield*/, mfaSessionReadyForDatabase()];
+                        case 1:
+                            // Never issue profile reads on an AAL1 session when the account has
+                            // opted into MFA. This also protects background callers of loadProfile.
+                            if (!(_a.sent()))
+                                return [2 /*return*/, null];
+                            userId = this.user.id;
+                            if (this._profileLoadedUserId === userId)
+                                return [2 /*return*/, this.profile];
+                            if (this._profilePromise && this._profilePromiseUserId === userId)
+                                return [2 /*return*/, this._profilePromise];
+                            this._profilePromiseUserId = userId;
+                            this._profilePromise = (function () { return __awaiter(_this, void 0, void 0, function () {
+                                var _a, result;
+                                var _b, _c;
+                                return __generator(this, function (_d) {
+                                    switch (_d.label) {
+                                        case 0: return [4 /*yield*/, Promise.all([
+                                                withTimeout(client.from('profiles').select('*').eq('id', userId).maybeSingle(), 2500, null),
+                                                this.loadSettings()
+                                            ])];
+                                        case 1:
+                                            _a = __read.apply(void 0, [_d.sent(), 1]), result = _a[0];
+                                            if (!(((_b = this.user) === null || _b === void 0 ? void 0 : _b.id) === userId)) return [3 /*break*/, 3];
+                                            this.profile = result && !result.error ? (result.data || null) : null;
+                                            if (result)
+                                                this._profileLoadedUserId = userId;
+                                            if (!(((_c = this.profile) === null || _c === void 0 ? void 0 : _c.account_status) && this.profile.account_status !== 'active')) return [3 /*break*/, 3];
+                                            return [4 /*yield*/, this.blockRestrictedAccount(this.profile.account_status)];
+                                        case 2:
+                                            _d.sent();
+                                            return [2 /*return*/, null];
+                                        case 3: return [2 /*return*/, this.profile];
+                                    }
+                                });
+                            }); })();
+                            _a.label = 2;
+                        case 2:
+                            _a.trys.push([2, , 4, 5]);
+                            return [4 /*yield*/, this._profilePromise];
+                        case 3: return [2 /*return*/, _a.sent()];
+                        case 4:
+                            if (this._profilePromiseUserId === userId) {
+                                this._profilePromise = null;
+                                this._profilePromiseUserId = null;
+                            }
+                            return [7 /*endfinally*/];
+                        case 5: return [2 /*return*/];
+                    }
+                });
+            });
+        },
+        requireAuth: function () {
+            return __awaiter(this, void 0, void 0, function () {
+                var user;
+                return __generator(this, function (_a) {
+                    switch (_a.label) {
+                        case 0: return [4 /*yield*/, this.loadUser()];
+                        case 1:
+                            user = _a.sent();
+                            if (!user) {
+                                this.showAuthNotice('Please sign in to use this feature.');
+                                return [2 /*return*/, null];
+                            }
+                            return [2 /*return*/, user];
+                    }
+                });
+            });
+        },
+        showAuthNotice: function (message, destination) {
+            if (destination === void 0) { destination = '/Auth/index.html'; }
+            var main = document.querySelector('main');
+            if (!main)
+                return;
+            var notice = document.getElementById('fx-auth-notice');
+            if (!notice) {
+                notice = document.createElement('div');
+                notice.id = 'fx-auth-notice';
+                notice.className = 'auth-state-notice';
+                main.prepend(notice);
+            }
+            var next = encodeURIComponent(location.pathname + location.search + location.hash);
+            var href = destination.includes('?') ? destination : "".concat(destination, "?next=").concat(next);
+            notice.textContent = '';
+            var text = document.createElement('span');
+            text.textContent = "".concat(message, " ");
+            var link = document.createElement('a');
+            link.href = href;
+            link.textContent = 'Sign in';
+            notice.append(text, link);
+        },
+        trackActivity: function (action_1) {
+            return __awaiter(this, arguments, void 0, function (action, entityType, entityId, details) {
+                var error, _3;
+                if (entityType === void 0) { entityType = null; }
+                if (entityId === void 0) { entityId = null; }
+                if (details === void 0) { details = {}; }
+                return __generator(this, function (_a) {
+                    switch (_a.label) {
+                        case 0:
+                            if (!client || !this.user)
+                                return [2 /*return*/, false];
+                            _a.label = 1;
+                        case 1:
+                            _a.trys.push([1, 3, , 4]);
+                            return [4 /*yield*/, client.rpc('frnxup_log_activity', {
+                                    p_action: String(action || 'activity').slice(0, 48),
+                                    p_entity_type: entityType ? String(entityType).slice(0, 48) : null,
+                                    p_entity_id: entityId == null ? null : String(entityId).slice(0, 160),
+                                    p_details: details && typeof details === 'object' ? details : {}
+                                })];
+                        case 2:
+                            error = (_a.sent()).error;
+                            return [2 /*return*/, !error];
+                        case 3:
+                            _3 = _a.sent();
+                            return [2 /*return*/, false];
+                        case 4: return [2 /*return*/];
+                    }
+                });
+            });
+        },
+        invoke: function (name, body) {
+            return __awaiter(this, void 0, void 0, function () {
+                var _a, data, error, message, detail, _4, thrown;
+                var _b;
+                return __generator(this, function (_c) {
+                    switch (_c.label) {
+                        case 0:
+                            if (!client)
+                                throw new Error('Connect your Frnxup Supabase project first. See README.md.');
+                            return [4 /*yield*/, client.functions.invoke(name, { body: body })];
+                        case 1:
+                            _a = _c.sent(), data = _a.data, error = _a.error;
+                            if (!error) return [3 /*break*/, 6];
+                            message = error.message || 'The server request failed.';
+                            detail = null;
+                            _c.label = 2;
+                        case 2:
+                            _c.trys.push([2, 4, , 5]);
+                            return [4 /*yield*/, ((_b = error.context) === null || _b === void 0 ? void 0 : _b.json())];
+                        case 3:
+                            detail = _c.sent();
+                            if (detail === null || detail === void 0 ? void 0 : detail.error)
+                                message = detail.error;
+                            return [3 /*break*/, 5];
+                        case 4:
+                            _4 = _c.sent();
+                            return [3 /*break*/, 5];
+                        case 5:
+                            thrown = new Error(message);
+                            if (detail && typeof detail === 'object') {
+                                thrown.code = detail.code || null;
+                                thrown.diagnostics = detail.database_error || null;
+                                thrown.project_ref = detail.project_ref || null;
+                                thrown.auth_user_id = detail.auth_user_id || null;
+                                thrown.server_detail = detail;
+                            }
+                            throw thrown;
+                        case 6:
+                            if (data === null || data === void 0 ? void 0 : data.error)
+                                throw new Error(data.error);
+                            return [2 /*return*/, data];
+                    }
+                });
+            });
+        },
+        upload: function (file_1) {
+            return __awaiter(this, arguments, void 0, function (file, folder) {
+                var limits, max, type, ext, path, error;
+                if (folder === void 0) { folder = 'posts'; }
+                return __generator(this, function (_a) {
+                    switch (_a.label) {
+                        case 0:
+                            if (!this.enabled('uploads_enabled'))
+                                throw new Error('Media uploads are temporarily disabled by Frnxup administrators.');
+                            if (!client || !this.user)
+                                throw new Error('Please sign in first.');
+                            if (!file)
+                                return [2 /*return*/, null];
+                            limits = { avatars: 5 * 1024 * 1024, covers: 12 * 1024 * 1024, 'pages-avatar': 5 * 1024 * 1024, 'pages-cover': 12 * 1024 * 1024, messages: 30 * 1024 * 1024, statuses: 60 * 1024 * 1024, posts: 100 * 1024 * 1024, market: 15 * 1024 * 1024, verification: 10 * 1024 * 1024, ads: 50 * 1024 * 1024 };
+                            max = limits[folder] || 30 * 1024 * 1024;
+                            if (file.size > max)
+                                throw new Error("File is too large. The limit for ".concat(folder, " is ").concat(Math.round(max / 1024 / 1024), " MB."));
+                            type = file.type || '';
+                            if (['avatars', 'covers', 'pages-avatar', 'pages-cover'].includes(folder) && !type.startsWith('image/'))
+                                throw new Error('Please select an image file.');
+                            if (['posts', 'statuses'].includes(folder) && !(type.startsWith('image/') || type.startsWith('video/')))
+                                throw new Error('Please select an image or video file.');
+                            if (folder === 'market' && !type.startsWith('image/'))
+                                throw new Error('Marketplace listing photographs must be image files.');
+                            if (folder === 'ads' && !(type.startsWith('image/') || type.startsWith('video/')))
+                                throw new Error('Advertisement media must be an image or video file.');
+                            if (folder === 'messages' && !(type.startsWith('image/') || type.startsWith('video/') || type.startsWith('audio/')))
+                                throw new Error('Unsupported message attachment.');
+                            ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
+                            path = "".concat(this.user.id, "/").concat(folder, "/").concat(Date.now(), "-").concat(window.FRNXUP_BROWSER_COMPAT.uuid(), ".").concat(ext);
+                            return [4 /*yield*/, client.storage.from('frnxup-media').upload(path, file, { upsert: false, contentType: file.type || 'application/octet-stream' })];
+                        case 1:
+                            error = (_a.sent()).error;
+                            if (error)
+                                throw error;
+                            return [2 /*return*/, path];
+                    }
+                });
+            });
+        },
+        mediaUrl: function (path) {
+            return __awaiter(this, void 0, void 0, function () { var _a, data, error; return __generator(this, function (_b) {
+                switch (_b.label) {
+                    case 0:
+                        if (!path || !client)
+                            return [2 /*return*/, ''];
+                        return [4 /*yield*/, client.storage.from('frnxup-media').createSignedUrl(path, 3600)];
+                    case 1:
+                        _a = _b.sent(), data = _a.data, error = _a.error;
+                        return [2 /*return*/, error ? '' : data.signedUrl];
+                }
+            }); });
+        },
+        profileLink: function (id) {
+            return __awaiter(this, void 0, void 0, function () { return __generator(this, function (_a) {
+                return [2 /*return*/, "../Dashboard/profile.html?id=".concat(encodeURIComponent(id))];
+            }); });
+        },
+        activePageId: function () { try {
+            return localStorage.getItem('frnxup_active_page_id') || null;
+        }
+        catch (_) {
+            return null;
+        } },
+        setActivePage: function (pageId) { try {
+            if (pageId)
+                localStorage.setItem('frnxup_active_page_id', String(pageId));
+            else
+                localStorage.removeItem('frnxup_active_page_id');
+        }
+        catch (_) { } },
+        setMessage: function (element, message, kind) {
+            if (kind === void 0) { kind = 'info'; }
+            if (typeof element === 'string')
+                element = document.querySelector(element);
+            if (element) {
+                element.textContent = message;
+                element.dataset.kind = kind;
+            }
+        },
+        admin: function (action_1) {
+            return __awaiter(this, arguments, void 0, function (action, params) {
+                var staffToken;
+                if (params === void 0) { params = {}; }
+                return __generator(this, function (_a) {
+                    staffToken = null;
+                    try {
+                        staffToken = sessionStorage.getItem('frnxup_admin_staff_session');
+                    }
+                    catch (_) { }
+                    return [2 /*return*/, this.invoke('admin-control', __assign(__assign({}, params), { action: action, staff_session_token: staffToken }))];
+                });
+            });
+        }
+    };
+    window.FX = FX;
+    // Unified, theme-aware content state manager. Feature pages render real states
+    // instead of treating connection failures as empty collections.
+    var FXStates = (function () {
+        var base = '/Asset/States/';
+        var icons = {
+            loading: 'loading.gif', offline: 'offline.gif', connection: 'connection.gif',
+            server: 'server.gif', slow: 'slow.gif', empty: 'empty.gif', unavailable: 'unavailable.gif',
+            permission: 'permission.gif', auth: 'permission.gif', image: 'image.gif', video: 'video.gif',
+            upload: 'upload.gif', success: 'success.gif', configuration: 'server.gif'
+        };
+        var copy = {
+            loading: ['Loading your content…', 'Frnxup is checking for the latest updates.'],
+            offline: ['You are offline', 'Your device has no internet connection. Check your network and try again.'],
+            connection: ['Could not connect to Frnxup', 'The request did not reach the Frnxup service. Your existing content has been kept.'],
+            server: ['Frnxup service is temporarily unavailable', 'The server returned an error. Please try again shortly.'],
+            slow: ['Your connection is taking longer than expected', 'The request timed out before the content could finish loading.'],
+            empty: ['Nothing here yet', 'There is no content to show in this section right now.'],
+            unavailable: ['This content is unavailable', 'The requested content could not be found or loaded.'],
+            permission: ['Access is restricted', 'Your account does not have permission to view this content.'],
+            auth: ['Your sign-in needs attention', 'Your session may have expired. Sign in again to continue.'],
+            image: ['Image could not be loaded', 'The image file may have been moved or is temporarily unavailable.'],
+            video: ['Video could not be loaded', 'The video file may have been moved or is temporarily unavailable.'],
+            upload: ['Upload could not be completed', 'Check your connection and file, then try uploading again.'],
+            success: ['Connection restored', 'Frnxup is connected again.'],
+            configuration: ['Frnxup is not connected', 'The website has not been configured with its Supabase connection details.']
+        };
+        var retryRecords = new Map();
+        var retryDelays = [3000, 7000, 15000];
+        var banner = null;
+        var bannerTimer = null;
+        function el(target) {
+            if (!target)
+                return null;
+            if (typeof target === 'string')
+                return document.querySelector(target);
+            return target.nodeType === 1 ? target : null;
+        }
+        function text(value, fallback) {
+            if (fallback === void 0) { fallback = ''; }
+            return String(value !== null && value !== void 0 ? value : fallback);
+        }
+        function stateMarkup(type, options) {
+            var _a;
+            if (options === void 0) { options = {}; }
+            var key = icons[type] ? type : 'unavailable';
+            var _b = __read(copy[key], 2), defaultTitle = _b[0], defaultMessage = _b[1];
+            var reducedMotion = !!((_a = window.matchMedia) === null || _a === void 0 ? void 0 : _a.call(window, '(prefers-reduced-motion: reduce)').matches);
+            var iconFile = reducedMotion ? icons[key].replace(/\.gif$/, '.png') : icons[key];
+            var title = FX.esc(text(options.title, defaultTitle));
+            var message = FX.esc(text(options.message, defaultMessage));
+            var detail = options.detail ? "<small class=\"fx-state-detail\">".concat(FX.esc(options.detail), "</small>") : '';
+            var button = options.retry ? "<button type=\"button\" class=\"fx-state-retry\" data-fx-state-retry>".concat(FX.esc(options.retryLabel || 'Try again'), "</button>") : '';
+            var href = options.href ? "<a class=\"fx-state-link\" href=\"".concat(FX.esc(options.href), "\">").concat(FX.esc(options.linkLabel || 'Sign in'), "</a>") : '';
+            return "<section class=\"fx-state-card".concat(options.compact ? ' is-compact' : '').concat(options.inline ? ' is-inline' : '', "\" data-fx-state-card=\"").concat(key, "\" role=\"").concat(['offline', 'connection', 'server', 'slow', 'permission', 'auth', 'unavailable'].includes(key) ? 'alert' : 'status', "\" aria-live=\"").concat(['offline', 'connection', 'server', 'slow', 'permission', 'auth', 'unavailable'].includes(key) ? 'assertive' : 'polite', "\"><img class=\"fx-state-gif\" src=\"").concat(base).concat(iconFile, "?v=20261204-soft-purple-states-v2\" alt=\"\" width=\"88\" height=\"88\" loading=\"eager\" decoding=\"async\"><div class=\"fx-state-copy\"><b>").concat(title, "</b><span>").concat(message, "</span>").concat(detail).concat(button).concat(href, "</div></section>");
+        }
+        function render(target, type, options) {
+            if (options === void 0) { options = {}; }
+            var host = el(target);
+            if (!host)
+                return null;
+            var key = icons[type] ? type : 'unavailable';
+            var preserve = options.preserve === true || (host.dataset.fxHasContent === 'true' && ['offline', 'connection', 'server', 'slow'].includes(key));
+            host.dataset.fxState = key;
+            if (preserve) {
+                var warning = host.querySelector(':scope > .fx-state-warning');
+                if (!warning) {
+                    warning = document.createElement('div');
+                    warning.className = 'fx-state-warning';
+                    host.prepend(warning);
+                }
+                warning.innerHTML = stateMarkup(key, __assign(__assign({}, options), { compact: true, inline: true }));
+            }
+            else {
+                host.innerHTML = stateMarkup(key, options);
+            }
+            return host;
+        }
+        function loading(target, options) {
+            if (options === void 0) { options = {}; }
+            return render(target, 'loading', options);
+        }
+        function empty(target, options) {
+            if (options === void 0) { options = {}; }
+            return render(target, 'empty', options);
+        }
+        function success(target, options) {
+            if (options === void 0) { options = {}; }
+            var host = render(target, 'success', { title: options.title || copy.success[0], message: options.message || copy.success[1], compact: options.compact !== false });
+            if (host)
+                setTimeout(function () { if (host.dataset.fxState === 'success') {
+                    host.replaceChildren();
+                    delete host.dataset.fxState;
+                } }, options.duration || 3200);
+            return host;
+        }
+        function loaded(target) {
+            var host = el(target);
+            if (!host)
+                return;
+            host.dataset.fxHasContent = 'true';
+            delete host.dataset.fxState;
+            host.querySelectorAll(':scope > .fx-state-warning').forEach(function (node) { return node.remove(); });
+            var record = retryRecords.get(host);
+            if (record) {
+                if (record.timer)
+                    clearTimeout(record.timer);
+                record.count = 0;
+                record.failed = false;
+            }
+        }
+        function clearUpload(target) {
+            var original = el(target);
+            if (!original)
+                return;
+            var host = ['P', 'SPAN', 'SMALL', 'LABEL'].includes(original.tagName) ? original.nextElementSibling : original;
+            if (host === null || host === void 0 ? void 0 : host.matches('[data-fx-upload-state-slot]'))
+                host.remove();
+            else if (host) {
+                host.replaceChildren();
+                delete host.dataset.fxState;
+            }
+            var record = host ? retryRecords.get(host) : null;
+            if (record === null || record === void 0 ? void 0 : record.timer)
+                clearTimeout(record.timer);
+            if (record) {
+                record.failed = false;
+                record.count = 0;
+                record.timer = null;
+            }
+            if (['P', 'SPAN', 'SMALL', 'LABEL'].includes(original.tagName))
+                original.textContent = '';
+        }
+        function classify(error) {
+            var _a;
+            var message = text((error === null || error === void 0 ? void 0 : error.message) || error, '').toLowerCase();
+            var code = text(error === null || error === void 0 ? void 0 : error.code, '').toUpperCase();
+            var status = Number((error === null || error === void 0 ? void 0 : error.status) || (error === null || error === void 0 ? void 0 : error.statusCode) || ((_a = error === null || error === void 0 ? void 0 : error.context) === null || _a === void 0 ? void 0 : _a.status) || 0);
+            if (typeof navigator !== 'undefined' && navigator.onLine === false)
+                return 'offline';
+            if (/invalid api key|supabase.*not configured|missing.*supabase|configuration.*missing|schema cache|relation .* does not exist|function .* does not exist|could not find the .* function|bucket .* not found|table .* not found/.test(message) || ['42P01', '42883', 'PGRST202', 'PGRST205'].includes(code))
+                return 'configuration';
+            if (status === 401 || /jwt|token.*expired|session.*expired|not authenticated/.test(message) || code === 'PGRST301')
+                return 'auth';
+            if (status === 403 || code === '42501' || /permission denied|not allowed|row-level security|insufficient privilege|forbidden/.test(message))
+                return 'permission';
+            if (status >= 500 || status === 429 || /^5\d\d$/.test(code) || /internal server|bad gateway|service unavailable|gateway timeout|rate limit|too many requests/.test(message))
+                return 'server';
+            if ((error === null || error === void 0 ? void 0 : error.name) === 'AbortError' || (error === null || error === void 0 ? void 0 : error.name) === 'TimeoutError' || /timeout|timed out|deadline exceeded/.test(message))
+                return 'slow';
+            if (/failed to fetch|network error|network request|load failed|connection refused|could not connect|connection.*failed|network.*failed|internet disconnected|fetch failed|offline/.test(message))
+                return 'connection';
+            return 'unavailable';
+        }
+        function retryable(type) { return ['offline', 'connection', 'server', 'slow'].includes(type); }
+        function scheduleRetry(host, callback, type) {
+            var _this = this;
+            if (!callback || !retryable(type))
+                return;
+            var record = retryRecords.get(host);
+            if (!record) {
+                record = { count: 0, timer: null, callback: callback, failed: true };
+                retryRecords.set(host, record);
+            }
+            record.callback = callback;
+            record.failed = true;
+            if (record.timer || record.count >= retryDelays.length || (type === 'offline' && navigator.onLine === false))
+                return;
+            var delay = retryDelays[record.count++];
+            record.timer = setTimeout(function () { return __awaiter(_this, void 0, void 0, function () {
+                var _5;
+                return __generator(this, function (_a) {
+                    switch (_a.label) {
+                        case 0:
+                            record.timer = null;
+                            if (!record.failed || !record.callback)
+                                return [2 /*return*/];
+                            if (navigator.onLine === false)
+                                return [2 /*return*/];
+                            _a.label = 1;
+                        case 1:
+                            _a.trys.push([1, 3, , 4]);
+                            return [4 /*yield*/, record.callback({ automatic: true })];
+                        case 2:
+                            _a.sent();
+                            return [3 /*break*/, 4];
+                        case 3:
+                            _5 = _a.sent();
+                            return [3 /*break*/, 4];
+                        case 4: return [2 /*return*/];
+                    }
+                });
+            }); }, delay);
+        }
+        function fail(target, error, options) {
+            if (options === void 0) { options = {}; }
+            var host = el(target);
+            if (!host)
+                return null;
+            var type = classify(error);
+            var _a = __read(copy[type], 2), title = _a[0], message = _a[1];
+            var friendly = options.message || message;
+            var retry = typeof options.retry === 'function' ? options.retry : null;
+            if (retry) {
+                var record = retryRecords.get(host) || { count: 0, timer: null, callback: retry, failed: true };
+                record.callback = retry;
+                record.failed = retryable(type);
+                retryRecords.set(host, record);
+            }
+            render(host, type, {
+                title: options.title || title,
+                message: friendly,
+                detail: options.showDetail ? ((error === null || error === void 0 ? void 0 : error.message) || '') : '',
+                retry: !!retry,
+                retryLabel: options.retryLabel || 'Try again',
+                href: type === 'auth' ? '/Auth/index.html?next=' + encodeURIComponent(location.pathname + location.search) : null
+            });
+            if (retry)
+                scheduleRetry(host, retry, type);
+            return type;
+        }
+        function failInline(target, error, options) {
+            if (options === void 0) { options = {}; }
+            var original = el(target);
+            if (!original)
+                return null;
+            var host = ['P', 'SPAN', 'SMALL', 'LABEL'].includes(original.tagName) ? (function () {
+                var _a;
+                original.textContent = '';
+                var slot = ((_a = original.nextElementSibling) === null || _a === void 0 ? void 0 : _a.matches('[data-fx-upload-state-slot]')) ? original.nextElementSibling : null;
+                if (!slot) {
+                    slot = document.createElement('div');
+                    slot.dataset.fxUploadStateSlot = 'true';
+                    slot.className = 'fx-upload-state-slot';
+                    original.insertAdjacentElement('afterend', slot);
+                }
+                return slot;
+            })() : original;
+            var type = classify(error);
+            var _a = __read(copy[type], 2), title = _a[0], message = _a[1];
+            var retry = typeof options.retry === 'function' ? options.retry : null;
+            if (retry) {
+                var record = retryRecords.get(host) || { count: 0, timer: null, callback: retry, failed: retryable(type) };
+                record.callback = retry;
+                record.failed = retryable(type);
+                retryRecords.set(host, record);
+            }
+            render(host, type, { title: options.title || title, message: options.message || message, detail: options.showDetail ? ((error === null || error === void 0 ? void 0 : error.message) || '') : '', retry: !!retry, retryLabel: options.retryLabel || 'Try again' });
+            if (retry)
+                scheduleRetry(host, retry, type);
+            return type;
+        }
+        function failUpload(target, error, options) {
+            var _a;
+            if (options === void 0) { options = {}; }
+            var original = el(target);
+            if (!original)
+                return null;
+            var host = original;
+            // Message placeholders are often <p>/<span>; put the card in a valid sibling div.
+            if (['P', 'SPAN', 'SMALL', 'LABEL'].includes(original.tagName)) {
+                original.textContent = '';
+                host = ((_a = original.nextElementSibling) === null || _a === void 0 ? void 0 : _a.matches('[data-fx-upload-state-slot]')) ? original.nextElementSibling : null;
+                if (!host) {
+                    host = document.createElement('div');
+                    host.dataset.fxUploadStateSlot = 'true';
+                    host.className = 'fx-upload-state-slot';
+                    original.insertAdjacentElement('afterend', host);
+                }
+            }
+            var kind = classify(error);
+            var retry = typeof options.retry === 'function' ? options.retry : null;
+            if (retry) {
+                var record = retryRecords.get(host) || { count: 0, timer: null, callback: retry, failed: true };
+                record.callback = retry;
+                record.failed = retryable(kind);
+                retryRecords.set(host, record);
+            }
+            render(host, 'upload', {
+                title: options.title || 'Upload could not be completed',
+                message: options.message || (kind === 'permission' ? 'Frnxup could not save this file because access was denied. Check your account permissions and try again.' : kind === 'auth' ? 'Your sign-in may have expired. Sign in again, then retry the upload.' : kind === 'offline' ? copy.offline[1] : kind === 'slow' ? copy.slow[1] : kind === 'server' ? copy.server[1] : 'The file was not saved. Check your connection and file, then try again.'),
+                detail: options.showDetail ? ((error === null || error === void 0 ? void 0 : error.message) || '') : '',
+                retry: !!retry,
+                retryLabel: options.retryLabel || 'Try upload again'
+            });
+            if (retry)
+                scheduleRetry(host, retry, kind);
+            return kind;
+        }
+        function run(target_1, task_1) {
+            return __awaiter(this, arguments, void 0, function (target, task, options) {
+                var host, result, error_2;
+                if (options === void 0) { options = {}; }
+                return __generator(this, function (_a) {
+                    switch (_a.label) {
+                        case 0:
+                            host = el(target);
+                            if (!host || typeof task !== 'function')
+                                return [2 /*return*/];
+                            if (host.dataset.fxHasContent !== 'true')
+                                loading(host, options.loading || {});
+                            _a.label = 1;
+                        case 1:
+                            _a.trys.push([1, 5, , 6]);
+                            return [4 /*yield*/, task()];
+                        case 2:
+                            result = _a.sent();
+                            loaded(host);
+                            if (!(typeof options.render === 'function')) return [3 /*break*/, 4];
+                            return [4 /*yield*/, options.render(result, host)];
+                        case 3:
+                            _a.sent();
+                            _a.label = 4;
+                        case 4:
+                            if (options.emptyWhen && options.emptyWhen(result))
+                                empty(host, options.empty || {});
+                            return [2 /*return*/, result];
+                        case 5:
+                            error_2 = _a.sent();
+                            fail(host, error_2, __assign(__assign({}, options), { retry: function () { return run(host, task, options); } }));
+                            return [2 /*return*/, undefined];
+                        case 6: return [2 /*return*/];
+                    }
+                });
+            });
+        }
+        function showBanner(kind, message, duration) {
+            if (duration === void 0) { duration = 0; }
+            if (!document.body)
+                return;
+            if (!banner) {
+                banner = document.createElement('div');
+                banner.id = 'fx-connectivity-banner';
+                banner.className = 'fx-connectivity-banner';
+                banner.setAttribute('role', 'status');
+                banner.setAttribute('aria-live', 'polite');
+                document.body.prepend(banner);
+            }
+            banner.dataset.kind = kind;
+            banner.textContent = message;
+            banner.classList.add('is-visible');
+            if (bannerTimer)
+                clearTimeout(bannerTimer);
+            if (duration)
+                bannerTimer = setTimeout(function () { return banner === null || banner === void 0 ? void 0 : banner.classList.remove('is-visible'); }, duration);
+        }
+        function retryFailed() {
+            retryRecords.forEach(function (record, host) {
+                if (!host.isConnected || !record.failed || typeof record.callback !== 'function')
+                    return;
+                if (record.timer)
+                    clearTimeout(record.timer);
+                record.timer = null;
+                record.count = 0;
+                Promise.resolve(record.callback({ automatic: true })).catch(function () { });
+            });
+        }
+        function initConnectivity() {
+            if (!document.body)
+                return;
+            if (navigator.onLine === false)
+                showBanner('offline', 'You are offline. Frnxup will keep your loaded content and retry when you reconnect.');
+            window.addEventListener('offline', function () {
+                showBanner('offline', 'You are offline. Check your internet connection. Existing content is being kept.');
+                retryRecords.forEach(function (record, host) { if (host.isConnected && record.failed)
+                    render(host, 'offline', { preserve: host.dataset.fxHasContent === 'true', retry: true }); });
+            });
+            window.addEventListener('online', function () {
+                showBanner('online', 'Connection restored. Refreshing sections that did not load…', 5000);
+                retryFailed();
+            });
+        }
+        if (document.readyState === 'loading')
+            document.addEventListener('DOMContentLoaded', initConnectivity, { once: true });
+        else
+            initConnectivity();
+        document.addEventListener('click', function (event) {
+            var _a;
+            var button = event.target.closest('[data-fx-state-retry]');
+            if (!button)
+                return;
+            var host = button.closest('[data-fx-state]') || ((_a = button.closest('[data-fx-state-card]')) === null || _a === void 0 ? void 0 : _a.parentElement);
+            if (!host)
+                return;
+            var record = retryRecords.get(host);
+            if (!(record === null || record === void 0 ? void 0 : record.callback))
+                return;
+            button.disabled = true;
+            button.textContent = 'Trying…';
+            record.count = 0;
+            Promise.resolve(record.callback({ automatic: false })).finally(function () { if (button.isConnected)
+                button.disabled = false; });
+        });
+        function showMediaFailure(media) {
+            if (!(media instanceof HTMLImageElement || media instanceof HTMLVideoElement))
+                return;
+            if (media.dataset.fxStateAsset || /\/Asset\/States\//.test(media.currentSrc || media.src || ''))
+                return;
+            if (media.dataset.fxMediaFailed === 'true')
+                return;
+            media.dataset.fxMediaFailed = 'true';
+            var type = media instanceof HTMLVideoElement ? 'video' : 'image';
+            var fallback = document.createElement('div');
+            fallback.className = 'fx-media-fallback';
+            fallback.innerHTML = stateMarkup(type, { compact: true });
+            media.insertAdjacentElement('afterend', fallback);
+            media.hidden = true;
+        }
+        document.addEventListener('error', function (event) { return showMediaFailure(event.target); }, true);
+        // Catch media that failed before this shared listener was installed.
+        var scanFailedMedia = function () { return document.querySelectorAll('img,video').forEach(function (media) {
+            if (media instanceof HTMLImageElement && media.complete && media.naturalWidth === 0 && (media.currentSrc || media.src))
+                showMediaFailure(media);
+            else if (media instanceof HTMLVideoElement && media.error)
+                showMediaFailure(media);
+        }); };
+        if (document.readyState === 'loading')
+            document.addEventListener('DOMContentLoaded', scanFailedMedia, { once: true });
+        else
+            scanFailedMedia();
+        return { render: render, loading: loading, empty: empty, loaded: loaded, success: success, fail: fail, failInline: failInline, failUpload: failUpload, clearUpload: clearUpload, classify: classify, run: run, banner: showBanner, retryFailed: retryFailed };
+    })();
+    window.FXStates = FXStates;
+    FX.states = FXStates;
+    // Upgrade ordinary form/status messages too: connection and access failures
+    // become the same visual states, while validation feedback stays plain text.
+    var baseSetMessage = FX.setMessage.bind(FX);
+    FX.setMessage = function (target, message, kind) {
+        var _a;
+        if (kind === void 0) { kind = 'info'; }
+        var original = typeof target === 'string' ? document.querySelector(target) : target;
+        var inlineTarget = original && ['P', 'SPAN', 'SMALL', 'LABEL'].includes(original.tagName);
+        var value = String(message !== null && message !== void 0 ? message : '');
+        var lower = value.toLowerCase();
+        var successMessage = kind === 'success' || (!/\bnot\b|\bno\b|\bcould not\b|\bfailed\b|\berror\b/.test(lower) && /\b(saved|sent|updated|created|published|completed|approved|unblocked|removed|deleted|confirmed|uploaded|added)\b/.test(lower));
+        var connectionFailure = kind === 'error' && /(offline|no internet|network|connection|failed to fetch|load failed|timeout|timed out|unavailable|permission denied|row-level security|forbidden|unauthorized|jwt|session.*expired|not authenticated|not found|server error|internal server)/.test(lower);
+        if (inlineTarget && (successMessage || connectionFailure)) {
+            baseSetMessage(target, value, kind);
+            if (successMessage) {
+                original.textContent = '';
+                var host = ((_a = original.nextElementSibling) === null || _a === void 0 ? void 0 : _a.matches('[data-fx-upload-state-slot]')) ? original.nextElementSibling : (function () { var node = document.createElement('div'); node.dataset.fxUploadStateSlot = 'true'; node.className = 'fx-upload-state-slot'; original.insertAdjacentElement('afterend', node); return node; })();
+                FXStates.success(host, { title: 'Done', message: value, compact: true, duration: 2800 });
+            }
+            else {
+                FXStates.failInline(original, new Error(value), { title: 'This action could not be completed' });
+            }
+            return;
+        }
+        if (inlineTarget)
+            FXStates.clearUpload(original);
+        baseSetMessage(target, message, kind);
+    };
+    var fxStateStyles = document.createElement('link');
+    fxStateStyles.rel = 'stylesheet';
+    fxStateStyles.href = '/Css/content-states.legacy.css?v=20261123-1';
+    document.head.appendChild(fxStateStyles);
+    if ((_a = client === null || client === void 0 ? void 0 : client.auth) === null || _a === void 0 ? void 0 : _a.onAuthStateChange) {
+        client.auth.onAuthStateChange(function (event, session) {
+            if (event === 'SIGNED_OUT') {
+                FX.user = null;
+                FX.profile = null;
+                FX.sessionPresent = false;
+                FX._loadUserResolved = true;
+                FX._loadUserPromise = null;
+                FX._fastSessionReady = false;
+                FX._profileLoadedUserId = null;
+                FX.profile = null;
+                if (requiresAccountSession(location.pathname) && !isChallengeArenaPage() && !FX._forcedAccessRedirect)
+                    location.replace(loginDestination());
+            }
+            else if (event === 'SIGNED_IN' || event === 'USER_UPDATED') {
+                FX.user = (session === null || session === void 0 ? void 0 : session.user) || null;
+                FX.profile = null;
+                FX.sessionPresent = !!(session === null || session === void 0 ? void 0 : session.user);
+                FX._loadUserResolved = false;
+                FX._loadUserPromise = null;
+                FX._fastSessionReady = !!(session === null || session === void 0 ? void 0 : session.user);
+                FX._profileLoadedUserId = null;
+                FX._profilePromise = null;
+                FX._profilePromiseUserId = null;
+            }
+        });
+    }
+    document.addEventListener('DOMContentLoaded', function () { return __awaiter(void 0, void 0, void 0, function () {
+        var protectedPage, user, _6, _a, aal, aalError, _7;
+        return __generator(this, function (_b) {
+            switch (_b.label) {
+                case 0:
+                    protectedPage = requiresAccountSession(location.pathname);
+                    if (!protectedPage) {
+                        document.documentElement.classList.remove('fx-auth-pending');
+                        if (window.__frnxupAuthGateTimer)
+                            clearTimeout(window.__frnxupAuthGateTimer);
+                        return [2 /*return*/];
+                    }
+                    if (!client) {
+                        document.documentElement.dataset.backend = 'unconfigured';
+                        location.replace(loginDestination());
+                        return [2 /*return*/];
+                    }
+                    document.documentElement.dataset.backend = 'connected';
+                    user = null;
+                    _b.label = 1;
+                case 1:
+                    _b.trys.push([1, 3, , 4]);
+                    return [4 /*yield*/, FX.checkSessionFast()];
+                case 2:
+                    user = _b.sent();
+                    return [3 /*break*/, 4];
+                case 3:
+                    _6 = _b.sent();
+                    document.documentElement.dataset.backend = 'degraded';
+                    return [3 /*break*/, 4];
+                case 4:
+                    if (!user) {
+                        // Challenge Arena has its own retryable session restoration and secure
+                        // EDU-token verification. Do not bounce an already registered student
+                        // to Frnxup login merely because the first mobile auth read timed out.
+                        if (isChallengeArenaPage()) {
+                            document.documentElement.dataset.authState = 'pending';
+                            document.documentElement.classList.remove('fx-auth-pending');
+                            return [2 /*return*/];
+                        }
+                        location.replace(loginDestination());
+                        return [2 /*return*/];
+                    }
+                    _b.label = 5;
+                case 5:
+                    _b.trys.push([5, 7, , 8]);
+                    return [4 /*yield*/, client.auth.mfa.getAuthenticatorAssuranceLevel()];
+                case 6:
+                    _a = _b.sent(), aal = _a.data, aalError = _a.error;
+                    // Only redirect for a positive AAL1 -> AAL2 result. If the optional MFA
+                    // endpoint is unavailable, keep ordinary sessions working; RLS remains
+                    // responsible for protecting tables for users who actually enrolled MFA.
+                    if (!aalError && (aal === null || aal === void 0 ? void 0 : aal.nextLevel) === 'aal2' && (aal === null || aal === void 0 ? void 0 : aal.currentLevel) !== 'aal2') {
+                        location.replace(loginDestination());
+                        return [2 /*return*/];
+                    }
+                    return [3 /*break*/, 8];
+                case 7:
+                    _7 = _b.sent();
+                    return [3 /*break*/, 8];
+                case 8: 
+                // Verify the authoritative profile status before revealing a protected page.
+                // The database also enforces this status through restrictive RLS policies.
+                return [4 /*yield*/, FX.loadProfile()];
+                case 9:
+                    // Verify the authoritative profile status before revealing a protected page.
+                    // The database also enforces this status through restrictive RLS policies.
+                    _b.sent();
+                    if (!FX.user)
+                        return [2 /*return*/];
+                    if (window.__frnxupAuthGateTimer)
+                        clearTimeout(window.__frnxupAuthGateTimer);
+                    document.documentElement.classList.remove('fx-auth-pending');
+                    FX.trackActivity('page_view', 'page', location.pathname, {
+                        title: String(document.title || '').slice(0, 120)
+                    });
+                    // Re-check periodically so a member suspended while already online is signed
+                    // out promptly; RLS blocks their data access immediately after the DB change.
+                    if (!window.__FRNXUP_ACCOUNT_STATUS_MONITOR) {
+                        window.__FRNXUP_ACCOUNT_STATUS_MONITOR = setInterval(function () { return FX.verifyAccountStatus().catch(function () { }); }, 45000);
+                    }
+                    // Maintenance status is non-critical and must never delay first paint.
+                    Promise.resolve(FX.profile).then(function () {
+                        var _a;
+                        if (FX.settings.maintenance_mode === true && !['owner', 'admin'].includes((_a = FX.profile) === null || _a === void 0 ? void 0 : _a.role)) {
+                            if (!document.querySelector('.maintenance-banner')) {
+                                var banner = document.createElement('div');
+                                banner.className = 'maintenance-banner';
+                                banner.textContent = 'Frnxup is temporarily in maintenance mode. Some features may be unavailable.';
+                                document.body.prepend(banner);
+                            }
+                        }
+                    });
+                    return [2 /*return*/];
+            }
+        });
+    }); });
+})();
