@@ -21,3 +21,9 @@ verify_jwt = false
 
 [functions.frnxup-daily-celebrations]
 verify_jwt = false
+
+[functions.frnxup-ads-paystack-initialize]
+verify_jwt = true
+
+[functions.frnxup-ads-paystack-webhook]
+verify_jwt = false
