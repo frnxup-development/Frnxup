@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head>
 <script>
-(()=>{const p=location.pathname;if(p.startsWith('/Auth/')||p.startsWith('/Admin/'))return;document.documentElement.classList.add('fx-auth-pending');const s=document.createElement('style');s.textContent='html.fx-auth-pending body{visibility:hidden!important}html.fx-auth-pending:before{content:"";position:fixed;inset:0;background:#f9f6fb url("/Asset/frnxup-mark.svg") center/76px no-repeat;z-index:99999}';document.head.appendChild(s);setTimeout(()=>{if(document.documentElement.classList.contains('fx-auth-pending'))location.replace('/Auth/index.html?next='+encodeURIComponent(location.pathname+location.search))},12000)})();
+(()=>{const p=location.pathname;if(p.startsWith('/Auth/')||p.startsWith('/Admin/'))return;document.documentElement.classList.add('fx-auth-pending');const s=document.createElement('style');s.textContent='html.fx-auth-pending body{visibility:hidden!important}html.fx-auth-pending:before{content:"";position:fixed;inset:0;background:var(--bg,#f9f6fb) url("/Asset/frnxup-mark.svg") center/76px no-repeat;z-index:99999}';document.head.appendChild(s);setTimeout(()=>{if(document.documentElement.classList.contains('fx-auth-pending'))location.replace('/Auth/index.html?next='+encodeURIComponent(location.pathname+location.search))},12000)})();
 </script>
 <script src="../js/theme.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Frnxup Ads — Business Centre</title><link rel="stylesheet" href="../Css/app.css"><link rel="stylesheet" href="ads.css">
