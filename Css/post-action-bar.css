@@ -193,3 +193,30 @@
 @media (prefers-reduced-motion: reduce) {
   .fx-post-actions-v4 > .fx-post-action-button { transition: none; }
 }
+
+
+.fx-post-actions-v4 > .fx-post-action-button.is-disabled,
+.fx-post-actions-v4 > .fx-post-action-button:disabled.is-disabled {
+  opacity: .48 !important;
+  cursor: not-allowed !important;
+  background: #F7F3FA !important;
+  border-color: #E9E1EF !important;
+  color: #8C7B98 !important;
+  box-shadow: none !important;
+}
+.fx-post-actions-v4 > .fx-post-action-button.is-disabled b {
+  min-width: auto;
+  padding-inline: 7px;
+  background: #EEE8F3;
+  color: #786984;
+}
+.dark .fx-post-actions-v4 > .fx-post-action-button.is-disabled,
+.dark .fx-post-actions-v4 > .fx-post-action-button:disabled.is-disabled {
+  background: #28212F !important;
+  border-color: #40364B !important;
+  color: #A99BB4 !important;
+}
+.dark .fx-post-actions-v4 > .fx-post-action-button.is-disabled b {
+  background: #3A3044;
+  color: #BFB0CC;
+}

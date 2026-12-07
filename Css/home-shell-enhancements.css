@@ -13,7 +13,8 @@ body.fx-home-page .action-nav {
   display: grid !important;
   grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
   align-items: stretch !important;
-  width: min(680px, 100%) !important;
+  width: 100% !important;
+  max-width: none !important;
   height: 100% !important;
   gap: clamp(4px, 1.2vw, 14px) !important;
   margin: 0 auto !important;
