@@ -31,7 +31,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#A98BCB">
   <title>Room chat · Frnxup</title>
-  <link rel="stylesheet" href="../Css/app.legacy.css?v=20261204-rooms-repair-v1">
+  <link rel="stylesheet" href="../Css/app.legacy.css?v=20261204-rooms-repair-v1"><link rel="stylesheet" href="../Css/post-composer.legacy.css?v=20261207-create-post-option2-v2">
+  <link rel="stylesheet" href="../Css/camera-capture.legacy.css?v=20261204-support-purple-v1">
   <link rel="stylesheet" href="../Css/comments.legacy.css?v=20261204-rooms-repair-v1">
   <link rel="stylesheet" href="../Css/rooms.legacy.css?v=20261204-rooms-repair-v1">
   <link rel="stylesheet" href="../Css/post-action-bar.legacy.css?v=20261207-option2-compact-v2">
@@ -63,17 +64,25 @@
         <div id="room-messages" class="fx-room-messages" aria-live="polite" aria-busy="true">
           <div class="empty">Join this Room to view its conversation.</div>
         </div>
-        <form id="room-message-form" class="fx-room-composer">
-          <label class="sr-only" for="room-message">Write a message</label>
-          <input id="room-message" name="message" maxlength="3000" placeholder="Write a message to the Room…" autocomplete="off" disabled>
-          <button class="button primary" id="send-room-message" type="submit" disabled>Send</button>
-          <div class="fx-room-media-picker">
-            <label for="room-message-media">＋ Add photos/videos</label>
-            <input id="room-message-media" type="file" accept="image/*,video/*" multiple disabled>
-            <small>Up to 20 photos and videos</small>
-          </div>
-          <div id="room-media-preview" class="fx-room-media-preview" aria-live="polite"></div>
-        </form>
+        <button type="button" class="fx-room-composer-trigger" id="room-composer-open" disabled>
+          <span class="fx-room-composer-avatar">✎</span><span>What's on your mind in this Room?</span><b>＋</b>
+        </button>
+        <div class="modal-backdrop fx-create-post-backdrop" id="room-post-modal" role="dialog" aria-modal="true" aria-labelledby="room-post-title">
+          <form id="room-message-form" class="modal fx-create-post-modal fx-room-create-post">
+            <header class="fx-create-post-header"><button class="fx-create-post-back" type="button" id="room-post-close" aria-label="Close composer">‹</button><div><span class="fx-create-post-kicker">FRNXUP ROOM</span><h2 id="room-post-title">Create post in Room</h2></div><button class="button primary fx-create-post-top-submit" type="submit" id="send-room-message-top" disabled>Post</button></header>
+            <div class="fx-create-post-identity"><div class="avatar">#</div><div class="fx-create-post-identity-copy"><b id="room-post-audience">Room members</b><small>Only members of this Room can view this post</small></div><button class="fx-create-post-dismiss" type="button" id="room-post-dismiss" aria-label="Close">×</button></div>
+            <div class="fx-create-post-scroll">
+              <div class="fx-create-post-text-wrap"><label class="sr-only" for="room-message">Write a message to this Room</label><textarea id="room-message" name="message" maxlength="3000" data-fx-composer-text placeholder="Share something in this Room…" disabled></textarea></div>
+              <div class="fx-create-post-palette" role="group" aria-label="Message background colour"><button type="button" class="fx-palette-swatch is-active" style="--swatch:#FBF8FE" data-post-bg="#FBF8FE" aria-label="Soft lavender"></button><button type="button" class="fx-palette-swatch" style="--swatch:#F3ECFA" data-post-bg="#F3ECFA" aria-label="Pale lilac"></button><button type="button" class="fx-palette-swatch" style="--swatch:#EDE3F7" data-post-bg="#EDE3F7" aria-label="Light purple"></button><button type="button" class="fx-palette-swatch" style="--swatch:#F8F0F6" data-post-bg="#F8F0F6" aria-label="Soft mauve"></button></div>
+              <div class="fx-create-post-iconbar"><button type="button" data-fx-composer-action="photo" aria-label="Photos and videos">▧</button><button type="button" data-fx-composer-action="video" aria-label="Video">▶</button><button type="button" data-fx-composer-action="camera" aria-label="Camera">◎</button><a href="/Reels/index.html?create=1" aria-label="Create Reel">▣</a><button type="button" data-fx-composer-action="poll" aria-label="Poll">▤</button><button type="button" data-fx-composer-action="location" aria-label="Location">⌖</button></div>
+              <div class="fx-create-post-actions"><button type="button" class="fx-create-post-action" data-fx-composer-action="photo"><span class="fx-tool-icon is-photo">▧</span><span>Photos/Videos</span><span class="fx-tool-chevron">›</span></button><button type="button" class="fx-create-post-action" data-fx-composer-action="music"><span class="fx-tool-icon is-music">♫</span><span>Music</span><span class="fx-tool-chevron">›</span></button><button type="button" class="fx-create-post-action" data-fx-composer-action="tag"><span class="fx-tool-icon is-tag">♟+</span><span>Tag people</span><span class="fx-tool-chevron">›</span></button><button type="button" class="fx-create-post-action" data-fx-composer-action="location"><span class="fx-tool-icon is-location">●</span><span>Add location</span><span class="fx-tool-chevron">›</span></button><button type="button" class="fx-create-post-action" data-fx-composer-action="feeling"><span class="fx-tool-icon is-feeling">☻</span><span>Feeling/activity</span><span class="fx-tool-chevron">›</span></button><button type="button" class="fx-create-post-action" data-fx-composer-action="event"><span class="fx-tool-icon is-event">▦</span><span>Create Event</span><span class="fx-tool-chevron">›</span></button><button type="button" class="fx-create-post-action" data-fx-composer-action="live"><span class="fx-tool-icon is-live">●</span><span>Go live</span><span class="fx-tool-chevron">›</span></button></div>
+              <div class="fx-create-post-details" data-fx-composer-details hidden><div class="fx-composer-detail-panel" data-fx-composer-panel="music" hidden><b>Add music</b><p>Music publishing is not enabled on this site yet.</p><input type="file" accept="audio/*" data-fx-music-file></div><div class="fx-composer-detail-panel" data-fx-composer-panel="tag" hidden><b>Tag people</b><div class="fx-composer-inline"><input type="text" maxlength="40" placeholder="Enter a username" data-fx-tag-input><button type="button" data-fx-add-tag>Add</button></div><div class="fx-composer-tags" data-fx-tag-list></div></div><div class="fx-composer-detail-panel" data-fx-composer-panel="location" hidden><b>Add location</b><input type="text" maxlength="120" placeholder="Add a city or place name" data-fx-location-input></div><div class="fx-composer-detail-panel" data-fx-composer-panel="feeling" hidden><b>How are you feeling?</b><div class="fx-feeling-options"><button type="button" data-fx-feeling="😊 Feeling happy">😊 Happy</button><button type="button" data-fx-feeling="❤️ Feeling loved">❤️ Loved</button><button type="button" data-fx-feeling="🙏 Feeling grateful">🙏 Grateful</button><button type="button" data-fx-feeling="🎉 Celebrating">🎉 Celebrating</button></div></div><div class="fx-composer-detail-panel" data-fx-composer-panel="event" hidden><b>Add event details to your post</b><input type="text" maxlength="100" placeholder="Event name" data-fx-event-title><input type="datetime-local" data-fx-event-date><input type="text" maxlength="120" placeholder="Event location" data-fx-event-location><button type="button" data-fx-add-event>Add event details</button></div></div>
+              <div class="field fx-create-post-media-field"><label for="room-message-media">Photos and videos</label><div class="fx-post-capture-actions"><label class="fx-post-gallery-pick" for="room-message-media">▧ Choose from device</label></div><input id="room-message-media" data-fx-composer-media type="file" accept="image/*,video/*" multiple disabled><small>Up to 20 photos and videos</small></div>
+              <div id="room-media-preview" class="fx-room-media-preview" aria-live="polite"></div>
+              <div class="fx-create-post-footer"><small class="muted">Share respectfully with this Room.</small><button class="button primary" id="send-room-message" type="submit" disabled>Post to Room</button></div>
+            </div>
+          </form>
+        </div>
         <p class="fx-room-compose-hint" id="room-compose-hint">Join this Room to participate in the conversation.</p>
       </section>
 
@@ -104,6 +113,8 @@
   <script src="../js/post-reactions.legacy.js?v=20261207-option2-compact-v2"></script>
   <script src="../js/post-media-interactions.legacy.js?v=20261207-posts-flow-v2"></script>
   <script src="../js/comment-system.legacy.js?v=20261207-posts-flow-v2"></script>
-  <script src="../js/rooms.legacy.js?v=20261207-posts-flow-v2"></script>
+  <script src="../js/camera-capture.legacy.js?v=20261204-support-purple-v1"></script>
+  <script src="../js/post-composer-tools.legacy.js?v=20261207-create-post-option2-v2"></script>
+  <script src="../js/rooms.legacy.js?v=20261207-create-post-option2-v2"></script>
 </body>
 </html>
