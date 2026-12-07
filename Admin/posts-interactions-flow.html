@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script src="../js/theme.js?v=20261204-support-purple-v1"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Posts Interactions Flow · Frnxup Admin</title>
+  <link rel="stylesheet" href="css/admin.css?v=20261204-support-purple-v1">
+  <style>
+    .fx-flow-admin{max-width:940px;padding:18px 4px 10px;color:var(--text,#25202a)}
+    .fx-flow-admin-intro{margin-bottom:22px}.fx-flow-admin-intro .badge{display:inline-flex;padding:6px 10px;border-radius:20px;background:#F1E8F7;color:#684580;font-size:10px;font-weight:800;letter-spacing:.06em}
+    .fx-flow-admin-intro h3{margin:12px 0 7px;font-size:22px}.fx-flow-admin-intro p{max-width:720px;color:var(--muted,#746b7a);line-height:1.65}
+    .fx-flow-admin-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+    .fx-flow-admin-option{display:flex;align-items:flex-start;gap:11px;padding:17px;border:1.5px solid var(--border,#e7e0eb);border-radius:16px;background:var(--card,#fff);cursor:pointer;transition:border-color .18s,box-shadow .18s}
+    .fx-flow-admin-option.selected{border-color:#9566B3;box-shadow:0 0 0 3px #9566B31C;background:linear-gradient(180deg,#fff,#FBF8FD)}
+    .fx-flow-admin-option input{width:18px;height:18px;accent-color:#9566B3;margin:3px 0 0;flex:none}
+    .fx-flow-admin-choice{display:flex;flex-direction:column;gap:9px;min-width:0}.fx-flow-admin-choice>b{font-size:15px;color:var(--text,#29222e)}.fx-flow-admin-choice>span:nth-child(2){font-size:13px;line-height:1.55;color:var(--muted,#746b7a)}
+    .fx-flow-mini-gallery{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:4px}.fx-flow-mini-gallery i{display:grid;place-items:center;min-height:63px;border-radius:8px;background:linear-gradient(135deg,#D8C4E8,#8863A2);color:#fff;font-size:25px;font-style:normal}
+    .fx-flow-mini-stacked{display:grid;gap:7px;margin-top:4px}.fx-flow-mini-stacked i{display:flex;flex-direction:column;gap:7px;padding:11px;border-radius:8px;background:#F3EDF7;color:#77538D;font-size:10px;font-style:normal;font-weight:800}.fx-flow-mini-stacked small{padding-top:7px;border-top:1px solid #E3D6EC;font-size:10px;color:#76518C}
+    .fx-flow-admin-preserve{display:flex;flex-direction:column;gap:5px;margin-top:19px;padding:15px;border:1px solid #E8DDF0;border-radius:13px;background:#FBF8FD}.fx-flow-admin-preserve b{font-size:13px;color:#67427E}.fx-flow-admin-preserve span{font-size:12px;line-height:1.6;color:#756A7D}
+    .fx-flow-admin-save-row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:18px}.fx-flow-admin-save-row>span{font-size:12px;color:var(--muted,#746b7a)}.fx-flow-admin-save-row button{padding:11px 16px;border:0;border-radius:10px;background:#76518D;color:#fff;font-weight:800;cursor:pointer}.fx-flow-admin-save-row button:disabled{opacity:.6;cursor:wait}
+    @media(max-width:760px){.fx-flow-admin-options{grid-template-columns:1fr}.fx-flow-admin{padding:12px 0}}
+  </style>
+</head>
+<body data-view="posts-interactions-flow">
+  <aside class="admin-side">
+    <a class="brand" href="index.html"><img src="../Asset/frnxup-mark.svg"><span class="frnxup-wordmark-text frnxup-on-dark" role="img" aria-label="FRNXUP"><span class="frnxup-navy">FRN</span><span class="frnxup-x">X</span><span class="frnxup-navy">UP</span></span></a>
+    <small>PLATFORM CONTROL CENTRE</small>
+    <nav><a href="index.html">▦ Overview</a><a href="content.html">▤ Posts</a><a href="comments.html">▧ Comments</a><a href="posts-interactions-flow.html">▣ Posts Interactions Flow</a><a href="../index.html">↩ Return to website</a></nav>
+    <div class="side-foot">FRNXUP ADMIN<br><span>Privileged actions are logged.</span></div>
+  </aside>
+  <main class="admin-main">
+    <header><div><small>FRNXUP / MODERATION</small><h1>Posts Interactions Flow</h1><p>Control how individual photos and videos are presented across the platform.</p></div><button id="admin-refresh" type="button">↻ Refresh</button></header>
+    <section class="admin-panel">
+      <div class="panel-head"><div><h2 id="section-heading">Posts Interactions Flow</h2><p id="section-hint">Choose a platform-wide layout.</p></div><div id="section-actions"></div></div>
+      <div class="filter-bar" id="filter-bar"><input id="admin-search" placeholder="Search records…"><button id="admin-search-btn" type="button">Search</button></div>
+      <div class="table-wrap" id="admin-table">Checking administrator access…</div>
+    </section>
+    <div id="admin-toast" class="toast" role="status" aria-live="polite"></div>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../js/config.js?v=20261204-support-purple-v1"></script>
+  <script src="../js/core.js?v=20261204-support-purple-v1"></script>
+  <script src="js/admin.js?v=20261207-media-flow-v1"></script>
+</body>
+</html>
