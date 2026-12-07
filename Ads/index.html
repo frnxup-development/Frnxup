@@ -1,10 +1,30 @@
 <!doctype html>
 <html lang="en"><head>
-<script>
-(()=>{const p=location.pathname;if(p.startsWith('/Auth/')||p.startsWith('/Admin/'))return;document.documentElement.classList.add('fx-auth-pending');const s=document.createElement('style');s.textContent='html.fx-auth-pending body{visibility:hidden!important}html.fx-auth-pending:before{content:"";position:fixed;inset:0;background:var(--bg,#f9f6fb) url("/Asset/frnxup-mark.svg") center/76px no-repeat;z-index:99999}';document.head.appendChild(s);setTimeout(()=>{if(document.documentElement.classList.contains('fx-auth-pending'))location.replace('/Auth/index.html?next='+encodeURIComponent(location.pathname+location.search))},12000)})();
+<script src="/js/frnxup-legacy-compat.js?v=20261207-legacy-compat-v1"></script>
+
+<script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
+
+<script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
+
+<script data-frnxup-legacy-js-built="1">(function () {
+    var p = location.pathname;
+    if (p.startsWith('/Auth/') || p.startsWith('/Admin/'))
+        return;
+    document.documentElement.classList.add('fx-auth-pending');
+    var s = document.createElement('style');
+    s.textContent = 'html.fx-auth-pending body{visibility:hidden!important}html.fx-auth-pending:before{content:"";position:fixed;inset:0;background:var(--bg,#f9f6fb) url("/Asset/frnxup-mark.svg") center/76px no-repeat;z-index:99999}';
+    document.head.appendChild(s);
+    setTimeout(function () {
+        if (document.documentElement.classList.contains('fx-auth-pending'))
+            location.replace('/Auth/index.html?next=' + encodeURIComponent(location.pathname + location.search));
+    }, 12000);
+})();
 </script>
-<script src="../js/theme.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Frnxup Ads — Business Centre</title><link rel="stylesheet" href="../Css/app.css"><link rel="stylesheet" href="ads.css?v=20261207-ads-phase2-v1">
+<script src="../js/theme.legacy.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Frnxup Ads — Business Centre</title><link rel="stylesheet" href="../Css/app.legacy.css"><link rel="stylesheet" href="ads.legacy.css?v=20261207-ads-phase2-v1">
+<link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
+<link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
+<link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
 </head><body class="fx-ads-page"><div data-frnxup-shell></div>
 <main class="page fx-ads-main">
   <header class="fx-ads-hero"><div><span class="eyebrow">FRNXUP BUSINESS CENTRE</span><h1>Advertise on Frnxup</h1><p>Reach communities, promote your business and measure campaign performance.</p></div><a class="button secondary" href="/index.html">Back to Frnxup</a></header>
@@ -55,5 +75,5 @@
   <div id="ads-modal" class="fx-ads-modal" hidden><div class="fx-ads-modal-card"><button type="button" class="fx-ads-modal-close" id="ads-modal-close">×</button><h2>Submit campaign payment</h2><p id="payment-campaign-label"></p><button class="button primary" type="button" id="paystack-checkout">Pay securely with Paystack</button><p class="fx-ads-note">Secure online checkout is available after Frnxup configures its Paystack secret. Bank-transfer reference submission remains available as a fallback.</p><form id="payment-form" class="fx-ads-form"><input type="hidden" name="campaign_id"><label>Amount paid (NGN)<input name="amount" type="number" min="1" step="1" required></label><label>Bank transfer reference<input name="reference" maxlength="120" placeholder="Your transfer reference"></label><label>Payment note (optional)<textarea name="note" maxlength="500" rows="2"></textarea></label><button class="button primary" type="submit">Submit payment for verification</button></form><p class="fx-ads-note">This records a payment claim for manual review; it does not itself confirm receipt of funds.</p></div></div>
   <div id="ads-toast" class="fx-ads-toast" role="status" aria-live="polite"></div>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="../js/config.js?v=20261207-ads-phase2-v1"></script><script src="../js/core.js?v=20261207-ads-phase2-v1"></script><script src="../js/layout.js?v=20261207-second-header-edge-v1"></script><script src="ads.js?v=20261207-ads-phase2-v1"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script><script src="../js/config.legacy.js?v=20261207-ads-phase2-v1"></script><script src="../js/core.legacy.js?v=20261207-ads-phase2-v1"></script><script src="../js/layout.legacy.js?v=20261207-second-header-edge-v1"></script><script src="ads.legacy.js?v=20261207-ads-phase2-v1"></script>
 </body></html>
