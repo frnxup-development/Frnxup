@@ -1,41 +1,197 @@
 <!doctype html><html><head>
-<script>
-(() => {
-  const path = location.pathname;
-  const publicEntry = path === '/Auth' || path.startsWith('/Auth/') || path === '/Admin' || path.startsWith('/Admin/');
-  if (publicEntry) return;
+<script src="/js/frnxup-legacy-compat.js?v=20261207-legacy-compat-v1"></script>
 
-  const html = document.documentElement;
-  html.classList.add('fx-auth-pending');
-  const style = document.createElement('style');
-  style.textContent = `
-    html.fx-auth-pending, html.fx-auth-pending body { background: #F9F6FB !important; }
-    html.fx-auth-pending body { visibility: hidden !important; }
-    html.fx-auth-pending::before {
-      content: ''; position: fixed; inset: 0; z-index: 2147483646;
-      background: #F9F6FB url('/Asset/frnxup-mark.svg') center calc(50% - 25px) / 76px 76px no-repeat;
-    }
-    html.fx-auth-pending::after {
-      content: 'Loading'; position: fixed; z-index: 2147483647;
-      top: calc(50% + 34px); left: 50%; transform: translateX(-50%);
-      color: #684A89; font: 600 14px system-ui, sans-serif; letter-spacing: .04em;
-      animation: frnxup-loading-pulse 1.2s ease-in-out infinite;
-    }
-    @keyframes frnxup-loading-pulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
-  `;
-  document.head.appendChild(style);
+<script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
 
-  // Never leave a visitor on an endless loader if a script or auth request fails.
-  window.__frnxupAuthGateTimer = window.setTimeout(() => {
-    if (!html.classList.contains('fx-auth-pending')) return;
-    const next = location.pathname + location.search + location.hash;
-    const login = new URL('/Auth/index.html', location.origin);
-    login.searchParams.set('next', next || '/');
-    login.searchParams.set('sessionCheck', 'timeout');
-    location.replace(login.toString());
-  }, 12000);
+<script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
+
+<script data-frnxup-legacy-js-built="1">(function () {
+    var path = location.pathname;
+    var publicEntry = path === '/Auth' || path.startsWith('/Auth/') || path === '/Admin' || path.startsWith('/Admin/');
+    if (publicEntry)
+        return;
+    var html = document.documentElement;
+    html.classList.add('fx-auth-pending');
+    var style = document.createElement('style');
+    style.textContent = "\n    html.fx-auth-pending, html.fx-auth-pending body { background: #F9F6FB !important; }\n    html.fx-auth-pending body { visibility: hidden !important; }\n    html.fx-auth-pending::before {\n      content: ''; position: fixed; inset: 0; z-index: 2147483646;\n      background: #F9F6FB url('/Asset/frnxup-mark.svg') center calc(50% - 25px) / 76px 76px no-repeat;\n    }\n    html.fx-auth-pending::after {\n      content: 'Loading'; position: fixed; z-index: 2147483647;\n      top: calc(50% + 34px); left: 50%; transform: translateX(-50%);\n      color: #684A89; font: 600 14px system-ui, sans-serif; letter-spacing: .04em;\n      animation: frnxup-loading-pulse 1.2s ease-in-out infinite;\n    }\n    @keyframes frnxup-loading-pulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }\n  ";
+    document.head.appendChild(style);
+    // Never leave a visitor on an endless loader if a script or auth request fails.
+    window.__frnxupAuthGateTimer = window.setTimeout(function () {
+        if (!html.classList.contains('fx-auth-pending'))
+            return;
+        var next = location.pathname + location.search + location.hash;
+        var login = new URL('/Auth/index.html', location.origin);
+        login.searchParams.set('next', next || '/');
+        login.searchParams.set('sessionCheck', 'timeout');
+        location.replace(login.toString());
+    }, 12000);
 })();
 </script>
 
-<script src="../js/theme.js?v=20261204-support-purple-v1"></script>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Verification request · Frnxup</title><link rel="stylesheet" href="../Css/app.css?v=20261204-support-purple-v1"></head><body><div data-frnxup-shell></div><main class="page" style="max-width:700px"><div class="page-heading"><div><h1>Request verification</h1><p>Submit a request for the Frnxup team to review.</p></div><a class="button subtle" href="index.html">Dashboard</a></div><form id="verification-form" class="card" style="padding:20px"><div class="field"><label>Why should your account be verified?</label><textarea id="verification-note" maxlength="2000" required></textarea></div><div class="field"><label>Supporting evidence (optional)</label><input id="verification-file" type="file" accept="image/*,.pdf"></div><button class="button primary">Submit verification request</button><p id="verification-msg" class="status-line"></p></form><div class="card" style="padding:17px;margin-top:14px"><h3>Your requests</h3><div id="verification-history"></div></div></main><div id="fx-toast" class="toast"></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="../js/config.js?v=20261204-support-purple-v1"></script><script src="../js/core.js?v=20261204-support-purple-v1"></script><script src="../js/layout.js?v=20261207-second-header-edge-v1"></script><script>document.addEventListener('DOMContentLoaded',async()=>{await FX.loadUser();if(!FX.user){FX.showAuthNotice('Sign in to submit or review a verification request.');return;}async function load(){const {data,error}=await FX.client.from('verification_requests').select('id,status,note,created_at').eq('user_id',FX.user.id).order('created_at',{ascending:false});document.querySelector('#verification-history').innerHTML=error?FX.esc(error.message):(data||[]).map(v=>`<div class="row-card"><div class="grow"><b>${FX.esc(v.status)}</b><small>${FX.esc(v.note)} · ${FX.time(v.created_at)}</small></div></div>`).join('')||'<div class="empty">No verification requests yet.</div>'}load();document.querySelector('#verification-form').onsubmit=async e=>{e.preventDefault();let path=null;const f=document.querySelector('#verification-file').files[0];try{if(f)path=await FX.upload(f,'verification');const {error}=await FX.client.from('verification_requests').insert({user_id:FX.user.id,note:document.querySelector('#verification-note').value.trim(),evidence_path:path});if(error)throw error;FX.setMessage('#verification-msg','Request submitted for review.');e.target.reset();load()}catch(err){FX.setMessage('#verification-msg',err.message)}}})</script><script src="/js/media-tools.js?v=20261204-support-purple-v1"></script></body></html>
+<script src="../js/theme.legacy.js?v=20261204-support-purple-v1"></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Verification request · Frnxup</title><link rel="stylesheet" href="../Css/app.legacy.css?v=20261204-support-purple-v1"><link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
+<link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
+<link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
+</head><body><div data-frnxup-shell></div><main class="page" style="max-width:700px"><div class="page-heading"><div><h1>Request verification</h1><p>Submit a request for the Frnxup team to review.</p></div><a class="button subtle" href="index.html">Dashboard</a></div><form id="verification-form" class="card" style="padding:20px"><div class="field"><label>Why should your account be verified?</label><textarea id="verification-note" maxlength="2000" required></textarea></div><div class="field"><label>Supporting evidence (optional)</label><input id="verification-file" type="file" accept="image/*,.pdf"></div><button class="button primary">Submit verification request</button><p id="verification-msg" class="status-line"></p></form><div class="card" style="padding:17px;margin-top:14px"><h3>Your requests</h3><div id="verification-history"></div></div></main><div id="fx-toast" class="toast"></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script><script src="../js/config.legacy.js?v=20261204-support-purple-v1"></script><script src="../js/core.legacy.js?v=20261204-support-purple-v1"></script><script src="../js/layout.legacy.js?v=20261207-second-header-edge-v1"></script><script data-frnxup-legacy-js-built="1">var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) {
+            try {
+                step(generator.next(value));
+            }
+            catch (e) {
+                reject(e);
+            }
+        }
+        function rejected(value) {
+            try {
+                step(generator["throw"](value));
+            }
+            catch (e) {
+                reject(e);
+            }
+        }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+var __generator = (this && this.__generator) || function (thisArg, body) {
+    var _ = { label: 0, sent: function () {
+            if (t[0] & 1)
+                throw t[1];
+            return t[1];
+        }, trys: [], ops: [] }, f, y, t, g = Object.create((typeof Iterator === "function" ? Iterator : Object).prototype);
+    return g.next = verb(0), g["throw"] = verb(1), g["return"] = verb(2), typeof Symbol === "function" && (g[Symbol.iterator] = function () { return this; }), g;
+    function verb(n) { return function (v) { return step([n, v]); }; }
+    function step(op) {
+        if (f)
+            throw new TypeError("Generator is already executing.");
+        while (g && (g = 0, op[0] && (_ = 0)), _)
+            try {
+                if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done)
+                    return t;
+                if (y = 0, t)
+                    op = [op[0] & 2, t.value];
+                switch (op[0]) {
+                    case 0:
+                    case 1:
+                        t = op;
+                        break;
+                    case 4:
+                        _.label++;
+                        return { value: op[1], done: false };
+                    case 5:
+                        _.label++;
+                        y = op[1];
+                        op = [0];
+                        continue;
+                    case 7:
+                        op = _.ops.pop();
+                        _.trys.pop();
+                        continue;
+                    default:
+                        if (!(t = _.trys, t = t.length > 0 && t[t.length - 1]) && (op[0] === 6 || op[0] === 2)) {
+                            _ = 0;
+                            continue;
+                        }
+                        if (op[0] === 3 && (!t || (op[1] > t[0] && op[1] < t[3]))) {
+                            _.label = op[1];
+                            break;
+                        }
+                        if (op[0] === 6 && _.label < t[1]) {
+                            _.label = t[1];
+                            t = op;
+                            break;
+                        }
+                        if (t && _.label < t[2]) {
+                            _.label = t[2];
+                            _.ops.push(op);
+                            break;
+                        }
+                        if (t[2])
+                            _.ops.pop();
+                        _.trys.pop();
+                        continue;
+                }
+                op = body.call(thisArg, _);
+            }
+            catch (e) {
+                op = [6, e];
+                y = 0;
+            }
+            finally {
+                f = t = 0;
+            }
+        if (op[0] & 5)
+            throw op[1];
+        return { value: op[0] ? op[1] : void 0, done: true };
+    }
+};
+document.addEventListener('DOMContentLoaded', function () {
+    return __awaiter(void 0, void 0, void 0, function () {
+        function load() {
+            return __awaiter(this, void 0, void 0, function () {
+                var _a, data, error;
+                return __generator(this, function (_b) {
+                    switch (_b.label) {
+                        case 0: return [4 /*yield*/, FX.client.from('verification_requests').select('id,status,note,created_at').eq('user_id', FX.user.id).order('created_at', { ascending: false })];
+                        case 1:
+                            _a = _b.sent(), data = _a.data, error = _a.error;
+                            document.querySelector('#verification-history').innerHTML = error ? FX.esc(error.message) : (data || []).map(function (v) { return "<div class=\"row-card\"><div class=\"grow\"><b>".concat(FX.esc(v.status), "</b><small>").concat(FX.esc(v.note), " \u00B7 ").concat(FX.time(v.created_at), "</small></div></div>"); }).join('') || '<div class="empty">No verification requests yet.</div>';
+                            return [2 /*return*/];
+                    }
+                });
+            });
+        }
+        return __generator(this, function (_a) {
+            switch (_a.label) {
+                case 0: return [4 /*yield*/, FX.loadUser()];
+                case 1:
+                    _a.sent();
+                    if (!FX.user) {
+                        FX.showAuthNotice('Sign in to submit or review a verification request.');
+                        return [2 /*return*/];
+                    }
+                    load();
+                    document.querySelector('#verification-form').onsubmit = function (e) {
+                        return __awaiter(void 0, void 0, void 0, function () {
+                            var path, f, error, err_1;
+                            return __generator(this, function (_a) {
+                                switch (_a.label) {
+                                    case 0:
+                                        e.preventDefault();
+                                        path = null;
+                                        f = document.querySelector('#verification-file').files[0];
+                                        _a.label = 1;
+                                    case 1:
+                                        _a.trys.push([1, 5, , 6]);
+                                        if (!f)
+                                            return [3 /*break*/, 3];
+                                        return [4 /*yield*/, FX.upload(f, 'verification')];
+                                    case 2:
+                                        path = _a.sent();
+                                        _a.label = 3;
+                                    case 3: return [4 /*yield*/, FX.client.from('verification_requests').insert({ user_id: FX.user.id, note: document.querySelector('#verification-note').value.trim(), evidence_path: path })];
+                                    case 4:
+                                        error = (_a.sent()).error;
+                                        if (error)
+                                            throw error;
+                                        FX.setMessage('#verification-msg', 'Request submitted for review.');
+                                        e.target.reset();
+                                        load();
+                                        return [3 /*break*/, 6];
+                                    case 5:
+                                        err_1 = _a.sent();
+                                        FX.setMessage('#verification-msg', err_1.message);
+                                        return [3 /*break*/, 6];
+                                    case 6: return [2 /*return*/];
+                                }
+                            });
+                        });
+                    };
+                    return [2 /*return*/];
+            }
+        });
+    });
+});
+</script><script src="/js/media-tools.legacy.js?v=20261204-support-purple-v1"></script></body></html>
