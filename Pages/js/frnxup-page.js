@@ -344,10 +344,11 @@
     }
 
     const postIds = posts.map(post => post.id);
-    const [mediaResult, reactionsResult, commentsResult] = await Promise.all([
+    const [mediaResult, reactionsResult, commentsResult, actionCounts] = await Promise.all([
       FX.client.from('post_media').select('post_id,media_path,media_type,sort_order').in('post_id', postIds).order('sort_order', {ascending:true}),
       FX.user ? FX.client.from('post_reactions').select('post_id,user_id,reaction').in('post_id', postIds) : Promise.resolve({data:[],error:null}),
-      FX.client.from('post_comments').select('post_id').in('post_id', postIds).eq('status', 'published')
+      FX.client.from('post_comments').select('post_id').in('post_id', postIds).eq('status', 'published'),
+      window.FXPostReactions?.loadCounts(postIds) || Promise.resolve(new Map())
     ]);
     if (!isCurrent()) return;
     const dependentError = [mediaResult, commentsResult].find(result => result?.error)?.error;
@@ -429,13 +430,13 @@
       const ownPost = isOwner && post.page_id === page.id && post.user_id === FX.user?.id;
       const reactions = reactionsByPost.get(post.id) || [];
       const ownReaction = reactions.find(row => row.user_id === FX.user?.id)?.reaction || '';
-      const engagement = window.FXPostReactions?.markup(post.id, reactions, commentCounts.get(post.id) || 0) || `<div class="post-actions"><button type="button" data-comment="${esc(post.id)}">Comment</button><button type="button" data-share="${esc(post.id)}">Share</button></div>`;
+      const engagement = window.FXPostReactions?.markup(post.id, reactions, commentCounts.get(post.id) || 0, actionCounts.get(post.id) || {}) || `<div class="post-actions"><button type="button" data-comment="${esc(post.id)}">Comment</button><button type="button" data-share="${esc(post.id)}">Share</button></div>`;
       return `<article class="fx-page-feed-card post-card" data-page-post="${esc(post.id)}" data-post="${esc(post.id)}" data-owner="${esc(post.user_id || '')}" data-my-reaction="${esc(ownReaction)}">
         <div class="fx-page-post-header"><div class="fx-page-post-avatar">${avatar}</div><div class="fx-page-post-author"><div class="fx-page-post-author-line"><strong><a class="fx-page-author-link" href="${esc(mention ? profileUrl(post.user_id) : currentPageUrl())}">${esc(authorName)}</a></strong>${authorBadge}</div><small>${meta}</small></div></div>
         ${post.body ? `<div class="fx-page-post-text">${esc(post.body)}</div>` : ''}
         ${gallery ? `<div class="fx-page-post-media">${gallery}</div>` : ''}
         ${engagement}
-        ${ownPost ? `<div class="fx-page-owner-post-tools"><button type="button" data-edit-page-post="${esc(post.id)}">Edit post</button><button type="button" data-delete-page-post="${esc(post.id)}">Delete post</button></div>` : ''}
+        ${ownPost ? `<div class="fx-page-owner-post-tools"><button type="button" data-edit-page-post="${esc(post.id)}">Edit post</button><button type="button" data-delete-page-post="${esc(post.id)}">Delete post</button>${page.status === 'active' && page.visibility_mode === 'public' && post.visibility === 'public' ? `<a class="fx-page-promote-post" href="/Ads/index.html?promote_post=${encodeURIComponent(post.id)}" aria-label="Enhance this post for more visibility">↗ Enhance your post for more visibility</a>` : ''}</div>` : ''}
       </article>`;
     }));
     if (!isCurrent()) return;
