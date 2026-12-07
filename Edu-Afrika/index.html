@@ -1,35 +1,48 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <script>
-    (() => {
-      const path = location.pathname;
-      const publicEntry = path === '/Auth' || path.startsWith('/Auth/') || path === '/Admin' || path.startsWith('/Admin/');
-      if (publicEntry) return;
-      document.documentElement.classList.add('fx-auth-pending');
-      const style = document.createElement('style');
-      style.textContent = `html.fx-auth-pending,html.fx-auth-pending body{background:#F9F6FB!important}html.fx-auth-pending body{visibility:hidden!important}html.fx-auth-pending::before{content:'';position:fixed;inset:0;z-index:2147483646;background:#F9F6FB url('/Asset/frnxup-mark.svg') center calc(50% - 25px)/76px 76px no-repeat}html.fx-auth-pending::after{content:'Loading EDU-AFRIKA';position:fixed;z-index:2147483647;top:calc(50% + 34px);left:50%;transform:translateX(-50%);color:#684A89;font:600 14px system-ui,sans-serif;animation:fxedu-pulse 1.2s ease-in-out infinite}@keyframes fxedu-pulse{0%,100%{opacity:.55}50%{opacity:1}}`;
-      document.head.appendChild(style);
-      window.__frnxupAuthGateTimer = setTimeout(() => {
-        if (!document.documentElement.classList.contains('fx-auth-pending')) return;
-        const url = new URL('/Auth/index.html', location.origin);
+<script src="/js/frnxup-legacy-compat.js?v=20261207-legacy-compat-v1"></script>
+
+<script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
+
+<script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
+
+<script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
+
+  <script data-frnxup-legacy-js-built="1">(function () {
+    var path = location.pathname;
+    var publicEntry = path === '/Auth' || path.startsWith('/Auth/') || path === '/Admin' || path.startsWith('/Admin/');
+    if (publicEntry)
+        return;
+    document.documentElement.classList.add('fx-auth-pending');
+    var style = document.createElement('style');
+    style.textContent = "html.fx-auth-pending,html.fx-auth-pending body{background:#F9F6FB!important}html.fx-auth-pending body{visibility:hidden!important}html.fx-auth-pending::before{content:'';position:fixed;inset:0;z-index:2147483646;background:#F9F6FB url('/Asset/frnxup-mark.svg') center calc(50% - 25px)/76px 76px no-repeat}html.fx-auth-pending::after{content:'Loading EDU-AFRIKA';position:fixed;z-index:2147483647;top:calc(50% + 34px);left:50%;transform:translateX(-50%);color:#684A89;font:600 14px system-ui,sans-serif;animation:fxedu-pulse 1.2s ease-in-out infinite}@keyframes fxedu-pulse{0%,100%{opacity:.55}50%{opacity:1}}";
+    document.head.appendChild(style);
+    window.__frnxupAuthGateTimer = setTimeout(function () {
+        if (!document.documentElement.classList.contains('fx-auth-pending'))
+            return;
+        var url = new URL('/Auth/index.html', location.origin);
         url.searchParams.set('next', location.pathname + location.search + location.hash);
         url.searchParams.set('sessionCheck', 'timeout');
         location.replace(url.toString());
-      }, 12000);
-    })();
-  </script>
-  <script src="../js/theme.js?v=20261204-support-purple-v1"></script>
+    }, 12000);
+})();
+</script>
+  <script src="../js/theme.legacy.js?v=20261204-support-purple-v1"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#F2EDF7">
   <meta name="description" content="Prepare for Nigerian and international examinations with EDU-AFRIKA on Frnxup.">
   <title>EDU-AFRIKA · Frnxup</title>
-  <link rel="stylesheet" href="../Css/app.css?v=20261204-support-purple-v1">
-  <link rel="stylesheet" href="../Css/edu-afrika.css?v=20261205-student-portal-recovery-v1">
-  <link rel="stylesheet" href="../Css/edu-afrika-competition-entry.css?v=20261206-subject-mark-arena-v2">
-<link rel="stylesheet" href="/Css/frnxup-wordmark.css?v=20261204-support-purple-v1">
-  <link rel="stylesheet" href="../Css/edu-afrika-start-fix.css?v=20261205-exam-start-navigation-v3"></head>
+  <link rel="stylesheet" href="../Css/app.legacy.css?v=20261204-support-purple-v1">
+  <link rel="stylesheet" href="../Css/edu-afrika.legacy.css?v=20261205-student-portal-recovery-v1">
+  <link rel="stylesheet" href="../Css/edu-afrika-competition-entry.legacy.css?v=20261206-subject-mark-arena-v2">
+<link rel="stylesheet" href="/Css/frnxup-wordmark.legacy.css?v=20261204-support-purple-v1">
+  <link rel="stylesheet" href="../Css/edu-afrika-start-fix.legacy.css?v=20261205-exam-start-navigation-v3"><link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
+<link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
+<link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
+<link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
+</head>
 <body class="edu-afrika-page">
   <div data-frnxup-shell aria-hidden="true"></div>
   <header class="edu-topbar">
@@ -138,9 +151,9 @@
     <div id="edu-toast" class="edu-toast" role="status" aria-live="polite"></div>
   </main>
   <footer class="edu-footer"><span>EDU-AFRIKA · A Frnxup learning service</span><a href="/Dashboard/index.html">Return to Frnxup</a></footer>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="../js/config.js?v=20261204-support-purple-v1"></script>
-  <script src="../js/core.js?v=20261204-support-purple-v1"></script>
-  <script src="../js/edu-afrika.js?v=20261205-student-portal-recovery-v1"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+  <script src="../js/config.legacy.js?v=20261204-support-purple-v1"></script>
+  <script src="../js/core.legacy.js?v=20261204-support-purple-v1"></script>
+  <script src="../js/edu-afrika.legacy.js?v=20261205-student-portal-recovery-v1"></script>
 </body>
 </html>
