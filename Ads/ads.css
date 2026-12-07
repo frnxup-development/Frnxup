@@ -115,3 +115,36 @@ body.fx-ads-page {
   .fx-ads-campaign-side { justify-items: start; }
   .fx-ads-hero .button { width: 100%; text-align: center; }
 }
+
+
+/* Advertiser tools: local media, Page-post promotion and safe closure. */
+.fx-ads-danger-button{background:#A52B2B!important;color:#fff!important;border:1px solid #A52B2B!important}
+.fx-ads-danger-button:hover{background:#842020!important}
+.fx-ads-promote-banner{display:grid;gap:6px;margin:0 0 14px;padding:14px 16px;border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:13px;background:var(--surface-2);color:var(--text);font-size:13px;line-height:1.55}
+.fx-ads-promote-banner[hidden]{display:none!important}
+.fx-ads-promote-banner b{font-size:14px}
+.fx-ads-promote-banner span{color:var(--muted)}
+.fx-ads-creative-preview{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:12px}
+.fx-ads-preview-media{display:block;width:min(100%,380px);max-height:250px;object-fit:contain;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.fx-ads-creative-preview small{align-self:center;color:var(--muted);overflow-wrap:anywhere}
+.fx-ads-upload-progress{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--text);font-size:12px}
+.fx-ads-upload-progress[hidden]{display:none}
+.fx-ads-upload-progress span{width:18px;height:18px;flex:0 0 18px;border:2px solid var(--line);border-top-color:var(--blue);border-radius:50%;animation:fxAdsSpin .8s linear infinite}
+@keyframes fxAdsSpin{to{transform:rotate(360deg)}}
+.fx-ads-source-tag{display:inline-flex;margin-top:4px;padding:3px 7px;border:1px solid var(--line);border-radius:99px;background:var(--surface-2);color:var(--muted);font-size:10px;font-weight:750}
+.fx-ads-campaign-note{display:block;max-width:620px;margin-top:6px;color:var(--danger,var(--muted));white-space:pre-wrap;overflow-wrap:anywhere}
+.dark .fx-ads-promote-banner{background:var(--surface-2);border-color:var(--line);color:var(--text)}
+.dark .fx-ads-preview-media{background:#17131D}
+.dark .fx-ads-danger-button{background:#8E2727!important;border-color:#8E2727!important}
+@media(max-width:560px){.fx-ads-promote-banner{padding:12px}.fx-ads-preview-media{width:100%}}
+.fx-ads-creative-preview{display:grid;gap:9px}
+.fx-ads-feed-preview{display:grid;gap:10px;max-width:440px;padding:13px;border:1px solid var(--line);border-radius:15px;background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+.fx-ads-feed-preview-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.fx-ads-feed-preview-head b{font-size:13px;color:var(--text)}
+.fx-ads-feed-preview-head small{font-size:10px;color:var(--muted)}
+.fx-ads-feed-preview-copy{display:grid;gap:5px;color:var(--text)}
+.fx-ads-feed-preview-copy b{font-size:15px}
+.fx-ads-feed-preview-copy p{margin:0;font-size:13px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text)}
+.fx-ads-feed-preview-cta{display:inline-flex;justify-self:start;padding:8px 12px;border-radius:9px;background:var(--blue);color:#fff;font-size:12px;font-weight:800}
+.fx-ads-preview-caption{color:var(--muted);font-size:11px;line-height:1.5}
+.dark .fx-ads-feed-preview{background:var(--surface);color:var(--text);border-color:var(--line)}

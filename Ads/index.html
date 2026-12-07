@@ -4,7 +4,7 @@
 (()=>{const p=location.pathname;if(p.startsWith('/Auth/')||p.startsWith('/Admin/'))return;document.documentElement.classList.add('fx-auth-pending');const s=document.createElement('style');s.textContent='html.fx-auth-pending body{visibility:hidden!important}html.fx-auth-pending:before{content:"";position:fixed;inset:0;background:var(--bg,#f9f6fb) url("/Asset/frnxup-mark.svg") center/76px no-repeat;z-index:99999}';document.head.appendChild(s);setTimeout(()=>{if(document.documentElement.classList.contains('fx-auth-pending'))location.replace('/Auth/index.html?next='+encodeURIComponent(location.pathname+location.search))},12000)})();
 </script>
 <script src="../js/theme.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Frnxup Ads — Business Centre</title><link rel="stylesheet" href="../Css/app.css"><link rel="stylesheet" href="ads.css">
+<title>Frnxup Ads — Business Centre</title><link rel="stylesheet" href="../Css/app.css"><link rel="stylesheet" href="ads.css?v=20261207-ads-phase2-v1">
 </head><body class="fx-ads-page"><div data-frnxup-shell></div>
 <main class="page fx-ads-main">
   <header class="fx-ads-hero"><div><span class="eyebrow">FRNXUP BUSINESS CENTRE</span><h1>Advertise on Frnxup</h1><p>Reach communities, promote your business and measure campaign performance.</p></div><a class="button secondary" href="/index.html">Back to Frnxup</a></header>
@@ -21,11 +21,13 @@
         <div class="fx-ads-two"><label>Phone number<input name="contact_phone" maxlength="30" placeholder="+234…"></label><label>Website (optional)<input name="website_url" type="url" placeholder="https://example.com"></label></div>
         <label>Business address / location<input name="address" maxlength="240" placeholder="City, State, Nigeria"></label>
         <button class="button primary" id="business-save" type="submit">Register business</button>
+        <button class="button fx-ads-danger-button" id="business-close" type="button" hidden>Close / delete this business</button>
       </form>
-      <p class="fx-ads-note">Business registration is reviewed by Frnxup. Campaign submission becomes available after verification.</p>
+      <p class="fx-ads-note">Business registration is reviewed by Frnxup. Campaign submission becomes available after verification. Closing a business stops its ads immediately but preserves payment and campaign history for financial records.</p>
     </section>
     <section class="fx-ads-panel">
       <div class="fx-ads-panel-head"><div><h2>Create a campaign</h2><p>Build an advertisement for Frnxup review.</p></div></div>
+      <div id="promote-post-banner" class="fx-ads-promote-banner" hidden></div>
       <form id="campaign-form" class="fx-ads-form">
         <label>Campaign name<input name="campaign_name" required minlength="3" maxlength="120" placeholder="December product awareness"></label>
         <div class="fx-ads-two"><label>Campaign objective<select name="objective"><option value="awareness">Brand awareness</option><option value="traffic">Website traffic</option><option value="engagement">Engagement</option><option value="leads">Lead generation</option></select></label><label>Ad format<select name="ad_format"><option value="feed_text">Sponsored text post</option><option value="feed_image">Sponsored image post</option><option value="feed_video">Sponsored video post</option></select></label></div>
@@ -37,11 +39,14 @@
         <div class="fx-ads-subsection"><h3>Advertisement creative</h3>
           <label>Headline<input name="headline" required maxlength="100" placeholder="Discover our new collection"></label>
           <label>Ad text<textarea name="body" maxlength="500" rows="3" placeholder="Tell Frnxup users what you are promoting."></textarea></label>
-          <label>Image URL (optional; must be HTTPS)<input name="media_path" type="url" placeholder="https://…"></label>
+          <label>Upload advert image or video<input name="creative_file" id="creative-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"><small>Images: maximum 10 MB. Videos: maximum 50 MB. Choose a file from this phone or computer.</small></label>
+          <input type="hidden" name="media_path">
+          <div id="creative-preview" class="fx-ads-creative-preview" aria-live="polite"></div>
+          <div id="creative-upload-progress" class="fx-ads-upload-progress" hidden><span></span><small>Uploading advert media… please keep this page open.</small></div>
           <div class="fx-ads-two"><label>Media type<select name="media_type"><option value="image">Image</option><option value="video">Video</option></select></label><label>Button label<select name="call_to_action"><option>Learn more</option><option>Shop now</option><option>Sign up</option><option>Contact us</option><option>Visit website</option></select></label></div>
         </div>
         <button class="button primary" id="campaign-create" type="submit">Save campaign draft</button>
-        <p class="fx-ads-note">Saving a draft does not publish an advert or charge you. Campaigns require business verification, payment confirmation and Frnxup approval.</p>
+        <p class="fx-ads-note">Saving a draft does not publish an advert or charge you. Campaigns require business verification, payment confirmation and Frnxup approval. A Page post selected through “Enhance your post for more visibility” will be attached to the campaign as its source.</p>
       </form>
     </section>
   </div>
@@ -50,5 +55,5 @@
   <div id="ads-modal" class="fx-ads-modal" hidden><div class="fx-ads-modal-card"><button type="button" class="fx-ads-modal-close" id="ads-modal-close">×</button><h2>Submit campaign payment</h2><p id="payment-campaign-label"></p><button class="button primary" type="button" id="paystack-checkout">Pay securely with Paystack</button><p class="fx-ads-note">Secure online checkout is available after Frnxup configures its Paystack secret. Bank-transfer reference submission remains available as a fallback.</p><form id="payment-form" class="fx-ads-form"><input type="hidden" name="campaign_id"><label>Amount paid (NGN)<input name="amount" type="number" min="1" step="1" required></label><label>Bank transfer reference<input name="reference" maxlength="120" placeholder="Your transfer reference"></label><label>Payment note (optional)<textarea name="note" maxlength="500" rows="2"></textarea></label><button class="button primary" type="submit">Submit payment for verification</button></form><p class="fx-ads-note">This records a payment claim for manual review; it does not itself confirm receipt of funds.</p></div></div>
   <div id="ads-toast" class="fx-ads-toast" role="status" aria-live="polite"></div>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="../js/config.js"></script><script src="../js/core.js"></script><script src="../js/layout.js"></script><script src="ads.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="../js/config.js?v=20261207-ads-phase2-v1"></script><script src="../js/core.js?v=20261207-ads-phase2-v1"></script><script src="../js/layout.js?v=20261207-ads-phase2-v1"></script><script src="ads.js?v=20261207-ads-phase2-v1"></script>
 </body></html>

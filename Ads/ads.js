@@ -1,26 +1,333 @@
 (() => {
-  const $ = (s, root=document) => root.querySelector(s);
-  const money = k => new Intl.NumberFormat('en-NG',{style:'currency',currency:'NGN',maximumFractionDigits:0}).format(Number(k||0)/100);
-  const toast = msg => { const el=$('#ads-toast'); if(!el)return; el.textContent=msg;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),4000); };
-  const statusLabel = s => ({draft:'Draft',pending_payment:'Awaiting payment',pending_review:'Under review',approved:'Approved',active:'Active',paused:'Paused',completed:'Completed',rejected:'Rejected',cancelled:'Cancelled'}[s]||s||'Unknown');
-  const safeUrl = value => { if(!value)return null; try{const u=new URL(value);return u.protocol==='https:'?u.href:null;}catch(_){return null;} };
-  let business=null, campaigns=[];
-  function showAlert(message,kind='info'){const el=$('#ads-alert');el.textContent=message;el.className='fx-ads-alert '+kind;}
-  function setBusinessForm(row){const form=$('#business-form');if(!form)return;if(row){for(const key of ['business_name','business_type','contact_email','contact_phone','website_url','address'])if(form.elements[key])form.elements[key].value=row[key]||'';$('#business-save').textContent='Update business profile';}}
-  async function loadSettings(){const {data,error}=await FX.client.from('ad_platform_settings').select('payment_instructions,minimum_campaign_kobo,ads_enabled').eq('id',true).maybeSingle();if(error){$('#payment-instructions').textContent='Payment instructions are currently unavailable.';return;}$('#payment-instructions').textContent=data?.payment_instructions||'Contact Frnxup support for current advertising payment instructions.';const input=$('#campaign-form [name=total_budget]');if(input&&data?.minimum_campaign_kobo)input.min=Math.ceil(data.minimum_campaign_kobo/100);}
-  async function loadBusiness(){const {data,error}=await FX.client.from('ad_business_accounts').select('*').maybeSingle();if(error)throw error;business=data||null;if(business){setBusinessForm(business);if(business.verification_status==='verified')$('#business-form').querySelectorAll('input,select,button').forEach(x=>x.disabled=true);$('#business-status').textContent=business.verification_status;$('#business-status').className='fx-ads-pill '+business.verification_status;$('#campaign-form').querySelectorAll('input,select,textarea,button').forEach(x=>x.disabled=false);showAlert(business.verification_status==='verified'?'Your business is verified. You can submit campaigns.':`Business verification status: ${business.verification_status}. Campaigns can be drafted, but submission requires verification.`,business.verification_status==='verified'?'success':'info');}else{$('#campaign-form').querySelectorAll('input,select,textarea,button').forEach(x=>x.disabled=true);showAlert('Register your business first. Frnxup will review your business profile before campaigns can be submitted.','info');}}
-  async function loadSummary(){const {data,error}=await FX.client.rpc('frnxup_ads_business_summary');if(error)throw error;const stats=$('#ads-stats');const v=data||{};stats.innerHTML=`<article><small>Campaigns</small><b>${Number(v.campaign_count||0)}</b></article><article><small>Impressions</small><b>${Number(v.impressions||0).toLocaleString()}</b></article><article><small>Clicks</small><b>${Number(v.clicks||0).toLocaleString()}</b></article><article><small>Business status</small><b>${business?.verification_status||'Not registered'}</b></article>`;}
-  async function loadCampaigns(){const host=$('#campaign-list');const {data,error}=await FX.client.from('ad_campaigns').select('id,campaign_name,total_budget_kobo,status,objective,ad_format,created_at,admin_notes').order('created_at',{ascending:false});if(error)throw error;campaigns=data||[];if(!campaigns.length){host.innerHTML='<p class="fx-ads-muted">You have not created any campaigns yet.</p>';return;}host.innerHTML=campaigns.map(c=>`<article class="fx-ads-campaign"><div><h3>${FX.esc(c.campaign_name)}</h3><p>${FX.esc(c.objective)} · ${FX.esc(c.ad_format.replaceAll('_',' '))} · ${new Date(c.created_at).toLocaleDateString()}</p>${c.admin_notes?`<small>${FX.esc(c.admin_notes)}</small>`:''}</div><div class="fx-ads-campaign-side"><b>${money(c.total_budget_kobo)}</b><span class="fx-ads-pill ${FX.esc(c.status)}">${FX.esc(statusLabel(c.status))}</span>${c.status==='draft'||c.status==='rejected'?`<button class="button subtle" data-submit-campaign="${c.id}">Submit campaign</button>`:''}${c.status==='pending_payment'?`<button class="button subtle" data-pay-campaign="${c.id}">Submit payment details</button>`:''}</div></article>`).join('');}
-  async function saveBusiness(event){event.preventDefault();const form=event.currentTarget;const f=new FormData(form);const payload={owner_user_id:FX.user.id,business_name:String(f.get('business_name')).trim(),business_type:String(f.get('business_type')),contact_email:String(f.get('contact_email')||'').trim()||null,contact_phone:String(f.get('contact_phone')||'').trim()||null,website_url:safeUrl(String(f.get('website_url')||'')),address:String(f.get('address')||'').trim()||null};const button=$('#business-save');button.disabled=true;try{let result;if(business){result=await FX.client.from('ad_business_accounts').update(payload).eq('id',business.id).select().single();}else{result=await FX.client.from('ad_business_accounts').insert(payload).select().single();}if(result.error)throw result.error;business=result.data;setBusinessForm(business);await loadBusiness();await loadSummary();toast('Business profile saved. It is awaiting Frnxup verification.');}catch(e){toast(e.message||'Business profile could not be saved.');}finally{button.disabled=false;}}
-  async function createCampaign(event){event.preventDefault();if(!business){toast('Register a business first.');return;}if(business.verification_status!=='verified'){toast('Your business must be verified before campaign creation.');return;}const form=event.currentTarget,f=new FormData(form);const amount=Math.round(Number(f.get('total_budget'))*100);if(!Number.isFinite(amount)||amount<100000){toast('Minimum campaign budget is ₦1,000.');return;}const start=f.get('starts_at')?new Date(f.get('starts_at')+'T00:00:00').toISOString():null;const end=f.get('ends_at')?new Date(f.get('ends_at')+'T23:59:59').toISOString():null;if(start&&end&&new Date(end)<=new Date(start)){toast('End date must be after start date.');return;}const url=safeUrl(String(f.get('destination_url')||''));if(f.get('destination_url')&&!url){toast('Destination URL must use HTTPS.');return;}const media=safeUrl(String(f.get('media_path')||''));if(f.get('media_path')&&!media){toast('Creative media URL must use HTTPS.');return;}const format=String(f.get('ad_format')),mediaType=String(f.get('media_type'));if(format==='feed_image'&&(!media||mediaType!=='image')){toast('Image campaigns need an HTTPS image URL and Image media type.');return;}if(format==='feed_video'&&(!media||mediaType!=='video')){toast('Video campaigns need an HTTPS video URL and Video media type.');return;}const button=$('#campaign-create');button.disabled=true;try{const {data:c,error}=await FX.client.from('ad_campaigns').insert({business_id:business.id,owner_user_id:FX.user.id,campaign_name:String(f.get('campaign_name')).trim(),objective:String(f.get('objective')),ad_format:String(f.get('ad_format')),destination_url:url,target_country:String(f.get('target_country')||'Nigeria').trim(),target_state:String(f.get('target_state')||'').trim()||null,target_category:String(f.get('target_category')||'').trim()||null,total_budget_kobo:amount,starts_at:start,ends_at:end,status:'draft'}).select().single();if(error)throw error;const {error:creativeError}=await FX.client.from('ad_creatives').insert({campaign_id:c.id,headline:String(f.get('headline')).trim(),body:String(f.get('body')||'').trim(),media_path:media,media_type:String(f.get('media_type')),call_to_action:String(f.get('call_to_action')),destination_url:url});if(creativeError){await FX.client.from('ad_campaigns').delete().eq('id',c.id);throw creativeError;}form.reset();form.elements.target_country.value='Nigeria';await loadCampaigns();toast('Campaign draft saved. Submit it when ready.');}catch(e){toast(e.message||'Campaign could not be created.');}finally{button.disabled=false;}}
-  function openPayment(id){const c=campaigns.find(x=>x.id===id);if(!c)return;const form=$('#payment-form');form.reset();form.elements.campaign_id.value=id;form.elements.amount.value=(Number(c.total_budget_kobo)/100).toFixed(0);$('#payment-campaign-label').textContent=`${c.campaign_name} · ${money(c.total_budget_kobo)}`;$('#ads-modal').hidden=false;}
-  async function submitCampaign(id){try{const {error}=await FX.client.rpc('frnxup_ads_submit_campaign',{p_campaign_id:id});if(error)throw error;await loadCampaigns();toast('Campaign submitted. Review the payment instructions and submit payment details.');}catch(e){toast(e.message||'Campaign could not be submitted.');}}
-  async function paystackCheckout(){
- const form=$('#payment-form'),campaignId=form.elements.campaign_id.value,button=$('#paystack-checkout');
- if(!campaignId)return;button.disabled=true;button.textContent='Connecting to Paystack…';
- try{const {data,error}=await FX.client.functions.invoke('frnxup-ads-paystack-initialize',{body:{campaign_id:campaignId}});if(error)throw error;const url=safeUrl(data?.authorization_url);if(!url)throw new Error(data?.error||'Paystack checkout could not be started.');location.href=url;}
- catch(e){toast(e.message||'Paystack checkout is not available. You can submit a bank-transfer reference instead.');button.disabled=false;button.textContent='Pay securely with Paystack';}
-}
-async function submitPayment(event){event.preventDefault();const form=event.currentTarget,f=new FormData(form),id=String(f.get('campaign_id'));const campaign=campaigns.find(x=>x.id===id);if(!campaign)return;const amount=Math.round(Number(f.get('amount'))*100);if(amount<Number(campaign.total_budget_kobo)){toast('Payment claim must cover the full campaign budget.');return;}try{const {error}=await FX.client.from('ad_campaign_payments').insert({campaign_id:id,business_id:business.id,payer_user_id:FX.user.id,amount_kobo:amount,payment_method:'bank_transfer',payment_reference:String(f.get('reference')||'').trim()||null,payer_note:String(f.get('note')||'').trim()||null,status:'submitted'});if(error)throw error;$('#ads-modal').hidden=true;await loadCampaigns();toast('Payment details submitted for manual verification.');}catch(e){toast(e.message||'Payment details could not be submitted.');}}
-  document.addEventListener('DOMContentLoaded',async()=>{try{await FX.loadUser();if(!FX.user){location.replace('/Auth/index.html?next='+encodeURIComponent(location.pathname));return;}if(!FX.client)throw new Error('Supabase is not configured.');await loadSettings();await loadBusiness();if(new URLSearchParams(location.search).get('payment')==='return')showAlert('You returned from checkout. Payment confirmation is processed securely by Paystack webhook; refresh to see the updated campaign status.','info');await Promise.all([loadSummary(),loadCampaigns()]);$('#business-form').addEventListener('submit',saveBusiness);$('#campaign-form').addEventListener('submit',createCampaign);$('#payment-form').addEventListener('submit',submitPayment);$('#paystack-checkout').addEventListener('click',paystackCheckout);$('#ads-refresh').addEventListener('click',async()=>{await loadBusiness();await Promise.all([loadSummary(),loadCampaigns()]);toast('Advertising workspace refreshed.');});$('#campaign-list').addEventListener('click',e=>{const submit=e.target.closest('[data-submit-campaign]'),pay=e.target.closest('[data-pay-campaign]');if(submit)submitCampaign(submit.dataset.submitCampaign);if(pay)openPayment(pay.dataset.payCampaign);});$('#ads-modal-close').addEventListener('click',()=>$('#ads-modal').hidden=true);$('#ads-modal').addEventListener('click',e=>{if(e.target.id==='ads-modal')$('#ads-modal').hidden=true;});}catch(e){showAlert(e.message||'Advertising workspace could not load.','error');}});
+  'use strict';
+  const $ = (s, root = document) => root.querySelector(s);
+  const money = k => new Intl.NumberFormat('en-NG', {style:'currency', currency:'NGN', maximumFractionDigits:0}).format(Number(k || 0) / 100);
+  const toast = msg => { const el = $('#ads-toast'); if (!el) return; el.textContent = msg; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 4000); };
+  const statusLabel = s => ({draft:'Draft',pending_payment:'Awaiting payment',pending_review:'Under review',approved:'Approved',active:'Active',paused:'Paused',completed:'Completed',rejected:'Rejected',cancelled:'Cancelled'}[s] || s || 'Unknown');
+  const safeUrl = value => { if (!value) return null; try { const u = new URL(value); return u.protocol === 'https:' ? u.href : null; } catch (_) { return null; } };
+  const allowedImageTypes = ['image/jpeg','image/png','image/webp','image/gif'];
+  const allowedVideoTypes = ['video/mp4','video/webm','video/quicktime'];
+  let business = null, campaigns = [], promotedPost = null, previewObjectUrl = null, promotedMediaUrl = '';
+
+  function showAlert(message, kind = 'info') { const el = $('#ads-alert'); if (!el) return; el.textContent = message; el.className = 'fx-ads-alert ' + kind; }
+  function setBusinessForm(row) {
+    const form = $('#business-form');
+    if (!form) return;
+    if (!row) { form.reset(); $('#business-save').textContent = 'Register business'; return; }
+    for (const key of ['business_name','business_type','contact_email','contact_phone','website_url','address']) {
+      if (form.elements[key]) form.elements[key].value = row[key] || '';
+    }
+    $('#business-save').textContent = 'Update business profile';
+  }
+  async function loadSettings() {
+    const {data,error} = await FX.client.from('ad_platform_settings').select('payment_instructions,minimum_campaign_kobo,ads_enabled').eq('id',true).maybeSingle();
+    if (error) { $('#payment-instructions').textContent = 'Payment instructions are currently unavailable.'; return; }
+    $('#payment-instructions').textContent = data?.payment_instructions || 'Contact Frnxup support for current advertising payment instructions.';
+    const input = $('#campaign-form [name=total_budget]');
+    if (input && data?.minimum_campaign_kobo) input.min = Math.ceil(data.minimum_campaign_kobo / 100);
+    if (data?.ads_enabled === false) showAlert('Frnxup advertising is temporarily paused by the platform administrator. Your existing records remain available.','error');
+  }
+  async function loadBusiness() {
+    const {data,error} = await FX.client.from('ad_business_accounts').select('*').is('closed_at',null).maybeSingle();
+    if (error) throw error;
+    business = data || null;
+    const closeButton = $('#business-close');
+    if (business) {
+      setBusinessForm(business);
+      const locked = business.verification_status === 'verified';
+      $('#business-form').querySelectorAll('input,select').forEach(x => { x.disabled = locked; });
+      $('#business-save').disabled = locked;
+      closeButton.hidden = false;
+      $('#business-status').textContent = business.verification_status;
+      $('#business-status').className = 'fx-ads-pill ' + business.verification_status;
+      $('#campaign-form').querySelectorAll('input,select,textarea,button').forEach(x => { x.disabled = false; });
+      showAlert(locked ? 'Your business is verified. You can create, submit and manage campaigns.' : `Business verification status: ${business.verification_status}. You can prepare drafts, but submission requires verification.`, locked ? 'success' : 'info');
+    } else {
+      setBusinessForm(null);
+      closeButton.hidden = true;
+      $('#business-save').disabled = false;
+      $('#business-form').querySelectorAll('input,select').forEach(x => { x.disabled = false; });
+      $('#business-status').textContent = 'Not registered';
+      $('#business-status').className = 'fx-ads-pill';
+      $('#campaign-form').querySelectorAll('input,select,textarea,button').forEach(x => { x.disabled = true; });
+      showAlert('Register your business first. Frnxup will review your business profile before campaigns can be submitted.','info');
+    }
+  }
+  async function loadSummary() {
+    const {data,error} = await FX.client.rpc('frnxup_ads_business_summary');
+    if (error) throw error;
+    const v = data || {};
+    $('#ads-stats').innerHTML = `<article><small>Campaigns</small><b>${Number(v.campaign_count || 0).toLocaleString()}</b></article><article><small>Paid impressions</small><b>${Number(v.impressions || 0).toLocaleString()}</b></article><article><small>Paid clicks</small><b>${Number(v.clicks || 0).toLocaleString()}</b></article><article><small>Recorded ad spend</small><b>${money(v.spend_kobo || 0)}</b></article>`;
+  }
+  async function loadCampaigns() {
+    const host = $('#campaign-list');
+    const {data,error} = await FX.client.from('ad_campaigns').select('id,campaign_name,total_budget_kobo,status,objective,ad_format,created_at,admin_notes,source_post_id,ad_creatives(review_status,review_notes)').order('created_at',{ascending:false});
+    if (error) throw error;
+    campaigns = data || [];
+    if (!campaigns.length) { host.innerHTML = '<p class="fx-ads-muted">You have not created any campaigns yet.</p>'; return; }
+    host.innerHTML = campaigns.map(c => `<article class="fx-ads-campaign"><div><h3>${FX.esc(c.campaign_name)}</h3><p>${FX.esc(c.objective)} · ${FX.esc(String(c.ad_format || '').replaceAll('_',' '))} · ${new Date(c.created_at).toLocaleDateString()}</p>${c.source_post_id ? '<span class="fx-ads-source-tag">Promoted Page post</span>' : ''}${c.admin_notes ? `<small class="fx-ads-campaign-note">Frnxup review: ${FX.esc(c.admin_notes)}</small>` : ''}${(c.ad_creatives||[]).filter(x=>x.review_notes).map(x=>`<small class="fx-ads-campaign-note">Creative review: ${FX.esc(x.review_notes)}</small>`).join('')}</div><div class="fx-ads-campaign-side"><b>${money(c.total_budget_kobo)}</b><span class="fx-ads-pill ${FX.esc(c.status)}">${FX.esc(statusLabel(c.status))}</span>${c.status === 'draft' || c.status === 'rejected' ? `<button class="button subtle" data-submit-campaign="${c.id}">Submit campaign</button>` : ''}${c.status === 'pending_payment' ? `<button class="button subtle" data-pay-campaign="${c.id}">Submit payment details</button>` : ''}${['active','approved','pending_review'].includes(c.status) ? `<button class="button subtle" data-pause-campaign="${c.id}">Pause campaign</button>` : ''}</div></article>`).join('');
+  }
+  async function saveBusiness(event) {
+    event.preventDefault();
+    const form = event.currentTarget, f = new FormData(form);
+    const payload = {owner_user_id:FX.user.id,business_name:String(f.get('business_name')).trim(),business_type:String(f.get('business_type')),contact_email:String(f.get('contact_email') || '').trim() || null,contact_phone:String(f.get('contact_phone') || '').trim() || null,website_url:safeUrl(String(f.get('website_url') || '')),address:String(f.get('address') || '').trim() || null};
+    const button = $('#business-save'); button.disabled = true;
+    try {
+      let result;
+      if (business) result = await FX.client.from('ad_business_accounts').update(payload).eq('id',business.id).select().single();
+      else result = await FX.client.from('ad_business_accounts').insert(payload).select().single();
+      if (result.error) throw result.error;
+      business = result.data; setBusinessForm(business); await loadBusiness(); await loadSummary();
+      toast('Business profile saved. It is awaiting Frnxup verification.');
+    } catch (e) { toast(e.message || 'Business profile could not be saved.'); }
+    finally { button.disabled = false; }
+  }
+  async function closeBusiness() {
+    if (!business) return;
+    const accepted = confirm('Close this Frnxup advertiser business? Its active advertisements will stop and its campaigns will be paused or cancelled. Financial and campaign records will be retained. You can register another business later.');
+    if (!accepted) return;
+    const reason = prompt('Optional reason for closing this business:') || '';
+    const button = $('#business-close'); button.disabled = true;
+    try {
+      const {data,error} = await FX.client.rpc('frnxup_ads_close_business',{p_reason:reason.trim() || null});
+      if (error) throw error;
+      business = null;
+      await Promise.all([loadBusiness(),loadSummary(),loadCampaigns()]);
+      showAlert(data?.financial_review_required ? 'Business closed. Any funded balances and payment records have been flagged for Frnxup administrator review.' : 'Business closed. Your historical campaign and payment records have been retained.','success');
+      toast('Your advertiser business has been closed.');
+    } catch (e) { toast(e.message || 'Business could not be closed.'); }
+    finally { button.disabled = false; }
+  }
+  function clearCreativePreview() {
+    if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+    previewObjectUrl = null;
+    const host = $('#creative-preview'); if (host) host.replaceChildren();
+  }
+  function renderCreativePreview() {
+    const host = $('#creative-preview'); if (!host) return;
+    if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+    previewObjectUrl = null;
+    host.replaceChildren();
+    const form = $('#campaign-form');
+    const file = $('#creative-file')?.files?.[0];
+    let mediaUrl = promotedMediaUrl;
+    let mediaType = String(form.elements.media_type.value || 'image');
+    if (file && file.size) {
+      previewObjectUrl = URL.createObjectURL(file);
+      mediaUrl = previewObjectUrl;
+      mediaType = file.type.startsWith('video/') ? 'video' : 'image';
+    }
+    const card = document.createElement('article'); card.className = 'fx-ads-feed-preview';
+    const top = document.createElement('div'); top.className = 'fx-ads-feed-preview-head';
+    const businessName = document.createElement('b'); businessName.textContent = business?.business_name || 'Your business';
+    const sponsored = document.createElement('small'); sponsored.textContent = 'Sponsored · Advertisement';
+    top.append(businessName,sponsored); card.append(top);
+    if (mediaUrl) {
+      const media = document.createElement(mediaType === 'video' ? 'video' : 'img');
+      media.src = mediaUrl; media.className = 'fx-ads-preview-media';
+      if (media.tagName === 'VIDEO') { media.controls = true; media.playsInline = true; }
+      else media.alt = 'Advertisement creative preview';
+      card.append(media);
+    }
+    const copy = document.createElement('div'); copy.className = 'fx-ads-feed-preview-copy';
+    const headline = document.createElement('b'); headline.textContent = form.elements.headline.value.trim() || 'Your advertisement headline';
+    const body = document.createElement('p'); body.textContent = form.elements.body.value.trim() || 'Your advertisement text will appear here.';
+    copy.append(headline,body); card.append(copy);
+    const cta = document.createElement('span'); cta.className = 'fx-ads-feed-preview-cta'; cta.textContent = form.elements.call_to_action.value || 'Learn more'; card.append(cta);
+    const foot = document.createElement('small'); foot.className = 'fx-ads-preview-caption'; foot.textContent = 'Preview only — the advert will not be published until payment and Frnxup review are complete.'; host.append(card,foot);
+    if (file && file.size) { const name = document.createElement('small'); name.textContent = `${file.name} · ${(file.size / 1024 / 1024).toFixed(1)} MB`; host.append(name); }
+  }
+  function previewCreativeFile() {
+    const file = $('#creative-file')?.files?.[0];
+    const form = $('#campaign-form');
+    if (file && allowedVideoTypes.includes(file.type)) { form.elements.media_type.value = 'video'; form.elements.ad_format.value = 'feed_video'; }
+    else if (file && allowedImageTypes.includes(file.type)) { form.elements.media_type.value = 'image'; form.elements.ad_format.value = 'feed_image'; }
+    else if (!file && promotedPost?.post?.media_path) {
+      const type = String(promotedPost.post.media_type || '').toLowerCase() === 'video' ? 'video' : 'image';
+      form.elements.media_type.value = type; form.elements.ad_format.value = type === 'video' ? 'feed_video' : 'feed_image';
+    } else if (!file) { form.elements.media_type.value = 'image'; form.elements.ad_format.value = 'feed_text'; }
+    renderCreativePreview();
+  }
+  async function loadPromotedPost() {
+    const postId = new URLSearchParams(location.search).get('promote_post');
+    if (!postId) return;
+    const banner = $('#promote-post-banner');
+    try {
+      const {data:post,error:postError} = await FX.client.from('posts')
+        .select('id,user_id,page_id,body,media_path,media_type,status,visibility')
+        .eq('id',postId).eq('user_id',FX.user.id).eq('status','published').eq('visibility','public').maybeSingle();
+      if (postError) throw postError;
+      if (!post?.page_id) throw new Error('Only your own published public Frnxup Page posts can be promoted.');
+      const {data:pageRow,error:pageError} = await FX.client.from('frnxup_pages')
+        .select('id,name,slug,owner_user_id,status,visibility_mode').eq('id',post.page_id)
+        .eq('owner_user_id',FX.user.id).eq('status','active').eq('visibility_mode','public').maybeSingle();
+      if (pageError) throw pageError;
+      if (!pageRow) throw new Error('The Page must be active and public before one of its posts can be promoted.');
+      promotedPost = {post,page:pageRow};
+      const form = $('#campaign-form');
+      form.elements.campaign_name.value = `${pageRow.name} - boosted post`.slice(0,120);
+      form.elements.headline.value = (String(post.body || '').trim().split(/\r?\n/)[0] || `Update from ${pageRow.name}`).slice(0,100);
+      form.elements.body.value = String(post.body || '').slice(0,500);
+      form.elements.destination_url.value = `${location.origin}/Pages/page.html?slug=${encodeURIComponent(pageRow.slug)}`;
+      if (post.media_path) {
+        form.elements.media_path.value = post.media_path;
+        const type = String(post.media_type || '').toLowerCase() === 'video' ? 'video' : 'image';
+        form.elements.media_type.value = type;
+        form.elements.ad_format.value = type === 'video' ? 'feed_video' : 'feed_image';
+        const url = await FX.mediaUrl(post.media_path);
+        if (url) { promotedMediaUrl = url; renderCreativePreview(); }
+      } else {
+        form.elements.ad_format.value = 'feed_text';
+        form.elements.media_type.value = 'image';
+      }
+      banner.hidden = false;
+      banner.innerHTML = `<b>Promoting a Page post: ${FX.esc(pageRow.name)}</b><span>Your post text, image/video and Page destination have been pre-filled. Review them and choose a budget and audience. The original Page post will not be changed.</span>`;
+      showAlert('Your Page post is ready to promote. Confirm the creative, budget, audience and dates before saving the campaign draft.','success');
+    } catch (error) {
+      promotedPost = null;
+      banner.hidden = false;
+      banner.textContent = error.message || 'The selected Page post could not be loaded for promotion.';
+      showAlert(error.message || 'The selected Page post could not be loaded for promotion.','error');
+    }
+  }
+  async function createCampaign(event) {
+    event.preventDefault();
+    if (!business) { toast('Register a business first.'); return; }
+    if (business.verification_status !== 'verified') { toast('Your business must be verified before campaign creation.'); return; }
+    const form = event.currentTarget, f = new FormData(form);
+    const amount = Math.round(Number(f.get('total_budget')) * 100);
+    if (!Number.isFinite(amount) || amount < 100000) { toast('Minimum campaign budget is ₦1,000.'); return; }
+    const start = f.get('starts_at') ? new Date(f.get('starts_at') + 'T00:00:00').toISOString() : null;
+    const end = f.get('ends_at') ? new Date(f.get('ends_at') + 'T23:59:59').toISOString() : null;
+    if (start && end && new Date(end) <= new Date(start)) { toast('End date must be after start date.'); return; }
+    const url = safeUrl(String(f.get('destination_url') || ''));
+    if (f.get('destination_url') && !url) { toast('Destination URL must use HTTPS.'); return; }
+    const file = f.get('creative_file');
+    let mediaPath = String(f.get('media_path') || '').trim();
+    let mediaType = String(f.get('media_type') || 'image');
+    let uploadedPath = null;
+    const button = $('#campaign-create');
+    button.disabled = true;
+    try {
+      if (file && file.size) {
+        const type = String(file.type || '').toLowerCase();
+        if (allowedImageTypes.includes(type)) {
+          if (file.size > 10 * 1024 * 1024) throw new Error('Images must be 10 MB or smaller.');
+          mediaType = 'image';
+        } else if (allowedVideoTypes.includes(type)) {
+          if (file.size > 50 * 1024 * 1024) throw new Error('Videos must be 50 MB or smaller.');
+          mediaType = 'video';
+        } else throw new Error('Choose a JPG, PNG, WEBP or GIF image, or an MP4, WEBM or MOV video.');
+        $('#creative-upload-progress').hidden = false;
+        uploadedPath = await FX.upload(file,'ads');
+        mediaPath = uploadedPath;
+      }
+      let format = String(f.get('ad_format'));
+      if (mediaPath) format = mediaType === 'video' ? 'feed_video' : 'feed_image';
+      else format = 'feed_text';
+      if (format === 'feed_image' && (!mediaPath || mediaType !== 'image')) throw new Error('Image campaigns need an image creative.');
+      if (format === 'feed_video' && (!mediaPath || mediaType !== 'video')) throw new Error('Video campaigns need a video creative.');
+      const {data:c,error} = await FX.client.from('ad_campaigns').insert({
+        business_id:business.id,owner_user_id:FX.user.id,campaign_name:String(f.get('campaign_name')).trim(),
+        objective:String(f.get('objective')),ad_format:format,destination_url:url,
+        target_country:String(f.get('target_country') || 'Nigeria').trim(),target_state:String(f.get('target_state') || '').trim() || null,
+        target_category:String(f.get('target_category') || '').trim() || null,total_budget_kobo:amount,
+        starts_at:start,ends_at:end,status:'draft',source_post_id:promotedPost?.post?.id || null
+      }).select().single();
+      if (error) throw error;
+      const {error:creativeError} = await FX.client.from('ad_creatives').insert({
+        campaign_id:c.id,headline:String(f.get('headline')).trim(),body:String(f.get('body') || '').trim(),
+        media_path:mediaPath || null,media_type:mediaType,call_to_action:String(f.get('call_to_action')),
+        destination_url:url
+      });
+      if (creativeError) {
+        await FX.client.from('ad_campaigns').delete().eq('id',c.id);
+        throw creativeError;
+      }
+      await loadCampaigns();
+      if (promotedPost) {
+        promotedPost = null;
+        $('#promote-post-banner').hidden = true;
+        const next = new URL(location.href); next.searchParams.delete('promote_post'); next.searchParams.delete('page_id'); history.replaceState({},'',next.pathname + next.search);
+      }
+      form.reset(); promotedMediaUrl = ''; clearCreativePreview();
+      $('#creative-upload-progress').hidden = true;
+      toast('Campaign draft saved. Submit it when ready.');
+    } catch (e) {
+      if (uploadedPath) { try { await FX.client.storage.from('frnxup-media').remove([uploadedPath]); } catch (_) {} }
+      toast(e.message || 'Campaign could not be created.');
+    } finally {
+      $('#creative-upload-progress').hidden = true;
+      button.disabled = false;
+    }
+  }
+  function openPayment(id) {
+    const c = campaigns.find(x => x.id === id); if (!c) return;
+    const form = $('#payment-form'); form.reset(); form.elements.campaign_id.value = id;
+    form.elements.amount.value = (Number(c.total_budget_kobo) / 100).toFixed(0);
+    $('#payment-campaign-label').textContent = `${c.campaign_name} · ${money(c.total_budget_kobo)}`;
+    $('#ads-modal').hidden = false;
+  }
+  async function submitCampaign(id) {
+    try { const {error} = await FX.client.rpc('frnxup_ads_submit_campaign',{p_campaign_id:id}); if (error) throw error; await loadCampaigns(); toast('Campaign submitted. Review the payment instructions and submit payment details.'); }
+    catch (e) { toast(e.message || 'Campaign could not be submitted.'); }
+  }
+  async function pauseCampaign(id) {
+    if (!confirm('Pause this campaign? Its sponsored delivery will stop. Frnxup administrator approval is required to activate it again.')) return;
+    try { const {error} = await FX.client.rpc('frnxup_ads_advertiser_control',{p_campaign_id:id,p_action:'pause'}); if (error) throw error; await loadCampaigns(); toast('Campaign paused.'); }
+    catch (e) { toast(e.message || 'Campaign could not be paused.'); }
+  }
+  async function paystackCheckout() {
+    const form = $('#payment-form'), campaignId = form.elements.campaign_id.value, button = $('#paystack-checkout');
+    if (!campaignId) return; button.disabled = true; button.textContent = 'Connecting to Paystack…';
+    try {
+      const {data,error} = await FX.client.functions.invoke('frnxup-ads-paystack-initialize',{body:{campaign_id:campaignId}});
+      if (error) throw error;
+      const checkoutUrl = safeUrl(data?.authorization_url);
+      if (!checkoutUrl) throw new Error(data?.error || 'Paystack checkout could not be started.');
+      location.href = checkoutUrl;
+    } catch (e) { toast(e.message || 'Paystack checkout is not available. You can submit a bank-transfer reference instead.'); button.disabled = false; button.textContent = 'Pay securely with Paystack'; }
+  }
+  async function submitPayment(event) {
+    event.preventDefault();
+    const form = event.currentTarget, f = new FormData(form), id = String(f.get('campaign_id'));
+    const campaign = campaigns.find(x => x.id === id); if (!campaign) return;
+    const amount = Math.round(Number(f.get('amount')) * 100);
+    if (amount < Number(campaign.total_budget_kobo)) { toast('Payment claim must cover the full campaign budget.'); return; }
+    try {
+      const {error} = await FX.client.from('ad_campaign_payments').insert({campaign_id:id,business_id:business.id,payer_user_id:FX.user.id,amount_kobo:amount,payment_method:'bank_transfer',payment_reference:String(f.get('reference') || '').trim() || null,payer_note:String(f.get('note') || '').trim() || null,status:'submitted'});
+      if (error) throw error;
+      $('#ads-modal').hidden = true; await loadCampaigns(); toast('Payment details submitted for manual verification.');
+    } catch (e) { toast(e.message || 'Payment details could not be submitted.'); }
+  }
+
+  document.addEventListener('DOMContentLoaded', async () => {
+    try {
+      await FX.loadUser();
+      if (!FX.user) { location.replace('/Auth/index.html?next=' + encodeURIComponent(location.pathname + location.search)); return; }
+      if (!FX.client) throw new Error('Supabase is not configured.');
+      await loadSettings();
+      await loadBusiness();
+      await loadPromotedPost();
+      if (new URLSearchParams(location.search).get('payment') === 'return') showAlert('You returned from checkout. Payment confirmation is processed securely by the Paystack webhook; refresh to see the updated campaign status.','info');
+      await Promise.all([loadSummary(),loadCampaigns()]);
+      $('#business-form').addEventListener('submit',saveBusiness);
+      $('#business-close').addEventListener('click',closeBusiness);
+      $('#campaign-form').addEventListener('submit',createCampaign);
+      $('#creative-file').addEventListener('change',previewCreativeFile);
+      ['headline','body','call_to_action','media_type'].forEach(name => $('#campaign-form').elements[name].addEventListener('input',renderCreativePreview));
+      $('#payment-form').addEventListener('submit',submitPayment);
+      $('#paystack-checkout').addEventListener('click',paystackCheckout);
+      $('#ads-refresh').addEventListener('click',async () => { await loadBusiness(); await Promise.all([loadSummary(),loadCampaigns()]); toast('Advertising workspace refreshed.'); });
+      $('#campaign-list').addEventListener('click',e => {
+        const submit = e.target.closest('[data-submit-campaign]'), pay = e.target.closest('[data-pay-campaign]'), pause = e.target.closest('[data-pause-campaign]');
+        if (submit) submitCampaign(submit.dataset.submitCampaign);
+        if (pay) openPayment(pay.dataset.payCampaign);
+        if (pause) pauseCampaign(pause.dataset.pauseCampaign);
+      });
+      renderCreativePreview();
+      $('#ads-modal-close').addEventListener('click',() => $('#ads-modal').hidden = true);
+      $('#ads-modal').addEventListener('click',e => { if (e.target.id === 'ads-modal') $('#ads-modal').hidden = true; });
+    } catch (e) { showAlert(e.message || 'Advertising workspace could not load.','error'); }
+  });
 })();
