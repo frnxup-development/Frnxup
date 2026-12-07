@@ -362,3 +362,14 @@ create trigger frnxup_ads_settings_audit after update on public.ad_platform_sett
 for each row execute function public.frnxup_ads_log_settings_change();
 
 -- Public creative reads are intentionally limited to the feed RPC; raw tables remain owner/admin-only.
+
+-- Explicit PostgREST table privileges are required in addition to the RLS policies.
+-- RLS controls which rows each signed-in member can access; GRANT controls which
+-- operations the authenticated role may attempt in the first place.
+grant usage on schema public to authenticated;
+grant select, insert, update on public.ad_business_accounts to authenticated;
+grant select, insert, update, delete on public.ad_campaigns to authenticated;
+grant select, insert, update on public.ad_creatives to authenticated;
+grant select, insert on public.ad_campaign_payments to authenticated;
+grant select on public.ad_budget_ledger, public.ad_impressions, public.ad_clicks, public.ad_admin_logs to authenticated;
+grant select, update on public.ad_platform_settings to authenticated;
