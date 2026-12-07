@@ -32,8 +32,8 @@
   <title>Room chat · Frnxup</title>
   <link rel="stylesheet" href="../Css/app.css?v=20261204-rooms-repair-v1">
   <link rel="stylesheet" href="../Css/comments.css?v=20261204-rooms-repair-v1">
-  <link rel="stylesheet" href="../Css/rooms.css?v=20261204-rooms-repair-v1">
-  <link rel="stylesheet" href="../Css/post-action-bar.css?v=20261207-option2-compact-v2">
+  <link rel="stylesheet" href="../Css/rooms.css?v=20261207-room-management-repair-v1">
+  <link rel="stylesheet" href="../Css/post-action-bar.css?v=20261207-comments-toggle-v1">
 </head>
 <body>
   <div data-frnxup-shell></div>
@@ -50,7 +50,10 @@
           <span class="fx-room-connection" id="room-connection-status" aria-live="polite">Connecting…</span>
         </div>
       </div>
-      <button class="button primary" id="join-room" type="button">Join Room</button>
+      <div class="fx-room-heading-actions">
+        <button class="button danger" id="delete-room" type="button" hidden>Delete Room</button>
+        <button class="button primary" id="join-room" type="button">Join Room</button>
+      </div>
     </header>
 
     <div class="two-col fx-room-layout">
@@ -89,9 +92,9 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../js/config.js?v=20261204-rooms-repair-v1"></script>
   <script src="../js/core.js?v=20261204-rooms-repair-v1"></script>
-  <script src="../js/layout.js?v=20261204-language-60-v1"></script>
-  <script src="../js/post-reactions.js?v=20261207-option2-compact-v2"></script>
-  <script src="../js/comment-system.js?v=20261207-option2-compact-v2"></script>
-  <script src="../js/rooms.js?v=20261207-option2-compact-v2"></script>
+  <script src="../js/layout.js?v=20261207-second-header-edge-v1"></script>
+  <script src="../js/post-reactions.js?v=20261207-comments-toggle-v1"></script>
+  <script src="../js/comment-system.js?v=20261207-comments-toggle-v1"></script>
+  <script src="../js/rooms.js?v=20261207-room-management-repair-v1"></script>
 </body>
 </html>
