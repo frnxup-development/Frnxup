@@ -1,52 +1,520 @@
-/* Individual media interactions; existing parent-post action bars are unchanged. */
-.fx-media-flow-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:12px 0 5px;overflow:hidden;border-radius:14px;}
-.fx-media-flow-tile{position:relative;min-width:0;aspect-ratio:1/1;overflow:hidden;background:#22182A;cursor:pointer;outline-offset:3px;}
-.fx-media-flow-tile:first-child:nth-last-child(1){grid-column:1/-1;aspect-ratio:16/9;}
-.fx-media-flow-tile img,.fx-media-flow-tile video{display:block;width:100%;height:100%;object-fit:cover;}
-.fx-media-flow-play{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:30px;text-shadow:0 2px 10px #000;background:#12091D22;pointer-events:none;}
-.fx-media-flow-tile-count{position:absolute;left:7px;bottom:7px;padding:5px 8px;border-radius:20px;background:#1C1322C9;color:#fff;font-size:11px;font-weight:700;backdrop-filter:blur(8px);}
-.fx-media-flow-more{position:absolute;inset:0;display:grid;place-items:center;background:#170D1EB8;color:#fff;font-size:30px;font-weight:800;}
-.fx-media-flow-hint{display:block;margin:3px 2px 11px;color:#8D789C;font-size:11px;}
-.fx-media-flow-stacked{display:grid;gap:13px;margin:12px 0;}
-.fx-media-flow-card{min-width:0;overflow:hidden;border:1px solid #E9E1F0;border-radius:14px;background:#fff;}
-.fx-media-flow-stage{position:relative;display:grid;place-items:center;min-width:0;min-height:140px;max-height:650px;aspect-ratio:16/10;overflow:hidden;background:#17121B;cursor:pointer;}
-.fx-media-flow-stage img,.fx-media-flow-stage video{display:block;max-width:100%;width:100%;height:100%;max-height:650px;object-fit:contain;background:#17121B;}
-.fx-media-actions{display:flex;align-items:center;justify-content:space-around;gap:3px;padding:7px 5px;background:#FBF9FD;border-top:1px solid #EFE8F4;}
-.fx-media-action{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:36px;padding:6px 10px;border:1px solid transparent;border-radius:9px;background:transparent;color:#76528C;font:inherit;font-weight:700;font-size:12px;line-height:1.2;cursor:pointer;}
-.fx-media-action span{font-size:17px;line-height:1;color:#9566B3;}
-.fx-media-action b{font-size:11px;font-weight:800;color:#76528C;}
-.fx-media-action.active{background:#F0E6F7;border-color:#E5D6F0;color:#633B7D;}
-.fx-media-action.active span,.fx-media-action.active b{color:#633B7D;}
-.fx-media-action:disabled{opacity:.55;cursor:wait;}
-.fx-media-viewer{position:fixed;inset:0;z-index:99980;display:none;align-items:center;justify-content:center;padding:14px;background:#08060BEF;}
-.fx-media-viewer.open{display:flex;}
-.fx-media-viewer-backdrop{position:absolute;inset:0;}
-.fx-media-viewer-panel{position:relative;z-index:1;display:flex;flex-direction:column;width:min(980px,100%);max-height:96dvh;overflow:hidden;border:1px solid #483354;border-radius:17px;background:#17121D;color:#F9F5FC;box-shadow:0 24px 90px #0008;}
-.fx-media-viewer-panel>header{display:flex;align-items:center;gap:12px;padding:10px 13px;border-bottom:1px solid #42324C;}
-.fx-media-viewer-panel>header button{width:34px;height:34px;border:0;border-radius:50%;background:#30243A;color:#fff;font-size:24px;}
-.fx-media-viewer-panel>header b{flex:1;font-size:14px;}
-.fx-media-viewer-panel>header span{font-size:12px;color:#C5B0D3;}
-.fx-media-viewer-stage{display:grid;place-items:center;min-height:130px;max-height:calc(96dvh - 170px);flex:1;overflow:hidden;background:#09070B;touch-action:pan-y;}
-.fx-media-viewer-stage img,.fx-media-viewer-stage video{display:block;max-width:100%;max-height:calc(96dvh - 245px);object-fit:contain;}
-.fx-media-viewer-stage video{width:100%;}
-.fx-media-viewer-nav{display:flex;align-items:center;justify-content:space-between;padding:5px 12px;color:#BDAACB;font-size:11px;}
-.fx-media-viewer-nav button{width:38px;height:34px;border:0;border-radius:9px;background:#30243A;color:#fff;font-size:24px;}
-.fx-media-viewer-nav button:disabled{opacity:.35;}
-.fx-media-viewer .fx-media-actions{background:#21192A;border-top:1px solid #493657;}
-.fx-media-viewer .fx-media-action{color:#E9D9F3;}
-.fx-media-viewer .fx-media-action b{color:#D9C5E7;}
-.fx-media-viewer .fx-media-action span{color:#C8A7E0;}
-.fx-media-viewer .fx-media-action.active{background:#49335B;border-color:#684A7C;}
-.fx-media-viewer .fx-media-action.active span,.fx-media-viewer .fx-media-action.active b{color:#F5E9FC;}
-body.fx-media-viewer-open{overflow:hidden;}
-.fx-room-media-picker{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px;}
-.fx-room-media-picker label{display:inline-flex;align-items:center;gap:7px;padding:8px 11px;border:1px solid #E5D9EF;border-radius:10px;background:#F7F1FA;color:#684580;font-size:12px;font-weight:700;cursor:pointer;}
-.fx-room-media-picker input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;}
-.fx-room-media-preview{display:flex;gap:7px;flex-wrap:wrap;margin-top:7px;}
-.fx-room-media-preview span{padding:5px 8px;border-radius:8px;background:#F2EAF7;color:#65407D;font-size:11px;}
-.fx-room-message-media{margin-top:9px;}
-.fx-room-message-media img,.fx-room-message-media video{display:block;max-width:100%;max-height:480px;border-radius:11px;}
-.fx-room-message-media img{width:100%;object-fit:cover;}
-@media(max-width:540px){.fx-media-actions{gap:1px;padding:6px 3px;}.fx-media-action{gap:4px;padding:6px 5px;min-height:34px;font-size:11px;}.fx-media-action span{font-size:15px;}.fx-media-action b{font-size:10px;}.fx-media-viewer{padding:0;}.fx-media-viewer-panel{width:100%;height:100dvh;max-height:100dvh;border-radius:0;border:0;}.fx-media-viewer-stage{max-height:none;}.fx-media-viewer-stage img,.fx-media-viewer-stage video{max-height:calc(100dvh - 210px);}}
+/* Frnxup per-media interaction flow.
+   Every item in a multi-photo/video post has its own Like, Comments, Save and Share bar.
+   The existing parent-post interaction bar is intentionally preserved. */
 
-.fx-room-composer{flex-wrap:wrap;}.fx-room-media-picker{flex-basis:100%;}.fx-room-media-preview{flex-basis:100%;}.fx-room-message-media video{width:100%;object-fit:contain;background:#17121B;}
+.fx-media-flow-gallery,
+.fx-media-flow-stacked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  margin: 12px -3px 6px;
+}
+.fx-media-flow-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #E7DDF0;
+  border-radius: 14px;
+  background: #FFFFFF;
+  box-shadow: 0 2px 9px rgba(85, 49, 111, .07);
+}
+.fx-media-flow-card-grid {
+  width: calc(50% - 6px);
+  margin: 3px;
+}
+.fx-media-flow-card-stacked {
+  width: calc(100% - 6px);
+  margin: 0 3px 12px;
+}
+.fx-media-flow-open {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 0;
+  padding: 0 0 100%;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: #F0E7F7;
+  cursor: pointer;
+  text-align: left;
+}
+.fx-media-flow-open-stacked {
+  padding-bottom: 62.5%;
+  background: #1C1522;
+}
+.fx-media-flow-open img,
+.fx-media-flow-open video {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #1C1522;
+}
+.fx-media-flow-open:focus-visible,
+.fx-media-viewer-open-item:focus-visible {
+  outline: 3px solid #A978CC;
+  outline-offset: -3px;
+}
+.fx-media-flow-play {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  background: rgba(24, 12, 34, .08);
+}
+.fx-media-flow-play > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 2px solid #FFFFFF;
+  border-radius: 50%;
+  background: rgba(34, 19, 48, .58);
+  color: #FFFFFF;
+  font-size: 20px;
+  line-height: 1;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, .4);
+}
+.fx-media-flow-more {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(31, 18, 43, .72);
+  color: #FFFFFF;
+  text-align: center;
+  pointer-events: none;
+}
+.fx-media-flow-more b {
+  font-size: 30px;
+  line-height: 1.1;
+}
+.fx-media-flow-more small {
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* The same four-action pill style is used below every media item and in the viewer. */
+.fx-media-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  padding: 7px 6px;
+  border-top: 1px solid #F0E8F5;
+  background: #FFFFFF;
+}
+.fx-media-action {
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 38px;
+  padding: 5px 4px;
+  border: 1px solid #F0E7F6;
+  border-radius: 999px;
+  background: #F5EDFA;
+  color: #70438D;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.15;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease, transform .16s ease;
+}
+.fx-media-action:hover {
+  border-color: #DDC9EC;
+  background: #EFE3F7;
+}
+.fx-media-action:active { transform: scale(.97); }
+.fx-media-action-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+}
+.fx-media-icon {
+  display: block;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fx-media-icon-like.is-active { fill: currentColor; }
+.fx-media-action b {
+  min-width: 1ch;
+  color: #70438D;
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.fx-media-action.active {
+  border-color: #DCC5EB;
+  background: #EDE0F6;
+  color: #61377C;
+}
+.fx-media-action.active .fx-media-icon,
+.fx-media-action.active b { color: #61377C; }
+.fx-media-action:disabled { opacity: .55; cursor: wait; }
+.fx-media-flow-hint {
+  display: block;
+  margin: 3px 2px 11px;
+  color: #8D789C;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+/* The gallery layout is a tidy two-column collage; the stacked admin option remains supported. */
+@supports (display: grid) {
+  .fx-media-flow-gallery {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 12px 0 6px;
+  }
+  .fx-media-flow-gallery .fx-media-flow-card-grid { width: auto; margin: 0; }
+  .fx-media-flow-stacked {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin: 12px 0;
+  }
+  .fx-media-flow-stacked .fx-media-flow-card-stacked { width: auto; margin: 0; }
+}
+@supports (aspect-ratio: 1 / 1) {
+  .fx-media-flow-open { height: auto; padding-bottom: 0; aspect-ratio: 1 / 1; }
+  .fx-media-flow-open-stacked { aspect-ratio: 16 / 10; }
+}
+
+/* Full-screen gallery overview shows every media item, with separate actions per item. */
+.fx-media-viewer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 99980;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: rgba(9, 6, 13, .94);
+}
+.fx-media-viewer.open { display: flex; }
+.fx-media-viewer-backdrop {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+}
+.fx-media-viewer-panel {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 980px;
+  height: 92vh;
+  max-height: 96vh;
+  overflow: hidden;
+  border: 1px solid #4D3A5C;
+  border-radius: 18px;
+  background: #1B1521;
+  color: #F9F5FC;
+  box-shadow: 0 24px 90px rgba(0, 0, 0, .5);
+}
+.fx-media-viewer-header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px 12px;
+  border-bottom: 1px solid #45344F;
+  background: #21192A;
+}
+.fx-media-viewer-header > b {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: #FFFFFF;
+  font-size: 14px;
+}
+.fx-media-viewer-header > span {
+  flex: 0 0 auto;
+  color: #CDB9D9;
+  font-size: 12px;
+}
+.fx-media-viewer-close,
+.fx-media-viewer-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 9px;
+  border: 1px solid #51405E;
+  border-radius: 999px;
+  background: #33273E;
+  color: #FFFFFF;
+  font-size: 22px;
+  cursor: pointer;
+}
+.fx-media-viewer-back { font-size: 12px; font-weight: 700; }
+.fx-media-viewer-panel [hidden] { display: none !important; }
+.fx-media-viewer-overview {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px;
+  -webkit-overflow-scrolling: touch;
+}
+.fx-media-viewer-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  margin: -4px;
+}
+.fx-media-viewer-item {
+  width: calc(50% - 8px);
+  min-width: 0;
+  margin: 4px;
+  overflow: hidden;
+  border: 1px solid #4A3955;
+  border-radius: 13px;
+  background: #292131;
+}
+.fx-media-viewer-open-item {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 0;
+  padding: 0 0 100%;
+  overflow: hidden;
+  border: 0;
+  background: #100C14;
+  cursor: pointer;
+}
+.fx-media-viewer-open-item img,
+.fx-media-viewer-open-item video {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.fx-media-viewer-item-number {
+  position: absolute;
+  right: 7px;
+  bottom: 7px;
+  padding: 4px 7px;
+  border-radius: 999px;
+  background: rgba(18, 12, 24, .74);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 700;
+}
+@supports (display: grid) {
+  .fx-media-viewer-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0;
+  }
+  .fx-media-viewer-item { width: auto; margin: 0; }
+}
+@supports (aspect-ratio: 1 / 1) {
+  .fx-media-viewer-open-item { height: auto; padding-bottom: 0; aspect-ratio: 1 / 1; }
+}
+.fx-media-viewer-item .fx-media-actions {
+  gap: 4px;
+  padding: 6px 5px;
+  border-top-color: #493A54;
+  background: #292131;
+}
+.fx-media-viewer-item .fx-media-action {
+  min-height: 35px;
+  border-color: #4A3A57;
+  background: #3A2B48;
+  color: #EBDDF4;
+}
+.fx-media-viewer-item .fx-media-action b { color: #EBDDF4; }
+.fx-media-viewer-item .fx-media-action-icon,
+.fx-media-viewer-item .fx-media-icon { color: #D5B7E8; }
+
+/* Focused single-media view shares the exact same per-item action flow. */
+.fx-media-viewer-focus {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.fx-media-viewer-stage {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 130px;
+  overflow: hidden;
+  background: #09070C;
+  touch-action: pan-y;
+}
+.fx-media-viewer-stage img,
+.fx-media-viewer-stage video {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.fx-media-viewer-stage video { width: 100%; }
+.fx-media-viewer-nav {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 12px;
+  color: #D0BEDB;
+  font-size: 11px;
+}
+.fx-media-viewer-nav button {
+  width: 38px;
+  height: 35px;
+  border: 1px solid #51405E;
+  border-radius: 999px;
+  background: #33273E;
+  color: #FFFFFF;
+  font-size: 24px;
+  cursor: pointer;
+}
+.fx-media-viewer-nav button:disabled { opacity: .35; cursor: default; }
+.fx-media-viewer-focus > [data-fx-media-viewer-actions] .fx-media-actions {
+  gap: 8px;
+  padding: 9px 12px;
+  border-top: 1px solid #493657;
+  background: #21192A;
+}
+.fx-media-viewer-focus .fx-media-action {
+  min-height: 42px;
+  border-color: #51405E;
+  background: #3A2B48;
+  color: #F0E5F7;
+}
+.fx-media-viewer-focus .fx-media-action b { color: #E4D3EF; }
+.fx-media-viewer-focus .fx-media-action-icon,
+.fx-media-viewer-focus .fx-media-icon { color: #D5B7E8; }
+.fx-media-viewer-focus .fx-media-action.active {
+  border-color: #8D65A8;
+  background: #624477;
+}
+body.fx-media-viewer-open { overflow: hidden; }
+
+/* Keep Room media upload previews consistent with the same lavender language. */
+.fx-room-media-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 9px;
+}
+.fx-room-media-picker label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 11px;
+  border: 1px solid #E5D9EF;
+  border-radius: 10px;
+  background: #F7F1FA;
+  color: #684580;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fx-room-media-picker input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.fx-room-media-preview { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 7px; }
+.fx-room-media-preview span { padding: 5px 8px; border-radius: 8px; background: #F2EAF7; color: #65407D; font-size: 11px; }
+.fx-room-message-media { margin-top: 9px; }
+.fx-room-message-media img,
+.fx-room-message-media video { display: block; max-width: 100%; max-height: 480px; border-radius: 11px; }
+.fx-room-message-media img { width: 100%; object-fit: cover; }
+.fx-room-message-media video { width: 100%; object-fit: contain; background: #17121B; }
+.fx-room-composer { flex-wrap: wrap; }
+.fx-room-media-picker,
+.fx-room-media-preview { flex-basis: 100%; }
+
+@media (max-width: 560px) {
+  .fx-media-actions { gap: 3px; padding: 6px 4px; }
+  .fx-media-action { gap: 3px; min-height: 35px; padding: 5px 3px; font-size: 11px; }
+  .fx-media-action-icon,
+  .fx-media-icon { width: 16px; height: 16px; }
+  .fx-media-action b { font-size: 10px; }
+  .fx-media-viewer { padding: 0; }
+  .fx-media-viewer-panel { width: 100%; height: 100vh; max-height: 100vh; border: 0; border-radius: 0; }
+  .fx-media-viewer-overview { padding: 8px; }
+  .fx-media-viewer-grid { margin: -3px; }
+  .fx-media-viewer-item { width: calc(50% - 6px); margin: 3px; }
+  .fx-media-viewer-item .fx-media-actions { gap: 2px; padding: 5px 3px; }
+  .fx-media-viewer-item .fx-media-action { min-height: 32px; gap: 2px; padding: 4px 2px; }
+  .fx-media-viewer-focus > [data-fx-media-viewer-actions] .fx-media-actions { gap: 4px; padding: 7px 6px; }
+}
+
+/* At narrow widths the overview is still a real two-column grid: keep each card
+   at the full width of its grid cell rather than shrinking it to half again. */
+@supports (display: grid) {
+  @media (max-width: 560px) {
+    .fx-media-viewer-grid { margin: 0; }
+    .fx-media-viewer-item { width: auto; margin: 0; }
+  }
+}
+
+/* Three-item posts use a wide final tile instead of leaving an empty collage cell. */
+.fx-media-flow-gallery[data-media-count="3"] .fx-media-flow-card-grid:last-child {
+  width: calc(100% - 6px);
+}
+.fx-media-flow-gallery[data-media-count="3"] .fx-media-flow-card-grid:last-child .fx-media-flow-open {
+  padding-bottom: 56.25%;
+}
+@supports (display: grid) {
+  .fx-media-flow-gallery[data-media-count="3"] .fx-media-flow-card-grid:last-child {
+    grid-column: 1 / -1;
+    width: auto;
+    margin: 0;
+  }
+}
+@supports (aspect-ratio: 16 / 9) {
+  .fx-media-flow-gallery[data-media-count="3"] .fx-media-flow-card-grid:last-child .fx-media-flow-open {
+    aspect-ratio: 16 / 9;
+    padding-bottom: 0;
+  }
+}
