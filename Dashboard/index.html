@@ -43,11 +43,12 @@
 <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#F9F6FB">
-  <title>Your dashboard · Frnxup</title>
+  <title>Your Dashboard · Frnxup</title>
   <link rel="stylesheet" href="../Css/app.css?v=20261204-support-purple-v1">
   <link rel="stylesheet" href="../Css/dashboard.css?v=20261204-support-purple-v1">
   <link rel="stylesheet" href="../Css/social-life.css?v=20261204-support-purple-v1">
-<link rel="stylesheet" href="../Css/frnxup-wordmark.css?v=20261204-support-purple-v1"></head>
+<link rel="stylesheet" href="../Css/frnxup-wordmark.css?v=20261204-support-purple-v1"><link rel="stylesheet" href="../Css/dashboard-polish.css?v=20261207-profile-dashboard-v1">
+</head>
 <body class="user-dashboard">
   <div data-frnxup-shell></div>
 
@@ -71,7 +72,7 @@
       </header>
 
       <main class="fx-dashboard-content">
-        <section class="fx-profile-hero card" aria-label="Your profile overview">
+        <section class="fx-profile-hero card fx-welcome-hero" aria-label="Your profile overview">
           <div class="fx-cover" id="fx-cover">
             <div class="fx-cover-shade"></div>
             <button class="fx-cover-change" id="fx-change-cover" type="button">📷 <span>Change Cover</span></button>
@@ -84,7 +85,7 @@
               <input type="file" id="fx-avatar-file" accept="image/*" hidden>
             </div>
             <div class="fx-profile-copy">
-              <h1><span id="dash-name">Your profile</span><span class="fx-verified" id="fx-verified" hidden title="Verified account">✓</span></h1>
+              <span class="fx-welcome-kicker">WELCOME BACK</span><h1><span id="dash-name">Your profile</span><span class="fx-verified" id="fx-verified" hidden title="Verified account">✓</span></h1>
               <p id="dash-handle">@username</p>
               <div class="fx-bio" id="fx-bio">Connect · Share · Grow Together</div>
             </div>
@@ -102,6 +103,7 @@
 
         <div class="fx-dashboard-grid">
           <section class="fx-primary-column">
+            <div class="fx-dashboard-section-title"><div><h2>Quick Actions</h2><p>Everything you need to get started</p></div><a href="/Pages/index.html">Explore Frnxup →</a></div>
             <section class="fx-quick-actions" aria-label="Quick actions">
               <a class="fx-action-card action-purple" href="#create-post" id="fx-open-composer"><span>✎</span><b>Create Post</b></a>
               <a class="fx-action-card action-blue" href="/Rooms/index.html"><span>♟</span><b>Join Group</b></a>
