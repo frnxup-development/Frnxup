@@ -1,48 +1,42 @@
 <!doctype html>
 <html lang="en">
 <head>
-<script>
-(() => {
-  const path = location.pathname;
-  const publicEntry = path === '/Auth' || path.startsWith('/Auth/') || path === '/Admin' || path.startsWith('/Admin/');
-  if (publicEntry) return;
+<script src="/js/frnxup-legacy-compat.js?v=20261207-legacy-compat-v1"></script>
 
-  const html = document.documentElement;
-  html.classList.add('fx-auth-pending');
-  const style = document.createElement('style');
-  style.textContent = `
-    html.fx-auth-pending, html.fx-auth-pending body { background: #F9F6FB !important; }
-    html.fx-auth-pending body { visibility: hidden !important; }
-    html.fx-auth-pending::before {
-      content: ''; position: fixed; inset: 0; z-index: 2147483646;
-      background: #F9F6FB url('/Asset/frnxup-mark.svg') center calc(50% - 25px) / 76px 76px no-repeat;
-    }
-    html.fx-auth-pending::after {
-      content: 'Loading'; position: fixed; z-index: 2147483647;
-      top: calc(50% + 34px); left: 50%; transform: translateX(-50%);
-      color: #684A89; font: 600 14px system-ui, sans-serif; letter-spacing: .04em;
-      animation: frnxup-loading-pulse 1.2s ease-in-out infinite;
-    }
-    @keyframes frnxup-loading-pulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
-  `;
-  document.head.appendChild(style);
+<script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
 
-  // Never leave a visitor on an endless loader if a script or auth request fails.
-  window.__frnxupAuthGateTimer = window.setTimeout(() => {
-    if (!html.classList.contains('fx-auth-pending')) return;
-    const next = location.pathname + location.search + location.hash;
-    const login = new URL('/Auth/index.html', location.origin);
-    login.searchParams.set('next', next || '/');
-    login.searchParams.set('sessionCheck', 'timeout');
-    location.replace(login.toString());
-  }, 12000);
+<script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
+
+<script data-frnxup-legacy-js-built="1">(function () {
+    var path = location.pathname;
+    var publicEntry = path === '/Auth' || path.startsWith('/Auth/') || path === '/Admin' || path.startsWith('/Admin/');
+    if (publicEntry)
+        return;
+    var html = document.documentElement;
+    html.classList.add('fx-auth-pending');
+    var style = document.createElement('style');
+    style.textContent = "\n    html.fx-auth-pending, html.fx-auth-pending body { background: #F9F6FB !important; }\n    html.fx-auth-pending body { visibility: hidden !important; }\n    html.fx-auth-pending::before {\n      content: ''; position: fixed; inset: 0; z-index: 2147483646;\n      background: #F9F6FB url('/Asset/frnxup-mark.svg') center calc(50% - 25px) / 76px 76px no-repeat;\n    }\n    html.fx-auth-pending::after {\n      content: 'Loading'; position: fixed; z-index: 2147483647;\n      top: calc(50% + 34px); left: 50%; transform: translateX(-50%);\n      color: #684A89; font: 600 14px system-ui, sans-serif; letter-spacing: .04em;\n      animation: frnxup-loading-pulse 1.2s ease-in-out infinite;\n    }\n    @keyframes frnxup-loading-pulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }\n  ";
+    document.head.appendChild(style);
+    // Never leave a visitor on an endless loader if a script or auth request fails.
+    window.__frnxupAuthGateTimer = window.setTimeout(function () {
+        if (!html.classList.contains('fx-auth-pending'))
+            return;
+        var next = location.pathname + location.search + location.hash;
+        var login = new URL('/Auth/index.html', location.origin);
+        login.searchParams.set('next', next || '/');
+        login.searchParams.set('sessionCheck', 'timeout');
+        location.replace(login.toString());
+    }, 12000);
 })();
 </script>
 
-  <script src="/js/theme.js?v=20261204-support-purple-v1"></script>
+  <script src="/js/theme.legacy.js?v=20261204-support-purple-v1"></script>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#301A3F"><title>Frnxup-Market · Buy and sell locally</title>
-  <link rel="stylesheet" href="/Css/app.css?v=20261204-support-purple-v1"><link rel="stylesheet" href="/Market/css/market.css?v=20261204-support-purple-v1">
+  <link rel="stylesheet" href="/Css/app.legacy.css?v=20261204-support-purple-v1"><link rel="stylesheet" href="/Market/css/market.legacy.css?v=20261204-support-purple-v1">
+<link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
+<link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
+<link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
 </head>
 <body data-market-page="browse">
   <div data-frnxup-shell></div>
@@ -74,6 +68,6 @@
     <section id="market-inbox-panel" class="market-results-section" hidden><div class="market-section-heading"><div><h2>Marketplace inbox</h2><p>Purchase requests and messages about your listings.</p></div></div><div id="market-inbox-list" class="market-inbox-list"><div class="market-empty">Sign in to view your marketplace inbox.</div></div></section>
     <div id="market-toast" class="market-toast" role="status" aria-live="polite"></div>
   </main>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="/js/config.js?v=20261204-support-purple-v1"></script><script src="/js/core.js?v=20261204-support-purple-v1"></script><script src="../js/layout.js?v=20261207-second-header-edge-v1"></script><script src="/Market/js/market.js?v=20261204-support-purple-v1"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+  <script src="/js/config.legacy.js?v=20261204-support-purple-v1"></script><script src="/js/core.legacy.js?v=20261204-support-purple-v1"></script><script src="../js/layout.legacy.js?v=20261207-second-header-edge-v1"></script><script src="/Market/js/market.legacy.js?v=20261204-support-purple-v1"></script>
 </body></html>
