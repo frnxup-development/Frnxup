@@ -52,6 +52,7 @@
     notifications: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
     reel: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3zM7 5l3-3M14 5l3-3M7 19l3 3M14 19l3 3"/>',
     market: '<path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2M9 12h.01M15 12h.01"/>',
+    ads: '<path d="M3 11v2a2 2 0 0 0 2 2h2l3 5h2l-2-5h2l8 3V6l-8 3H5a2 2 0 0 0-2 2Z"/><path d="M19 10a3 3 0 0 1 0 4"/>',
     profile: '<circle cx="12" cy="8" r="3.5"/><path d="M4 21a8 8 0 0 1 16 0"/>',
     edit: '<path d="m15 5 4 4M4 20l4.2-.9L19 8.3a2.1 2.1 0 0 0-3-3L5.2 16.1 4 20Z"/>',
     pages: '<path d="M4 10h16v10H4z"/><path d="m3 10 1.5-6h15L21 10"/><path d="M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M9 20v-5h6v5"/>',
@@ -89,6 +90,7 @@
     if (key === 'notifications') return current.startsWith(routePath('/Notifications/'));
     if (key === 'reel') return current.startsWith(routePath('/Reels/'));
     if (key === 'pages') return current.startsWith(routePath('/Pages/'));
+    if (key === 'ads') return current.startsWith(routePath('/Ads/'));
     return false;
   };
 
@@ -133,6 +135,7 @@
         <a class="fx-sidebar-link" data-sidebar-route="notifications" href="${appHref('/Notifications/index.html')}">${icon('notifications')}<span>Notifications</span><span class="fx-sidebar-badge" id="fx-sidebar-notifications-badge" hidden></span></a>
         <a class="fx-sidebar-link" data-sidebar-route="reels" href="${appHref('/Reels/index.html')}">${icon('reel')}<span>Reels</span></a>
         <a class="fx-sidebar-link" data-sidebar-route="market" href="${appHref('/Market/index.html')}">${icon('market')}<span>Frnxup Market</span></a>
+        <a class="fx-sidebar-link" data-sidebar-route="ads" href="${appHref('/Ads/index.html')}">${icon('ads')}<span>Advertise on Frnxup</span></a>
       </div>
       <div class="fx-sidebar-group">
         <span class="fx-sidebar-label">Your Frnxup</span>

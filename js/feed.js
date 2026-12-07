@@ -27,12 +27,12 @@ async function loadSuggestions(){
    const button=event.target.closest('[data-home-add-friend]');if(!button||button.disabled)return;
    const targetId=button.dataset.homeAddFriend;if(!targetId||!FX.user)return;
    button.disabled=true;button.textContent='Sending…';
-   const {data:requestId,error:requestError}=await FX.client.rpc('frnxup_send_friend_request',{p_receiver_id:targetId});
-   if(requestError||!requestId){
-     button.disabled=false;button.textContent='＋ Add friend';FX.toast(requestError?.message||'Friend request could not be sent.');return;
+   const {data:request,error:requestError}=await FX.client.from('friend_requests').insert({sender_id:FX.user.id,receiver_id:targetId}).select('id').single();
+   if(requestError&&requestError.code!=='23505'){
+     button.disabled=false;button.textContent='＋ Add friend';FX.toast(requestError.message||'Friend request could not be sent.');return;
    }
    button.textContent='Request sent ✓';button.classList.add('is-sent');button.removeAttribute('data-home-add-friend');button.disabled=true;
-   FX.toast('Friend request sent.');
+   FX.toast(requestError?'A friend request is already pending.':'Friend request sent.');
  };
 }
 async function loadRooms(){
@@ -107,6 +107,31 @@ function setupPostCaptions(host){
  if('requestAnimationFrame' in window)requestAnimationFrame(measure);else setTimeout(measure,0);
 }
 function pollMarkup(postId,poll,myVote,results){if(!poll)return '';const total=results.reduce((n,r)=>n+Number(r.vote_count||0),0),closed=new Date(poll.expires_at)<=new Date(),reveal=myVote!==undefined||closed;return `<div class="poll-widget"><div class="poll-question">${FX.esc(poll.question)}</div>${(poll.options||[]).map((label,index)=>{const r=results.find(x=>Number(x.option_index)===index),count=Number(r?.vote_count||0),pct=total?Math.round(count*100/total):0;return reveal?`<div class="poll-result"><span class="poll-result-bar" style="width:${pct}%"></span><div class="poll-result-label"><b>${FX.esc(label)} ${myVote===index?'✓':''}</b><span>${pct}% · ${count}</span></div></div>`:`<button class="poll-choice" data-poll-vote="${postId}" data-option="${index}">${FX.esc(label)}</button>`}).join('')}<div class="poll-meta">${total} vote${total===1?'':'s'} · ${closed?'Poll closed':`Closes ${FX.time(poll.expires_at)}`}</div></div>`}
+
+async function appendSponsoredAds(host){
+ try{
+  const {data:ads,error}=await FX.client.rpc('frnxup_ads_get_feed',{p_limit:2});
+  if(error||!ads?.length)return;
+  const cards=await Promise.all(ads.map(async ad=>{
+   let media='';if(ad.media_path){try{media=/^https:\/\//i.test(ad.media_path)?ad.media_path:await FX.mediaUrl(ad.media_path);}catch(_){}}
+   const destination=/^https:\/\//i.test(ad.destination_url||'')?ad.destination_url:'';
+   const mediaMarkup=media?(ad.media_type==='video'?`<video class="fx-sponsored-video" src="${FX.esc(media)}" controls playsinline preload="metadata"></video>`:`<a class="fx-sponsored-media" data-ad-click="${FX.esc(ad.campaign_id)}" data-ad-creative="${FX.esc(ad.creative_id)}" href="${FX.esc(destination||'#')}" ${destination?'target="_blank" rel="noopener noreferrer"':''}><img src="${FX.esc(media)}" alt="${FX.esc(ad.headline)}" loading="lazy"></a>`):'';
+   return `<article class="post-card fx-sponsored-ad" data-ad-card="${FX.esc(ad.campaign_id)}" data-ad-creative="${FX.esc(ad.creative_id)}"><div class="post-head"><div class="post-author"><div class="avatar">AD</div><div><b>${FX.esc(ad.business_name||'Sponsored')}</b><small>Sponsored · Advertisement</small></div></div><span class="fx-sponsored-label">Sponsored</span></div>${mediaMarkup}<div class="post-text"><b>${FX.esc(ad.headline)}</b>${ad.body?`<p>${FX.esc(ad.body)}</p>`:''}</div>${destination?`<a class="button primary fx-sponsored-cta" data-ad-click="${FX.esc(ad.campaign_id)}" data-ad-creative="${FX.esc(ad.creative_id)}" href="${FX.esc(destination)}" target="_blank" rel="noopener noreferrer">${FX.esc(ad.call_to_action||'Learn more')} ↗</a>`:''}</article>`;
+  }));
+  if(!cards.length)return;
+  const nodes=cards.join('');
+  const children=host.children;
+  const insertAt=Math.min(3,children.length);
+  if(children.length>insertAt)children[insertAt].insertAdjacentHTML('beforebegin',nodes);else host.insertAdjacentHTML('beforeend',nodes);
+  const adNodes=[...host.querySelectorAll('[data-ad-card]')].filter(n=>n.dataset.adTracked!=='1');
+  if('IntersectionObserver'in window){
+   const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){const el=entry.target;el.dataset.adTracked='1';FX.client.rpc('frnxup_ads_record_impression',{p_campaign_id:el.dataset.adCard,p_creative_id:el.dataset.adCreative}).catch(()=>{});observer.unobserve(el);}}),{threshold:.5});
+   adNodes.forEach(n=>observer.observe(n));
+  }else adNodes.forEach(n=>{n.dataset.adTracked='1';FX.client.rpc('frnxup_ads_record_impression',{p_campaign_id:n.dataset.adCard,p_creative_id:n.dataset.adCreative}).catch(()=>{});});
+  host.querySelectorAll('[data-ad-click]').forEach(link=>link.addEventListener('click',event=>{const href=link.href;if(!href||href.endsWith('#'))return;event.preventDefault();window.open(href,'_blank','noopener,noreferrer');FX.client.rpc('frnxup_ads_record_click',{p_campaign_id:link.dataset.adClick,p_creative_id:link.dataset.adCreative}).catch(()=>{});}));
+ }catch(_){/* Ads must never prevent the organic feed from rendering. */}
+}
+
 async function loadFeed(){
  const host=$('#feed-list');if(!host)return;if(!FX.client){FXStates.render(host,'configuration');return;}if(!FX.user){FXStates.empty(host,{title:'Sign in to see your feed',message:'Posts from friends and communities will appear here.'});return;}
  if(host.dataset.fxHasContent!=='true')FXStates.loading(host,{title:'Loading your feed',message:'Fetching the latest posts from your Frnxup community.'});
@@ -168,7 +193,7 @@ async function loadFeed(){
    const postCaption=p.body?(isReel?captionMarkup(p.body,'reel'):shouldCollapseCaption?captionMarkup(p.body):`<div class="post-text">${FX.esc(p.body)}</div>`):'';
    const myReaction=p.post_reactions?.find(reaction=>reaction.user_id===FX.user.id)?.reaction||'';const actions=isReel?'':(window.FXPostReactions?.markup(p.id,p.post_reactions||[],commentCounts.get(p.id)||0)||`<div class="post-actions"><button data-react="${p.id}">♡ Like</button><button data-comment="${p.id}">▢ Comment</button><button data-share="${p.id}">↗ Share</button></div>`);
    return `<article class="card post-card fx-post-card-${FX.esc(contentType)}" data-post="${p.id}" data-owner="${p.user_id}" data-content-type="${FX.esc(contentType)}" data-my-reaction="${FX.esc(myReaction)}"><div class="post-header"><a class="avatar" href="${authorLink}">${avatarUrl?`<img src="${FX.esc(avatarUrl)}" alt="">`:FX.esc(authorName.slice(0,2).toUpperCase())}</a><div class="post-head-copy"><div class="fx-post-author-line"><b><a href="${authorLink}">${FX.esc(authorName)}</a></b>${supportBadge}</div><small>@${FX.esc(p.profiles?.username||'member')} · ${FX.relative(p.created_at)} · ${FX.esc(p.visibility)}</small></div><button class="post-more" data-post-menu="${p.id}" aria-label="Post options" title="Post options">•••</button></div>${p.repost_of?`<div class="repost-label">↻ Reposted from ${FX.esc(repostAuthors.get(p.repost_of)?.display_name||repostAuthors.get(p.repost_of)?.username||'another member')}</div>`:''}${postCaption}${gallery}${pollMarkup(p.id,pollMap[p.id],votes[p.id],pResults)}${actions}</article>`;
- }).join('');FXStates.loaded(host);setupPostCaptions(host);observeFeedVideos(host);
+ }).join('');await appendSponsoredAds(host);FXStates.loaded(host);setupPostCaptions(host);observeFeedVideos(host);
 }
 async function createPost(){
  const body=$('#post-content').value.trim(),files=[...($('#post-media').files||[])],visibility=$('#post-visibility').value,msg=$('#post-message'),pollActive=!$('#poll-builder').hidden,question=$('#poll-question').value.trim(),options=[...document.querySelectorAll('.poll-option')].map(x=>x.value.trim()).filter(Boolean);
