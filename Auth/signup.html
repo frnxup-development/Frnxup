@@ -1,18 +1,30 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script src="/js/frnxup-legacy-compat.js?v=20261207-legacy-compat-v1"></script>
+
+<script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
+
+<script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
+
+<script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
+
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#FAF7FC">
   <meta name="description" content="Create your Frnxup account.">
   <title>Sign up · Frnxup</title>
   <link rel="icon" href="../Asset/frnxup-mark.svg">
-  <link rel="stylesheet" href="../Css/app.css?v=20261204-support-purple-v1">
-  <link rel="stylesheet" href="../Css/auth.css?v=20261204-support-purple-v1">
-  <link rel="stylesheet" href="../Css/content-states.css?v=20261204-support-purple-v1">
+  <link rel="stylesheet" href="../Css/app.legacy.css?v=20261204-support-purple-v1">
+  <link rel="stylesheet" href="../Css/auth.legacy.css?v=20261204-support-purple-v1">
+  <link rel="stylesheet" href="../Css/content-states.legacy.css?v=20261204-support-purple-v1">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://unpkg.com" crossorigin>
-<link rel="stylesheet" href="../Css/frnxup-wordmark.css?v=20261204-support-purple-v1"></head>
+<link rel="stylesheet" href="../Css/frnxup-wordmark.legacy.css?v=20261204-support-purple-v1"><link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
+<link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
+<link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
+<link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
+</head>
 <body class="auth-screen">
   <main class="auth-layout">
     <a class="auth-brand" href="/Auth/index.html" aria-label="Frnxup sign up">
@@ -72,409 +84,622 @@
   </main>
 
   <div class="toast" id="fx-toast"></div>
-  <script>
-    (() => {
-      'use strict';
-
-      const $ = (selector) => document.querySelector(selector);
-      const form = $('#signup-form');
-      const button = $('#signup');
-      const status = $('#signup-msg');
-      const retryButton = $('#signup-retry');
-      const stateHost = document.createElement('div');
-      stateHost.id = 'signup-animated-state';
-      stateHost.className = 'signup-animated-state';
-      stateHost.hidden = true;
-      stateHost.setAttribute('role', 'status');
-      stateHost.setAttribute('aria-live', 'polite');
-      status?.insertAdjacentElement('afterend', stateHost);
-      const rememberCheckbox = $('#remember-device');
-      const year = $('#auth-year');
-      const ASSET_VERSION = 'frnxup-signup-20261122-r7';
-      const REMEMBER_DEVICE_KEY = 'frnxup_remember_device';
-      const loaded = Object.create(null);
-      let signupClient = null;
-      let initializing = false;
-      let handlerReady = false;
-      let pendingSignupRequest = null;
-
-      if (year) year.textContent = new Date().getFullYear();
-
-      const setMessage = (message, kind = 'info') => {
-        if (!status) return;
+  <script data-frnxup-legacy-js-built="1">var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) {
+            try {
+                step(generator.next(value));
+            }
+            catch (e) {
+                reject(e);
+            }
+        }
+        function rejected(value) {
+            try {
+                step(generator["throw"](value));
+            }
+            catch (e) {
+                reject(e);
+            }
+        }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+var __generator = (this && this.__generator) || function (thisArg, body) {
+    var _ = { label: 0, sent: function () {
+            if (t[0] & 1)
+                throw t[1];
+            return t[1];
+        }, trys: [], ops: [] }, f, y, t, g = Object.create((typeof Iterator === "function" ? Iterator : Object).prototype);
+    return g.next = verb(0), g["throw"] = verb(1), g["return"] = verb(2), typeof Symbol === "function" && (g[Symbol.iterator] = function () { return this; }), g;
+    function verb(n) { return function (v) { return step([n, v]); }; }
+    function step(op) {
+        if (f)
+            throw new TypeError("Generator is already executing.");
+        while (g && (g = 0, op[0] && (_ = 0)), _)
+            try {
+                if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done)
+                    return t;
+                if (y = 0, t)
+                    op = [op[0] & 2, t.value];
+                switch (op[0]) {
+                    case 0:
+                    case 1:
+                        t = op;
+                        break;
+                    case 4:
+                        _.label++;
+                        return { value: op[1], done: false };
+                    case 5:
+                        _.label++;
+                        y = op[1];
+                        op = [0];
+                        continue;
+                    case 7:
+                        op = _.ops.pop();
+                        _.trys.pop();
+                        continue;
+                    default:
+                        if (!(t = _.trys, t = t.length > 0 && t[t.length - 1]) && (op[0] === 6 || op[0] === 2)) {
+                            _ = 0;
+                            continue;
+                        }
+                        if (op[0] === 3 && (!t || (op[1] > t[0] && op[1] < t[3]))) {
+                            _.label = op[1];
+                            break;
+                        }
+                        if (op[0] === 6 && _.label < t[1]) {
+                            _.label = t[1];
+                            t = op;
+                            break;
+                        }
+                        if (t && _.label < t[2]) {
+                            _.label = t[2];
+                            _.ops.push(op);
+                            break;
+                        }
+                        if (t[2])
+                            _.ops.pop();
+                        _.trys.pop();
+                        continue;
+                }
+                op = body.call(thisArg, _);
+            }
+            catch (e) {
+                op = [6, e];
+                y = 0;
+            }
+            finally {
+                f = t = 0;
+            }
+        if (op[0] & 5)
+            throw op[1];
+        return { value: op[0] ? op[1] : void 0, done: true };
+    }
+};
+(function () {
+    'use strict';
+    var $ = function (selector) { return document.querySelector(selector); };
+    var form = $('#signup-form');
+    var button = $('#signup');
+    var status = $('#signup-msg');
+    var retryButton = $('#signup-retry');
+    var stateHost = document.createElement('div');
+    stateHost.id = 'signup-animated-state';
+    stateHost.className = 'signup-animated-state';
+    stateHost.hidden = true;
+    stateHost.setAttribute('role', 'status');
+    stateHost.setAttribute('aria-live', 'polite');
+    status === null || status === void 0 ? void 0 : status.insertAdjacentElement('afterend', stateHost);
+    var rememberCheckbox = $('#remember-device');
+    var year = $('#auth-year');
+    var ASSET_VERSION = 'frnxup-signup-20261122-r7';
+    var REMEMBER_DEVICE_KEY = 'frnxup_remember_device';
+    var loaded = Object.create(null);
+    var signupClient = null;
+    var initializing = false;
+    var handlerReady = false;
+    var pendingSignupRequest = null;
+    if (year)
+        year.textContent = new Date().getFullYear();
+    var setMessage = function (message, kind) {
+        var _a;
+        if (kind === void 0) {
+            kind = 'info';
+        }
+        if (!status)
+            return;
         status.textContent = message;
         status.dataset.kind = kind;
-        const lower = String(message || '').toLowerCase();
-        let state = '';
-        if (kind === 'success') state = 'success';
-        else if (kind === 'info' && /(connecting|creating your|preparing registration|still connecting)/.test(lower)) state = 'loading';
-        else if (kind === 'error' && /(offline|no internet)/.test(lower)) state = 'offline';
-        else if (kind === 'error' && /(timeout|taking too long|not received a response)/.test(lower)) state = 'slow';
-        else if (kind === 'error' && /(configuration|not configured|missing or incomplete)/.test(lower)) state = 'configuration';
-        else if (kind === 'error' && /(network|connection|could not connect|unavailable|failed to fetch|service could not connect)/.test(lower)) state = 'connection';
-        const types = { loading: ['loading.gif','Preparing your secure account connection'], offline: ['offline.gif','Your device is offline'], slow: ['slow.gif','The registration request timed out'], configuration: ['server.gif','Registration service configuration problem'], connection: ['connection.gif','A connection problem interrupted registration'], success: ['success.gif','Registration status'] };
-        const definition = types[state];
+        var lower = String(message || '').toLowerCase();
+        var state = '';
+        if (kind === 'success')
+            state = 'success';
+        else if (kind === 'info' && /(connecting|creating your|preparing registration|still connecting)/.test(lower))
+            state = 'loading';
+        else if (kind === 'error' && /(offline|no internet)/.test(lower))
+            state = 'offline';
+        else if (kind === 'error' && /(timeout|taking too long|not received a response)/.test(lower))
+            state = 'slow';
+        else if (kind === 'error' && /(configuration|not configured|missing or incomplete)/.test(lower))
+            state = 'configuration';
+        else if (kind === 'error' && /(network|connection|could not connect|unavailable|failed to fetch|service could not connect)/.test(lower))
+            state = 'connection';
+        var types = { loading: ['loading.gif', 'Preparing your secure account connection'], offline: ['offline.gif', 'Your device is offline'], slow: ['slow.gif', 'The registration request timed out'], configuration: ['server.gif', 'Registration service configuration problem'], connection: ['connection.gif', 'A connection problem interrupted registration'], success: ['success.gif', 'Registration status'] };
+        var definition = types[state];
         if (!definition || !stateHost) {
-          if (stateHost) { stateHost.hidden = true; stateHost.replaceChildren(); }
-          status.hidden = false;
-          return;
-        }
-        const reducedMotion = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-        const image = document.createElement('img');
-        image.className = 'fx-state-gif';
-        image.width = 64; image.height = 64; image.alt = '';
-        image.src = `../Asset/States/${reducedMotion ? definition[0].replace('.gif','.png') : definition[0]}`;
-        const copy = document.createElement('div'); copy.className = 'fx-state-copy';
-        const title = document.createElement('b'); title.textContent = definition[1];
-        const detail = document.createElement('span'); detail.textContent = message;
-        copy.append(title, detail);
-        const card = document.createElement('section'); card.className = 'fx-state-card is-inline'; card.setAttribute('aria-live','polite'); card.append(image,copy);
-        stateHost.replaceChildren(card); stateHost.hidden = false; status.hidden = true;
-      };
-
-      const setRememberChoice = () => {
-        try {
-          localStorage.setItem(REMEMBER_DEVICE_KEY, rememberCheckbox?.checked ? '1' : '0');
-        } catch (_) {
-          // Session storage remains available as a fallback when local storage is blocked.
-        }
-      };
-
-      const getStore = (name) => {
-        try { return window[name] || null; } catch (_) { return null; }
-      };
-      const safeGet = (storage, key) => {
-        try { return storage ? storage.getItem(key) : null; } catch (_) { return null; }
-      };
-
-      // Match the storage adapter used by Frnxup's main Supabase client:
-      // remembered sessions live in localStorage; ordinary sessions in sessionStorage.
-      const authStorage = {
-        getItem(key) {
-          const local = getStore('localStorage');
-          const session = getStore('sessionStorage');
-          const choice = safeGet(local, REMEMBER_DEVICE_KEY);
-          if (choice === '1') return safeGet(local, key);
-          if (choice === '0') return safeGet(session, key);
-          const legacy = safeGet(local, key);
-          return legacy !== null ? legacy : safeGet(session, key);
-        },
-        setItem(key, value) {
-          const local = getStore('localStorage');
-          const session = getStore('sessionStorage');
-          const remember = safeGet(local, REMEMBER_DEVICE_KEY) === '1';
-          const target = remember ? local : session;
-          const other = remember ? session : local;
-          try { target?.setItem(key, value); } catch (_) {
-            try { session?.setItem(key, value); } catch (_) {}
-          }
-          try { other?.removeItem(key); } catch (_) {}
-        },
-        removeItem(key) {
-          try { getStore('localStorage')?.removeItem(key); } catch (_) {}
-          try { getStore('sessionStorage')?.removeItem(key); } catch (_) {}
-        }
-      };
-
-      const loadScript = (source, key, timeoutMs = 30000) => {
-        if (loaded[key]) return Promise.resolve();
-        return new Promise((resolve, reject) => {
-          const script = document.createElement('script');
-          let settled = false;
-          const timer = window.setTimeout(() => finish(new Error('Timed out while loading ' + key + '.')), timeoutMs);
-          const finish = (error) => {
-            if (settled) return;
-            settled = true;
-            window.clearTimeout(timer);
-            script.onload = null;
-            script.onerror = null;
-            if (error) {
-              script.remove();
-              reject(error);
-            } else {
-              loaded[key] = true;
-              resolve();
+            if (stateHost) {
+                stateHost.hidden = true;
+                stateHost.replaceChildren();
             }
-          };
-          script.async = false;
-          script.src = source;
-          script.onload = () => finish();
-          script.onerror = () => finish(new Error('Could not download ' + key + '.'));
-          document.head.appendChild(script);
-        });
-      };
-
-      async function loadSupabaseSdk() {
-        if (window.supabase && typeof window.supabase.createClient === 'function') return;
-        const cdnUrls = [
-          'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js',
-          'https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js'
-        ];
-        let lastError = null;
-        for (let i = 0; i < cdnUrls.length; i += 1) {
-          try {
-            const url = new URL(cdnUrls[i]);
-            url.searchParams.set('fxv', ASSET_VERSION);
-            await loadScript(url.toString(), 'supabase-sdk-' + i, 35000);
-            if (window.supabase && typeof window.supabase.createClient === 'function') return;
-            throw new Error('The Supabase browser library did not expose createClient.');
-          } catch (error) {
-            lastError = error;
-          }
+            status.hidden = false;
+            return;
         }
-        throw lastError || new Error('The Supabase browser library could not be loaded.');
-      }
-
-      function makeNextPath() {
-        const requested = new URLSearchParams(location.search).get('next');
-        const raw = requested || '/index.html';
+        var reducedMotion = !!((_a = window.matchMedia) === null || _a === void 0 ? void 0 : _a.call(window, '(prefers-reduced-motion: reduce)').matches);
+        var image = document.createElement('img');
+        image.className = 'fx-state-gif';
+        image.width = 64;
+        image.height = 64;
+        image.alt = '';
+        image.src = "../Asset/States/".concat(reducedMotion ? definition[0].replace('.gif', '.png') : definition[0]);
+        var copy = document.createElement('div');
+        copy.className = 'fx-state-copy';
+        var title = document.createElement('b');
+        title.textContent = definition[1];
+        var detail = document.createElement('span');
+        detail.textContent = message;
+        copy.append(title, detail);
+        var card = document.createElement('section');
+        card.className = 'fx-state-card is-inline';
+        card.setAttribute('aria-live', 'polite');
+        card.append(image, copy);
+        stateHost.replaceChildren(card);
+        stateHost.hidden = false;
+        status.hidden = true;
+    };
+    var setRememberChoice = function () {
         try {
-          const target = new URL(raw, location.origin);
-          if (target.origin !== location.origin || !target.pathname.startsWith('/')) return '/index.html';
-          if (target.pathname === '/Auth/index.html' || target.pathname.startsWith('/Auth/')) return '/index.html';
-          if (target.pathname.startsWith('/Admin/')) return '/index.html';
-          return target.pathname + target.search + target.hash;
-        } catch (_) { return '/index.html'; }
-      }
-
-      function carryNextToLogin() {
-        const requested = new URLSearchParams(location.search).get('next');
-        const link = $('#switch-to-login');
-        if (!requested || !link) return;
+            localStorage.setItem(REMEMBER_DEVICE_KEY, (rememberCheckbox === null || rememberCheckbox === void 0 ? void 0 : rememberCheckbox.checked) ? '1' : '0');
+        }
+        catch (_) {
+            // Session storage remains available as a fallback when local storage is blocked.
+        }
+    };
+    var getStore = function (name) {
         try {
-          const target = new URL(link.getAttribute('href'), location.href);
-          target.searchParams.set('next', requested);
-          link.href = target.pathname + target.search + target.hash;
-        } catch (_) {}
-      }
-
-      function readableSignupError(error) {
-        const message = String(error?.message || error || '').trim();
-        const lower = `${error?.code || ''} ${message}`.toLowerCase();
+            return window[name] || null;
+        }
+        catch (_) {
+            return null;
+        }
+    };
+    var safeGet = function (storage, key) {
+        try {
+            return storage ? storage.getItem(key) : null;
+        }
+        catch (_) {
+            return null;
+        }
+    };
+    // Match the storage adapter used by Frnxup's main Supabase client:
+    // remembered sessions live in localStorage; ordinary sessions in sessionStorage.
+    var authStorage = {
+        getItem: function (key) {
+            var local = getStore('localStorage');
+            var session = getStore('sessionStorage');
+            var choice = safeGet(local, REMEMBER_DEVICE_KEY);
+            if (choice === '1')
+                return safeGet(local, key);
+            if (choice === '0')
+                return safeGet(session, key);
+            var legacy = safeGet(local, key);
+            return legacy !== null ? legacy : safeGet(session, key);
+        },
+        setItem: function (key, value) {
+            var local = getStore('localStorage');
+            var session = getStore('sessionStorage');
+            var remember = safeGet(local, REMEMBER_DEVICE_KEY) === '1';
+            var target = remember ? local : session;
+            var other = remember ? session : local;
+            try {
+                target === null || target === void 0 ? void 0 : target.setItem(key, value);
+            }
+            catch (_) {
+                try {
+                    session === null || session === void 0 ? void 0 : session.setItem(key, value);
+                }
+                catch (_) { }
+            }
+            try {
+                other === null || other === void 0 ? void 0 : other.removeItem(key);
+            }
+            catch (_) { }
+        },
+        removeItem: function (key) {
+            var _a, _b;
+            try {
+                (_a = getStore('localStorage')) === null || _a === void 0 ? void 0 : _a.removeItem(key);
+            }
+            catch (_) { }
+            try {
+                (_b = getStore('sessionStorage')) === null || _b === void 0 ? void 0 : _b.removeItem(key);
+            }
+            catch (_) { }
+        }
+    };
+    var loadScript = function (source, key, timeoutMs) {
+        if (timeoutMs === void 0) {
+            timeoutMs = 30000;
+        }
+        if (loaded[key])
+            return Promise.resolve();
+        return new Promise(function (resolve, reject) {
+            var script = document.createElement('script');
+            var settled = false;
+            var timer = window.setTimeout(function () { return finish(new Error('Timed out while loading ' + key + '.')); }, timeoutMs);
+            var finish = function (error) {
+                if (settled)
+                    return;
+                settled = true;
+                window.clearTimeout(timer);
+                script.onload = null;
+                script.onerror = null;
+                if (error) {
+                    script.remove();
+                    reject(error);
+                }
+                else {
+                    loaded[key] = true;
+                    resolve();
+                }
+            };
+            script.async = false;
+            script.src = source;
+            script.onload = function () { return finish(); };
+            script.onerror = function () { return finish(new Error('Could not download ' + key + '.')); };
+            document.head.appendChild(script);
+        });
+    };
+    function loadSupabaseSdk() {
+        return __awaiter(this, void 0, void 0, function () {
+            var cdnUrls, lastError, i, url, error_1;
+            return __generator(this, function (_a) {
+                switch (_a.label) {
+                    case 0:
+                        if (window.supabase && typeof window.supabase.createClient === 'function')
+                            return [2 /*return*/];
+                        cdnUrls = [
+                            'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js',
+                            'https://unpkg.com/@supabase/supabase-js@2.120.0/dist/umd/supabase.js'
+                        ];
+                        lastError = null;
+                        i = 0;
+                        _a.label = 1;
+                    case 1:
+                        if (!(i < cdnUrls.length))
+                            return [3 /*break*/, 6];
+                        _a.label = 2;
+                    case 2:
+                        _a.trys.push([2, 4, , 5]);
+                        url = new URL(cdnUrls[i]);
+                        url.searchParams.set('fxv', ASSET_VERSION);
+                        return [4 /*yield*/, loadScript(url.toString(), 'supabase-sdk-' + i, 35000)];
+                    case 3:
+                        _a.sent();
+                        if (window.supabase && typeof window.supabase.createClient === 'function')
+                            return [2 /*return*/];
+                        throw new Error('The Supabase browser library did not expose createClient.');
+                    case 4:
+                        error_1 = _a.sent();
+                        lastError = error_1;
+                        return [3 /*break*/, 5];
+                    case 5:
+                        i += 1;
+                        return [3 /*break*/, 1];
+                    case 6: throw lastError || new Error('The Supabase browser library could not be loaded.');
+                }
+            });
+        });
+    }
+    function makeNextPath() {
+        var requested = new URLSearchParams(location.search).get('next');
+        var raw = requested || '/index.html';
+        try {
+            var target = new URL(raw, location.origin);
+            if (target.origin !== location.origin || !target.pathname.startsWith('/'))
+                return '/index.html';
+            if (target.pathname === '/Auth/index.html' || target.pathname.startsWith('/Auth/'))
+                return '/index.html';
+            if (target.pathname.startsWith('/Admin/'))
+                return '/index.html';
+            return target.pathname + target.search + target.hash;
+        }
+        catch (_) {
+            return '/index.html';
+        }
+    }
+    function carryNextToLogin() {
+        var requested = new URLSearchParams(location.search).get('next');
+        var link = $('#switch-to-login');
+        if (!requested || !link)
+            return;
+        try {
+            var target = new URL(link.getAttribute('href'), location.href);
+            target.searchParams.set('next', requested);
+            link.href = target.pathname + target.search + target.hash;
+        }
+        catch (_) { }
+    }
+    function readableSignupError(error) {
+        var message = String((error === null || error === void 0 ? void 0 : error.message) || error || '').trim();
+        var lower = "".concat((error === null || error === void 0 ? void 0 : error.code) || '', " ").concat(message).toLowerCase();
         if (lower.includes('frnxup registration is temporarily disabled') || lower.includes('registration is temporarily disabled')) {
-          return 'New account registration is temporarily disabled by Frnxup administrators.';
+            return 'New account registration is temporarily disabled by Frnxup administrators.';
         }
         if (lower.includes('user already registered') || lower.includes('already been registered') || lower.includes('email_exists')) {
-          return 'This email may already have a Frnxup account. Try logging in or use Forgot password.';
+            return 'This email may already have a Frnxup account. Try logging in or use Forgot password.';
         }
         if (lower.includes('username') && (lower.includes('duplicate') || lower.includes('already') || lower.includes('unique'))) {
-          return 'That username may already be taken. Please choose another username.';
+            return 'That username may already be taken. Please choose another username.';
         }
         if (lower.includes('password') && (lower.includes('weak') || lower.includes('short') || lower.includes('at least'))) {
-          return 'Please choose a stronger password that meets the password requirements.';
+            return 'Please choose a stronger password that meets the password requirements.';
         }
         if (lower.includes('invalid email') || lower.includes('email address')) {
-          return 'Please check that your email address is valid.';
+            return 'Please check that your email address is valid.';
         }
         if (lower.includes('rate limit') || lower.includes('too many requests') || lower.includes('email_send_rate_limit')) {
-          return 'Too many registration or confirmation emails were requested. Please wait a little and try again.';
+            return 'Too many registration or confirmation emails were requested. Please wait a little and try again.';
         }
         if (lower.includes('failed to fetch') || lower.includes('network') || lower.includes('load failed') || lower.includes('connection')) {
-          return 'A network problem interrupted registration. Your entries are still here. Check your connection and try again.';
+            return 'A network problem interrupted registration. Your entries are still here. Check your connection and try again.';
         }
         if (lower.includes('database error saving new user') || lower.includes('error creating user') || lower.includes('trigger')) {
-          return 'Frnxup could not finish creating your member profile. Please try again later. If this continues, contact Frnxup support.';
+            return 'Frnxup could not finish creating your member profile. Please try again later. If this continues, contact Frnxup support.';
         }
         return message ? message.slice(0, 240) : 'Unable to create your account. Your entries are still here; please try again.';
-      }
-
-      function attachSignupHandler() {
-        if (handlerReady || !form || !signupClient?.auth?.signUp) return;
+    }
+    function attachSignupHandler() {
+        var _this = this;
+        var _a;
+        if (handlerReady || !form || !((_a = signupClient === null || signupClient === void 0 ? void 0 : signupClient.auth) === null || _a === void 0 ? void 0 : _a.signUp))
+            return;
         handlerReady = true;
         window.__FRNXUP_SIGNUP_HANDLER_READY = true;
-
-        form.addEventListener('submit', async (event) => {
-          event.preventDefault();
-          if (pendingSignupRequest) {
-            setMessage('Your previous registration is still processing. Please check your email or try logging in before submitting again.', 'info');
-            return;
-          }
-
-          const usernameField = $('#username');
-          const emailField = $('#signup-email');
-          const passwordField = $('#new-password');
-          const username = (usernameField?.value || '').trim().replace(/^@/, '').toLowerCase();
-          const email = (emailField?.value || '').trim().toLowerCase();
-          const password = passwordField?.value || '';
-          const countryField = $('#signup-country-code');
-          const countryCode = (countryField?.value || '').trim().toUpperCase();
-          const countryName = countryField?.selectedOptions?.[0]?.textContent?.trim() || '';
-
-          if (!/^[A-Z]{2}$/.test(countryCode) || !countryName || countryName === 'Select your country') {
-            setMessage('Please select your country.', 'error');
-            countryField?.focus();
-            return;
-          }
-          if (!/^[a-z0-9_]{3,24}$/.test(username)) {
-            setMessage('Username must be 3–24 characters using letters, numbers or underscore.', 'error');
-            usernameField?.focus();
-            return;
-          }
-          if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 254) {
-            setMessage('Enter a valid email address.', 'error');
-            emailField?.focus();
-            return;
-          }
-          if (password.length < 8) {
-            setMessage('Password must contain at least 8 characters.', 'error');
-            passwordField?.focus();
-            return;
-          }
-          if (navigator.onLine === false) {
-            setMessage('Your device appears to be offline. Connect to the internet and try again. Your entries will remain here.', 'error');
-            return;
-          }
-
-          setRememberChoice();
-          const originalLabel = button?.textContent || 'Create account';
-          if (button) {
-            button.disabled = true;
-            button.setAttribute('aria-busy', 'true');
-            button.textContent = 'Creating account…';
-          }
-          setMessage('Creating your Frnxup account…', 'info');
-
-          let timeoutId = null;
-          try {
-            const confirmationUrl = new URL('/Auth/confirmed.html', location.origin);
-            confirmationUrl.searchParams.set('next', makeNextPath());
-            const request = signupClient.auth.signUp({
-              email,
-              password,
-              options: {
-                emailRedirectTo: confirmationUrl.toString(),
-                data: { username, country_code: countryCode, country_name: countryName }
-              }
+        form.addEventListener('submit', function (event) {
+            return __awaiter(_this, void 0, void 0, function () {
+                var usernameField, emailField, passwordField, username, email, password, countryField, countryCode, countryName, originalLabel, timeoutId, confirmationUrl, request_1, outcome, _a, data, error, error_2;
+                var _b, _c, _d;
+                return __generator(this, function (_e) {
+                    switch (_e.label) {
+                        case 0:
+                            event.preventDefault();
+                            if (pendingSignupRequest) {
+                                setMessage('Your previous registration is still processing. Please check your email or try logging in before submitting again.', 'info');
+                                return [2 /*return*/];
+                            }
+                            usernameField = $('#username');
+                            emailField = $('#signup-email');
+                            passwordField = $('#new-password');
+                            username = ((usernameField === null || usernameField === void 0 ? void 0 : usernameField.value) || '').trim().replace(/^@/, '').toLowerCase();
+                            email = ((emailField === null || emailField === void 0 ? void 0 : emailField.value) || '').trim().toLowerCase();
+                            password = (passwordField === null || passwordField === void 0 ? void 0 : passwordField.value) || '';
+                            countryField = $('#signup-country-code');
+                            countryCode = ((countryField === null || countryField === void 0 ? void 0 : countryField.value) || '').trim().toUpperCase();
+                            countryName = ((_d = (_c = (_b = countryField === null || countryField === void 0 ? void 0 : countryField.selectedOptions) === null || _b === void 0 ? void 0 : _b[0]) === null || _c === void 0 ? void 0 : _c.textContent) === null || _d === void 0 ? void 0 : _d.trim()) || '';
+                            if (!/^[A-Z]{2}$/.test(countryCode) || !countryName || countryName === 'Select your country') {
+                                setMessage('Please select your country.', 'error');
+                                countryField === null || countryField === void 0 ? void 0 : countryField.focus();
+                                return [2 /*return*/];
+                            }
+                            if (!/^[a-z0-9_]{3,24}$/.test(username)) {
+                                setMessage('Username must be 3–24 characters using letters, numbers or underscore.', 'error');
+                                usernameField === null || usernameField === void 0 ? void 0 : usernameField.focus();
+                                return [2 /*return*/];
+                            }
+                            if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 254) {
+                                setMessage('Enter a valid email address.', 'error');
+                                emailField === null || emailField === void 0 ? void 0 : emailField.focus();
+                                return [2 /*return*/];
+                            }
+                            if (password.length < 8) {
+                                setMessage('Password must contain at least 8 characters.', 'error');
+                                passwordField === null || passwordField === void 0 ? void 0 : passwordField.focus();
+                                return [2 /*return*/];
+                            }
+                            if (navigator.onLine === false) {
+                                setMessage('Your device appears to be offline. Connect to the internet and try again. Your entries will remain here.', 'error');
+                                return [2 /*return*/];
+                            }
+                            setRememberChoice();
+                            originalLabel = (button === null || button === void 0 ? void 0 : button.textContent) || 'Create account';
+                            if (button) {
+                                button.disabled = true;
+                                button.setAttribute('aria-busy', 'true');
+                                button.textContent = 'Creating account…';
+                            }
+                            setMessage('Creating your Frnxup account…', 'info');
+                            timeoutId = null;
+                            _e.label = 1;
+                        case 1:
+                            _e.trys.push([1, 3, 4, 5]);
+                            confirmationUrl = new URL('/Auth/confirmed.html', location.origin);
+                            confirmationUrl.searchParams.set('next', makeNextPath());
+                            request_1 = signupClient.auth.signUp({
+                                email: email,
+                                password: password,
+                                options: {
+                                    emailRedirectTo: confirmationUrl.toString(),
+                                    data: { username: username, country_code: countryCode, country_name: countryName }
+                                }
+                            });
+                            pendingSignupRequest = request_1;
+                            request_1.then(function () {
+                                if (pendingSignupRequest === request_1)
+                                    pendingSignupRequest = null;
+                            }, function () {
+                                if (pendingSignupRequest === request_1)
+                                    pendingSignupRequest = null;
+                            });
+                            return [4 /*yield*/, Promise.race([
+                                    request_1.then(function (value) { return ({ value: value }); }, function (error) { return ({ error: error }); }),
+                                    new Promise(function (resolve) { timeoutId = window.setTimeout(function () { return resolve({ timedOut: true }); }, 30000); })
+                                ])];
+                        case 2:
+                            outcome = _e.sent();
+                            if (outcome.timedOut) {
+                                throw new Error('Frnxup has not received a response yet. Your details are still here. Check your email or try logging in before submitting again.');
+                            }
+                            if (outcome.error)
+                                throw outcome.error;
+                            _a = outcome.value || {}, data = _a.data, error = _a.error;
+                            if (error)
+                                throw error;
+                            if (!(data === null || data === void 0 ? void 0 : data.user))
+                                throw new Error('Frnxup did not return a new account record. Please try again.');
+                            if (Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+                                setMessage('This email may already have a Frnxup account. Try logging in or use Forgot password.', 'error');
+                                return [2 /*return*/];
+                            }
+                            if (data.session) {
+                                setMessage('Your account is ready. Opening Frnxup…', 'success');
+                                location.replace(makeNextPath());
+                                return [2 /*return*/];
+                            }
+                            setMessage("Account created. Check ".concat(email, " for the confirmation email, then return here to log in."), 'success');
+                            return [3 /*break*/, 5];
+                        case 3:
+                            error_2 = _e.sent();
+                            setMessage(readableSignupError(error_2), 'error');
+                            return [3 /*break*/, 5];
+                        case 4:
+                            if (timeoutId)
+                                window.clearTimeout(timeoutId);
+                            if (button) {
+                                button.disabled = false;
+                                button.removeAttribute('aria-busy');
+                                button.textContent = originalLabel;
+                            }
+                            return [7 /*endfinally*/];
+                        case 5: return [2 /*return*/];
+                    }
+                });
             });
-            pendingSignupRequest = request;
-            request.then(() => {
-              if (pendingSignupRequest === request) pendingSignupRequest = null;
-            }, () => {
-              if (pendingSignupRequest === request) pendingSignupRequest = null;
-            });
-
-            const outcome = await Promise.race([
-              request.then(value => ({ value }), error => ({ error })),
-              new Promise(resolve => { timeoutId = window.setTimeout(() => resolve({ timedOut: true }), 30000); })
-            ]);
-            if (outcome.timedOut) {
-              throw new Error('Frnxup has not received a response yet. Your details are still here. Check your email or try logging in before submitting again.');
-            }
-            if (outcome.error) throw outcome.error;
-            const { data, error } = outcome.value || {};
-            if (error) throw error;
-            if (!data?.user) throw new Error('Frnxup did not return a new account record. Please try again.');
-            if (Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-              setMessage('This email may already have a Frnxup account. Try logging in or use Forgot password.', 'error');
-              return;
-            }
-            if (data.session) {
-              setMessage('Your account is ready. Opening Frnxup…', 'success');
-              location.replace(makeNextPath());
-              return;
-            }
-            setMessage(`Account created. Check ${email} for the confirmation email, then return here to log in.`, 'success');
-          } catch (error) {
-            setMessage(readableSignupError(error), 'error');
-          } finally {
-            if (timeoutId) window.clearTimeout(timeoutId);
-            if (button) {
-              button.disabled = false;
-              button.removeAttribute('aria-busy');
-              button.textContent = originalLabel;
-            }
-          }
         });
-
         if (button) {
-          button.disabled = false;
-          button.removeAttribute('aria-busy');
-          button.textContent = 'Create account';
-        }
-        setMessage('Secure registration is ready.', 'success');
-        window.setTimeout(() => {
-          if (status?.textContent === 'Secure registration is ready.') setMessage('');
-        }, 1800);
-      }
-
-      async function initializeRegistration() {
-        if (initializing || handlerReady) return;
-        initializing = true;
-        if (button) {
-          button.disabled = true;
-          button.setAttribute('aria-busy', 'true');
-          button.textContent = 'Preparing registration…';
-        }
-        if (retryButton) retryButton.hidden = true;
-        setMessage('Connecting to Frnxup account services…', 'info');
-
-        try {
-          await loadSupabaseSdk();
-
-          if (!window.FRNXUP_CONFIG) {
-            const configUrl = new URL('../js/config.js', document.baseURI);
-            configUrl.searchParams.set('v', ASSET_VERSION);
-            await loadScript(configUrl.toString(), 'frnxup-config', 20000);
-          }
-          const config = window.FRNXUP_CONFIG || {};
-          if (!config.SUPABASE_URL || !config.SUPABASE_ANON_KEY) {
-            throw new Error('Frnxup public configuration is missing or incomplete.');
-          }
-
-          if (!signupClient) {
-            signupClient = window.supabase.createClient(config.SUPABASE_URL, config.SUPABASE_ANON_KEY, {
-              auth: {
-                storage: authStorage,
-                persistSession: true,
-                autoRefreshToken: true,
-                detectSessionInUrl: true
-              }
-            });
-          }
-          if (!signupClient?.auth?.signUp) throw new Error('The account service did not initialize correctly.');
-
-          // Keep the user's remember-device selection in sync with the main app.
-          const savedChoice = safeGet(getStore('localStorage'), REMEMBER_DEVICE_KEY);
-          if (rememberCheckbox && savedChoice !== null) rememberCheckbox.checked = savedChoice === '1';
-          carryNextToLogin();
-          attachSignupHandler();
-
-          // Already-authenticated users should go straight into the site.
-          signupClient.auth.getSession().then(({ data, error }) => {
-            if (!error && data?.session?.user) location.replace(makeNextPath());
-          }).catch(() => {});
-        } catch (error) {
-          console.error('[Frnxup registration initialization]', error);
-          setMessage('Frnxup account services could not connect. Please check your internet connection and tap Retry. Your entries are safe.', 'error');
-          if (button) {
-            button.disabled = true;
+            button.disabled = false;
             button.removeAttribute('aria-busy');
             button.textContent = 'Create account';
-          }
-          if (retryButton) retryButton.hidden = false;
-        } finally {
-          initializing = false;
         }
-      }
-
-      // Never allow the browser to submit the form and reload the page while
-      // the secure registration handler is still being initialized.
-      form?.addEventListener('submit', (event) => {
-        if (handlerReady) return;
+        setMessage('Secure registration is ready.', 'success');
+        window.setTimeout(function () {
+            if ((status === null || status === void 0 ? void 0 : status.textContent) === 'Secure registration is ready.')
+                setMessage('');
+        }, 1800);
+    }
+    function initializeRegistration() {
+        return __awaiter(this, void 0, void 0, function () {
+            var configUrl, config, savedChoice, error_3;
+            var _a;
+            return __generator(this, function (_b) {
+                switch (_b.label) {
+                    case 0:
+                        if (initializing || handlerReady)
+                            return [2 /*return*/];
+                        initializing = true;
+                        if (button) {
+                            button.disabled = true;
+                            button.setAttribute('aria-busy', 'true');
+                            button.textContent = 'Preparing registration…';
+                        }
+                        if (retryButton)
+                            retryButton.hidden = true;
+                        setMessage('Connecting to Frnxup account services…', 'info');
+                        _b.label = 1;
+                    case 1:
+                        _b.trys.push([1, 5, 6, 7]);
+                        return [4 /*yield*/, loadSupabaseSdk()];
+                    case 2:
+                        _b.sent();
+                        if (!!window.FRNXUP_CONFIG)
+                            return [3 /*break*/, 4];
+                        configUrl = new URL('../js/config.js', document.baseURI);
+                        configUrl.searchParams.set('v', ASSET_VERSION);
+                        return [4 /*yield*/, loadScript(configUrl.toString(), 'frnxup-config', 20000)];
+                    case 3:
+                        _b.sent();
+                        _b.label = 4;
+                    case 4:
+                        config = window.FRNXUP_CONFIG || {};
+                        if (!config.SUPABASE_URL || !config.SUPABASE_ANON_KEY) {
+                            throw new Error('Frnxup public configuration is missing or incomplete.');
+                        }
+                        if (!signupClient) {
+                            signupClient = window.supabase.createClient(config.SUPABASE_URL, config.SUPABASE_ANON_KEY, {
+                                auth: {
+                                    storage: authStorage,
+                                    persistSession: true,
+                                    autoRefreshToken: true,
+                                    detectSessionInUrl: true
+                                }
+                            });
+                        }
+                        if (!((_a = signupClient === null || signupClient === void 0 ? void 0 : signupClient.auth) === null || _a === void 0 ? void 0 : _a.signUp))
+                            throw new Error('The account service did not initialize correctly.');
+                        savedChoice = safeGet(getStore('localStorage'), REMEMBER_DEVICE_KEY);
+                        if (rememberCheckbox && savedChoice !== null)
+                            rememberCheckbox.checked = savedChoice === '1';
+                        carryNextToLogin();
+                        attachSignupHandler();
+                        // Already-authenticated users should go straight into the site.
+                        signupClient.auth.getSession().then(function (_a) {
+                            var _b;
+                            var data = _a.data, error = _a.error;
+                            if (!error && ((_b = data === null || data === void 0 ? void 0 : data.session) === null || _b === void 0 ? void 0 : _b.user))
+                                location.replace(makeNextPath());
+                        }).catch(function () { });
+                        return [3 /*break*/, 7];
+                    case 5:
+                        error_3 = _b.sent();
+                        console.error('[Frnxup registration initialization]', error_3);
+                        setMessage('Frnxup account services could not connect. Please check your internet connection and tap Retry. Your entries are safe.', 'error');
+                        if (button) {
+                            button.disabled = true;
+                            button.removeAttribute('aria-busy');
+                            button.textContent = 'Create account';
+                        }
+                        if (retryButton)
+                            retryButton.hidden = false;
+                        return [3 /*break*/, 7];
+                    case 6:
+                        initializing = false;
+                        return [7 /*endfinally*/];
+                    case 7: return [2 /*return*/];
+                }
+            });
+        });
+    }
+    // Never allow the browser to submit the form and reload the page while
+    // the secure registration handler is still being initialized.
+    form === null || form === void 0 ? void 0 : form.addEventListener('submit', function (event) {
+        if (handlerReady)
+            return;
         event.preventDefault();
         event.stopImmediatePropagation();
         setMessage('Registration is still connecting. Please wait a moment or tap Retry. Your entries are safe.', 'info');
         initializeRegistration();
-      }, true);
-
-      retryButton?.addEventListener('click', initializeRegistration);
-      window.addEventListener('online', () => {
-        if (!handlerReady) initializeRegistration();
-      });
-      rememberCheckbox?.addEventListener('change', setRememberChoice);
-      carryNextToLogin();
-      initializeRegistration();
-    })();
-  </script>
+    }, true);
+    retryButton === null || retryButton === void 0 ? void 0 : retryButton.addEventListener('click', initializeRegistration);
+    window.addEventListener('online', function () {
+        if (!handlerReady)
+            initializeRegistration();
+    });
+    rememberCheckbox === null || rememberCheckbox === void 0 ? void 0 : rememberCheckbox.addEventListener('change', setRememberChoice);
+    carryNextToLogin();
+    initializeRegistration();
+})();
+</script>
 </body>
 </html>

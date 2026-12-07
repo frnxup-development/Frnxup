@@ -1,10 +1,19 @@
 <!doctype html>
 <html lang="en">
 <head>
-<script src="../js/theme.js?v=20261204-support-purple-v1"></script>
+<script src="/js/frnxup-legacy-compat.js?v=20261207-legacy-compat-v1"></script>
+
+<script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
+
+<script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
+
+<script src="../js/theme.legacy.js?v=20261204-support-purple-v1"></script>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <link rel="stylesheet" href="../Css/app.css?v=20261204-support-purple-v1"><link rel="stylesheet" href="../Css/auth.css?v=20261204-support-purple-v1">
+  <link rel="stylesheet" href="../Css/app.legacy.css?v=20261204-support-purple-v1"><link rel="stylesheet" href="../Css/auth.legacy.css?v=20261204-support-purple-v1">
   <title>Email confirmed · Frnxup</title>
+<link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
+<link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
+<link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
 </head>
 <body>
   <div data-frnxup-shell></div>
@@ -17,18 +26,17 @@
       <p class="muted" style="font-size:12px;margin-top:14px"><a href="/index.html">Return to the homepage</a></p>
     </div>
   </main>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="../js/config.js?v=20261204-support-purple-v1"></script><script src="../js/core.js?v=20261204-support-purple-v1"></script><script src="../js/layout.js?v=20261207-second-header-edge-v1"></script>
-<script>
-    (() => {
-      const next = new URLSearchParams(location.search).get('next');
-      const link = document.getElementById('continue-login');
-      if (next && link) {
-        const target = new URL('/Auth/index.html', location.origin);
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+  <script src="../js/config.legacy.js?v=20261204-support-purple-v1"></script><script src="../js/core.legacy.js?v=20261204-support-purple-v1"></script><script src="../js/layout.legacy.js?v=20261207-second-header-edge-v1"></script>
+<script data-frnxup-legacy-js-built="1">(function () {
+    var next = new URLSearchParams(location.search).get('next');
+    var link = document.getElementById('continue-login');
+    if (next && link) {
+        var target = new URL('/Auth/index.html', location.origin);
         target.searchParams.set('next', next);
         link.href = target.pathname + target.search;
-      }
-    })();
-  </script>
+    }
+})();
+</script>
 </body>
 </html>

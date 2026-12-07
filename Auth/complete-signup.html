@@ -1,4 +1,287 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#FAF7FC"><title>Set password · Frnxup</title><link rel="icon" href="../Asset/frnxup-mark.svg"><link rel="stylesheet" href="../Css/app.css?v=20261204-support-purple-v1"><link rel="stylesheet" href="../Css/auth.css?v=20261204-support-purple-v1"><style>.password-meter{height:5px;border-radius:99px;background:#EDE8F1;overflow:hidden;margin-top:8px}.password-meter span{display:block;height:100%;width:0;background:#5F347E;transition:width .2s}.signup-steps span{height:5px;flex:1;border-radius:99px;background:#EAE3EF}.signup-steps span{background:#5F337E}.password-help{display:block;color:#82718E;font-size:11px;line-height:1.5;margin-top:6px}</style><link rel="stylesheet" href="../Css/frnxup-wordmark.css?v=20261204-support-purple-v1"></head><body class="auth-screen"><main class="auth-layout"><a class="auth-brand" href="/Auth/index.html"><img src="../Asset/frnxup-mark.svg" alt="Frnxup logo"><span class="auth-brand-name"><span class="frnxup-wordmark-text" role="img" aria-label="FRNXUP"><span class="frnxup-navy">FRN</span><span class="frnxup-x">X</span><span class="frnxup-navy">UP</span></span></span><span class="auth-brand-tagline">CONNECT. EXPRESS. RISE.</span></a><section class="card auth-card"><div class="auth-heading"><span class="auth-eyebrow">VERIFIED · STEP 3 OF 3</span><h1>Set your password</h1><p>Your email and phone are verified. Choose a strong password to finish creating your account.</p></div><div class="signup-steps"><span></span><span></span><span></span></div><form id="complete-form" novalidate><div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" placeholder="At least 10 characters" required></div><div class="password-meter" aria-hidden="true"><span id="strength-bar"></span></div><small class="password-help">Use at least 10 characters, including letters and numbers. A unique passphrase is recommended.</small><div class="field"><label for="confirm-password">Confirm password</label><input id="confirm-password" type="password" autocomplete="new-password" minlength="10" maxlength="128" placeholder="Enter the same password again" required></div><button class="button primary full auth-submit" id="finish-button" type="submit">Create account and log in</button><p id="finish-msg" class="status-line" role="status" aria-live="polite"></p></form><div class="auth-security-note"><span class="auth-security-icon">✓</span>Your password is sent only over HTTPS and is never stored in browser storage.</div></section><footer class="auth-footer">Frnxup account security</footer></main><script src="../js/config.js?v=20261204-support-purple-v1"></script><script>
-(()=>{'use strict';const $=s=>document.querySelector(s),cfg=window.FRNXUP_CONFIG||{},ticket=sessionStorage.getItem('frnxup_signup_ticket'),form=$('#complete-form'),button=$('#finish-button'),msg=$('#finish-msg');if(!ticket){location.replace('/Auth/signup.html');return;}function set(t,k='info'){msg.textContent=t;msg.dataset.kind=k;}const pw=$('#password'),confirm=$('#confirm-password'),bar=$('#strength-bar');pw.addEventListener('input',()=>{const v=pw.value;let score=0;if(v.length>=10)score++;if(/[A-Za-z]/.test(v))score++;if(/\d/.test(v))score++;if(/[^A-Za-z0-9]/.test(v))score++;bar.style.width=(score*25)+'%';});async function callComplete(body){const response=await fetch(cfg.SUPABASE_URL.replace(/\/$/,'')+'/functions/v1/signup-complete',{method:'POST',headers:{'Content-Type':'application/json','apikey':cfg.SUPABASE_ANON_KEY,'Authorization':'Bearer '+cfg.SUPABASE_ANON_KEY},body:JSON.stringify(body)});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Frnxup could not create your account.');return data;}function loadSdk(){return new Promise((resolve,reject)=>{if(window.supabase?.createClient)return resolve();const urls=['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js','https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js'];let i=0;const next=()=>{if(i>=urls.length)return reject(new Error('The secure sign-in library could not load.'));const s=document.createElement('script');s.src=urls[i++];s.onload=()=>window.supabase?.createClient?resolve():next();s.onerror=next;document.head.appendChild(s);};next();});}const storage={getItem(k){try{const choice=localStorage.getItem('frnxup_remember_device');if(choice==='1')return localStorage.getItem(k);if(choice==='0')return sessionStorage.getItem(k);return localStorage.getItem(k)||sessionStorage.getItem(k);}catch{return null;}},setItem(k,v){try{const remember=localStorage.getItem('frnxup_remember_device')==='1';(remember?localStorage:sessionStorage).setItem(k,v);(remember?sessionStorage:localStorage).removeItem(k);}catch{}},removeItem(k){try{localStorage.removeItem(k);sessionStorage.removeItem(k);}catch{}}};form.addEventListener('submit',async e=>{e.preventDefault();const password=pw.value;if(password.length<10||!/[A-Za-z]/.test(password)||!/[0-9]/.test(password)){set('Password must contain at least 10 characters, including letters and numbers.','error');pw.focus();return;}if(password!==confirm.value){set('The passwords do not match. Please check both fields.','error');confirm.focus();return;}button.disabled=true;button.textContent='Creating your secure account…';set('Finalizing your verified Frnxup account…');try{const result=await callComplete({registration_ticket:ticket,password,confirm_password:confirm.value});set('Account created. Signing you in securely…','success');await loadSdk();const client=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY,{auth:{storage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});const {data,error}=await client.auth.signInWithPassword({email:result.email||sessionStorage.getItem('frnxup_signup_email'),password});if(error||!data?.session){throw new Error('Your account was created, but automatic login did not complete. Please log in with your email and new password.');}const next=sessionStorage.getItem('frnxup_signup_next')||'/index.html';for(const key of Object.keys(sessionStorage)){if(key.startsWith('frnxup_signup_'))sessionStorage.removeItem(key);}location.replace(next);}catch(err){set(err.message,'error');button.disabled=false;button.textContent='Create account and log in';}});
+<!doctype html><html lang="en"><head>
+<script src="/js/frnxup-legacy-compat.js?v=20261207-legacy-compat-v1"></script>
+
+<script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
+
+<script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
+
+<script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#FAF7FC"><title>Set password · Frnxup</title><link rel="icon" href="../Asset/frnxup-mark.svg"><link rel="stylesheet" href="../Css/app.legacy.css?v=20261204-support-purple-v1"><link rel="stylesheet" href="../Css/auth.legacy.css?v=20261204-support-purple-v1"><style data-frnxup-legacy-css-built="1">.password-meter{height:5px;border-radius:99px;background:#EDE8F1;overflow:hidden;margin-top:8px}.password-meter span{display:block;height:100%;width:0;background:#5F347E;transition:width .2s}.signup-steps span{height:5px;flex:1;border-radius:99px;background:#EAE3EF}.signup-steps span{background:#5F337E}.password-help{display:block;color:#82718E;font-size:11px;line-height:1.5;margin-top:6px}</style><link rel="stylesheet" href="../Css/frnxup-wordmark.legacy.css?v=20261204-support-purple-v1"><link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
+<link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
+<link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
+<link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
+</head><body class="auth-screen"><main class="auth-layout"><a class="auth-brand" href="/Auth/index.html"><img src="../Asset/frnxup-mark.svg" alt="Frnxup logo"><span class="auth-brand-name"><span class="frnxup-wordmark-text" role="img" aria-label="FRNXUP"><span class="frnxup-navy">FRN</span><span class="frnxup-x">X</span><span class="frnxup-navy">UP</span></span></span><span class="auth-brand-tagline">CONNECT. EXPRESS. RISE.</span></a><section class="card auth-card"><div class="auth-heading"><span class="auth-eyebrow">VERIFIED · STEP 3 OF 3</span><h1>Set your password</h1><p>Your email and phone are verified. Choose a strong password to finish creating your account.</p></div><div class="signup-steps"><span></span><span></span><span></span></div><form id="complete-form" novalidate><div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" placeholder="At least 10 characters" required></div><div class="password-meter" aria-hidden="true"><span id="strength-bar"></span></div><small class="password-help">Use at least 10 characters, including letters and numbers. A unique passphrase is recommended.</small><div class="field"><label for="confirm-password">Confirm password</label><input id="confirm-password" type="password" autocomplete="new-password" minlength="10" maxlength="128" placeholder="Enter the same password again" required></div><button class="button primary full auth-submit" id="finish-button" type="submit">Create account and log in</button><p id="finish-msg" class="status-line" role="status" aria-live="polite"></p></form><div class="auth-security-note"><span class="auth-security-icon">✓</span>Your password is sent only over HTTPS and is never stored in browser storage.</div></section><footer class="auth-footer">Frnxup account security</footer></main><script src="../js/config.legacy.js?v=20261204-support-purple-v1"></script><script data-frnxup-legacy-js-built="1">var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) {
+            try {
+                step(generator.next(value));
+            }
+            catch (e) {
+                reject(e);
+            }
+        }
+        function rejected(value) {
+            try {
+                step(generator["throw"](value));
+            }
+            catch (e) {
+                reject(e);
+            }
+        }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+var __generator = (this && this.__generator) || function (thisArg, body) {
+    var _ = { label: 0, sent: function () {
+            if (t[0] & 1)
+                throw t[1];
+            return t[1];
+        }, trys: [], ops: [] }, f, y, t, g = Object.create((typeof Iterator === "function" ? Iterator : Object).prototype);
+    return g.next = verb(0), g["throw"] = verb(1), g["return"] = verb(2), typeof Symbol === "function" && (g[Symbol.iterator] = function () { return this; }), g;
+    function verb(n) { return function (v) { return step([n, v]); }; }
+    function step(op) {
+        if (f)
+            throw new TypeError("Generator is already executing.");
+        while (g && (g = 0, op[0] && (_ = 0)), _)
+            try {
+                if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done)
+                    return t;
+                if (y = 0, t)
+                    op = [op[0] & 2, t.value];
+                switch (op[0]) {
+                    case 0:
+                    case 1:
+                        t = op;
+                        break;
+                    case 4:
+                        _.label++;
+                        return { value: op[1], done: false };
+                    case 5:
+                        _.label++;
+                        y = op[1];
+                        op = [0];
+                        continue;
+                    case 7:
+                        op = _.ops.pop();
+                        _.trys.pop();
+                        continue;
+                    default:
+                        if (!(t = _.trys, t = t.length > 0 && t[t.length - 1]) && (op[0] === 6 || op[0] === 2)) {
+                            _ = 0;
+                            continue;
+                        }
+                        if (op[0] === 3 && (!t || (op[1] > t[0] && op[1] < t[3]))) {
+                            _.label = op[1];
+                            break;
+                        }
+                        if (op[0] === 6 && _.label < t[1]) {
+                            _.label = t[1];
+                            t = op;
+                            break;
+                        }
+                        if (t && _.label < t[2]) {
+                            _.label = t[2];
+                            _.ops.push(op);
+                            break;
+                        }
+                        if (t[2])
+                            _.ops.pop();
+                        _.trys.pop();
+                        continue;
+                }
+                op = body.call(thisArg, _);
+            }
+            catch (e) {
+                op = [6, e];
+                y = 0;
+            }
+            finally {
+                f = t = 0;
+            }
+        if (op[0] & 5)
+            throw op[1];
+        return { value: op[0] ? op[1] : void 0, done: true };
+    }
+};
+var __values = (this && this.__values) || function (o) {
+    var s = typeof Symbol === "function" && Symbol.iterator, m = s && o[s], i = 0;
+    if (m)
+        return m.call(o);
+    if (o && typeof o.length === "number")
+        return {
+            next: function () {
+                if (o && i >= o.length)
+                    o = void 0;
+                return { value: o && o[i++], done: !o };
+            }
+        };
+    throw new TypeError(s ? "Object is not iterable." : "Symbol.iterator is not defined.");
+};
+(function () {
+    'use strict';
+    var $ = function (s) { return document.querySelector(s); }, cfg = window.FRNXUP_CONFIG || {}, ticket = sessionStorage.getItem('frnxup_signup_ticket'), form = $('#complete-form'), button = $('#finish-button'), msg = $('#finish-msg');
+    if (!ticket) {
+        location.replace('/Auth/signup.html');
+        return;
+    }
+    function set(t, k) {
+        if (k === void 0) {
+            k = 'info';
+        }
+        msg.textContent = t;
+        msg.dataset.kind = k;
+    }
+    var pw = $('#password'), confirm = $('#confirm-password'), bar = $('#strength-bar');
+    pw.addEventListener('input', function () {
+        var v = pw.value;
+        var score = 0;
+        if (v.length >= 10)
+            score++;
+        if (/[A-Za-z]/.test(v))
+            score++;
+        if (/\d/.test(v))
+            score++;
+        if (/[^A-Za-z0-9]/.test(v))
+            score++;
+        bar.style.width = (score * 25) + '%';
+    });
+    function callComplete(body) {
+        return __awaiter(this, void 0, void 0, function () {
+            var response, data;
+            return __generator(this, function (_a) {
+                switch (_a.label) {
+                    case 0: return [4 /*yield*/, fetch(cfg.SUPABASE_URL.replace(/\/$/, '') + '/functions/v1/signup-complete', { method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': cfg.SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + cfg.SUPABASE_ANON_KEY }, body: JSON.stringify(body) })];
+                    case 1:
+                        response = _a.sent();
+                        return [4 /*yield*/, response.json().catch(function () { return ({}); })];
+                    case 2:
+                        data = _a.sent();
+                        if (!response.ok)
+                            throw new Error(data.error || 'Frnxup could not create your account.');
+                        return [2 /*return*/, data];
+                }
+            });
+        });
+    }
+    function loadSdk() {
+        return new Promise(function (resolve, reject) {
+            var _a;
+            if ((_a = window.supabase) === null || _a === void 0 ? void 0 : _a.createClient)
+                return resolve();
+            var urls = ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js', 'https://unpkg.com/@supabase/supabase-js@2.120.0/dist/umd/supabase.js'];
+            var i = 0;
+            var next = function () {
+                if (i >= urls.length)
+                    return reject(new Error('The secure sign-in library could not load.'));
+                var s = document.createElement('script');
+                s.src = urls[i++];
+                s.onload = function () { var _a; return ((_a = window.supabase) === null || _a === void 0 ? void 0 : _a.createClient) ? resolve() : next(); };
+                s.onerror = next;
+                document.head.appendChild(s);
+            };
+            next();
+        });
+    }
+    var storage = { getItem: function (k) {
+            try {
+                var choice = localStorage.getItem('frnxup_remember_device');
+                if (choice === '1')
+                    return localStorage.getItem(k);
+                if (choice === '0')
+                    return sessionStorage.getItem(k);
+                return localStorage.getItem(k) || sessionStorage.getItem(k);
+            }
+            catch (_a) {
+                return null;
+            }
+        }, setItem: function (k, v) {
+            try {
+                var remember = localStorage.getItem('frnxup_remember_device') === '1';
+                (remember ? localStorage : sessionStorage).setItem(k, v);
+                (remember ? sessionStorage : localStorage).removeItem(k);
+            }
+            catch (_a) { }
+        }, removeItem: function (k) {
+            try {
+                localStorage.removeItem(k);
+                sessionStorage.removeItem(k);
+            }
+            catch (_a) { }
+        } };
+    form.addEventListener('submit', function (e) {
+        return __awaiter(void 0, void 0, void 0, function () {
+            var password, result, client, _a, data, error, next, _b, _c, key, err_1;
+            var e_1, _d;
+            return __generator(this, function (_e) {
+                switch (_e.label) {
+                    case 0:
+                        e.preventDefault();
+                        password = pw.value;
+                        if (password.length < 10 || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
+                            set('Password must contain at least 10 characters, including letters and numbers.', 'error');
+                            pw.focus();
+                            return [2 /*return*/];
+                        }
+                        if (password !== confirm.value) {
+                            set('The passwords do not match. Please check both fields.', 'error');
+                            confirm.focus();
+                            return [2 /*return*/];
+                        }
+                        button.disabled = true;
+                        button.textContent = 'Creating your secure account…';
+                        set('Finalizing your verified Frnxup account…');
+                        _e.label = 1;
+                    case 1:
+                        _e.trys.push([1, 5, , 6]);
+                        return [4 /*yield*/, callComplete({ registration_ticket: ticket, password: password, confirm_password: confirm.value })];
+                    case 2:
+                        result = _e.sent();
+                        set('Account created. Signing you in securely…', 'success');
+                        return [4 /*yield*/, loadSdk()];
+                    case 3:
+                        _e.sent();
+                        client = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth: { storage: storage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+                        return [4 /*yield*/, client.auth.signInWithPassword({ email: result.email || sessionStorage.getItem('frnxup_signup_email'), password: password })];
+                    case 4:
+                        _a = _e.sent(), data = _a.data, error = _a.error;
+                        if (error || !(data === null || data === void 0 ? void 0 : data.session)) {
+                            throw new Error('Your account was created, but automatic login did not complete. Please log in with your email and new password.');
+                        }
+                        next = sessionStorage.getItem('frnxup_signup_next') || '/index.html';
+                        try {
+                            for (_b = __values(Object.keys(sessionStorage)), _c = _b.next(); !_c.done; _c = _b.next()) {
+                                key = _c.value;
+                                if (key.startsWith('frnxup_signup_'))
+                                    sessionStorage.removeItem(key);
+                            }
+                        }
+                        catch (e_1_1) {
+                            e_1 = { error: e_1_1 };
+                        }
+                        finally {
+                            try {
+                                if (_c && !_c.done && (_d = _b.return))
+                                    _d.call(_b);
+                            }
+                            finally {
+                                if (e_1)
+                                    throw e_1.error;
+                            }
+                        }
+                        location.replace(next);
+                        return [3 /*break*/, 6];
+                    case 5:
+                        err_1 = _e.sent();
+                        set(err_1.message, 'error');
+                        button.disabled = false;
+                        button.textContent = 'Create account and log in';
+                        return [3 /*break*/, 6];
+                    case 6: return [2 /*return*/];
+                }
+            });
+        });
+    });
 })();
 </script></body></html>
