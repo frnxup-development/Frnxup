@@ -5,16 +5,22 @@
     const target = new URL('/Posts/view.html', location.origin);
     target.searchParams.set('id', postId);
     const url = target.toString();
+    let completed = false;
     if (navigator.share) {
-      try { await navigator.share({ title: 'Frnxup post', text: 'See this post on Frnxup', url }); return; }
+      try { await navigator.share({ title: 'Frnxup post', text: 'See this post on Frnxup', url }); completed = true; }
       catch (error) { if (error?.name === 'AbortError') return; }
     }
-    if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(url);
-    else {
-      const field = document.createElement('textarea'); field.value = url; field.style.position = 'fixed'; field.style.opacity = '0'; document.body.append(field); field.select();
-      const copied = document.execCommand('copy'); field.remove(); if (!copied) throw new Error('Copy is unavailable in this browser.');
+    if (!completed) {
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(url);
+      else {
+        const field = document.createElement('textarea'); field.value = url; field.style.position = 'fixed'; field.style.opacity = '0'; document.body.append(field); field.select();
+        const copied = document.execCommand('copy'); field.remove(); if (!copied) throw new Error('Copy is unavailable in this browser.');
+      }
+      FX.toast('Post link copied.');
     }
-    FX.toast('Post link copied.');
+    const { error } = await FX.client.from('post_share_events').insert({ post_id: postId, user_id: FX.user.id });
+    if (error) throw error;
+    await window.FXPostReactions?.refreshCard(postId);
   };
 
   const menuMarkup = own => `
@@ -80,6 +86,7 @@
           const { error } = await FX.client.from('bookmarks').insert({ user_id: FX.user.id, post_id: postId });
           if (error && error.code !== '23505') throw error;
           FX.toast(error?.code === '23505' ? 'This post is already saved.' : 'Post saved.');
+          await window.FXPostReactions?.refreshCard(postId);
         }
         if (action.dataset.postAction === 'share') await sharePost(postId);
         if (action.dataset.postAction === 'repost') {

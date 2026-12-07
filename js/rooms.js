@@ -215,6 +215,15 @@
       }
 
       const messages = (data || []).reverse();
+      const linkedMessageId = new URLSearchParams(location.search).get('message');
+      if (linkedMessageId && !messages.some(message => message.id === linkedMessageId)) {
+        const { data: linkedMessage } = await FX.client.from('room_messages')
+          .select('id,body,status,created_at,user_id,profiles(username,display_name)')
+          .eq('id', linkedMessageId).eq('room_id', roomId).eq('status', 'published').maybeSingle();
+        if (linkedMessage) { messages.push(linkedMessage); messages.sort((a, b) => new Date(a.created_at) - new Date(b.created_at)); }
+      }
+      const roomActionCounts = window.FXPostReactions?.loadRoomCounts(messages.map(message => message.id)) || new Map();
+      const roomCounts = await roomActionCounts;
       if (!messages.length) {
         FXStates.empty(host, { title: 'Start the conversation', message: 'No messages have been posted in this Room yet.' });
       } else {
@@ -224,17 +233,22 @@
           const created = new Date(message.created_at);
           const time = Number.isNaN(created.getTime()) ? '' : created.toLocaleString();
           return `
-            <article class="fx-room-message">
+            <article class="fx-room-message" id="room-message-${esc(message.id)}" data-room-post="${esc(message.id)}">
               <b class="fx-room-message-author">${esc(author)}</b>
               <div class="fx-room-message-body">${esc(message.body)}</div>
               <div class="fx-room-message-tools">
-                <time datetime="${esc(message.created_at)}">${esc(FX.relative(message.created_at))}</time>
-                <button type="button" data-room-comment="${esc(message.id)}" aria-label="Comment on message from ${esc(author)}" title="${esc(time)}">Comment / Reply</button>
+                <time datetime="${esc(message.created_at)}" title="${esc(time)}">${esc(FX.relative(message.created_at))}</time>
               </div>
+              ${window.FXPostReactions?.roomMarkup(message.id, roomId, roomCounts.get(message.id) || {}) || ''}
             </article>`;
         }).join('');
         FXStates.loaded(host);
         if (wasNearBottom || host.dataset.fxFirstPaint !== 'true') host.scrollTop = host.scrollHeight;
+        const linkedMessage = linkedMessageId;
+        if (linkedMessage && host.dataset.fxDeepLinkScrolled !== 'true') {
+          const target = document.getElementById(`room-message-${CSS.escape(linkedMessage)}`);
+          if (target) { target.scrollIntoView({block:'center'}); host.dataset.fxDeepLinkScrolled = 'true'; }
+        }
       }
       host.dataset.fxFirstPaint = 'true';
     })();

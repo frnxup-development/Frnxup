@@ -11,9 +11,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       .eq('id', postId).eq('status', 'published').maybeSingle();
     if (error) { FXStates.fail(postHost,error,{retry:loadPost}); return; }
     if (!post) { FXStates.render(postHost,'unavailable',{title:'This post is unavailable',message:'It may have been removed, made private or is no longer accessible.'}); return; }
-    const [mediaResult, commentsResult] = await Promise.all([
+    const [mediaResult, commentsResult, actionCounts] = await Promise.all([
       FX.client.from('post_media').select('media_path,media_type,sort_order').eq('post_id', post.id).order('sort_order', {ascending: true}),
-      FX.client.from('post_comments').select('post_id').eq('post_id', post.id).eq('status','published')
+      FX.client.from('post_comments').select('post_id').eq('post_id', post.id).eq('status','published'),
+      window.FXPostReactions?.loadCounts([post.id]) || Promise.resolve(new Map())
     ]);
     if(mediaResult.error){FXStates.fail(postHost,mediaResult.error,{retry:loadPost,title:'Post photos and videos could not be loaded'});return;}
     if(commentsResult.error){FXStates.fail(postHost,commentsResult.error,{retry:loadPost,title:'Post comment information could not be loaded'});return;}
@@ -36,7 +37,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const supportHref=authorPage?`/Pages/view.html?slug=${encodeURIComponent(authorPage.slug)}`:'';
     const supportBadge=authorPage?`<a class="fx-post-support-badge" href="${supportHref}" aria-label="Open ${FX.esc(name)}’s Frnxup Page" title="Open Frnxup Page">SUPPORT</a>`:'';
     const authorAvatar=post.profiles?.avatar_path?await FX.mediaUrl(post.profiles.avatar_path):'';
-    const engagement=window.FXPostReactions?.markup(post.id,post.post_reactions||[],commentsResult.data?.length||0)||`<div class="post-actions"><button data-comment="${post.id}">Comments</button></div>`;
+    const engagement=window.FXPostReactions?.markup(post.id,post.post_reactions||[],commentsResult.data?.length||0,actionCounts.get(post.id)||{})||`<div class="post-actions"><button data-comment="${post.id}">Comments</button></div>`;
     postHost.innerHTML = `<article class="card post-card" data-post="${post.id}" data-owner="${post.user_id}" data-my-reaction="${FX.esc(myReaction)}">
       <div class="post-header">
         <a class="avatar" href="${authorHref}">${authorAvatar?`<img src="${FX.esc(authorAvatar)}" alt="">`:FX.esc(name.slice(0, 2).toUpperCase())}</a>

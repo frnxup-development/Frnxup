@@ -674,6 +674,7 @@
         }
         input.value='';pending=[];mentions=[];replyTarget=null;replyContext.hidden=true;replyContext.innerHTML='';input.placeholder='Write a comment… use @ to mention someone';updatePending();
         invalidateCache(); renderList({scrollToBottom:true}); cacheDiscussion();
+        window.dispatchEvent(new CustomEvent('frnxup:comment-added', {detail:{type:context.type, id:context.id}}));
         hydrateProfiles([posted.user_id]).catch(()=>{}); hydrateMentionProfiles([posted]).catch(()=>{}); fetchReplyCounts([posted.id]).catch(()=>{}); fetchReactions([posted.id]).catch(()=>{});
       }catch(error){toast(error.message || 'Your comment could not be posted.');}
       finally{send.disabled=false;send.textContent='➤';}
