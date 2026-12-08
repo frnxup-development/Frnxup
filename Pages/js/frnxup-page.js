@@ -413,10 +413,12 @@
         return true;
       }).map(item => ({
         id: item.id,
+        path: item.media_path,
+        media_path: item.media_path,
         url: urlByPath.get(item.media_path),
         type: item.type,
         name: `frnxup-page-${post.id}-${item.sort_order}.${(String(item.media_path || '').split('.').pop() || 'jpg').toLowerCase()}`
-      })).filter(item => item.url);
+      }));
       const mention = filter === 'mentions';
       const mentionProfile = profilesById.get(post.user_id) || {};
       const authorName = mention ? (mentionProfile.display_name || mentionProfile.username || 'Frnxup member') : page.name;
@@ -424,10 +426,10 @@
       const avatar = avatarUrl
         ? `<img src="${esc(avatarUrl)}" alt="" loading="lazy">`
         : esc((authorName || 'F').slice(0, 1).toUpperCase());
-      const fallback = items.map(item => item.type === 'video'
+      const fallback = items.filter(item => item.url).map(item => item.type === 'video'
         ? `<video controls playsinline preload="metadata" src="${esc(item.url)}" aria-label="Page Reel"></video>`
         : `<img loading="lazy" decoding="async" src="${esc(item.url)}" alt="Photo shared by ${esc(authorName)}">`).join('');
-      const mediaFlow = items.length>1 && items.every(item=>item.id) && window.FXPostMediaInteractions
+      const mediaFlow = items.length>1 && window.FXPostMediaInteractions
         ? await window.FXPostMediaInteractions.render(items,{scope:'post',parentId:post.id,title:'Page photos and videos',hideTileActions:true}) : '';
       const gallery = mediaFlow || window.FXMediaTools?.collage(items, `frnxup-page-post-${post.id}`, 'Page media') || fallback;
       const badgeDestination = mention ? supportUrlsByUser.get(post.user_id) : supportDestinationUrl;
@@ -438,7 +440,7 @@
       const ownReaction = reactions.find(row => row.user_id === FX.user?.id)?.reaction || '';
       const engagement = window.FXPostReactions?.markup(post.id, reactions, commentCounts.get(post.id) || 0, actionCounts.get(post.id) || {}) || `<div class="post-actions"><button type="button" data-comment="${esc(post.id)}">Comment</button><button type="button" data-share="${esc(post.id)}">Share</button></div>`;
       const visibleEngagement = items.length > 1 && window.FXPostMediaInteractions?.revealActions
-        ? window.FXPostMediaInteractions.revealActions(engagement, 'page-' + post.id)
+        ? window.FXPostMediaInteractions.revealActions(engagement, 'page-' + post.id, gallery)
         : engagement;
       return `<article class="fx-page-feed-card post-card" data-page-post="${esc(post.id)}" data-post="${esc(post.id)}" data-owner="${esc(post.user_id || '')}" data-my-reaction="${esc(ownReaction)}">
         <div class="fx-page-post-header"><div class="fx-page-post-avatar">${avatar}</div><div class="fx-page-post-author"><div class="fx-page-post-author-line"><strong><a class="fx-page-author-link" href="${esc(mention ? profileUrl(post.user_id) : currentPageUrl())}">${esc(authorName)}</a></strong>${authorBadge}</div><small>${meta}</small></div></div>

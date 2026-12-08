@@ -668,10 +668,12 @@ var __values = (this && this.__values) || function(o) {
                                                 return true;
                                             }).map(function (item) { return ({
                                                 id: item.id,
+                                                path: item.media_path,
+                                                media_path: item.media_path,
                                                 url: urlByPath.get(item.media_path),
                                                 type: item.type,
                                                 name: "frnxup-page-".concat(post.id, "-").concat(item.sort_order, ".").concat((String(item.media_path || '').split('.').pop() || 'jpg').toLowerCase())
-                                            }); }).filter(function (item) { return item.url; });
+                                            }); });
                                             mention = filter === 'mentions';
                                             mentionProfile = profilesById.get(post.user_id) || {};
                                             authorName = mention ? (mentionProfile.display_name || mentionProfile.username || 'Frnxup member') : page.name;
@@ -688,10 +690,10 @@ var __values = (this && this.__values) || function(o) {
                                             avatar = avatarUrl
                                                 ? "<img src=\"".concat(esc(avatarUrl), "\" alt=\"\" loading=\"lazy\">")
                                                 : esc((authorName || 'F').slice(0, 1).toUpperCase());
-                                            fallback = items.map(function (item) { return item.type === 'video'
+                                            fallback = items.filter(function (item) { return item.url; }).map(function (item) { return item.type === 'video'
                                                 ? "<video controls playsinline preload=\"metadata\" src=\"".concat(esc(item.url), "\" aria-label=\"Page Reel\"></video>")
                                                 : "<img loading=\"lazy\" decoding=\"async\" src=\"".concat(esc(item.url), "\" alt=\"Photo shared by ").concat(esc(authorName), "\">"); }).join('');
-                                            if (!(items.length > 1 && items.every(function (item) { return item.id; }) && window.FXPostMediaInteractions)) return [3 /*break*/, 5];
+                                            if (!(items.length > 1 && window.FXPostMediaInteractions)) return [3 /*break*/, 5];
                                             return [4 /*yield*/, window.FXPostMediaInteractions.render(items, { scope: 'post', parentId: post.id, title: 'Page photos and videos', hideTileActions: true })];
                                         case 4:
                                             _b = _h.sent();
@@ -710,7 +712,7 @@ var __values = (this && this.__values) || function(o) {
                                             ownReaction = ((_e = reactions.find(function (row) { var _a; return row.user_id === ((_a = FX.user) === null || _a === void 0 ? void 0 : _a.id); })) === null || _e === void 0 ? void 0 : _e.reaction) || '';
                                             engagement = ((_f = window.FXPostReactions) === null || _f === void 0 ? void 0 : _f.markup(post.id, reactions, commentCounts.get(post.id) || 0, actionCounts.get(post.id) || {})) || "<div class=\"post-actions\"><button type=\"button\" data-comment=\"".concat(esc(post.id), "\">Comment</button><button type=\"button\" data-share=\"").concat(esc(post.id), "\">Share</button></div>");
                                             visibleEngagement = items.length > 1 && ((_g = window.FXPostMediaInteractions) === null || _g === void 0 ? void 0 : _g.revealActions)
-                                                ? window.FXPostMediaInteractions.revealActions(engagement, 'page-' + post.id)
+                                                ? window.FXPostMediaInteractions.revealActions(engagement, 'page-' + post.id, gallery)
                                                 : engagement;
                                             return [2 /*return*/, "<article class=\"fx-page-feed-card post-card\" data-page-post=\"".concat(esc(post.id), "\" data-post=\"").concat(esc(post.id), "\" data-owner=\"").concat(esc(post.user_id || ''), "\" data-my-reaction=\"").concat(esc(ownReaction), "\">\n        <div class=\"fx-page-post-header\"><div class=\"fx-page-post-avatar\">").concat(avatar, "</div><div class=\"fx-page-post-author\"><div class=\"fx-page-post-author-line\"><strong><a class=\"fx-page-author-link\" href=\"").concat(esc(mention ? profileUrl(post.user_id) : currentPageUrl()), "\">").concat(esc(authorName), "</a></strong>").concat(authorBadge, "</div><small>").concat(meta, "</small></div></div>\n        ").concat(post.body ? "<div class=\"fx-page-post-text\">".concat(esc(post.body), "</div>") : '', "\n        ").concat(gallery ? "<div class=\"fx-page-post-media\">".concat(gallery, "</div>") : '', "\n        ").concat(visibleEngagement, "\n        ").concat(ownPost ? "<div class=\"fx-page-owner-post-tools\"><button type=\"button\" data-edit-page-post=\"".concat(esc(post.id), "\">Edit post</button><button type=\"button\" data-delete-page-post=\"").concat(esc(post.id), "\">Delete post</button>").concat(page.status === 'active' && page.visibility_mode === 'public' && post.visibility === 'public' ? "<a class=\"fx-page-promote-post\" href=\"/Ads/index.html?promote_post=".concat(encodeURIComponent(post.id), "\" aria-label=\"Enhance this post for more visibility\">\u2197 Enhance your post for more visibility</a>") : '', "</div>") : '', "\n      </article>")];
                                     }
