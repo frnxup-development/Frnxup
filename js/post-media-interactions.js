@@ -129,35 +129,12 @@
 
   /* Wrap post-level actions and the independent action row for every media item.
      galleryMarkup provides the registered gallery key created by render(). */
-  function revealActions(markup, contextId, galleryMarkup) {
-    var safeId = String(contextId || 'post').replace(/[^a-zA-Z0-9_-]/g, '') || 'post';
-    var galleryKeyMatch = String(galleryMarkup || '').match(/data-fx-media-key="([^"]+)"/);
-    var gallery = galleryKeyMatch ? galleries.get(galleryKeyMatch[1]) : null;
-    var individual = '';
-    if (gallery && gallery.items && gallery.items.length) {
-      individual = '<section class="fx-media-individual-actions" aria-label="Independent media interactions">' +
-        '<h4 class="fx-media-individual-heading">Interactions for each photo or video</h4>' +
-        gallery.items.map(function (item, index) {
-          var label = item.type === 'video' ? 'Video ' : 'Photo ';
-          return '<article class="fx-media-individual-action-item" data-fx-media-item-row="' + esc(item.id || ('item-' + index)) + '">' +
-            '<div class="fx-media-individual-action-title"><span class="fx-media-individual-index">' + (index + 1) + '</span><b>' + label + (index + 1) + '</b></div>' +
-            (item.id ? actionBar(item, gallery.counts.get(item.id)) : '<p class="fx-media-individual-unavailable">Individual actions are unavailable for this older attachment.</p>') +
-            '</article>';
-        }).join('') +
-        '</section>';
-    }
-    var parentActions = markup ? '<section class="fx-parent-post-engagement"><h4 class="fx-parent-post-engagement-heading">Post interactions</h4>' + markup + '</section>' : '';
-    var panelMarkup = individual + parentActions;
-    if (!panelMarkup) return '';
-    var panelId = 'fx-post-reactions-' + safeId;
-    return '<section class="fx-post-reaction-reveal" data-fx-post-reaction-reveal>' +
-      '<button type="button" class="fx-post-reaction-reveal-toggle" data-fx-post-reaction-toggle aria-expanded="false" aria-controls="' + esc(panelId) + '">' +
-        '<span data-fx-post-reaction-toggle-label>Tap to view reactions</span>' +
-        '<span class="fx-post-reaction-reveal-chevron" aria-hidden="true">⌄</span>' +
-      '</button>' +
-      '<div class="fx-post-reaction-reveal-panel" id="' + esc(panelId) + '" data-fx-post-reaction-panel hidden>' + panelMarkup + '</div>' +
-    '</section>';
+  function revealActions() {
+    /* Multi-media engagement now lives only in the full-screen viewer for the selected item. */
+    return '';
   }
+
+
 
   function isRemoteMediaUrl(value) {
     return /^(?:https?:|data:|blob:)/i.test(String(value || '').trim());
@@ -258,7 +235,6 @@
       '<section class="fx-media-viewer-panel" role="dialog" aria-modal="true" aria-label="Photo and video gallery">' +
         '<header class="fx-media-viewer-header">' +
           '<button type="button" class="fx-media-viewer-close" data-fx-media-close aria-label="Close viewer">×</button>' +
-          '<button type="button" class="fx-media-viewer-back" data-fx-media-back hidden>‹ All media</button>' +
           '<b data-fx-media-title>Photos and videos</b>' +
           '<span data-fx-media-position></span>' +
         '</header>' +
@@ -326,17 +302,11 @@
 
   function renderViewer() {
     if (!viewer || !active) return;
-    var isOverview = active.view === 'overview';
-    viewer.querySelector('[data-fx-media-back]').hidden = isOverview;
-    viewer.querySelector('[data-fx-media-overview]').hidden = !isOverview;
-    viewer.querySelector('[data-fx-media-focus]').hidden = isOverview;
-    if (isOverview) {
-      viewer.querySelector('[data-fx-media-title]').textContent = active.title;
-      viewer.querySelector('[data-fx-media-position]').textContent = active.items.length + ' items';
-      renderOverview();
-    } else {
-      renderFocus();
-    }
+    var overview = viewer.querySelector('[data-fx-media-overview]');
+    var focus = viewer.querySelector('[data-fx-media-focus]');
+    if (overview) { overview.hidden = true; overview.innerHTML = ''; }
+    if (focus) focus.hidden = false;
+    renderFocus();
   }
 
   function openGallery(key, index, view) {
@@ -345,7 +315,7 @@
     opener = document.activeElement;
     active = Object.assign({}, gallery, {
       index: Math.max(0, Math.min(Number(index) || 0, gallery.items.length - 1)),
-      view: view || 'overview'
+      view: 'focus'
     });
     ensureViewer();
     renderViewer();
@@ -580,7 +550,6 @@
     var back = closest(event.target, '[data-fx-media-back]');
     if (back) {
       event.preventDefault();
-      backToOverview();
       return;
     }
     var previous = closest(event.target, '[data-fx-media-prev]');
@@ -598,7 +567,7 @@
     var open = closest(event.target, '[data-fx-media-open]');
     if (open) {
       event.preventDefault();
-      openGallery(open.getAttribute('data-fx-media-open'), open.getAttribute('data-fx-media-index'), 'overview');
+      openGallery(open.getAttribute('data-fx-media-open'), open.getAttribute('data-fx-media-index'), 'focus');
     }
   });
 
@@ -611,7 +580,7 @@
     var tile = closest(event.target, '[data-fx-media-open]');
     if (tile && (event.key === 'Enter' || event.key === ' ')) {
       event.preventDefault();
-      openGallery(tile.getAttribute('data-fx-media-open'), tile.getAttribute('data-fx-media-index'), 'overview');
+      openGallery(tile.getAttribute('data-fx-media-open'), tile.getAttribute('data-fx-media-index'), 'focus');
       return;
     }
     if (viewer && viewer.classList.contains('open') && !commentsOpen && active && active.view === 'focus') {

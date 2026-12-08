@@ -264,9 +264,7 @@
             mediaBlock = `<div class="fx-room-message-media">${item.type==='video'?`<video src="${esc(item.url)}" controls playsinline preload="metadata"></video>`:`<img src="${esc(item.url)}" loading="lazy" alt="Room photo">`}</div>`;
           }
           const roomActions = window.FXPostReactions?.roomMarkup(message.id, roomId, roomCounts.get(message.id) || {}) || '';
-          const visibleRoomActions = mediaItems.length > 1 && window.FXPostMediaInteractions?.revealActions
-            ? window.FXPostMediaInteractions.revealActions(roomActions, 'room-' + message.id, mediaBlock)
-            : roomActions;
+          const visibleRoomActions = mediaItems.length > 1 && mediaBlock ? '' : roomActions;
           return `
             <article class="fx-room-message" id="room-message-${esc(message.id)}" data-room-post="${esc(message.id)}">
               <b class="fx-room-message-author">${esc(author)}</b>
