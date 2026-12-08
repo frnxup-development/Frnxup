@@ -45,6 +45,22 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
         if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
     }
 };
+var __read = (this && this.__read) || function (o, n) {
+    var m = typeof Symbol === "function" && o[Symbol.iterator];
+    if (!m) return o;
+    var i = m.call(o), r, ar = [], e;
+    try {
+        while ((n === void 0 || n-- > 0) && !(r = i.next()).done) ar.push(r.value);
+    }
+    catch (error) { e = { error: error }; }
+    finally {
+        try {
+            if (r && !r.done && (m = i["return"])) m.call(i);
+        }
+        finally { if (e) throw e.error; }
+    }
+    return ar;
+};
 var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     if (pack || arguments.length === 2) for (var i = 0, l = from.length, ar; i < l; i++) {
         if (ar || !(i in from)) {
@@ -54,6 +70,17 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     return to.concat(ar || Array.prototype.slice.call(from));
 };
+var __values = (this && this.__values) || function(o) {
+    var s = typeof Symbol === "function" && Symbol.iterator, m = s && o[s], i = 0;
+    if (m) return m.call(o);
+    if (o && typeof o.length === "number") return {
+        next: function () {
+            if (o && i >= o.length) o = void 0;
+            return { value: o && o[i++], done: !o };
+        }
+    };
+    throw new TypeError(s ? "Object is not iterable." : "Symbol.iterator is not defined.");
+};
 (function () {
     'use strict';
     var $ = function (selector, root) {
@@ -62,7 +89,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     };
     var $$ = function (selector, root) {
         if (root === void 0) { root = document; }
-        return __spreadArray([], root.querySelectorAll(selector), true);
+        return __spreadArray([], __read(root.querySelectorAll(selector)), false);
     };
     var params = new URLSearchParams(location.search);
     var esc = function (value) { var _a; return ((_a = window.FX) === null || _a === void 0 ? void 0 : _a.esc) ? FX.esc(value == null ? '' : String(value)) : String(value !== null && value !== void 0 ? value : '').replace(/[&<>"']/g, function (ch) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]); }); };
@@ -237,7 +264,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             page.avatar_path ? FX.mediaUrl(page.avatar_path) : Promise.resolve('')
                         ])];
                     case 1:
-                        _a = _b.sent(), coverUrl = _a[0], avatarUrl = _a[1];
+                        _a = __read.apply(void 0, [_b.sent(), 2]), coverUrl = _a[0], avatarUrl = _a[1];
                         pageAvatarUrl = avatarUrl || '';
                         cover = $('#page-cover-image');
                         coverPlaceholder = $('#page-cover-placeholder');
@@ -561,7 +588,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                 ((_d = window.FXPostReactions) === null || _d === void 0 ? void 0 : _d.loadCounts(postIds)) || Promise.resolve(new Map())
                             ])];
                     case 2:
-                        _b = _g.sent(), mediaResult = _b[0], reactionsResult = _b[1], commentsResult = _b[2], actionCounts = _b[3];
+                        _b = __read.apply(void 0, [_g.sent(), 4]), mediaResult = _b[0], reactionsResult = _b[1], commentsResult = _b[2], actionCounts = _b[3];
                         if (!isCurrent())
                             return [2 /*return*/];
                         dependentError = (_e = [mediaResult, commentsResult].find(function (result) { return result === null || result === void 0 ? void 0 : result.error; })) === null || _e === void 0 ? void 0 : _e.error;
@@ -604,14 +631,14 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         profilesById = new Map();
                         supportUrlsByUser = new Map();
                         if (!(filter === 'mentions')) return [3 /*break*/, 5];
-                        userIds = __spreadArray([], new Set(filtered.map(function (post) { return post.user_id; }).filter(Boolean)), true);
+                        userIds = __spreadArray([], __read(new Set(filtered.map(function (post) { return post.user_id; }).filter(Boolean))), false);
                         if (!userIds.length) return [3 /*break*/, 5];
                         return [4 /*yield*/, Promise.all([
                                 FX.client.from('profiles').select('id,username,display_name,avatar_path').in('id', userIds),
                                 FX.client.from('frnxup_pages').select('owner_user_id,slug,is_primary,created_at').in('owner_user_id', userIds).eq('status', 'active').eq('visibility_mode', 'public').order('is_primary', { ascending: false }).order('created_at', { ascending: false })
                             ])];
                     case 4:
-                        _c = _g.sent(), profilesResult = _c[0], pagesResult = _c[1];
+                        _c = __read.apply(void 0, [_g.sent(), 2]), profilesResult = _c[0], pagesResult = _c[1];
                         if (!isCurrent())
                             return [2 /*return*/];
                         if (!profilesResult.error && profilesResult.data)
@@ -628,10 +655,10 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             return [2 /*return*/];
                         postCache = new Map(filtered.map(function (post) { return [post.id, post]; }));
                         return [4 /*yield*/, Promise.all(filtered.map(function (post) { return __awaiter(_this, void 0, void 0, function () {
-                                var items, mention, mentionProfile, authorName, avatarUrl, _a, avatar, fallback, mediaFlow, _b, gallery, badgeDestination, authorBadge, meta, ownPost, reactions, ownReaction, engagement;
-                                var _c, _d, _e, _f;
-                                return __generator(this, function (_g) {
-                                    switch (_g.label) {
+                                var items, mention, mentionProfile, authorName, avatarUrl, _a, avatar, fallback, mediaFlow, _b, gallery, badgeDestination, authorBadge, meta, ownPost, reactions, ownReaction, engagement, visibleEngagement;
+                                var _c, _d, _e, _f, _g;
+                                return __generator(this, function (_h) {
+                                    switch (_h.label) {
                                         case 0:
                                             items = post.media.filter(function (item) {
                                                 if (filter === 'photos')
@@ -651,11 +678,11 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                             if (!(mention && mentionProfile.avatar_path)) return [3 /*break*/, 2];
                                             return [4 /*yield*/, FX.mediaUrl(mentionProfile.avatar_path)];
                                         case 1:
-                                            _a = _g.sent();
+                                            _a = _h.sent();
                                             return [3 /*break*/, 3];
                                         case 2:
                                             _a = (mention ? '' : pageAvatarUrl);
-                                            _g.label = 3;
+                                            _h.label = 3;
                                         case 3:
                                             avatarUrl = _a;
                                             avatar = avatarUrl
@@ -665,13 +692,13 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                                 ? "<video controls playsinline preload=\"metadata\" src=\"".concat(esc(item.url), "\" aria-label=\"Page Reel\"></video>")
                                                 : "<img loading=\"lazy\" decoding=\"async\" src=\"".concat(esc(item.url), "\" alt=\"Photo shared by ").concat(esc(authorName), "\">"); }).join('');
                                             if (!(items.length > 1 && items.every(function (item) { return item.id; }) && window.FXPostMediaInteractions)) return [3 /*break*/, 5];
-                                            return [4 /*yield*/, window.FXPostMediaInteractions.render(items, { scope: 'post', parentId: post.id, title: 'Page photos and videos' })];
+                                            return [4 /*yield*/, window.FXPostMediaInteractions.render(items, { scope: 'post', parentId: post.id, title: 'Page photos and videos', hideTileActions: true })];
                                         case 4:
-                                            _b = _g.sent();
+                                            _b = _h.sent();
                                             return [3 /*break*/, 6];
                                         case 5:
                                             _b = '';
-                                            _g.label = 6;
+                                            _h.label = 6;
                                         case 6:
                                             mediaFlow = _b;
                                             gallery = mediaFlow || ((_c = window.FXMediaTools) === null || _c === void 0 ? void 0 : _c.collage(items, "frnxup-page-post-".concat(post.id), 'Page media')) || fallback;
@@ -682,7 +709,10 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                             reactions = reactionsByPost.get(post.id) || [];
                                             ownReaction = ((_e = reactions.find(function (row) { var _a; return row.user_id === ((_a = FX.user) === null || _a === void 0 ? void 0 : _a.id); })) === null || _e === void 0 ? void 0 : _e.reaction) || '';
                                             engagement = ((_f = window.FXPostReactions) === null || _f === void 0 ? void 0 : _f.markup(post.id, reactions, commentCounts.get(post.id) || 0, actionCounts.get(post.id) || {})) || "<div class=\"post-actions\"><button type=\"button\" data-comment=\"".concat(esc(post.id), "\">Comment</button><button type=\"button\" data-share=\"").concat(esc(post.id), "\">Share</button></div>");
-                                            return [2 /*return*/, "<article class=\"fx-page-feed-card post-card\" data-page-post=\"".concat(esc(post.id), "\" data-post=\"").concat(esc(post.id), "\" data-owner=\"").concat(esc(post.user_id || ''), "\" data-my-reaction=\"").concat(esc(ownReaction), "\">\n        <div class=\"fx-page-post-header\"><div class=\"fx-page-post-avatar\">").concat(avatar, "</div><div class=\"fx-page-post-author\"><div class=\"fx-page-post-author-line\"><strong><a class=\"fx-page-author-link\" href=\"").concat(esc(mention ? profileUrl(post.user_id) : currentPageUrl()), "\">").concat(esc(authorName), "</a></strong>").concat(authorBadge, "</div><small>").concat(meta, "</small></div></div>\n        ").concat(post.body ? "<div class=\"fx-page-post-text\">".concat(esc(post.body), "</div>") : '', "\n        ").concat(gallery ? "<div class=\"fx-page-post-media\">".concat(gallery, "</div>") : '', "\n        ").concat(engagement, "\n        ").concat(ownPost ? "<div class=\"fx-page-owner-post-tools\"><button type=\"button\" data-edit-page-post=\"".concat(esc(post.id), "\">Edit post</button><button type=\"button\" data-delete-page-post=\"").concat(esc(post.id), "\">Delete post</button>").concat(page.status === 'active' && page.visibility_mode === 'public' && post.visibility === 'public' ? "<a class=\"fx-page-promote-post\" href=\"/Ads/index.html?promote_post=".concat(encodeURIComponent(post.id), "\" aria-label=\"Enhance this post for more visibility\">\u2197 Enhance your post for more visibility</a>") : '', "</div>") : '', "\n      </article>")];
+                                            visibleEngagement = items.length > 1 && ((_g = window.FXPostMediaInteractions) === null || _g === void 0 ? void 0 : _g.revealActions)
+                                                ? window.FXPostMediaInteractions.revealActions(engagement, 'page-' + post.id)
+                                                : engagement;
+                                            return [2 /*return*/, "<article class=\"fx-page-feed-card post-card\" data-page-post=\"".concat(esc(post.id), "\" data-post=\"").concat(esc(post.id), "\" data-owner=\"").concat(esc(post.user_id || ''), "\" data-my-reaction=\"").concat(esc(ownReaction), "\">\n        <div class=\"fx-page-post-header\"><div class=\"fx-page-post-avatar\">").concat(avatar, "</div><div class=\"fx-page-post-author\"><div class=\"fx-page-post-author-line\"><strong><a class=\"fx-page-author-link\" href=\"").concat(esc(mention ? profileUrl(post.user_id) : currentPageUrl()), "\">").concat(esc(authorName), "</a></strong>").concat(authorBadge, "</div><small>").concat(meta, "</small></div></div>\n        ").concat(post.body ? "<div class=\"fx-page-post-text\">".concat(esc(post.body), "</div>") : '', "\n        ").concat(gallery ? "<div class=\"fx-page-post-media\">".concat(gallery, "</div>") : '', "\n        ").concat(visibleEngagement, "\n        ").concat(ownPost ? "<div class=\"fx-page-owner-post-tools\"><button type=\"button\" data-edit-page-post=\"".concat(esc(post.id), "\">Edit post</button><button type=\"button\" data-delete-page-post=\"").concat(esc(post.id), "\">Delete post</button>").concat(page.status === 'active' && page.visibility_mode === 'public' && post.visibility === 'public' ? "<a class=\"fx-page-promote-post\" href=\"/Ads/index.html?promote_post=".concat(encodeURIComponent(post.id), "\" aria-label=\"Enhance this post for more visibility\">\u2197 Enhance your post for more visibility</a>") : '', "</div>") : '', "\n      </article>")];
                                     }
                                 });
                             }); }))];
@@ -1068,7 +1098,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                 FX.client.from('frnxup_page_invitations').select('invited_user_id,status').eq('page_id', page.id).eq('invited_by', FX.user.id)
                             ])];
                     case 2:
-                        _a = _c.sent(), friendsResult = _a[0], suggestionsResult = _a[1], supportersResult = _a[2], invitationsResult = _a[3];
+                        _a = __read.apply(void 0, [_c.sent(), 4]), friendsResult = _a[0], suggestionsResult = _a[1], supportersResult = _a[2], invitationsResult = _a[3];
                         if (friendsResult.error)
                             throw friendsResult.error;
                         if (suggestionsResult.error)
@@ -1077,9 +1107,9 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             throw supportersResult.error;
                         if (invitationsResult.error)
                             throw invitationsResult.error;
-                        friendIds_1 = __spreadArray([], new Set((friendsResult.data || []).map(function (row) { return row.user_a === FX.user.id ? row.user_b : row.user_a; }).filter(Boolean)), true);
+                        friendIds_1 = __spreadArray([], __read(new Set((friendsResult.data || []).map(function (row) { return row.user_a === FX.user.id ? row.user_b : row.user_a; }).filter(Boolean))), false);
                         suggestedRows = (suggestionsResult.data || []).filter(function (row) { return (row === null || row === void 0 ? void 0 : row.id) && row.id !== FX.user.id && !friendIds_1.includes(row.id); });
-                        allIds = __spreadArray([], new Set(__spreadArray(__spreadArray([], friendIds_1, true), suggestedRows.map(function (row) { return row.id; }), true)), true);
+                        allIds = __spreadArray([], __read(new Set(__spreadArray(__spreadArray([], __read(friendIds_1), false), __read(suggestedRows.map(function (row) { return row.id; })), false))), false);
                         if (!allIds.length) return [3 /*break*/, 4];
                         return [4 /*yield*/, FX.client.from('profiles').select('id,username,display_name,avatar_path').in('id', allIds)];
                     case 3:
@@ -1202,7 +1232,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     case 2:
                         _a.sent();
                         renderInviteCandidates();
-                        profile = __spreadArray(__spreadArray([], inviteGroups.friends, true), inviteGroups.suggested, true).find(function (item) { return item.id === userId; });
+                        profile = __spreadArray(__spreadArray([], __read(inviteGroups.friends), false), __read(inviteGroups.suggested), false).find(function (item) { return item.id === userId; });
                         showToast("Invitation sent to @".concat((profile === null || profile === void 0 ? void 0 : profile.username) || 'your friend', "."));
                         return [3 /*break*/, 4];
                     case 3:
@@ -1302,7 +1332,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     function previewPostMedia() {
         var host = $('#page-post-preview');
         host.innerHTML = '';
-        __spreadArray([], $('#page-post-media').files, true).forEach(function (file) {
+        __spreadArray([], __read($('#page-post-media').files), false).forEach(function (file) {
             var url = URL.createObjectURL(file);
             var el = document.createElement(file.type.startsWith('video/') ? 'video' : 'img');
             el.src = url;
@@ -1315,19 +1345,20 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function createPost(event) {
         return __awaiter(this, void 0, void 0, function () {
-            var text, pollActive, pollQuestion, pollOptions, pageLocation, musicTrackId, files, message, submit, topSubmit, uploaded, postId, _i, files_1, file, path, first, _a, post, error, _b, uploaded_1, item, mediaError, musicError, expiresAt, pollError, url, error_12;
-            var _c, _d, _e;
-            return __generator(this, function (_f) {
-                switch (_f.label) {
+            var text, pollActive, pollQuestion, pollOptions, pageLocation, musicTrackId, files, message, submit, topSubmit, uploaded, postId, files_1, files_1_1, file, path, e_1_1, first, _a, post, error, uploaded_1, uploaded_1_1, item, mediaError, e_2_1, musicError, expiresAt, pollError, url, error_12;
+            var e_1, _b, e_2, _c;
+            var _d, _e, _f;
+            return __generator(this, function (_g) {
+                switch (_g.label) {
                     case 0:
                         event.preventDefault();
                         text = $('#page-post-text').value.trim();
                         pollActive = !!$('#poll-builder') && !$('#poll-builder').hidden;
                         pollQuestion = $('#poll-question') ? $('#poll-question').value.trim() : '';
                         pollOptions = Array.from(document.querySelectorAll('.poll-option')).map(function (input) { return input.value.trim(); }).filter(Boolean);
-                        pageLocation = ((_c = $('#page-post-modal [data-fx-location-input]')) === null || _c === void 0 ? void 0 : _c.value.trim()) || '';
-                        musicTrackId = ((_d = window.FXMusicLibrary) === null || _d === void 0 ? void 0 : _d.selectedId($('#page-post-modal'))) || '';
-                        files = __spreadArray([], $('#page-post-media').files, true);
+                        pageLocation = ((_d = $('#page-post-modal [data-fx-location-input]')) === null || _d === void 0 ? void 0 : _d.value.trim()) || '';
+                        musicTrackId = ((_e = window.FXMusicLibrary) === null || _e === void 0 ? void 0 : _e.selectedId($('#page-post-modal'))) || '';
+                        files = __spreadArray([], __read($('#page-post-media').files), false);
                         message = $('#page-post-message');
                         if (!text && !files.length && !pollActive && !musicTrackId) {
                             message.textContent = 'Write something, add media, attach music or create a poll.';
@@ -1349,69 +1380,97 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         message.textContent = 'Publishing your Page post…';
                         uploaded = [];
                         postId = null;
-                        _f.label = 1;
+                        _g.label = 1;
                     case 1:
-                        _f.trys.push([1, 15, 20, 21]);
-                        _i = 0, files_1 = files;
-                        _f.label = 2;
+                        _g.trys.push([1, 23, 28, 29]);
+                        _g.label = 2;
                     case 2:
-                        if (!(_i < files_1.length)) return [3 /*break*/, 5];
-                        file = files_1[_i];
-                        return [4 /*yield*/, FX.upload(file, 'posts')];
+                        _g.trys.push([2, 7, 8, 9]);
+                        files_1 = __values(files), files_1_1 = files_1.next();
+                        _g.label = 3;
                     case 3:
-                        path = _f.sent();
-                        uploaded.push({ media_path: path, media_type: file.type.startsWith('video/') ? 'video' : 'image', sort_order: uploaded.length + 1 });
-                        _f.label = 4;
+                        if (!!files_1_1.done) return [3 /*break*/, 6];
+                        file = files_1_1.value;
+                        return [4 /*yield*/, FX.upload(file, 'posts')];
                     case 4:
-                        _i++;
-                        return [3 /*break*/, 2];
+                        path = _g.sent();
+                        uploaded.push({ media_path: path, media_type: file.type.startsWith('video/') ? 'video' : 'image', sort_order: uploaded.length + 1 });
+                        _g.label = 5;
                     case 5:
+                        files_1_1 = files_1.next();
+                        return [3 /*break*/, 3];
+                    case 6: return [3 /*break*/, 9];
+                    case 7:
+                        e_1_1 = _g.sent();
+                        e_1 = { error: e_1_1 };
+                        return [3 /*break*/, 9];
+                    case 8:
+                        try {
+                            if (files_1_1 && !files_1_1.done && (_b = files_1.return)) _b.call(files_1);
+                        }
+                        finally { if (e_1) throw e_1.error; }
+                        return [7 /*endfinally*/];
+                    case 9:
                         first = uploaded[0] || null;
                         return [4 /*yield*/, FX.client.from('posts').insert({
                                 user_id: FX.user.id, page_id: page.id, body: text || pollQuestion || (musicTrackId ? 'Shared a soundtrack' : ''),
                                 media_path: (first === null || first === void 0 ? void 0 : first.media_path) || null, media_type: (first === null || first === void 0 ? void 0 : first.media_type) || null,
                                 visibility: 'public', status: 'published', location_label: pageLocation || null
                             }).select('id').single()];
-                    case 6:
-                        _a = _f.sent(), post = _a.data, error = _a.error;
+                    case 10:
+                        _a = _g.sent(), post = _a.data, error = _a.error;
                         if (error)
                             throw error;
                         postId = post.id;
-                        _b = 0, uploaded_1 = uploaded;
-                        _f.label = 7;
-                    case 7:
-                        if (!(_b < uploaded_1.length)) return [3 /*break*/, 10];
-                        item = uploaded_1[_b];
+                        _g.label = 11;
+                    case 11:
+                        _g.trys.push([11, 16, 17, 18]);
+                        uploaded_1 = __values(uploaded), uploaded_1_1 = uploaded_1.next();
+                        _g.label = 12;
+                    case 12:
+                        if (!!uploaded_1_1.done) return [3 /*break*/, 15];
+                        item = uploaded_1_1.value;
                         return [4 /*yield*/, FX.client.from('post_media').insert(__assign({ post_id: post.id }, item))];
-                    case 8:
-                        mediaError = (_f.sent()).error;
+                    case 13:
+                        mediaError = (_g.sent()).error;
                         if (mediaError)
                             throw mediaError;
-                        _f.label = 9;
-                    case 9:
-                        _b++;
-                        return [3 /*break*/, 7];
-                    case 10:
-                        if (!musicTrackId) return [3 /*break*/, 12];
+                        _g.label = 14;
+                    case 14:
+                        uploaded_1_1 = uploaded_1.next();
+                        return [3 /*break*/, 12];
+                    case 15: return [3 /*break*/, 18];
+                    case 16:
+                        e_2_1 = _g.sent();
+                        e_2 = { error: e_2_1 };
+                        return [3 /*break*/, 18];
+                    case 17:
+                        try {
+                            if (uploaded_1_1 && !uploaded_1_1.done && (_c = uploaded_1.return)) _c.call(uploaded_1);
+                        }
+                        finally { if (e_2) throw e_2.error; }
+                        return [7 /*endfinally*/];
+                    case 18:
+                        if (!musicTrackId) return [3 /*break*/, 20];
                         return [4 /*yield*/, FX.client.from('post_music').insert({ post_id: post.id, track_id: musicTrackId, added_by: FX.user.id })];
-                    case 11:
-                        musicError = (_f.sent()).error;
+                    case 19:
+                        musicError = (_g.sent()).error;
                         if (musicError)
                             throw new Error(musicError.message + '. Ensure the Frnxup Music Library migration has been run and this track is licensed for Page posts.');
-                        _f.label = 12;
-                    case 12:
-                        if (!pollActive) return [3 /*break*/, 14];
+                        _g.label = 20;
+                    case 20:
+                        if (!pollActive) return [3 /*break*/, 22];
                         expiresAt = new Date(Date.now() + Number($('#poll-duration').value || 7) * 86400000).toISOString();
                         return [4 /*yield*/, FX.client.from('post_polls').insert({ post_id: post.id, question: pollQuestion, options: pollOptions, expires_at: expiresAt })];
-                    case 13:
-                        pollError = (_f.sent()).error;
+                    case 21:
+                        pollError = (_g.sent()).error;
                         if (pollError)
                             throw pollError;
-                        _f.label = 14;
-                    case 14:
+                        _g.label = 22;
+                    case 22:
                         closeModal($('#page-post-modal'));
                         $('#page-post-form').reset();
-                        (_e = window.FXMusicLibrary) === null || _e === void 0 ? void 0 : _e.clear($('#page-post-modal'));
+                        (_f = window.FXMusicLibrary) === null || _f === void 0 ? void 0 : _f.clear($('#page-post-modal'));
                         $('#page-post-preview').innerHTML = '';
                         showToast(pollActive ? 'Your Page poll has been published.' : 'Your Page post has been published.');
                         updateTabUI('all');
@@ -1419,29 +1478,29 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         url.searchParams.set('tab', 'all');
                         history.pushState({ frnxupPageTab: 'all' }, '', "".concat(url.pathname).concat(url.search));
                         renderFeed('all');
-                        return [3 /*break*/, 21];
-                    case 15:
-                        error_12 = _f.sent();
-                        if (!postId) return [3 /*break*/, 17];
+                        return [3 /*break*/, 29];
+                    case 23:
+                        error_12 = _g.sent();
+                        if (!postId) return [3 /*break*/, 25];
                         return [4 /*yield*/, FX.client.from('posts').delete().eq('id', postId)];
-                    case 16:
-                        _f.sent();
-                        _f.label = 17;
-                    case 17:
-                        if (!uploaded.length) return [3 /*break*/, 19];
+                    case 24:
+                        _g.sent();
+                        _g.label = 25;
+                    case 25:
+                        if (!uploaded.length) return [3 /*break*/, 27];
                         return [4 /*yield*/, FX.client.storage.from('frnxup-media').remove(uploaded.map(function (item) { return item.media_path; }))];
-                    case 18:
-                        _f.sent();
-                        _f.label = 19;
-                    case 19:
+                    case 26:
+                        _g.sent();
+                        _g.label = 27;
+                    case 27:
                         message.textContent = error_12.message || 'Your post could not be published. Your text has been kept.';
-                        return [3 /*break*/, 21];
-                    case 20:
+                        return [3 /*break*/, 29];
+                    case 28:
                         submit.disabled = false;
                         if (topSubmit)
                             topSubmit.disabled = false;
                         return [7 /*endfinally*/];
-                    case 21: return [2 /*return*/];
+                    case 29: return [2 /*return*/];
                 }
             });
         });
@@ -1528,7 +1587,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         if (error)
                             throw error;
                         if (!paths.length) return [3 /*break*/, 4];
-                        uniquePaths = __spreadArray([], new Set(paths), true);
+                        uniquePaths = __spreadArray([], __read(new Set(paths)), false);
                         return [4 /*yield*/, FX.client.storage.from('frnxup-media').remove(uniquePaths)];
                     case 3:
                         storageError = (_a.sent()).error;
@@ -1569,7 +1628,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                 FX.client.from('posts').select('created_at').eq('page_id', page.id).eq('status', 'published').order('created_at', { ascending: false }).limit(1).maybeSingle()
                             ])];
                     case 2:
-                        _a = _c.sent(), postsResult = _a[0], supportersResult = _a[1], latestResult = _a[2];
+                        _a = __read.apply(void 0, [_c.sent(), 3]), postsResult = _a[0], supportersResult = _a[1], latestResult = _a[2];
                         if (postsResult.error)
                             throw postsResult.error;
                         if (supportersResult.error)

@@ -428,7 +428,7 @@
         ? `<video controls playsinline preload="metadata" src="${esc(item.url)}" aria-label="Page Reel"></video>`
         : `<img loading="lazy" decoding="async" src="${esc(item.url)}" alt="Photo shared by ${esc(authorName)}">`).join('');
       const mediaFlow = items.length>1 && items.every(item=>item.id) && window.FXPostMediaInteractions
-        ? await window.FXPostMediaInteractions.render(items,{scope:'post',parentId:post.id,title:'Page photos and videos'}) : '';
+        ? await window.FXPostMediaInteractions.render(items,{scope:'post',parentId:post.id,title:'Page photos and videos',hideTileActions:true}) : '';
       const gallery = mediaFlow || window.FXMediaTools?.collage(items, `frnxup-page-post-${post.id}`, 'Page media') || fallback;
       const badgeDestination = mention ? supportUrlsByUser.get(post.user_id) : supportDestinationUrl;
       const authorBadge = badgeDestination ? `<a class="fx-page-support-badge" href="${esc(badgeDestination)}" title="Open this member's primary Frnxup Page">SUPPORT</a>` : '';
@@ -437,11 +437,14 @@
       const reactions = reactionsByPost.get(post.id) || [];
       const ownReaction = reactions.find(row => row.user_id === FX.user?.id)?.reaction || '';
       const engagement = window.FXPostReactions?.markup(post.id, reactions, commentCounts.get(post.id) || 0, actionCounts.get(post.id) || {}) || `<div class="post-actions"><button type="button" data-comment="${esc(post.id)}">Comment</button><button type="button" data-share="${esc(post.id)}">Share</button></div>`;
+      const visibleEngagement = items.length > 1 && window.FXPostMediaInteractions?.revealActions
+        ? window.FXPostMediaInteractions.revealActions(engagement, 'page-' + post.id)
+        : engagement;
       return `<article class="fx-page-feed-card post-card" data-page-post="${esc(post.id)}" data-post="${esc(post.id)}" data-owner="${esc(post.user_id || '')}" data-my-reaction="${esc(ownReaction)}">
         <div class="fx-page-post-header"><div class="fx-page-post-avatar">${avatar}</div><div class="fx-page-post-author"><div class="fx-page-post-author-line"><strong><a class="fx-page-author-link" href="${esc(mention ? profileUrl(post.user_id) : currentPageUrl())}">${esc(authorName)}</a></strong>${authorBadge}</div><small>${meta}</small></div></div>
         ${post.body ? `<div class="fx-page-post-text">${esc(post.body)}</div>` : ''}
         ${gallery ? `<div class="fx-page-post-media">${gallery}</div>` : ''}
-        ${engagement}
+        ${visibleEngagement}
         ${ownPost ? `<div class="fx-page-owner-post-tools"><button type="button" data-edit-page-post="${esc(post.id)}">Edit post</button><button type="button" data-delete-page-post="${esc(post.id)}">Delete post</button>${page.status === 'active' && page.visibility_mode === 'public' && post.visibility === 'public' ? `<a class="fx-page-promote-post" href="/Ads/index.html?promote_post=${encodeURIComponent(post.id)}" aria-label="Enhance this post for more visibility">↗ Enhance your post for more visibility</a>` : ''}</div>` : ''}
       </article>`;
     }));
