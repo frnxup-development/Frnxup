@@ -1,22 +1,208 @@
 (function () {
   'use strict';
 
-  var boundRoots = [];
-  var activeTasks = [];
-  var timersStarted = false;
+  var observedRoots = [];
+  var footerClockStarted = false;
 
-  function qsAll(selector, root) {
+  function list(selector, root) {
     return Array.prototype.slice.call((root || document).querySelectorAll(selector));
   }
 
-  function getSlug(href) {
-    try {
-      var parsed = new URL(href, location.origin);
-      return parsed.searchParams.get('slug') || '';
-    } catch (_) {
-      var match = String(href || '').match(/[?&]slug=([^&]+)/);
-      if (!match) return '';
-      try { return decodeURIComponent(match[1].replace(/\+/g, ' ')); } catch (__) { return match[1]; }
+  function pageDashboardUrl(page) {
+    return '/Pages/dashboard.html?slug=' + encodeURIComponent(page.slug);
+  }
+
+  function pagePublicUrl(page) {
+    return '/Pages/view.html?slug=' + encodeURIComponent(page.slug);
+  }
+
+  function authorLine(card) {
+    return card.querySelector('.fx-post-author-line, .fx-page-post-author-line');
+  }
+
+  function setAuthorLinks(card, page) {
+    var url = pageDashboardUrl(page);
+    var links = list('a.avatar, .post-head-copy .fx-post-author-line b a, .fx-page-post-author-line .fx-page-author-link', card);
+    links.forEach(function (link) {
+      if (link.classList.contains('fx-post-support-badge') || link.classList.contains('fx-page-support-badge')) return;
+      link.href = url;
+      link.setAttribute('data-fx-page-dashboard-link', '');
+      link.setAttribute('aria-label', 'Open this Frnxup Page dashboard');
+      link.title = 'Open Frnxup Page dashboard';
+    });
+
+    var reelName = card.querySelector('.fx-feed-reel-creator > b');
+    if (reelName && !reelName.querySelector('a')) {
+      var authorLink = document.createElement('a');
+      authorLink.className = 'fx-page-dashboard-author';
+      authorLink.href = url;
+      authorLink.setAttribute('data-fx-page-dashboard-link', '');
+      authorLink.textContent = reelName.textContent || 'Frnxup Page';
+      reelName.textContent = '';
+      reelName.appendChild(authorLink);
+    } else if (reelName) {
+      var reelLink = reelName.querySelector('a');
+      if (reelLink) {
+        reelLink.href = url;
+        reelLink.setAttribute('data-fx-page-dashboard-link', '');
+        reelLink.title = 'Open Frnxup Page dashboard';
+      }
+    }
+  }
+
+  function findBadge(card) {
+    return card.querySelector('a.fx-post-support-badge, a.fx-page-support-badge, button[data-fx-page-support-toggle]');
+  }
+
+  function createBadge(card, page) {
+    var badge = findBadge(card);
+    if (badge) return badge;
+
+    var line = authorLine(card);
+    var isPagePost = card.hasAttribute('data-page-post');
+    var className = isPagePost ? 'fx-page-support-badge' : 'fx-post-support-badge';
+
+    badge = document.createElement('a');
+    badge.className = className;
+    badge.href = pagePublicUrl(page);
+    badge.textContent = 'SUPPORT';
+    badge.setAttribute('aria-label', 'Support this Frnxup Page');
+    badge.title = 'Support this Frnxup Page';
+
+    if (line) {
+      line.appendChild(badge);
+      return badge;
+    }
+
+    var reelCreator = card.querySelector('.fx-feed-reel-creator');
+    var reelName = reelCreator ? reelCreator.querySelector('b') : null;
+    if (reelCreator && reelName) {
+      reelCreator.insertBefore(badge, reelName.nextSibling);
+      return badge;
+    }
+
+    return null;
+  }
+
+  function replaceBadge(card, page, badge, isSupporting) {
+    var viewerOwnsPage = !!(window.FX && FX.user && page.owner_user_id && FX.user.id === page.owner_user_id);
+
+    // The former condition compared the post author with the Page owner. Those
+    // IDs are normally equal, so it hid SUPPORT for every viewer. Only hide it
+    // from the actual Page owner, who cannot support their own Page.
+    if (viewerOwnsPage) {
+      if (badge && badge.parentNode) badge.parentNode.removeChild(badge);
+      return;
+    }
+
+    setAuthorLinks(card, page);
+    if (badge && badge.tagName === 'BUTTON' && badge.hasAttribute('data-fx-page-support-toggle')) {
+      badge.setAttribute('data-fx-support-page', page.id);
+      badge.setAttribute('data-fx-supporting', isSupporting ? '1' : '0');
+      badge.setAttribute('aria-pressed', isSupporting ? 'true' : 'false');
+      badge.textContent = isSupporting ? 'Supporting' : 'SUPPORT';
+      return;
+    }
+
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = badge ? badge.className : (card.hasAttribute('data-page-post') ? 'fx-page-support-badge' : 'fx-post-support-badge');
+    button.setAttribute('data-fx-page-support-toggle', '');
+    button.setAttribute('data-fx-support-page', page.id);
+    button.setAttribute('data-fx-supporting', isSupporting ? '1' : '0');
+    button.setAttribute('aria-pressed', isSupporting ? 'true' : 'false');
+    button.textContent = isSupporting ? 'Supporting' : 'SUPPORT';
+    button.title = isSupporting ? 'Click again to stop supporting this Page' : 'Click to support this Page';
+    button.setAttribute('aria-label', button.title);
+    if (badge && badge.parentNode) badge.parentNode.replaceChild(button, badge);
+    else {
+      var line = authorLine(card);
+      if (line) line.appendChild(button);
+    }
+  }
+
+  function processRoot(root) {
+    if (!root || !window.FX || !FX.client) return;
+    var cards = list('.post-card[data-owner], [data-page-post][data-owner]', root);
+    var candidates = [];
+    var ownerIds = [];
+
+    cards.forEach(function (card) {
+      if (card.getAttribute('data-fx-page-support-scan') === 'done' || card.getAttribute('data-fx-page-support-scan') === 'pending') return;
+      var ownerId = card.getAttribute('data-owner');
+      if (!ownerId) return;
+      card.setAttribute('data-fx-page-support-scan', 'pending');
+      candidates.push({ card: card, ownerId: ownerId });
+      if (ownerIds.indexOf(ownerId) < 0) ownerIds.push(ownerId);
+    });
+    if (!candidates.length) return;
+
+    FX.client.from('frnxup_pages')
+      .select('id,slug,owner_user_id,name,status,visibility_mode,is_primary,created_at')
+      .in('owner_user_id', ownerIds)
+      .eq('status', 'active')
+      .order('created_at', { ascending: false })
+      .then(function (result) {
+        if (result && result.error) throw result.error;
+        var pagesByOwner = {};
+        (result && result.data ? result.data : []).forEach(function (page) {
+          // The RLS policy already limits other members to public Pages. This
+          // extra check also hides a viewer's own non-public Pages from badges.
+          if (page.visibility_mode && page.visibility_mode !== 'public') return;
+          var previous = pagesByOwner[page.owner_user_id];
+          if (!previous || page.is_primary || (!previous.is_primary && String(page.created_at) > String(previous.created_at))) {
+            pagesByOwner[page.owner_user_id] = page;
+          }
+        });
+
+        var pageIds = [];
+        Object.keys(pagesByOwner).forEach(function (ownerId) {
+          if (pageIds.indexOf(pagesByOwner[ownerId].id) < 0) pageIds.push(pagesByOwner[ownerId].id);
+        });
+
+        var supportRequest = Promise.resolve({ data: [], error: null });
+        if (FX.user && pageIds.length) {
+          supportRequest = FX.client.from('frnxup_page_followers')
+            .select('page_id')
+            .eq('user_id', FX.user.id)
+            .in('page_id', pageIds);
+        }
+        function applySupportState(supportResult) {
+          var supported = {};
+          if (supportResult && !supportResult.error) {
+            (supportResult.data || []).forEach(function (row) { supported[row.page_id] = true; });
+          }
+          candidates.forEach(function (item) {
+            var card = item.card;
+            var page = pagesByOwner[item.ownerId];
+            if (page && page.slug) {
+              setAuthorLinks(card, page);
+              var badge = createBadge(card, page);
+              if (badge) replaceBadge(card, page, badge, !!supported[page.id]);
+            }
+            card.setAttribute('data-fx-page-support-scan', 'done');
+          });
+        }
+        return Promise.resolve(supportRequest).then(applySupportState, function () {
+          // A supporter-list read failure must not suppress the SUPPORT badge.
+          applySupportState({ data: [], error: null });
+        });
+      })
+      .catch(function (error) {
+        candidates.forEach(function (item) {
+          item.card.removeAttribute('data-fx-page-support-scan');
+        });
+        if (window.console && console.warn) console.warn('Frnxup Page badge lookup failed:', error);
+      });
+  }
+
+  function attachRoot(root) {
+    if (!root || observedRoots.indexOf(root) >= 0) return;
+    observedRoots.push(root);
+    processRoot(root);
+    if (window.MutationObserver) {
+      var observer = new MutationObserver(function () { processRoot(root); });
+      observer.observe(root, { childList: true, subtree: true });
     }
   }
 
@@ -30,135 +216,55 @@
       try {
         if (dateNode) dateNode.textContent = new Intl.DateTimeFormat(undefined, { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' }).format(now);
         if (timeNode) timeNode.textContent = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' }).format(now);
-      } catch (_) {
+      } catch (error) {
         if (dateNode) dateNode.textContent = now.toDateString();
         if (timeNode) timeNode.textContent = now.toLocaleTimeString();
       }
       if (yearNode) yearNode.textContent = String(now.getFullYear());
     }
     update();
-    if (!timersStarted) {
-      timersStarted = true;
+    if (!footerClockStarted) {
+      footerClockStarted = true;
       window.setInterval(update, 60000);
     }
   }
 
-  function setAuthorLinks(card, slug) {
-    var dashboardUrl = '/Pages/dashboard.html?slug=' + encodeURIComponent(slug);
-    var links = qsAll('a.avatar, .post-head-copy .fx-post-author-line b a, .fx-page-post-author-line .fx-page-author-link', card);
-    links.forEach(function (link) {
-      link.href = dashboardUrl;
-      link.setAttribute('data-fx-page-dashboard-link', '');
-      link.setAttribute('aria-label', 'Open this Frnxup Page dashboard');
-    });
-    var reelName = card.querySelector('.fx-feed-reel-creator > b');
-    if (reelName && !reelName.querySelector('a')) {
-      var authorLink = document.createElement('a');
-      authorLink.className = 'fx-page-dashboard-author';
-      authorLink.href = dashboardUrl;
-      authorLink.setAttribute('data-fx-page-dashboard-link', '');
-      authorLink.textContent = reelName.textContent || 'Frnxup Page';
-      reelName.textContent = '';
-      reelName.appendChild(authorLink);
-    }
-  }
-
-  function replaceBadge(anchor, page, supporting, ownerId) {
-    var card = anchor.closest('.post-card, [data-page-post]');
-    if (card) setAuthorLinks(card, page.slug);
-    if (ownerId && page.owner_user_id && ownerId === page.owner_user_id) {
-      if (anchor.parentNode) anchor.parentNode.removeChild(anchor);
-      return;
-    }
-    var button = document.createElement('button');
-    button.type = 'button';
-    button.className = anchor.className;
-    button.setAttribute('data-fx-page-support-toggle', '');
-    button.setAttribute('data-fx-support-page', page.id);
-    button.setAttribute('data-fx-supporting', supporting ? '1' : '0');
-    button.setAttribute('aria-pressed', supporting ? 'true' : 'false');
-    button.textContent = supporting ? 'Supporting' : 'SUPPORT';
-    button.title = supporting ? 'Click again to stop supporting this Page' : 'Click to support this Page';
-    button.setAttribute('aria-label', button.title);
-    if (anchor.parentNode) anchor.parentNode.replaceChild(button, anchor);
-  }
-
-  async function processRoot(root) {
-    if (!root || !window.FX || !FX.client) return;
-    var anchors = qsAll('a.fx-post-support-badge[href], a.fx-page-support-badge[href]', root);
-    var entries = [];
-    var slugs = [];
-    anchors.forEach(function (anchor) {
-      if (anchor.getAttribute('data-fx-support-pending') === '1' || anchor.getAttribute('data-fx-support-processed') === '1') return;
-      var slug = getSlug(anchor.getAttribute('href'));
-      var card = anchor.closest('.post-card, [data-page-post]');
-      if (!slug || !card) {
-        anchor.setAttribute('data-fx-support-processed', '1');
-        return;
-      }
-      anchor.setAttribute('data-fx-support-pending', '1');
-      var ownerId = card.getAttribute('data-owner') || '';
-      entries.push({ anchor: anchor, card: card, slug: slug, ownerId: ownerId });
-      if (slugs.indexOf(slug) < 0) slugs.push(slug);
-    });
-    if (!entries.length) return;
-
-    var pagesResult;
-    try {
-      pagesResult = await FX.client.from('frnxup_pages')
-        .select('id,slug,owner_user_id')
-        .in('slug', slugs)
-        .eq('status', 'active')
-        .eq('visibility_mode', 'public');
-    } catch (error) {
-      entries.forEach(function (entry) {
-        entry.anchor.removeAttribute('data-fx-support-pending');
-        entry.anchor.setAttribute('data-fx-support-processed', '1');
-      });
-      return;
-    }
-    var pageRows = pagesResult && pagesResult.data ? pagesResult.data : [];
-    var pageBySlug = new Map();
-    pageRows.forEach(function (page) { pageBySlug.set(page.slug, page); });
-    var pageIds = pageRows.map(function (page) { return page.id; }).filter(Boolean);
-    var supportedIds = {};
-    if (FX.user && pageIds.length) {
-      try {
-        var followResult = await FX.client.from('frnxup_page_followers')
-          .select('page_id').eq('user_id', FX.user.id).in('page_id', pageIds);
-        if (followResult && !followResult.error) {
-          (followResult.data || []).forEach(function (row) { supportedIds[row.page_id] = true; });
-        }
-      } catch (_) { /* The first display stays on SUPPORT; a click will report any write failure. */ }
-    }
-    entries.forEach(function (entry) {
-      var page = pageBySlug.get(entry.slug);
-      if (page) replaceBadge(entry.anchor, page, !!supportedIds[page.id], entry.ownerId);
-      else {
-        entry.anchor.removeAttribute('data-fx-support-pending');
-        entry.anchor.setAttribute('data-fx-support-processed', '1');
-      }
-    });
-  }
-
-  function attachRoot(root) {
-    if (!root || boundRoots.indexOf(root) >= 0) return;
-    boundRoots.push(root);
-    if (window.MutationObserver) {
-      var observer = new MutationObserver(function () { processRoot(root); });
-      observer.observe(root, { childList: true, subtree: true });
-    }
-    processRoot(root);
+  function rotateComposerPlaceholder() {
+    var button = document.getElementById('open-post');
+    if (!button || button.getAttribute('data-fx-rotating-placeholder') === '1') return;
+    var phrases = [
+      "What's on your mind?",
+      'Be part of Frnxup',
+      'Share your ideas with your Frnxup friends.'
+    ];
+    if (button.disabled) return;
+    button.setAttribute('data-fx-rotating-placeholder', '1');
+    button.setAttribute('aria-label', 'Open the post composer');
+    var index = 0;
+    button.textContent = phrases[0];
+    window.setInterval(function () {
+      var modal = document.getElementById('post-modal');
+      if (button.disabled || document.hidden || (modal && modal.classList.contains('open'))) return;
+      button.classList.add('fx-placeholder-out');
+      window.setTimeout(function () {
+        index = (index + 1) % phrases.length;
+        button.textContent = phrases[index];
+        button.classList.remove('fx-placeholder-out');
+      }, 190);
+    }, 3600);
   }
 
   function attach() {
     attachRoot(document.getElementById('feed-list'));
     attachRoot(document.getElementById('page-feed'));
+    attachRoot(document.getElementById('profile-posts'));
     footerClock();
+    rotateComposerPlaceholder();
   }
 
   document.addEventListener('click', function (event) {
-    var button = event.target && event.target.closest ? event.target.closest('button[data-fx-page-support-toggle]') : null;
+    var target = event.target;
+    var button = target && target.closest ? target.closest('button[data-fx-page-support-toggle]') : null;
     if (!button) return;
     event.preventDefault();
     event.stopPropagation();
@@ -178,31 +284,30 @@
     button.title = nextSupporting ? 'Click again to stop supporting this Page' : 'Click to support this Page';
     button.setAttribute('aria-label', button.title);
     button.disabled = true;
-    (async function () {
-      try {
-        var result;
-        if (nextSupporting) {
-          result = await FX.client.from('frnxup_page_followers').upsert(
-            { page_id: pageId, user_id: FX.user.id },
-            { onConflict: 'page_id,user_id', ignoreDuplicates: true }
-          );
-        } else {
-          result = await FX.client.from('frnxup_page_followers').delete()
-            .eq('page_id', pageId).eq('user_id', FX.user.id);
-        }
-        if (result && result.error) throw result.error;
-      } catch (error) {
-        button.setAttribute('data-fx-supporting', wasSupporting ? '1' : '0');
-        button.setAttribute('aria-pressed', wasSupporting ? 'true' : 'false');
-        button.textContent = wasSupporting ? 'Supporting' : 'SUPPORT';
-        button.title = wasSupporting ? 'Click again to stop supporting this Page' : 'Click to support this Page';
-        button.setAttribute('aria-label', button.title);
-        if (window.FX && FX.toast) FX.toast(error && error.message ? error.message : 'Your support status could not be updated.');
-      } finally {
-        button.removeAttribute('data-fx-support-busy');
-        button.disabled = false;
-      }
-    })();
+
+    var request;
+    if (nextSupporting) {
+      request = FX.client.from('frnxup_page_followers').upsert(
+        { page_id: pageId, user_id: FX.user.id },
+        { onConflict: 'page_id,user_id', ignoreDuplicates: true }
+      );
+    } else {
+      request = FX.client.from('frnxup_page_followers').delete()
+        .eq('page_id', pageId).eq('user_id', FX.user.id);
+    }
+    Promise.resolve(request).then(function (result) {
+      if (result && result.error) throw result.error;
+    }).catch(function (error) {
+      button.setAttribute('data-fx-supporting', wasSupporting ? '1' : '0');
+      button.setAttribute('aria-pressed', wasSupporting ? 'true' : 'false');
+      button.textContent = wasSupporting ? 'Supporting' : 'SUPPORT';
+      button.title = wasSupporting ? 'Click again to stop supporting this Page' : 'Click to support this Page';
+      button.setAttribute('aria-label', button.title);
+      if (window.FX && FX.toast) FX.toast(error && error.message ? error.message : 'Your support status could not be updated.');
+    }).then(function () {
+      button.removeAttribute('data-fx-support-busy');
+      button.disabled = false;
+    });
   });
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attach);
