@@ -416,3 +416,7 @@ html.fx-no-flex-gap .fx-sidebar-logout > * + *{margin-left:12px !important;margi
 html.fx-no-flex-gap .fx-facebook-pages .frnx-page-content-layout > * + *{margin-top:16px !important;margin-left:16px !important}
 html.fx-no-flex-gap .fx-sidebar-auth > * + *{margin-left:12px !important;margin-top:12px !important}
 
+
+/* Sidebar badge for the dedicated Frnxup Live Events destination. */
+.fx-sidebar-new-badge{margin-left:auto;padding:3px 6px;border-radius:20px;background:#efe0fb;color:#7132a9;font-size:8px;font-weight:950;letter-spacing:.05em}
+.dark .fx-sidebar-new-badge{background:#382447;color:#e5c7f8}

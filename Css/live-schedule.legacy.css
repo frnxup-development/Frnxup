@@ -87,3 +87,78 @@
 .dark .fx-schedule-status-pill{background:#392847;color:#e4c9f7}
 .dark .fx-schedule-status-pill.is-live{background:#4a1e2a;color:#ffb5c0}
 .dark .fx-schedule-back{color:#d5b9e7}
+
+
+/* Frnxup Live Events page, owner tools and full-bleed Home Feed event posters. */
+.fx-upcoming-live-panel[hidden],.fx-schedule-create-card[hidden],.fx-schedule-detail-card[hidden]{display:none!important}
+.fx-upcoming-live-panel{display:block;margin:0 0 18px;padding:14px;border:1px solid #eadff4;border-radius:20px;background:linear-gradient(135deg,#fff 0%,#fbf7ff 100%);box-shadow:0 8px 26px rgba(87,51,119,.06)}
+.fx-upcoming-live-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
+.fx-upcoming-live-list{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.fx-upcoming-live-card{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;overflow:hidden;border:1px solid #eee6f4;border-radius:17px;background:#fff;box-shadow:0 3px 12px rgba(51,35,67,.05)}
+.fx-upcoming-live-cover{position:relative;display:block;width:100%;aspect-ratio:16/9;min-height:0;overflow:hidden;background:linear-gradient(135deg,#ead8f8,#a46ec7);text-decoration:none}
+.fx-upcoming-live-cover img{display:block;position:absolute;inset:0;width:100%;height:100%;min-height:0;object-fit:cover}
+.fx-upcoming-live-cover:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,8,25,.22),transparent 45%,rgba(15,8,25,.18));pointer-events:none}
+.fx-upcoming-live-cover-placeholder{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:950;letter-spacing:.16em;background:radial-gradient(circle at 72% 20%,#e1c4f5,#7843a8 70%)}
+.fx-upcoming-live-state{position:absolute;z-index:2;left:13px;top:13px;padding:7px 11px;border-radius:9px;background:rgba(24,17,31,.78);color:#fff;font-size:11px;font-weight:950;letter-spacing:.05em}
+.fx-upcoming-live-state.is-live{background:#e21f3b;color:#fff}
+.fx-upcoming-live-copy{display:flex;min-width:0;flex-direction:column;align-items:flex-start;padding:14px 16px 15px}
+.fx-upcoming-live-title{margin:0;color:#1d1722;font-size:clamp(16px,2.6vw,20px);font-weight:900;line-height:1.3;letter-spacing:-.02em}
+.fx-upcoming-live-host{margin-top:4px;color:#716779;font-size:11px}
+.fx-upcoming-live-date{margin-top:10px;color:#6c477e;font-size:12px;font-weight:800;line-height:1.45}
+.fx-upcoming-live-countdown{margin-top:4px;color:#95899d;font-size:11px;line-height:1.4}
+.fx-upcoming-live-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.fx-upcoming-live-action{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 14px;border:1px solid #e7d8f1;border-radius:10px;background:#f4eafb;color:#64279a;text-decoration:none;font-size:11px;font-weight:850;cursor:pointer}
+.fx-upcoming-live-action.is-primary{border-color:#8e4aba;background:#8c4bb7;color:#fff}
+.fx-upcoming-live-action.is-quiet{background:#fff;color:#6d6176}
+.fx-live-events-main{width:100%;max-width:1120px;margin:0 auto}
+.fx-live-events-main .fx-schedule-page{min-height:0;padding:20px 14px 50px;background:transparent;color:var(--text,#211b27)}
+.fx-live-events-main .fx-schedule-shell{width:min(100%,980px);margin:0 auto}
+.fx-live-events-heading{margin:0 0 16px}
+.fx-live-events-brandline{display:flex;align-items:center;gap:9px;margin-bottom:8px;color:#6c2ba5}
+.fx-live-events-mark{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#dcb9f4,#8a43bb);color:#fff;font-weight:950;font-size:20px}
+.fx-live-events-eyebrow{font-size:11px;font-weight:950;letter-spacing:.16em}
+.fx-live-events-heading-row{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.fx-live-events-page-title{margin:0;color:var(--text,#211b27);font-size:clamp(25px,4vw,34px);font-weight:950;letter-spacing:-.04em}
+.fx-live-events-heading .fx-schedule-intro{max-width:660px;margin:7px 0 0}
+.fx-owned-events-section{margin-bottom:16px}
+.fx-owned-events-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}
+.fx-owned-events-title{margin:5px 0 2px;color:var(--text,#211b27);font-size:20px;font-weight:900}
+.fx-owned-events-subtitle{margin:0;color:var(--muted,#807487);font-size:11px;line-height:1.5}
+.fx-owned-events-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fx-owned-event-card{min-width:0;overflow:hidden;border:1px solid #eadff2;border-radius:15px;background:var(--card-bg,#fff)}
+.fx-owned-event-cover{position:relative;display:block;width:100%;aspect-ratio:16/9;overflow:hidden;background:linear-gradient(135deg,#ead8f8,#a46ec7)}
+.fx-owned-event-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.fx-owned-event-state{position:absolute;top:9px;left:9px;padding:5px 8px;border-radius:7px;background:rgba(23,15,31,.78);color:white;font-size:9px;font-weight:950}
+.fx-owned-event-state.live{background:#e21f3b}
+.fx-owned-event-body{padding:11px 12px}
+.fx-owned-event-title{margin:0;color:var(--text,#211b27);font-size:13px;font-weight:900;line-height:1.35}
+.fx-owned-event-date{display:block;margin-top:6px;color:#754b91;font-size:10px;font-weight:800;line-height:1.45}
+.fx-owned-event-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.fx-owned-event-actions button,.fx-owned-event-actions a{min-height:31px;padding:0 9px;border:1px solid #e5d5ef;border-radius:8px;background:#f4eafb;color:#64279a;text-decoration:none;font-size:10px;font-weight:850;cursor:pointer}
+.fx-owned-event-actions .danger{border-color:#f2d0d8;background:#fff3f5;color:#b32643}
+.fx-schedule-loading,.fx-owned-events-empty{padding:15px;border:1px dashed #e5d8ee;border-radius:12px;color:#82758d;font-size:11px;line-height:1.5}
+.fx-schedule-cover-picker-wide{align-items:flex-start;flex-direction:column}
+.fx-schedule-cover-picker-wide .fx-schedule-cover-preview{width:100%;height:auto;aspect-ratio:16/9;max-height:270px}
+.fx-schedule-cover-picker-wide .fx-schedule-cover-preview img{display:block;width:100%;height:100%;object-fit:cover}
+.fx-schedule-detail-cover{display:block;width:100%;max-width:none;max-height:none;aspect-ratio:16/9;object-fit:cover;border-radius:15px}
+.fx-schedule-detail-card{margin-top:16px}
+.fx-sidebar-new-badge{margin-left:auto;padding:3px 6px;border-radius:20px;background:#efe0fb;color:#7132a9;font-size:8px;font-weight:950;letter-spacing:.05em}
+.dark .fx-upcoming-live-panel{border-color:#35283e;background:linear-gradient(135deg,#1c1622 0%,#24192d 100%);box-shadow:0 8px 26px rgba(0,0,0,.18)}
+.dark .fx-upcoming-live-card,.dark .fx-owned-event-card{border-color:#3b2d45;background:#211a28;box-shadow:none}
+.dark .fx-upcoming-live-title,.dark .fx-owned-event-title,.dark .fx-live-events-page-title,.dark .fx-owned-events-title{color:#f6effb}
+.dark .fx-upcoming-live-host,.dark .fx-upcoming-live-countdown,.dark .fx-owned-events-subtitle{color:#b8a8c3}
+.dark .fx-upcoming-live-date,.dark .fx-owned-event-date{color:#d7b9e9}
+.dark .fx-upcoming-live-action,.dark .fx-owned-event-actions button,.dark .fx-owned-event-actions a{border-color:#5c416e;background:#382447;color:#f0e0fb}
+.dark .fx-upcoming-live-action.is-primary{border-color:#8e55b2;background:#8d4db6;color:#fff}
+.dark .fx-upcoming-live-action.is-quiet{background:#261d2e;color:#d8c7e4}
+.dark .fx-owned-event-actions .danger{border-color:#70404d;background:#3a202a;color:#ffc1cc}
+.dark .fx-schedule-loading,.dark .fx-owned-events-empty{border-color:#4c3958;color:#b7a7c2}
+.dark .fx-sidebar-new-badge{background:#382447;color:#e5c7f8}
+@media(max-width:700px){.fx-live-events-main .fx-schedule-page{padding:14px 9px 32px}.fx-live-events-heading-row,.fx-owned-events-heading{align-items:flex-start;flex-direction:column}.fx-owned-events-list{grid-template-columns:1fr}.fx-owned-events-heading>.fx-schedule-primary{width:100%}.fx-upcoming-live-copy{padding:12px}.fx-upcoming-live-actions{width:100%}.fx-upcoming-live-action{flex:1}.fx-schedule-share-row{flex-direction:column}.fx-schedule-share-row button{min-height:40px}}
+
+/* Keep the whole uploaded event poster visible; do not crop portrait flyers. */
+.fx-upcoming-live-cover{height:auto;aspect-ratio:auto;min-height:0}
+.fx-upcoming-live-cover-has-image img{position:relative;inset:auto;display:block;width:100%;height:auto;min-height:0;max-height:none;object-fit:contain}
+.fx-upcoming-live-cover-empty{aspect-ratio:16/9;min-height:140px}
+.fx-owned-event-cover{height:auto;aspect-ratio:auto;min-height:0}
+.fx-owned-event-cover img{position:relative;inset:auto;display:block;width:100%;height:auto;min-height:0;object-fit:contain}
