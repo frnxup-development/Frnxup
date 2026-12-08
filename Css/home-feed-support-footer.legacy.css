@@ -1,0 +1,134 @@
+/* Frnxup home composer avatar, SUPPORT toggle and restored footer. */
+#composer-avatar {
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  min-height: 44px !important;
+  flex: 0 0 44px !important;
+  aspect-ratio: 1 / 1;
+  border-radius: 50% !important;
+  overflow: hidden !important;
+  display: grid !important;
+  place-items: center !important;
+  background: #E9DDF4 !important;
+}
+#composer-avatar img {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 100% !important;
+  min-height: 100% !important;
+  border-radius: 50% !important;
+  object-fit: cover !important;
+  object-position: center !important;
+}
+.fx-home-composer .composer-top { align-items: center !important; }
+button.fx-post-support-badge,
+button.fx-page-support-badge {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-height: 25px;
+  padding: 3px 10px;
+  border: 1px solid #DCC9EE;
+  border-radius: 999px;
+  background: #F2EAF9;
+  color: #68418C;
+  font: 900 10px/1.25 Manrope, system-ui, sans-serif;
+  letter-spacing: .065em;
+  text-decoration: none;
+  white-space: nowrap;
+  vertical-align: middle;
+  cursor: pointer;
+  transition: background .16s ease, color .16s ease, border-color .16s ease, transform .12s ease;
+}
+button.fx-post-support-badge:hover,
+button.fx-page-support-badge:hover { background: #E9DDF4; border-color: #B995D9; }
+button.fx-post-support-badge:active,
+button.fx-page-support-badge:active { transform: translateY(1px); }
+button.fx-post-support-badge[data-fx-supporting="1"],
+button.fx-page-support-badge[data-fx-supporting="1"] {
+  background: #7541A3;
+  border-color: #7541A3;
+  color: #fff;
+  letter-spacing: .015em;
+}
+button.fx-post-support-badge:disabled,
+button.fx-page-support-badge:disabled { opacity: .72; cursor: wait; }
+.fx-feed-reel-creator a.fx-page-dashboard-author {
+  color: inherit;
+  text-decoration: none;
+}
+.fx-feed-reel-creator a.fx-page-dashboard-author:hover { text-decoration: underline; }
+.fx-home-site-footer {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 30px 0 0;
+  padding: 22px clamp(16px, 3vw, 42px) 14px;
+  border-top: 1px solid #E7DDF0;
+  background: linear-gradient(105deg, #F4ECFB 0%, #FBF9FD 55%, #F1E8F9 100%);
+  color: #57476A;
+}
+.fx-home-footer-main {
+  width: min(1380px, 100%);
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+}
+.fx-home-footer-brand {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 9px;
+  color: #7130B4;
+  text-decoration: none;
+  font: 850 19px/1 Manrope, system-ui, sans-serif;
+  letter-spacing: .22em;
+  white-space: nowrap;
+}
+.fx-home-footer-brand img { width: 42px; height: 42px; object-fit: contain; }
+.fx-home-footer-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+.fx-home-footer-links a {
+  color: #5B4B6D;
+  font: 700 12px/1.5 Manrope, system-ui, sans-serif;
+  text-decoration: none;
+}
+.fx-home-footer-links a:hover { color: #7130B4; text-decoration: underline; }
+.fx-home-footer-links .fx-home-footer-language { color: #7130B4; font-weight: 850; }
+.fx-home-footer-local {
+  display: grid;
+  gap: 3px;
+  min-width: 135px;
+  padding-left: 17px;
+  border-left: 1px solid #D7C8E5;
+  color: #71627E;
+  font: 600 11px/1.35 Manrope, system-ui, sans-serif;
+}
+.fx-home-footer-local strong { color: #3E304D; font-size: 12px; font-weight: 800; }
+.fx-home-footer-bottom {
+  width: min(1380px, 100%);
+  margin: 16px auto 0;
+  padding-top: 11px;
+  border-top: 1px solid rgba(215, 200, 229, .7);
+  color: #796A87;
+  font: 600 11px/1.5 Manrope, system-ui, sans-serif;
+  text-align: center;
+}
+@media (max-width: 760px) {
+  .fx-home-footer-main { align-items: flex-start; flex-direction: column; gap: 14px; }
+  .fx-home-footer-links { justify-content: flex-start; gap: 8px 15px; }
+  .fx-home-footer-local { min-width: 0; padding: 9px 0 0; border-left: 0; border-top: 1px solid #D7C8E5; }
+  .fx-home-footer-brand img { width: 36px; height: 36px; }
+  .fx-home-footer-bottom { text-align: left; }
+}
