@@ -1153,3 +1153,108 @@ body.fx-media-viewer-open { overflow: hidden; }
   .fx-media-flow-gallery { display: flex !important; flex-wrap: wrap !important; height: auto !important; min-height: 0 !important; aspect-ratio: auto !important; }
   .fx-media-flow-gallery .fx-media-flow-card-grid { flex: 1 1 calc(50% - 4px) !important; height: 190px !important; }
 }
+
+
+/* DEC 2026 — edge-to-edge single-item media viewer. Each action row belongs only to the open item. */
+.fx-media-viewer {
+  padding: 0 !important;
+  align-items: stretch !important;
+  justify-content: stretch !important;
+  background: #08060C !important;
+}
+.fx-media-viewer-panel {
+  width: 100% !important;
+  max-width: none !important;
+  height: 100vh !important;
+  max-height: none !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: #08060C !important;
+  box-shadow: none !important;
+}
+@supports (height: 100dvh) {
+  .fx-media-viewer-panel { height: 100dvh !important; }
+}
+.fx-media-viewer-header {
+  position: relative;
+  z-index: 3;
+  min-height: 52px !important;
+  padding-top: max(8px, env(safe-area-inset-top)) !important;
+  border-bottom: 1px solid rgba(222, 202, 238, .16) !important;
+  background: rgba(25, 18, 32, .96) !important;
+}
+.fx-media-viewer-header > b { color: #FFFFFF !important; }
+.fx-media-viewer-header > span { color: #D8C5E5 !important; }
+.fx-media-viewer-overview { display: none !important; }
+.fx-media-viewer-focus {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  background: #08060C !important;
+}
+.fx-media-viewer-stage {
+  position: relative;
+  display: flex !important;
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  background: #050408 !important;
+  touch-action: pan-y !important;
+}
+.fx-media-viewer-stage img,
+.fx-media-viewer-stage video {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  object-fit: contain !important;
+  background: #050408 !important;
+}
+.fx-media-viewer-nav {
+  min-height: 42px !important;
+  padding: 4px 12px !important;
+  background: #15101B !important;
+}
+.fx-media-viewer-focus > [data-fx-media-viewer-actions] {
+  flex: 0 0 auto;
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
+  background: #1B1521 !important;
+}
+.fx-media-viewer-focus > [data-fx-media-viewer-actions] .fx-media-actions {
+  gap: 7px !important;
+  padding: 10px 12px !important;
+  border-top: 1px solid rgba(221, 201, 237, .16) !important;
+  background: #1B1521 !important;
+}
+.fx-media-viewer-focus .fx-media-action {
+  min-height: 44px !important;
+  border: 1px solid #574267 !important;
+  border-radius: 999px !important;
+  background: #352740 !important;
+  color: #F1E6F8 !important;
+}
+.fx-media-viewer-focus .fx-media-action.active {
+  border-color: #B48AD0 !important;
+  background: #5B3E70 !important;
+}
+.fx-media-viewer-focus .fx-media-action b { color: #F1E6F8 !important; }
+.fx-media-viewer-focus .fx-media-action-icon,
+.fx-media-viewer-focus .fx-media-icon { color: #DCC2EC !important; }
+/* The old item-by-item action list is intentionally retired. */
+.fx-media-individual-actions,
+.fx-post-reaction-reveal { display: none !important; }
+@media (max-width: 560px) {
+  .fx-media-viewer { padding: 0 !important; }
+  .fx-media-viewer-panel { width: 100% !important; height: 100vh !important; max-height: none !important; border-radius: 0 !important; }
+  .fx-media-viewer-nav span { font-size: 10px !important; }
+  .fx-media-viewer-focus > [data-fx-media-viewer-actions] .fx-media-actions { gap: 5px !important; padding: 9px 7px !important; }
+  .fx-media-viewer-focus .fx-media-action { min-height: 42px !important; gap: 4px !important; padding: 6px 5px !important; }
+}
