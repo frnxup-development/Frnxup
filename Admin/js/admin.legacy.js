@@ -128,7 +128,7 @@ var __values = (this && this.__values) || function(o) {
         var pages = [
             ['index.html', '▦ Overview', 'DASHBOARD'], ['control-room.html', '⌘ Action control room', 'DASHBOARD'], ['edu-afrika.html', '🎓 EDU-AFRIKA Exam Automation Room', 'LEARNING & EXAMINATIONS'],
             ['members.html', '♙ Members', 'PEOPLE & ACCESS'], ['admins.html', '♜ Administrators', 'PEOPLE & ACCESS'], ['staff-management.html', '＋ Add staff / manage roles', 'PEOPLE & ACCESS'],
-            ['content.html', '▤ Posts', 'MODERATION'], ['comments.html', '▧ Comments', 'MODERATION'], ['posts-interactions-flow.html', '▣ Posts Interactions Flow', 'MODERATION'], ['reports.html', '⚑ Reports', 'MODERATION'], ['verification.html', '✓ Verification', 'MODERATION'], ['appeals.html', '↗ Appeals', 'MODERATION'],
+            ['content.html', '▤ Posts', 'MODERATION'], ['comments.html', '▧ Comments', 'MODERATION'], ['posts-interactions-flow.html', '▣ Posts Interactions Flow', 'MODERATION'], ['music-library.html', '♫ Music Library', 'CONTENT & LICENSING'], ['reports.html', '⚑ Reports', 'MODERATION'], ['verification.html', '✓ Verification', 'MODERATION'], ['appeals.html', '↗ Appeals', 'MODERATION'],
             ['groups.html', '◉ Groups & chats', 'COMMUNITY'], ['rooms.html', '# Rooms', 'COMMUNITY'], ['pages.html', '▣ Frnxup Pages', 'COMMUNITY'],
             ['ads.html', '📣 Frnxup Ads', 'MARKET & FINANCE'], ['market.html', '🛍 Market listings', 'MARKET & FINANCE'], ['market-reports.html', '⚑ Market reports', 'MARKET & FINANCE'], ['market-boosts.html', '🚀 Market boosts', 'MARKET & FINANCE'], ['payments.html', '₦ Payments', 'MARKET & FINANCE'],
             ['activity.html', '▤ Site activity', 'OPERATIONS'], ['audit-logs.html', '▧ Admin audit logs', 'OPERATIONS'], ['events.html', '🎉 Celebrations & Events Manager', 'OPERATIONS'], ['settings.html', '⚙ Site settings', 'OPERATIONS'],
@@ -154,8 +154,8 @@ var __values = (this && this.__values) || function(o) {
         }
         var role = FX.adminRole || 'guest';
         var ownerOnly = new Set(['admins.html', 'staff-management.html', 'settings.html']);
-        var adminOnly = new Set(['ads.html', 'members.html', 'verification.html', 'appeals.html', 'market-boosts.html', 'payments.html', 'audit-logs.html', 'edu-afrika.html', 'events.html', 'posts-interactions-flow.html']);
-        var moderatorHidden = new Set(['members.html', 'admins.html', 'verification.html', 'appeals.html', 'audit-logs.html', 'market-boosts.html', 'payments.html', 'settings.html', 'events.html', 'posts-interactions-flow.html']);
+        var adminOnly = new Set(['ads.html', 'members.html', 'verification.html', 'appeals.html', 'market-boosts.html', 'payments.html', 'audit-logs.html', 'edu-afrika.html', 'events.html', 'posts-interactions-flow.html','music-library.html']);
+        var moderatorHidden = new Set(['members.html', 'admins.html', 'verification.html', 'appeals.html', 'audit-logs.html', 'market-boosts.html', 'payments.html', 'settings.html', 'events.html', 'posts-interactions-flow.html','music-library.html']);
         nav.replaceChildren();
         var groupName = '';
         var groupNode = null;

@@ -14,14 +14,14 @@ if(!access?.ok||access.account_status!=='active'||!['admin','owner','moderator']
 if(!access.staff_session_valid){location.replace('/Admin/login.html?next='+encodeURIComponent(location.pathname+location.search));throw new Error('Complete the separate staff sign-in to continue.');}
 FX.adminRole=access.role;
 if(view==='admins'&&access.role!=='owner')throw new Error('Only the platform owner can manage administrator roles.');
-if(['ads','members','settings','payments','market-boosts','audit','appeals','verification','edu-afrika','events','posts-interactions-flow'].includes(view)&&!['owner','admin'].includes(access.role))throw new Error('This administrator page is restricted to admins and the owner.');
+if(['ads','members','settings','payments','market-boosts','audit','appeals','verification','edu-afrika','events','posts-interactions-flow','music-library'].includes(view)&&!['owner','admin'].includes(access.role))throw new Error('This administrator page is restricted to admins and the owner.');
 }
 function installAdminNav(){
 const nav=document.querySelector('.admin-side nav');if(!nav)return;
 const pages=[
 ['index.html','▦ Overview','DASHBOARD'],['control-room.html','⌘ Action control room','DASHBOARD'],['edu-afrika.html','🎓 EDU-AFRIKA Exam Automation Room','LEARNING & EXAMINATIONS'],
 ['members.html','♙ Members','PEOPLE & ACCESS'],['admins.html','♜ Administrators','PEOPLE & ACCESS'],['staff-management.html','＋ Add staff / manage roles','PEOPLE & ACCESS'],
-['content.html','▤ Posts','MODERATION'],['comments.html','▧ Comments','MODERATION'],['posts-interactions-flow.html','▣ Posts Interactions Flow','MODERATION'],['reports.html','⚑ Reports','MODERATION'],['verification.html','✓ Verification','MODERATION'],['appeals.html','↗ Appeals','MODERATION'],
+['content.html','▤ Posts','MODERATION'],['comments.html','▧ Comments','MODERATION'],['posts-interactions-flow.html','▣ Posts Interactions Flow','MODERATION'],['music-library.html','♫ Music Library','CONTENT & LICENSING'],['reports.html','⚑ Reports','MODERATION'],['verification.html','✓ Verification','MODERATION'],['appeals.html','↗ Appeals','MODERATION'],
 ['groups.html','◉ Groups & chats','COMMUNITY'],['rooms.html','# Rooms','COMMUNITY'],['pages.html','▣ Frnxup Pages','COMMUNITY'],
 ['ads.html','📣 Frnxup Ads','MARKET & FINANCE'],['market.html','🛍 Market listings','MARKET & FINANCE'],['market-reports.html','⚑ Market reports','MARKET & FINANCE'],['market-boosts.html','🚀 Market boosts','MARKET & FINANCE'],['payments.html','₦ Payments','MARKET & FINANCE'],
 ['activity.html','▤ Site activity','OPERATIONS'],['audit-logs.html','▧ Admin audit logs','OPERATIONS'],['events.html','🎉 Celebrations & Events Manager','OPERATIONS'],['settings.html','⚙ Site settings','OPERATIONS'],
@@ -31,8 +31,8 @@ const existing=new Map([...nav.querySelectorAll('a')].map(a=>[a.getAttribute('hr
 for(const [href] of pages){if(!existing.has(href)){const a=document.createElement('a');a.href=href;existing.set(href,a)}}
 const role=FX.adminRole||'guest';
 const ownerOnly=new Set(['admins.html','staff-management.html','settings.html']);
-const adminOnly=new Set(['ads.html','members.html','verification.html','appeals.html','market-boosts.html','payments.html','audit-logs.html','edu-afrika.html','events.html','posts-interactions-flow.html']);
-const moderatorHidden=new Set(['members.html','admins.html','verification.html','appeals.html','audit-logs.html','market-boosts.html','payments.html','settings.html','events.html','posts-interactions-flow.html']);
+const adminOnly=new Set(['ads.html','members.html','verification.html','appeals.html','market-boosts.html','payments.html','audit-logs.html','edu-afrika.html','events.html','posts-interactions-flow.html','music-library.html']);
+const moderatorHidden=new Set(['members.html','admins.html','verification.html','appeals.html','audit-logs.html','market-boosts.html','payments.html','settings.html','events.html','posts-interactions-flow.html','music-library.html']);
 nav.replaceChildren();let groupName='';let groupNode=null;
 for(const [href,label,group] of pages){
  const a=existing.get(href);if(!a)continue;
