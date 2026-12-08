@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script src="/js/frnxup-legacy-compat.js?v=20261207-legacy-compat-v1"></script>
+  <script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
+<script data-frnxup-legacy-js-built="1">(function () {
+    var path = location.pathname;
+    var publicEntry = path === '/Auth' || path.startsWith('/Auth/') || path === '/Admin' || path.startsWith('/Admin/');
+    if (publicEntry)
+        return;
+    var html = document.documentElement;
+    html.classList.add('fx-auth-pending');
+    var style = document.createElement('style');
+    style.textContent = "\n    html.fx-auth-pending, html.fx-auth-pending body { background: #F9F6FB !important; }\n    html.fx-auth-pending body { visibility: hidden !important; }\n    html.fx-auth-pending::before {\n      content: ''; position: fixed; inset: 0; z-index: 2147483646;\n      background: #F9F6FB url('/Asset/frnxup-mark.svg') center calc(50% - 25px) / 76px 76px no-repeat;\n    }\n    html.fx-auth-pending::after {\n      content: 'Loading'; position: fixed; z-index: 2147483647;\n      top: calc(50% + 34px); left: 50%; transform: translateX(-50%);\n      color: #684A89; font: 600 14px system-ui, sans-serif; letter-spacing: .04em;\n      animation: frnxup-loading-pulse 1.2s ease-in-out infinite;\n    }\n    @keyframes frnxup-loading-pulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }\n  ";
+    document.head.appendChild(style);
+    // Never leave a visitor on an endless loader if a script or auth request fails.
+    window.__frnxupAuthGateTimer = window.setTimeout(function () {
+        if (!html.classList.contains('fx-auth-pending'))
+            return;
+        var next = location.pathname + location.search + location.hash;
+        var login = new URL('/Auth/index.html', location.origin);
+        login.searchParams.set('next', next || '/');
+        login.searchParams.set('sessionCheck', 'timeout');
+        location.replace(login.toString());
+    }, 12000);
+})();
+</script>
+  <script src="../js/theme.legacy.js?v=20261204-support-purple-v1"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f8f4fc">
+  <title>Account Security / Authentication · Frnxup</title>
+  <link rel="stylesheet" href="../Css/app.legacy.css?v=20261204-support-purple-v1">
+  <link rel="stylesheet" href="../Css/account-security.legacy.css?v=20261208-account-security-v1">
+  <link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
+  <link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
+</head>
+<body>
+  <div data-frnxup-shell></div>
+  <main class="page fx-account-security" style="max-width:920px">
+    <header class="fx-security-heading">
+      <a class="fx-security-back" href="index.html" aria-label="Back to dashboard">←</a>
+      <div>
+        <span class="fx-security-eyebrow">YOUR ACCOUNT · YOUR CONTROL</span>
+        <h1>Account Security / Authentication</h1>
+        <p>Verify your identity before changing the email address or password connected to your Frnxup account.</p>
+      </div>
+    </header>
+
+    <section class="fx-security-identity card">
+      <div class="fx-security-lock"><span aria-hidden="true">♙</span></div>
+      <div class="fx-security-identity-copy">
+        <b>Registered email address</b>
+        <strong id="fx-security-current-email">Loading your account…</strong>
+        <small>Verification codes are sent to this registered address. Frnxup never displays the full address on this page.</small>
+      </div>
+      <span class="fx-security-verified" id="fx-security-email-status">Checking</span>
+    </section>
+
+    <div class="fx-security-grid">
+      <section class="fx-security-card card">
+        <div class="fx-security-card-heading"><span class="fx-security-icon">✧</span><div><h2>Change password</h2><p>Confirm your identity using a one-time code sent to your registered email.</p></div></div>
+        <div class="fx-security-step" id="fx-pw-step-form">
+          <div class="fx-security-field"><label for="fx-pw-new">New password</label><input id="fx-pw-new" type="password" autocomplete="new-password" maxlength="128" placeholder="Create a strong password"></div>
+          <div class="fx-security-field"><label for="fx-pw-confirm">Confirm new password</label><input id="fx-pw-confirm" type="password" autocomplete="new-password" maxlength="128" placeholder="Enter the new password again"></div>
+          <div class="fx-password-checks" id="fx-password-checks" aria-live="polite">
+            <span data-check="length">At least 12 characters</span><span data-check="upper">One uppercase letter</span><span data-check="lower">One lowercase letter</span><span data-check="number">One number</span><span data-check="symbol">One symbol</span><span data-check="match">Passwords match</span>
+          </div>
+          <button class="fx-security-button primary" id="fx-pw-send" type="button">Send verification code</button>
+        </div>
+        <div class="fx-security-step" id="fx-pw-step-otp" hidden>
+          <div class="fx-security-code-note"><b>Check your registered email</b><span>Enter the verification code sent to <strong id="fx-pw-email-mask"></strong>. The code is single-use and expires after 10 minutes when the recommended Supabase setting is applied.</span></div>
+          <div class="fx-security-field"><label for="fx-pw-otp">Email verification code</label><input id="fx-pw-otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{6,8}" placeholder="Enter code" /></div>
+          <button class="fx-security-button primary" id="fx-pw-verify" type="button">Verify and change password</button>
+          <button class="fx-security-button text" id="fx-pw-resend" type="button">Resend verification code</button>
+          <button class="fx-security-button text muted" id="fx-pw-cancel" type="button">Cancel password change</button>
+        </div>
+        <p class="fx-security-message" id="fx-pw-message" aria-live="polite"></p>
+      </section>
+
+      <section class="fx-security-card card">
+        <div class="fx-security-card-heading"><span class="fx-security-icon">✉</span><div><h2>Change email address</h2><p>Your current and new email addresses must both be verified before the change is completed.</p></div></div>
+        <div class="fx-security-step" id="fx-email-step-form">
+          <div class="fx-security-field"><label for="fx-email-new">New email address</label><input id="fx-email-new" type="email" autocomplete="email" maxlength="254" placeholder="name@example.com"></div>
+          <p class="fx-security-inline-note">Submitting this request starts a pending change. Supabase sends separate one-time codes to your current registered email and the new email address. Both must be verified before your sign-in email changes.</p>
+          <button class="fx-security-button primary" id="fx-email-send" type="button">Send confirmation codes</button>
+        </div>
+        <div class="fx-security-step" id="fx-email-step-confirm" hidden>
+          <div class="fx-security-code-note"><b>Confirm both email addresses</b><span>Supabase sent a separate code to your current email <strong id="fx-email-current-mask"></strong> and your new email <strong id="fx-email-target-mask"></strong>. Verify the current address first, then the new address to finish the change.</span></div>
+          <div class="fx-email-verify-state" id="fx-email-old-verify-state">1. Current email confirmation is still required.</div>
+          <div class="fx-security-field" id="fx-email-old-code-wrap"><label for="fx-email-old-code">Code sent to current email</label><input id="fx-email-old-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{6,8}" placeholder="Enter current-email code"></div>
+          <button class="fx-security-button secondary" id="fx-email-old-verify" type="button">Verify current email code</button>
+          <div class="fx-email-verify-state" id="fx-email-new-verify-state">2. New email confirmation is still required.</div>
+          <div class="fx-security-field"><label for="fx-email-new-code">Code sent to new email</label><input id="fx-email-new-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{6,8}" placeholder="Enter new-email code"></div>
+          <button class="fx-security-button primary" id="fx-email-new-verify" type="button">Verify new email and finish</button>
+          <button class="fx-security-button text" id="fx-email-resend" type="button">Resend email-change codes</button>
+          <button class="fx-security-button text muted" id="fx-email-start-over" type="button">Clear this form</button>
+        </div>
+        <p class="fx-security-message" id="fx-email-message" aria-live="polite"></p>
+      </section>
+    </div>
+
+    <section class="fx-security-card card fx-security-sessions">
+      <div class="fx-security-card-heading"><span class="fx-security-icon">◉</span><div><h2>Protect your active sessions</h2><p>Sign out of other browsers and devices while keeping this device signed in.</p></div></div>
+      <div class="fx-security-session-row"><div><b>Other devices</b><small>Use this after changing a password or when you no longer recognise another session.</small></div><button class="fx-security-button danger" id="fx-signout-others" type="button">Sign out other devices</button></div>
+      <p class="fx-security-message" id="fx-session-message" aria-live="polite"></p>
+    </section>
+
+    <section class="fx-security-card card fx-security-activity">
+      <div class="fx-security-card-heading"><span class="fx-security-icon">◷</span><div><h2>Recent security activity</h2><p>Recent account-security actions performed through Frnxup.</p></div></div>
+      <div id="fx-security-activity-list" class="fx-security-activity-list"><p class="fx-security-inline-note">Loading recent activity…</p></div>
+    </section>
+
+    <p class="fx-security-footer-note">Frnxup will never ask you to share your password or verification code with another person. Having trouble accessing your registered email? Use the <a href="/Auth/forgot-password.html">account recovery page</a> or contact Frnxup support. Email changes cannot bypass verification of your existing address.</p>
+  </main>
+  <div id="fx-toast" class="toast"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+  <script src="../js/config.legacy.js?v=20261204-support-purple-v1"></script>
+  <script src="../js/core.legacy.js?v=20261208-profile-link-public-v1"></script>
+  <script src="../js/layout.legacy.js?v=20261208-account-security-v1"></script>
+  <script src="../js/account-security.legacy.js?v=20261208-account-security-v1"></script>
+</body>
+</html>
