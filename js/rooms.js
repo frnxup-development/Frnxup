@@ -5,6 +5,8 @@
   const roomId = new URLSearchParams(location.search).get('id');
   const pageIsRoomList = Boolean($('#rooms-list'));
   const pageIsRoomView = Boolean($('#room-title'));
+  const roomComposer = $('#room-post-modal');
+  if (roomComposer && roomId) roomComposer.setAttribute('data-fx-room-id', roomId);
 
   let currentRoom = null;
   let currentMembership = null;
@@ -209,7 +211,7 @@
       }
       const wasNearBottom = host.scrollHeight - host.scrollTop - host.clientHeight < 90;
       const { data, error } = await FX.client.from('room_messages')
-        .select('id,body,status,created_at,user_id,profiles(username,display_name)')
+        .select('id,body,status,created_at,user_id,location_label,location_lat,location_lon,profiles(username,display_name)')
         .eq('room_id', roomId)
         .eq('status', 'published')
         .order('created_at', { ascending: false })
@@ -224,7 +226,7 @@
       const linkedMessageId = new URLSearchParams(location.search).get('message');
       if (linkedMessageId && !messages.some(message => message.id === linkedMessageId)) {
         const { data: linkedMessage } = await FX.client.from('room_messages')
-          .select('id,body,status,created_at,user_id,profiles(username,display_name)')
+          .select('id,body,status,created_at,user_id,location_label,location_lat,location_lon,profiles(username,display_name)')
           .eq('id', linkedMessageId).eq('room_id', roomId).eq('status', 'published').maybeSingle();
         if (linkedMessage) { messages.push(linkedMessage); messages.sort((a, b) => new Date(a.created_at) - new Date(b.created_at)); }
       }
@@ -268,7 +270,8 @@
           return `
             <article class="fx-room-message" id="room-message-${esc(message.id)}" data-room-post="${esc(message.id)}">
               <b class="fx-room-message-author">${esc(author)}</b>
-              <div class="fx-room-message-body">${esc(message.body)}</div>
+              <div class="fx-room-message-body">${window.FXSocialText?.render?window.FXSocialText.render(message.body):esc(message.body)}</div>
+              ${window.FXSocialText?.locationMarkup?window.FXSocialText.locationMarkup(message.location_label,message.location_lat,message.location_lon):''}
               ${mediaBlock}
               <div class="fx-room-message-tools">
                 <time datetime="${esc(message.created_at)}" title="${esc(time)}">${esc(FX.relative(message.created_at))}</time>
@@ -582,12 +585,15 @@
     event?.preventDefault();
     if (sendingMessage || currentMembership?.status !== 'active' || !FX.user?.id) return;
     const input = $('#room-message');
+    const roomEditor = $('#room-post-modal');
     let body = input.value.trim();
-    const roomLocation = safeSearchTerm($('#room-post-modal [data-fx-location-input]')?.value || '');
-    const musicTrackId = window.FXMusicLibrary?.selectedId($('#room-post-modal')) || '';
-    if (roomLocation) body = (body ? body + '\n' : '') + '⌖ ' + roomLocation;
+    const composerTools = window.FXComposerTools;
+    const selectedFriends = composerTools?.selectedFriends(roomEditor) || [];
+    const roomLocation = composerTools?.selectedLocation(roomEditor) || {label: safeSearchTerm(roomEditor?.querySelector('[data-fx-location-input]')?.value || ''), lat: null, lon: null};
+    const musicTrackId = window.FXMusicLibrary?.selectedId(roomEditor) || '';
     const mediaInput=$('#room-message-media');
     const files=[...(mediaInput?.files||[])];
+    body = composerTools?.taggedText(body || (files.length ? 'Shared photos and videos' : musicTrackId ? 'Shared a soundtrack' : ''), selectedFriends) || (body || (files.length ? 'Shared photos and videos' : musicTrackId ? 'Shared a soundtrack' : ''));
     if (!body && !files.length && !musicTrackId) return;
     if (body.length > 3000) {
       FX.toast('Room messages must be 3,000 characters or fewer.');
@@ -610,7 +616,7 @@
         uploaded.push({media_path:path,media_type:file.type.startsWith('video/')?'video':'image',sort_order:uploaded.length+1});
       }
       const {data:message,error} = await FX.client.from('room_messages')
-        .insert({ room_id: roomId, user_id: FX.user.id, body:body || (files.length ? 'Shared photos and videos' : 'Shared a soundtrack') })
+        .insert({ room_id: roomId, user_id: FX.user.id, body, location_label: roomLocation.label || null, location_lat: roomLocation.lat, location_lon: roomLocation.lon })
         .select('id').single();
       if (error) throw error;
       messageId=message.id;
@@ -620,12 +626,13 @@
         const {error:mediaError}=await FX.client.from('room_message_media').insert(rows);
         if(mediaError)throw mediaError;
       }
+      if (selectedFriends.length) await composerTools.saveRoomTags(messageId, selectedFriends);
       input.value = '';
       const roomLocationInput=$('#room-post-modal [data-fx-location-input]');if(roomLocationInput)roomLocationInput.value='';
       if(mediaInput)mediaInput.value='';window.FXMusicLibrary?.clear($('#room-post-modal'));
       if ($('#room-media-preview')) $('#room-media-preview').innerHTML='';
-      const roomEditor = $('#room-post-modal');
       if (roomEditor) {
+        composerTools?.reset(roomEditor);
         roomEditor.querySelectorAll('[data-fx-composer-panel]').forEach(panel => { panel.hidden = true; });
         roomEditor.querySelector('[data-fx-composer-details]')?.setAttribute('hidden', '');
         roomEditor.querySelectorAll('[data-fx-tag-list]').forEach(host => { host.innerHTML = ''; });

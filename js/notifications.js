@@ -59,6 +59,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   const notificationAction = item => {
     const type = String(item.type || '').toLowerCase();
     const body = String(item.body || '').trim();
+    if (/post_tag/.test(type)) return 'tagged you in a post.';
+    if (/room_tag/.test(type)) return 'tagged you in a Room post.';
     if (/post_reaction/.test(type)) return 'reacted to your post.';
     if (/post_comment/.test(type)) return body && !/^someone commented/i.test(body) ? `commented on your post: “${body}”` : 'commented on your post.';
     if (/comment_mention/.test(type)) return body ? `mentioned you in a comment: “${body}”` : 'mentioned you in a comment.';

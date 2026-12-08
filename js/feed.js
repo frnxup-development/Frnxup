@@ -84,9 +84,11 @@ function observeFeedVideos(host){
  }),{threshold:[0,.2,.45,.75]});
  videos.forEach(video=>{video.muted=true;feedMediaObserver.observe(video);});
 }
+function socialBodyMarkup(body){return window.FXSocialText?.render?window.FXSocialText.render(body):FX.esc(body||'').replace(/\r?\n/g,'<br>');}
+function socialLocationMarkup(post){return window.FXSocialText?.locationMarkup?window.FXSocialText.locationMarkup(post.location_label,post.location_lat,post.location_lon):'';}
 function captionMarkup(body,kind='post'){
  if(!body)return '';
- const safe=FX.esc(body);
+ const safe=socialBodyMarkup(body);
  if(kind==='reel')return `<div class="fx-feed-reel-caption fx-post-caption is-collapsed" data-post-caption><p class="fx-caption-text">${safe}</p><button type="button" class="fx-caption-toggle" data-caption-toggle hidden>See all</button></div>`;
  return `<div class="post-text fx-post-caption is-collapsed" data-post-caption><span class="fx-caption-text">${safe}</span><button type="button" class="fx-caption-toggle" data-caption-toggle hidden>See all</button></div>`;
 }
@@ -231,8 +233,10 @@ function installFeedMediaRetry(host){
 async function loadFeed(){
  const host=$('#feed-list');if(!host)return;if(!FX.client){FXStates.render(host,'configuration');return;}if(!FX.user){FXStates.empty(host,{title:'Sign in to see your feed',message:'Posts from friends and communities will appear here.'});return;}
  if(host.dataset.fxHasContent!=='true')FXStates.loading(host,{title:'Loading your feed',message:'Fetching the latest posts from your Frnxup community.'});
- let q=FX.client.from('posts').select('id,user_id,page_id,body,media_path,media_type,content_type,visibility,created_at,profiles!posts_user_id_fkey(username,display_name,avatar_path),post_reactions(user_id,reaction),repost_of').eq('status','published').order('created_at',{ascending:false}).limit(40);
+ let q=FX.client.from('posts').select('id,user_id,page_id,body,media_path,media_type,content_type,visibility,location_label,location_lat,location_lon,created_at,profiles!posts_user_id_fkey(username,display_name,avatar_path),post_reactions(user_id,reaction),repost_of').eq('status','published').order('created_at',{ascending:false}).limit(40);
  if(activeContentFilter!=='all')q=q.eq('content_type',activeContentFilter);
+ const hashtagParam=new URLSearchParams(location.search).get('hashtag')||'';
+ if(/^[A-Za-z0-9_]{1,64}$/.test(hashtagParam))q=q.ilike('body','%#'+hashtagParam+'%');
  if(activeFilter==='friends'){
    const {data:fs,error:friendshipError}=await FX.client.from('friendships').select('user_a,user_b').or(`user_a.eq.${FX.user.id},user_b.eq.${FX.user.id}`);
    if(friendshipError){FXStates.fail(host,friendshipError,{retry:loadFeed});return;}
@@ -318,31 +322,37 @@ async function loadFeed(){
    gallery=annotateFeedMediaMarkup(gallery,media);
    const isReel=contentType==='reel';
    const shouldCollapseCaption=isReel||contentType==='image'||contentType==='video';
-   const postCaption=p.body?(isReel?captionMarkup(p.body,'reel'):shouldCollapseCaption?captionMarkup(p.body):`<div class="post-text">${FX.esc(p.body)}</div>`):'';
+   const postCaption=p.body?(isReel?captionMarkup(p.body,'reel'):shouldCollapseCaption?captionMarkup(p.body):`<div class="post-text">${socialBodyMarkup(p.body)}</div>`):'';
+   const placeMarkup=socialLocationMarkup(p);
    const myReaction=p.post_reactions?.find(reaction=>reaction.user_id===FX.user.id)?.reaction||'';const actions=window.FXPostReactions?.markup(p.id,p.post_reactions||[],commentCounts.get(p.id)||0,actionCounts.get(p.id)||{})||`<div class="post-actions"><button data-comment="${p.id}">Comments</button></div>`;
    const visibleActions=media.length>1&&gallery?'':actions;
-   return `<article class="card post-card fx-post-card-${FX.esc(contentType)}" data-post="${p.id}" data-owner="${p.user_id}" data-content-type="${FX.esc(contentType)}" data-my-reaction="${FX.esc(myReaction)}"><div class="post-header"><a class="avatar" href="${authorLink}">${avatarUrl?`<img src="${FX.esc(avatarUrl)}" alt="">`:FX.esc(authorName.slice(0,2).toUpperCase())}</a><div class="post-head-copy"><div class="fx-post-author-line"><b><a href="${authorLink}">${FX.esc(authorName)}</a></b>${supportBadge}</div><small><a class="fx-post-handle-link" href="${authorLink}">@${FX.esc(p.profiles?.username||'member')}</a> · ${FX.relative(p.created_at)} · ${FX.esc(p.visibility)}</small></div><button class="post-more" data-post-menu="${p.id}" aria-label="Post options" title="Post options">•••</button></div>${p.repost_of?`<div class="repost-label">↻ Reposted from ${FX.esc(repostAuthors.get(p.repost_of)?.display_name||repostAuthors.get(p.repost_of)?.username||'another member')}</div>`:''}${postCaption}${gallery}${pollMarkup(p.id,pollMap[p.id],votes[p.id],pResults)}${visibleActions}</article>`;
+   return `<article class="card post-card fx-post-card-${FX.esc(contentType)}" data-post="${p.id}" data-owner="${p.user_id}" data-content-type="${FX.esc(contentType)}" data-my-reaction="${FX.esc(myReaction)}"><div class="post-header"><a class="avatar" href="${authorLink}">${avatarUrl?`<img src="${FX.esc(avatarUrl)}" alt="">`:FX.esc(authorName.slice(0,2).toUpperCase())}</a><div class="post-head-copy"><div class="fx-post-author-line"><b><a href="${authorLink}">${FX.esc(authorName)}</a></b>${supportBadge}</div><small><a class="fx-post-handle-link" href="${authorLink}">@${FX.esc(p.profiles?.username||'member')}</a> · ${FX.relative(p.created_at)} · ${FX.esc(p.visibility)}</small></div><button class="post-more" data-post-menu="${p.id}" aria-label="Post options" title="Post options">•••</button></div>${p.repost_of?`<div class="repost-label">↻ Reposted from ${FX.esc(repostAuthors.get(p.repost_of)?.display_name||repostAuthors.get(p.repost_of)?.username||'another member')}</div>`:''}${postCaption}${placeMarkup}${gallery}${pollMarkup(p.id,pollMap[p.id],votes[p.id],pResults)}${visibleActions}</article>`;
  }));installFeedMediaRetry(host);window.FXMusicPlayback?.scan(host);await appendSponsoredAds(host);FXStates.loaded(host);setupPostCaptions(host);observeFeedVideos(host);
 }
 async function createPost(){
- const body=$('#post-content').value.trim(),files=[...($('#post-media').files||[])],visibility=$('#post-visibility').value,msg=$('#post-message'),pollActive=!$('#poll-builder').hidden,question=$('#poll-question').value.trim(),options=[...document.querySelectorAll('.poll-option')].map(x=>x.value.trim()).filter(Boolean),musicTrackId=window.FXMusicLibrary?.selectedId($('#post-modal'))||'';
- if(!body&&!files.length&&!pollActive&&!musicTrackId){FX.setMessage(msg,'Write something, attach media, add music or create a poll.','error');return;}
+ const editor=$('#post-modal');
+ const rawBody=$('#post-content').value.trim(),files=[...($('#post-media').files||[])],visibility=$('#post-visibility').value,msg=$('#post-message'),pollActive=!$('#poll-builder').hidden,question=$('#poll-question').value.trim(),options=[...document.querySelectorAll('.poll-option')].map(x=>x.value.trim()).filter(Boolean),musicTrackId=window.FXMusicLibrary?.selectedId(editor)||'';
+ const composer=window.FXComposerTools;
+ const selectedFriends=composer?.selectedFriends(editor)||[];
+ const selectedLocation=composer?.selectedLocation(editor)||{label:$('#post-location-label')?.value.trim()||'',lat:null,lon:null};
+ const body=composer?.taggedText(rawBody||question||(musicTrackId?'Shared a soundtrack':files.length?'Shared photos and videos':''),selectedFriends)||(rawBody||question||(musicTrackId?'Shared a soundtrack':files.length?'Shared photos and videos':''));
+ if(!rawBody&&!files.length&&!pollActive&&!musicTrackId&&!selectedFriends.length){FX.setMessage(msg,'Write something, attach media, add music, tag a friend or create a poll.','error');return;}
  if(pollActive&&(question.length<3||options.length<2)){FX.setMessage(msg,'Add a poll question and at least two options.','error');return;}
  if(files.length>20||files.some(file=>!file.type.startsWith('image/')&&!file.type.startsWith('video/'))){FX.setMessage(msg,'Choose up to 20 photos and videos.','error');return;}
+ if(body.length>5000){FX.setMessage(msg,'Your text and friend tags exceed the 5,000-character limit.','error');return;}
  if(!FX.user){location.href='/Auth/index.html';return;}
  const submit=$('#publish-post');submit.disabled=true;if($('#publish-post-top'))$('#publish-post-top').disabled=true;let uploaded=[],postId=null;
  try{
    for(const file of files){const path=await FX.upload(file,'posts');uploaded.push({media_path:path,media_type:file.type.startsWith('video/')?'video':'image',sort_order:uploaded.length+1});}
    const first=uploaded[0]||null;
    const activePageId=FX.activePageId();
-   const {data:post,error}=await FX.client.from('posts').insert({user_id:FX.user.id,page_id:activePageId,body:body||question||(musicTrackId?'Shared a soundtrack':''),media_path:first?.media_path||null,media_type:first?.media_type||null,content_type:!uploaded.length?'text':first?.media_type==='video'?'video':'image',visibility,location_label:$('#post-location-label').value.trim()||null}).select('id').single();
+   const {data:post,error}=await FX.client.from('posts').insert({user_id:FX.user.id,page_id:activePageId,body,media_path:first?.media_path||null,media_type:first?.media_type||null,content_type:!uploaded.length?'text':first?.media_type==='video'?'video':'image',visibility,location_label:selectedLocation.label||null,location_lat:selectedLocation.lat,location_lon:selectedLocation.lon}).select('id').single();
    if(error)throw error;postId=post.id;
-   // Insert records one at a time so the database limit trigger validates the
-   // accumulated photo/video set reliably, including multi-photo selections.
    for(const item of uploaded){const {error:mediaError}=await FX.client.from('post_media').insert({post_id:post.id,...item});if(mediaError)throw new Error(`${mediaError.message}. Ensure the post-photo migration has been run in Supabase.`);}
    if(musicTrackId){const {error:musicError}=await FX.client.from('post_music').insert({post_id:post.id,track_id:musicTrackId,added_by:FX.user.id});if(musicError)throw new Error(`${musicError.message}. Ensure the Frnxup Music Library migration has been run and this track is licensed for use.`);}
    if(pollActive){const expiry=new Date(Date.now()+Number($('#poll-duration').value)*86400000).toISOString();const {error:pollError}=await FX.client.from('post_polls').insert({post_id:post.id,question,options,expires_at:expiry});if(pollError)throw pollError;}
-   $('#post-modal').classList.remove('open');document.body.classList.remove('fx-create-post-open');$('#post-content').value='';$('#post-media').value='';window.FXMusicLibrary?.clear($('#post-modal'));$('#post-location-label').value='';$('#poll-question').value='';document.querySelectorAll('.poll-option').forEach(x=>x.value='');$('#poll-builder').hidden=true;var uploadPreview=document.querySelector('.fx-upload-preview[data-for="post-media"]');if(uploadPreview)uploadPreview.innerHTML='';var postEditor=$('#post-modal');postEditor.querySelectorAll('[data-fx-composer-panel]').forEach(panel=>panel.hidden=true);postEditor.querySelector('[data-fx-composer-details]')?.setAttribute('hidden','');postEditor.querySelectorAll('[data-fx-meta-tagged-people],[data-fx-meta-feeling],[data-fx-meta-event-title],[data-fx-meta-event-date],[data-fx-meta-event-location],[data-fx-meta-background]').forEach(input=>input.value='');postEditor.querySelectorAll('[data-fx-tag-list]').forEach(host=>host.innerHTML='');postEditor.querySelectorAll('[data-fx-tag-input],[data-fx-event-title],[data-fx-event-date],[data-fx-event-location]').forEach(input=>input.value='');postEditor.querySelectorAll('[data-fx-feeling]').forEach(button=>button.classList.remove('is-selected'));$('#post-content').style.backgroundColor='#FBF8FE';postEditor.querySelectorAll('[data-post-bg]').forEach((button,index)=>button.classList.toggle('is-active',index===0));$('#post-content-count').textContent='0';
+   if(selectedFriends.length)await composer.savePostTags(post.id,selectedFriends);
+   $('#post-modal').classList.remove('open');document.body.classList.remove('fx-create-post-open');$('#post-content').value='';$('#post-media').value='';window.FXMusicLibrary?.clear(editor);composer?.reset(editor);$('#poll-question').value='';document.querySelectorAll('.poll-option').forEach(x=>x.value='');$('#poll-builder').hidden=true;var uploadPreview=document.querySelector('.fx-upload-preview[data-for="post-media"]');if(uploadPreview)uploadPreview.innerHTML='';$('#post-content').style.backgroundColor='#FBF8FE';editor.querySelectorAll('[data-post-bg]').forEach((button,index)=>button.classList.toggle('is-active',index===0));$('#post-content-count').textContent='0';
    FX.toast(uploaded.length>1?'Your photo and video post has been published.':pollActive?'Your poll has been published.':'Your post has been published.');msg.nextElementSibling?.matches('[data-fx-upload-state-slot]')&&msg.nextElementSibling.remove();msg.textContent='';await loadFeed();
  }catch(e){if(postId)await FX.client.from('posts').delete().eq('id',postId);if(uploaded.length)await FX.client.storage.from('frnxup-media').remove(uploaded.map(x=>x.media_path));FXStates.failUpload(msg,e,{retry:createPost});}
  finally{submit.disabled=false;if($('#publish-post-top'))$('#publish-post-top').disabled=false;}

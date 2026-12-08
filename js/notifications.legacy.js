@@ -304,6 +304,10 @@ document.addEventListener('DOMContentLoaded', function () { return __awaiter(voi
                 notificationAction = function (item) {
                     var type = String(item.type || '').toLowerCase();
                     var body = String(item.body || '').trim();
+                    if (/post_tag/.test(type))
+                        return 'tagged you in a post.';
+                    if (/room_tag/.test(type))
+                        return 'tagged you in a Room post.';
                     if (/post_reaction/.test(type))
                         return 'reacted to your post.';
                     if (/post_comment/.test(type))
