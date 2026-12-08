@@ -10,7 +10,8 @@
     media: null, peer: null, peers: {}, viewerId: '', heartbeat: null,
     active: false, micOn: true, cameraOn: true, cameraFacing: 'user', effectsOn: false, effectId: 'original', effectCanvas: null, effectContext: null, effectStream: null, effectRaf: 0, receivedOffer: false,
     joinRetry: null, joinAttempts: 0, chatCount: 0, earlyViewerCandidates: [],
-    durationTicker: null, startedAt: 0, wakeLock: null, cameraSwitching: false, feedbackTimer: null
+    durationTicker: null, startedAt: 0, wakeLock: null, cameraSwitching: false, feedbackTimer: null,
+    scheduledEventId: ''
   };
   var client = window.FX && window.FX.client;
   var $ = function (id) { return document.getElementById(id); };
@@ -940,6 +941,11 @@
   }
   function startBroadcast() {
     if (!state.media) { setFeedback('Enable your camera and microphone first.', 'error'); return; }
+    var requestedEventId = new URLSearchParams(location.search).get('event');
+    if (requestedEventId && state.scheduledEventId !== requestedEventId) {
+      setFeedback('Your scheduled event is still loading or could not be verified. Wait a moment and try again.', 'error');
+      return;
+    }
     var title = cleanText($('fx-live-title').value, 100) || 'Live on Frnxup';
     $('fx-live-start').disabled = true;
     $('fx-live-enable').disabled = true;
@@ -949,6 +955,7 @@
       host_display_name: profileName(),
       title: title,
       status: 'live',
+      scheduled_event_id: state.scheduledEventId || null,
       last_heartbeat_at: new Date().toISOString()
     }).select('*').single().then(function (result) {
       if (result.error) throw result.error;
@@ -1288,11 +1295,24 @@
         var params = new URLSearchParams(location.search);
         var watchId = params.get('watch');
         var start = params.get('start') === '1';
+        var eventId = params.get('event');
         if (watchId) watchBroadcast(watchId);
         else if (start) {
           var title = $('fx-live-title');
-          if (title) setTimeout(function () { title.focus(); }, 120);
-          setFeedback('Set your title, enable your camera and go live when you are ready.');
+          if (eventId) {
+            client.from('frnxup_live_events').select('id,host_user_id,title,status').eq('id', eventId).maybeSingle().then(function (eventResult) {
+              if (eventResult.error || !eventResult.data || eventResult.data.host_user_id !== state.user.id || eventResult.data.status !== 'scheduled') {
+                setFeedback('This scheduled live event is unavailable or belongs to another account.', 'error');
+                return;
+              }
+              state.scheduledEventId = eventResult.data.id;
+              if (title) title.value = cleanText(eventResult.data.title, 100);
+              setFeedback('Your scheduled event is ready. Enable your camera, then go live when you are ready.', 'success');
+            }).catch(function () { setFeedback('Could not load the scheduled event. Open its Frnxup event link and try again.', 'error'); });
+          } else {
+            setFeedback('Set your title, enable your camera and go live when you are ready.');
+          }
+          if (title) setTimeout(function () { title.focus(); }, 180);
         }
       });
     }).catch(function () { setFeedback('Frnxup Live could not load your account. Refresh and try again.', 'error'); });
