@@ -8,7 +8,7 @@
   var state = {
     user: null, profile: null, role: 'host', stream: null, channel: null,
     media: null, peer: null, peers: {}, viewerId: '', heartbeat: null,
-    active: false, micOn: true, cameraOn: true, cameraFacing: 'user', effectsOn: false, receivedOffer: false,
+    active: false, micOn: true, cameraOn: true, cameraFacing: 'user', effectsOn: false, effectId: 'original', effectCanvas: null, effectContext: null, effectStream: null, effectRaf: 0, receivedOffer: false,
     joinRetry: null, joinAttempts: 0, chatCount: 0, earlyViewerCandidates: [],
     durationTicker: null, startedAt: 0, wakeLock: null, cameraSwitching: false, feedbackTimer: null
   };
@@ -55,6 +55,9 @@
     stage.classList.toggle('has-video', hasVideo);
     stage.classList.toggle('is-front-camera', hasVideo && state.role === 'host' && state.cameraFacing === 'user');
     stage.classList.toggle('is-soft-light', !!state.effectsOn);
+    stage.setAttribute('data-effect', state.role === 'host' ? (state.effectId || 'original') : 'original');
+    var effectOverlay = $('fx-live-effect-overlay');
+    if (effectOverlay) effectOverlay.setAttribute('data-effect', state.role === 'host' ? (state.effectId || 'original') : 'original');
     if (hasVideo) {
       var play = video.play();
       if (play && typeof play.catch === 'function') play.catch(function () {
@@ -77,6 +80,7 @@
     $('fx-live-camera').hidden = false;
     $('fx-live-chat-toggle').hidden = false;
     $('fx-live-share').hidden = false;
+    $('fx-live-effects').hidden = false;
   }
   function showViewerPanel() {
     $('fx-live-setup').hidden = true;
@@ -93,6 +97,7 @@
     $('fx-live-camera').hidden = true;
     $('fx-live-chat-toggle').hidden = false;
     $('fx-live-share').hidden = false;
+    $('fx-live-effects').hidden = true;
   }
   function showSetupPanel() {
     $('fx-live-setup').hidden = false;
@@ -108,6 +113,7 @@
     $('fx-live-camera').hidden = false;
     $('fx-live-chat-toggle').hidden = true;
     $('fx-live-share').hidden = true;
+    $('fx-live-effects').hidden = !state.media;
   }
   function requestImmersiveMode() {
     var root = document.documentElement;
@@ -171,6 +177,8 @@
     $('fx-live-chat-card').hidden = true;
     $('fx-live-invite-card').hidden = true;
     $('fx-live-discover').hidden = true;
+    $('fx-live-effects-card').hidden = true;
+    $('fx-live-effects').setAttribute('aria-expanded', 'false');
     $('fx-live-chat-toggle').setAttribute('aria-expanded', 'false');
   }
   function openChat() {
@@ -229,6 +237,7 @@
     var mic = $('fx-live-mic');
     var camera = $('fx-live-camera');
     var flip = $('fx-live-flip');
+    var effects = $('fx-live-effects');
     var audioAvailable = !!(state.media && state.media.getAudioTracks && state.media.getAudioTracks().length);
     var videoAvailable = !!(state.media && state.media.getVideoTracks && state.media.getVideoTracks().some(function (track) { return track.readyState !== 'ended'; }));
     if (mic) {
@@ -239,12 +248,13 @@
       mic.title = audioAvailable ? (state.micOn ? 'Mute microphone' : 'Unmute microphone') : 'Microphone unavailable';
     }
     if (camera) {
-      camera.disabled = !videoAvailable;
+      camera.disabled = !state.media || state.cameraSwitching;
       camera.classList.toggle('is-off', !state.cameraOn || !videoAvailable);
       camera.setAttribute('aria-pressed', state.cameraOn && videoAvailable ? 'true' : 'false');
       camera.setAttribute('aria-label', state.cameraOn ? 'Turn camera off' : 'Turn camera on');
       camera.title = state.cameraOn ? 'Turn camera off' : 'Turn camera on';
     }
+    if (effects) { effects.disabled = !videoAvailable; effects.hidden = state.role === 'viewer' || !state.media; }
     if (flip) {
       flip.disabled = state.cameraSwitching || !videoAvailable;
       flip.setAttribute('aria-busy', state.cameraSwitching ? 'true' : 'false');
@@ -256,69 +266,111 @@
       try { track.stop(); } catch (_) {}
     });
   }
-  function preferredCameraDevice(currentTrack, nextFacing) {
+  var LIVE_EFFECTS = [
+    { id: 'warm-glow', name: 'Warm glow', icon: '☀', filter: 'brightness(1.12) contrast(1.04) saturate(1.18) sepia(.12)', overlay: 'warm' },
+    { id: 'soft-light', name: 'Soft light', icon: '✦', filter: 'brightness(1.12) contrast(.88) saturate(1.08)', overlay: 'soft' },
+    { id: 'stage-lights', name: 'Stage lights', icon: '◉', filter: 'brightness(1.08) contrast(1.12) saturate(1.12)', overlay: 'stage' },
+    { id: 'christmas-lights', name: 'Christmas lights', icon: '✧', filter: 'brightness(1.08) saturate(1.2)', overlay: 'christmas' },
+    { id: 'golden-hour', name: 'Golden hour', icon: '🌅', filter: 'sepia(.28) saturate(1.32) brightness(1.08)', overlay: 'golden' },
+    { id: 'cool-tone', name: 'Cool tone', icon: '❄', filter: 'saturate(.92) hue-rotate(12deg) brightness(1.04)', overlay: 'cool' },
+    { id: 'cinematic', name: 'Cinematic', icon: '▰', filter: 'contrast(1.22) saturate(.82) brightness(.94)', overlay: 'cinema' },
+    { id: 'vintage', name: 'Vintage', icon: '◷', filter: 'sepia(.38) contrast(.94) saturate(.78)', overlay: 'vintage' },
+    { id: 'black-white', name: 'Black & white', icon: '◐', filter: 'grayscale(1) contrast(1.08)', overlay: 'none' },
+    { id: 'vivid', name: 'Vivid color', icon: '✺', filter: 'saturate(1.55) contrast(1.08)', overlay: 'vivid' },
+    { id: 'dreamy', name: 'Dreamy glow', icon: '☁', filter: 'brightness(1.13) contrast(.88) saturate(1.16) blur(.15px)', overlay: 'dreamy' },
+    { id: 'neon-party', name: 'Neon party', icon: '✷', filter: 'saturate(1.42) contrast(1.15) hue-rotate(-8deg)', overlay: 'neon' },
+    { id: 'spotlight', name: 'Spotlight', icon: '◉', filter: 'contrast(1.15) brightness(1.06)', overlay: 'spotlight' },
+    { id: 'snowfall', name: 'Snowfall', icon: '❄', filter: 'brightness(1.08) saturate(.9)', overlay: 'snow' },
+    { id: 'low-light', name: 'Low-light boost', icon: '☼', filter: 'brightness(1.32) contrast(1.08) saturate(1.12)', overlay: 'lowlight' }
+  ];
+  function effectById(id) {
+    for (var i = 0; i < LIVE_EFFECTS.length; i += 1) if (LIVE_EFFECTS[i].id === id) return LIVE_EFFECTS[i];
+    return null;
+  }
+  function waitForCameraRelease(ms) {
+    return new Promise(function (resolve) { setTimeout(resolve, ms); });
+  }
+  function trackFacing(track) {
+    var settings = {};
+    try { settings = track && track.getSettings ? track.getSettings() : {}; } catch (_) {}
+    if (settings.facingMode === 'environment' || settings.facingMode === 'user') return settings.facingMode;
+    return state.cameraFacing || 'user';
+  }
+  function findAlternateCamera(currentTrack, nextFacing) {
     var currentId = '';
     try { currentId = currentTrack && currentTrack.getSettings ? currentTrack.getSettings().deviceId || '' : ''; } catch (_) {}
-    if (!navigator.mediaDevices.enumerateDevices) return Promise.resolve('');
+    if (!navigator.mediaDevices.enumerateDevices) return Promise.resolve({ deviceId: '', currentId: currentId });
     return navigator.mediaDevices.enumerateDevices().then(function (devices) {
-      var cameras = (devices || []).filter(function (device) { return device.kind === 'videoinput' && device.deviceId !== currentId; });
-      if (!cameras.length) return '';
-      var pattern = nextFacing === 'environment' ? /back|rear|environment|world/i : /front|user|facetime|selfie/i;
-      var preferred = cameras.filter(function (device) { return pattern.test(device.label || ''); })[0];
-      return (preferred || cameras[0]).deviceId || '';
-    }).catch(function () { return ''; });
+      var cameras = (devices || []).filter(function (device) { return device.kind === 'videoinput'; });
+      var alternatives = cameras.filter(function (device) { return !currentId || device.deviceId !== currentId; });
+      var pattern = nextFacing === 'environment' ? /back|rear|environment|world|main/i : /front|user|facetime|selfie|user-facing/i;
+      var named = alternatives.filter(function (device) { return pattern.test(device.label || ''); })[0];
+      var picked = named || alternatives[0] || null;
+      return { deviceId: picked && picked.deviceId || '', currentId: currentId, cameraCount: cameras.length };
+    }).catch(function () { return { deviceId: '', currentId: currentId, cameraCount: 0 }; });
   }
-  function requestCameraStream(facing, preferredDeviceId, blockedDeviceId) {
+  function openCameraDevice(facing, deviceId, avoidDeviceId) {
     var attempts = [];
-    if (preferredDeviceId) attempts.push({ video: { deviceId: { exact: preferredDeviceId } }, audio: false });
+    if (deviceId) attempts.push({ video: { deviceId: { exact: deviceId } }, audio: false });
+    attempts.push({ video: { facingMode: { exact: facing } }, audio: false });
     attempts.push({ video: { facingMode: { ideal: facing } }, audio: false });
-    attempts.push({ video: { facingMode: facing }, audio: false });
-    attempts.push({ video: true, audio: false });
-    function tryAttempt(index, lastError) {
-      if (index >= attempts.length) return Promise.reject(lastError || new Error('The other camera is not available.'));
+    var lastError = null;
+    function tryAttempt(index) {
+      if (index >= attempts.length) return Promise.reject(lastError || new Error('The requested camera is unavailable.'));
       return navigator.mediaDevices.getUserMedia(attempts[index]).then(function (stream) {
         var track = stream.getVideoTracks && stream.getVideoTracks()[0];
-        if (!track) {
-          stopTracks(stream);
-          return tryAttempt(index + 1, new Error('Your device did not return a video camera.'));
-        }
+        if (!track) { stopTracks(stream); lastError = new Error('Your phone did not return a video camera.'); return tryAttempt(index + 1); }
         var settings = {};
         try { settings = track.getSettings ? track.getSettings() : {}; } catch (_) {}
-        var sameDevice = !!(blockedDeviceId && settings.deviceId && settings.deviceId === blockedDeviceId);
-        var wrongFacing = !!(settings.facingMode && settings.facingMode !== facing && settings.facingMode !== 'unknown');
-        if (sameDevice || wrongFacing) {
+        if (avoidDeviceId && settings.deviceId && settings.deviceId === avoidDeviceId) {
           stopTracks(stream);
-          var mismatch = new Error('The browser selected the current camera instead of the other camera.');
-          mismatch.name = 'NotFoundError';
-          return tryAttempt(index + 1, mismatch);
+          lastError = new Error('The browser reopened the same camera.');
+          return tryAttempt(index + 1);
+        }
+        if (settings.facingMode && settings.facingMode !== facing && settings.facingMode !== 'unknown') {
+          stopTracks(stream);
+          lastError = new Error('The browser selected the wrong camera.');
+          return tryAttempt(index + 1);
         }
         return stream;
-      }, function (error) {
-        return tryAttempt(index + 1, error);
-      });
+      }, function (error) { lastError = error; return tryAttempt(index + 1); });
     }
-    return tryAttempt(0, null);
+    return tryAttempt(0);
+  }
+  function getOutgoingVideoTrack() {
+    if (state.effectStream && state.effectStream.getVideoTracks().length) return state.effectStream.getVideoTracks()[0];
+    return state.media && state.media.getVideoTracks ? state.media.getVideoTracks().filter(function (track) { return track.readyState !== 'ended'; })[0] || null : null;
   }
   function videoSenders() {
     var senders = [];
     Object.keys(state.peers).forEach(function (id) {
-      var pc = state.peers[id] && state.peers[id].pc;
+      var entry = state.peers[id];
+      var pc = entry && entry.pc;
       if (!pc || !pc.getSenders) return;
+      if (entry.videoSender) { senders.push(entry.videoSender); return; }
       var sender = pc.getSenders().filter(function (item) { return item.track && item.track.kind === 'video'; })[0];
-      if (sender && sender.replaceTrack) senders.push(sender);
+      if (sender) { entry.videoSender = sender; senders.push(sender); }
     });
     return senders;
   }
-  function installCameraTrack(newTrack, oldTrack, facing) {
+  function replacePeerVideo(senders, track) {
+    return Promise.all((senders || []).map(function (sender) { return sender.replaceTrack(track || null); }));
+  }
+  function installCameraTrack(newTrack, oldTrack, facing, senders) {
     newTrack.enabled = state.cameraOn;
-    var senders = videoSenders();
-    return Promise.all(senders.map(function (sender) { return sender.replaceTrack(newTrack); })).then(function () {
-      if (state.media && oldTrack && state.media.getTracks().indexOf(oldTrack) !== -1) state.media.removeTrack(oldTrack);
-      if (state.media && state.media.getTracks().indexOf(newTrack) === -1) state.media.addTrack(newTrack);
+    if (state.media && oldTrack && state.media.getTracks().indexOf(oldTrack) !== -1) state.media.removeTrack(oldTrack);
+    if (state.media && state.media.getTracks().indexOf(newTrack) === -1) state.media.addTrack(newTrack);
+    state.cameraFacing = facing;
+    setStageVideo(state.media, true);
+    var outgoing = getOutgoingVideoTrack();
+    return replacePeerVideo(senders || videoSenders(), outgoing).then(function () {
       if (oldTrack && oldTrack !== newTrack) { try { oldTrack.stop(); } catch (_) {} }
-      state.cameraFacing = facing;
-      setStageVideo(state.media, true);
       syncMediaButtons();
+    }).catch(function (error) {
+      if (state.media && state.media.getTracks().indexOf(newTrack) !== -1) state.media.removeTrack(newTrack);
+      try { newTrack.stop(); } catch (_) {}
+      setStageVideo(state.media, true);
+      throw error;
     });
   }
   function switchCamera() {
@@ -329,57 +381,62 @@
     }
     var oldTrack = state.media.getVideoTracks()[0];
     if (!oldTrack) { setFeedback('Turn your camera on before switching lenses.', 'error'); return; }
-    var oldFacing = state.cameraFacing;
+    var oldFacing = trackFacing(oldTrack);
     var nextFacing = oldFacing === 'user' ? 'environment' : 'user';
-    var oldDeviceId = '';
-    try { oldDeviceId = oldTrack.getSettings ? oldTrack.getSettings().deviceId || '' : ''; } catch (_) {}
+    var senders = videoSenders();
     state.cameraSwitching = true;
     syncMediaButtons();
-    setFeedback(nextFacing === 'environment' ? 'Switching to your back camera…' : 'Switching to your front camera…', 'info');
-    preferredCameraDevice(oldTrack, nextFacing).then(function (targetDeviceId) {
-      // First try opening the alternate lens without interrupting the current preview.
-      return requestCameraStream(nextFacing, targetDeviceId, oldDeviceId).catch(function (firstError) {
-        // Some Android devices cannot open both lenses at once. Release the current lens, then retry.
+    setFeedback(nextFacing === 'environment' ? 'Releasing the front camera and starting the back camera…' : 'Releasing the back camera and starting the front camera…', 'info');
+    findAlternateCamera(oldTrack, nextFacing).then(function (target) {
+      // Detach the live sender before releasing the current lens. This is important on Android devices
+      // that cannot open a second camera while WebRTC is still holding the first video track.
+      return replacePeerVideo(senders, null).catch(function () { return null; }).then(function () {
+        if (state.media && state.media.getTracks().indexOf(oldTrack) !== -1) state.media.removeTrack(oldTrack);
         try { oldTrack.stop(); } catch (_) {}
-        return requestCameraStream(nextFacing, targetDeviceId, oldDeviceId).catch(function (switchError) {
-          // Restore the original lens if the alternate lens could not be opened.
-          return requestCameraStream(oldFacing, oldDeviceId, '').then(function (restoreStream) {
-            var restoredTrack = restoreStream.getVideoTracks()[0];
-            return installCameraTrack(restoredTrack, oldTrack, oldFacing).then(function () {
-              var restoredError = new Error('The previous camera was restored, but the other camera could not be opened.');
-              restoredError.name = 'CameraSwitchRestoredError';
-              throw restoredError;
-            });
-          }).catch(function (restoreError) {
-            if (restoreError === switchError || restoreError === firstError) throw restoreError;
-            throw new Error('Frnxup could not open either camera. Close other apps using the camera and try again.');
+        setStageVideo(state.media, true);
+        return waitForCameraRelease(420).then(function () {
+          return openCameraDevice(nextFacing, target.deviceId, target.currentId).catch(function (firstError) {
+            if (firstError && (firstError.name === 'NotReadableError' || firstError.name === 'AbortError')) {
+              return waitForCameraRelease(650).then(function () { return openCameraDevice(nextFacing, target.deviceId, target.currentId); });
+            }
+            throw firstError;
           });
         });
-      });
-    }).then(function (newStream) {
-      var newTrack = newStream.getVideoTracks()[0];
-      return installCameraTrack(newTrack, oldTrack, nextFacing).then(function () {
-        newStream.getTracks().forEach(function (track) { if (track !== newTrack) { try { track.stop(); } catch (_) {} } });
-        setFeedback(nextFacing === 'environment' ? 'Back camera is on.' : 'Front camera is on.', 'success');
-      }).catch(function (error) {
-        stopTracks(newStream);
-        throw error;
+      }).then(function (newStream) {
+        var newTrack = newStream.getVideoTracks()[0];
+        return installCameraTrack(newTrack, oldTrack, nextFacing, senders).then(function () {
+          newStream.getTracks().forEach(function (track) { if (track !== newTrack) { try { track.stop(); } catch (_) {} } });
+          setFeedback(nextFacing === 'environment' ? 'Back camera is on.' : 'Front camera is on.', 'success');
+        }).catch(function (error) { stopTracks(newStream); throw error; });
+      }).catch(function (switchError) {
+        // Restore the old lens so the broadcaster is not left with a blank preview after a failed switch.
+        return waitForCameraRelease(300).then(function () { return openCameraDevice(oldFacing, target.currentId || '', ''); }).then(function (restoreStream) {
+          var restoredTrack = restoreStream.getVideoTracks()[0];
+          return installCameraTrack(restoredTrack, oldTrack, oldFacing, senders).then(function () {
+            restoreStream.getTracks().forEach(function (track) { if (track !== restoredTrack) { try { track.stop(); } catch (_) {} } });
+            var restored = new Error('The original camera was restored.');
+            restored.name = 'CameraSwitchRestoredError';
+            throw restored;
+          });
+        }).catch(function (restoreError) {
+          if (restoreError && restoreError.name === 'CameraSwitchRestoredError') throw restoreError;
+          throw new Error('Neither camera could be reopened. Close other apps using the camera, then tap Enable camera.');
+        });
       });
     }).catch(function (error) {
       var name = error && error.name;
       var message = name === 'CameraSwitchRestoredError'
-        ? 'The other camera could not start. Your previous camera has been restored.'
+        ? 'The back/front camera could not start, so your previous camera has been restored.'
         : name === 'NotAllowedError' || name === 'SecurityError'
           ? 'Camera permission was denied. Allow camera access in your browser settings.'
           : name === 'NotReadableError' || name === 'AbortError'
-            ? 'The other camera could not start. Close any camera app or browser tab using it, then try again.'
-            : 'Frnxup could not switch to the other camera. Check that your phone has both front and back cameras.';
+            ? 'Android could not release the camera. Close other camera apps or browser tabs and try again.'
+            : error && error.message ? error.message : 'Frnxup could not switch cameras. Check that your phone has both cameras.';
       setFeedback(message, 'error');
-      // If the original camera stopped and no replacement was installed, make the state honest.
-      if (oldTrack.readyState === 'ended' && state.media && state.media.getVideoTracks().indexOf(oldTrack) !== -1) {
-        state.media.removeTrack(oldTrack);
+      if (state.media && !state.media.getVideoTracks().length) {
         state.cameraOn = false;
         setStageVideo(state.media, true);
+        replacePeerVideo(senders, null).catch(function () {});
       }
     }).then(function () {
       state.cameraSwitching = false;
@@ -388,6 +445,153 @@
       state.cameraSwitching = false;
       syncMediaButtons();
     });
+  }
+  function effectOverlayCanvas(ctx, width, height, overlay, now) {
+    var gradient, i, x, y, radius;
+    if (overlay === 'warm' || overlay === 'golden') {
+      gradient = ctx.createRadialGradient(width * .5, height * .15, 0, width * .5, height * .15, height * .92);
+      gradient.addColorStop(0, overlay === 'golden' ? 'rgba(255,190,70,.28)' : 'rgba(255,190,115,.18)');
+      gradient.addColorStop(1, 'rgba(255,100,30,0)'); ctx.fillStyle = gradient; ctx.fillRect(0, 0, width, height);
+    } else if (overlay === 'soft' || overlay === 'dreamy') {
+      gradient = ctx.createRadialGradient(width * .5, height * .45, height * .08, width * .5, height * .45, height * .8);
+      gradient.addColorStop(0, overlay === 'dreamy' ? 'rgba(245,215,255,.22)' : 'rgba(255,255,255,.12)');
+      gradient.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = gradient; ctx.fillRect(0, 0, width, height);
+    } else if (overlay === 'stage' || overlay === 'neon') {
+      var colors = overlay === 'stage' ? ['rgba(186,138,255,.34)','rgba(94,170,255,.26)','rgba(255,105,170,.28)'] : ['rgba(255,0,180,.22)','rgba(0,220,255,.22)','rgba(140,0,255,.22)'];
+      for (i = 0; i < 3; i += 1) {
+        x = width * (.2 + i * .3); y = height * (.02 + Math.sin(now / 900 + i) * .025);
+        gradient = ctx.createRadialGradient(x, y, 0, x, y, height * .78);
+        gradient.addColorStop(0, colors[i]); gradient.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = gradient; ctx.fillRect(0, 0, width, height);
+      }
+    } else if (overlay === 'christmas') {
+      ctx.save(); ctx.lineWidth = Math.max(2, width * .003); ctx.strokeStyle = 'rgba(34,27,34,.85)';
+      ctx.beginPath(); ctx.moveTo(0, height * .13); ctx.quadraticCurveTo(width * .5, height * .25, width, height * .12); ctx.stroke();
+      var bulbColors = ['#ff5267','#ffd85b','#77e6a0','#83baff','#dba4ff'];
+      for (i = 0; i < 13; i += 1) {
+        x = width * (i / 12); y = height * (.13 + Math.sin((i / 12) * Math.PI) * .12);
+        ctx.fillStyle = 'rgba(30,20,30,.9)'; ctx.fillRect(x - 2, y - height * .035, 4, height * .04);
+        var glow = ctx.createRadialGradient(x, y, 1, x, y, height * .065);
+        glow.addColorStop(0, 'rgba(255,255,255,.92)'); glow.addColorStop(.18, bulbColors[i % bulbColors.length]); glow.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(x, y, height * .07, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    } else if (overlay === 'spotlight') {
+      gradient = ctx.createRadialGradient(width * .5, height * .42, height * .12, width * .5, height * .42, height * .78);
+      gradient.addColorStop(0, 'rgba(0,0,0,0)'); gradient.addColorStop(.68, 'rgba(0,0,0,.06)'); gradient.addColorStop(1, 'rgba(0,0,0,.66)');
+      ctx.fillStyle = gradient; ctx.fillRect(0, 0, width, height);
+    } else if (overlay === 'snow') {
+      ctx.fillStyle = 'rgba(255,255,255,.78)';
+      for (i = 0; i < 42; i += 1) {
+        x = (i * 97.13 + Math.sin(now / 1300 + i) * 22) % width;
+        y = ((i * 61.7 + now / (36 + (i % 5) * 8)) % height);
+        radius = Math.max(1, width * (.001 + (i % 3) * .00065));
+        ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (overlay === 'lowlight') {
+      gradient = ctx.createRadialGradient(width * .5, height * .4, height * .08, width * .5, height * .4, height * .9);
+      gradient.addColorStop(0, 'rgba(255,238,198,.08)'); gradient.addColorStop(1, 'rgba(45,35,25,.08)');
+      ctx.fillStyle = gradient; ctx.fillRect(0, 0, width, height);
+    } else if (overlay === 'cool') {
+      ctx.fillStyle = 'rgba(100,165,255,.10)'; ctx.fillRect(0, 0, width, height);
+    } else if (overlay === 'cinema') {
+      var bar = height * .055; ctx.fillStyle = 'rgba(0,0,0,.38)'; ctx.fillRect(0,0,width,bar); ctx.fillRect(0,height-bar,width,bar);
+    } else if (overlay === 'vintage') {
+      gradient = ctx.createRadialGradient(width/2,height/2,height*.2,width/2,height/2,height*.8);
+      gradient.addColorStop(0,'rgba(255,235,190,0)'); gradient.addColorStop(1,'rgba(65,35,15,.25)');
+      ctx.fillStyle = gradient; ctx.fillRect(0,0,width,height);
+    } else if (overlay === 'vivid') {
+      gradient = ctx.createLinearGradient(0,0,width,height); gradient.addColorStop(0,'rgba(255,60,130,.08)'); gradient.addColorStop(1,'rgba(35,155,255,.08)');
+      ctx.fillStyle = gradient; ctx.fillRect(0,0,width,height);
+    }
+  }
+  function stopEffectPipeline() {
+    if (state.effectRaf && window.cancelAnimationFrame) cancelAnimationFrame(state.effectRaf);
+    state.effectRaf = 0;
+    if (state.effectStream) stopTracks(state.effectStream);
+    state.effectStream = null; state.effectCanvas = null; state.effectContext = null;
+  }
+  function startEffectPipeline() {
+    if (state.effectStream && state.effectStream.getVideoTracks().length) return Promise.resolve(state.effectStream.getVideoTracks()[0]);
+    var video = $('fx-live-video');
+    if (!video) return Promise.reject(new Error('The live preview is not ready yet.'));
+    var canvas = document.createElement('canvas');
+    if (!canvas.captureStream) return Promise.reject(new Error('This browser does not support live video effects. Update Chrome to use broadcast effects.'));
+    var context = canvas.getContext('2d', { alpha: false, desynchronized: true });
+    if (!context || !canvas.captureStream) return Promise.reject(new Error('Your browser cannot apply effects to the live broadcast.'));
+    state.effectCanvas = canvas; state.effectContext = context;
+    state.effectStream = canvas.captureStream(24);
+    var effectTrack = state.effectStream.getVideoTracks()[0];
+    if (!effectTrack) { stopEffectPipeline(); return Promise.reject(new Error('The video-effects stream could not start.')); }
+    var lastDrawAt = 0;
+    function render(now) {
+      if (!state.effectCanvas || !state.effectContext) return;
+      now = now || Date.now();
+      if (now - lastDrawAt < 40) { state.effectRaf = requestAnimationFrame(render); return; }
+      lastDrawAt = now;
+      var sourceWidth = video.videoWidth || 640; var sourceHeight = video.videoHeight || 480;
+      // Keep processed broadcasts efficient on mid-range Android phones.
+      var scale = Math.min(1, 960 / Math.max(sourceWidth, sourceHeight));
+      var width = Math.max(2, Math.round(sourceWidth * scale / 2) * 2);
+      var height = Math.max(2, Math.round(sourceHeight * scale / 2) * 2);
+      if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
+      context.clearRect(0, 0, width, height);
+      var effect = effectById(state.effectId);
+      context.save(); context.filter = effect ? effect.filter : 'none';
+      if (video.videoWidth && video.videoHeight) context.drawImage(video, 0, 0, width, height);
+      else { context.fillStyle = '#08070b'; context.fillRect(0,0,width,height); }
+      context.restore();
+      if (effect) effectOverlayCanvas(context, width, height, effect.overlay, now || Date.now());
+      state.effectRaf = requestAnimationFrame(render);
+    }
+    state.effectRaf = requestAnimationFrame(render);
+    return Promise.resolve(effectTrack);
+  }
+  function syncEffectSelection() {
+    var buttons = document.querySelectorAll('[data-live-effect]');
+    Array.prototype.forEach.call(buttons, function (button) {
+      var selected = button.getAttribute('data-live-effect') === state.effectId;
+      button.classList.toggle('is-selected', selected);
+      button.setAttribute('aria-pressed', selected ? 'true' : 'false');
+    });
+    var stage = $('fx-live-stage');
+    if (stage) stage.setAttribute('data-effect', state.role === 'host' ? state.effectId : 'original');
+    var overlay = $('fx-live-effect-overlay');
+    if (overlay) overlay.setAttribute('data-effect', state.role === 'host' ? state.effectId : 'original');
+  }
+  function chooseEffect(id) {
+    var usableVideoTrack = state.media && state.media.getVideoTracks ? state.media.getVideoTracks().filter(function (track) { return track.readyState !== 'ended'; })[0] : null;
+    if (!usableVideoTrack) { setFeedback('Enable your camera before choosing an effect.', 'info'); return; }
+    if (id !== 'original' && !effectById(id)) return;
+    state.effectId = id;
+    state.effectsOn = id !== 'original';
+    syncEffectSelection();
+    if (id === 'original') {
+      var rawTrack = usableVideoTrack;
+      return replacePeerVideo(videoSenders(), rawTrack).then(function () {
+        stopEffectPipeline();
+        setFeedback('Original camera look restored.', 'success');
+      }).catch(function () { setFeedback('The original camera look is ready for the next viewer.', 'info'); });
+    }
+    startEffectPipeline().then(function (track) {
+      return replacePeerVideo(videoSenders(), track);
+    }).then(function () {
+      setFeedback((effectById(id).name) + ' effect applied to your live video.', 'success');
+    }).catch(function (error) {
+      state.effectId = 'original'; state.effectsOn = false; syncEffectSelection();
+      setFeedback(error && error.message || 'This effect could not be applied on this browser.', 'error');
+    });
+  }
+  function openEffects() {
+    var panel = $('fx-live-effects-card'); var open = panel.hidden;
+    closeFloatingPanels();
+    panel.hidden = !open;
+    $('fx-live-effects').setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) syncEffectSelection();
+  }
+  function onEffectClick(event) {
+    var button = event.target.closest ? event.target.closest('[data-live-effect]') : null;
+    if (button) chooseEffect(button.getAttribute('data-live-effect'));
   }
   function sendBroadcast(eventName, payload) {
     if (!state.channel || !state.active) return Promise.resolve(null);
@@ -466,7 +670,17 @@
       catch (error) { sendBroadcast('viewer_error', { to: viewerId, message: 'Your browser could not create a live connection.' }); return; }
       var entry = { pc: pc, pending: [] };
       state.peers[viewerId] = entry;
-      state.media.getTracks().forEach(function (track) { pc.addTrack(track, state.media); });
+      // Associate audio and the processed/unprocessed video with one shared MediaStream so
+      // viewers always receive one synchronized audio-video stream as effects are changed.
+      var outboundStream = new MediaStream();
+      state.media.getAudioTracks().forEach(function (track) { outboundStream.addTrack(track); });
+      var liveVideoTrack = getOutgoingVideoTrack();
+      if (liveVideoTrack) outboundStream.addTrack(liveVideoTrack);
+      outboundStream.getTracks().forEach(function (track) {
+        var sender = pc.addTrack(track, outboundStream);
+        if (track.kind === 'video') entry.videoSender = sender;
+      });
+      entry.sendStream = outboundStream;
       pc.onicecandidate = function (event) {
         if (event.candidate) sendBroadcast('ice_candidate', { to: viewerId, from: 'host', candidate: event.candidate });
       };
@@ -598,6 +812,8 @@
     }
   }
   function stopMedia() {
+    stopEffectPipeline();
+    state.effectId = 'original'; state.effectsOn = false;
     if (state.media) state.media.getTracks().forEach(function (track) { try { track.stop(); } catch (_) {} });
     state.media = null;
     setStageVideo(null, true);
@@ -804,11 +1020,14 @@
       if (!stream.getVideoTracks || !stream.getVideoTracks().length) throw new Error('No camera track was returned.');
       state.media = stream;
       state.role = 'host';
-      state.cameraFacing = 'user';
+      state.cameraFacing = trackFacing(stream.getVideoTracks()[0]);
+      state.effectId = 'original';
+      state.effectsOn = false;
       state.micOn = stream.getAudioTracks().length > 0;
       state.cameraOn = true;
       state.effectsOn = false;
       setStageVideo(stream, true);
+      syncEffectSelection();
       $('fx-live-media-controls').hidden = false;
       $('fx-live-start').disabled = false;
       $('fx-live-enable').querySelector('span').textContent = 'Camera ready';
@@ -959,8 +1178,33 @@
   }
   function toggleCamera() {
     if (!state.media) return;
+    var tracks = state.media.getVideoTracks().filter(function (track) { return track.readyState !== 'ended'; });
+    if (!tracks.length) {
+      state.cameraSwitching = true;
+      syncMediaButtons();
+      setFeedback('Restarting your camera…', 'info');
+      openCameraDevice(state.cameraFacing || 'user', '', '').then(function (stream) {
+        var freshTrack = stream.getVideoTracks()[0];
+        if (!freshTrack) throw new Error('Your phone did not return a camera track.');
+        state.media.getVideoTracks().forEach(function (oldVideoTrack) {
+          state.media.removeTrack(oldVideoTrack);
+          if (oldVideoTrack !== freshTrack) { try { oldVideoTrack.stop(); } catch (_) {} }
+        });
+        state.media.addTrack(freshTrack);
+        state.cameraFacing = trackFacing(freshTrack);
+        state.cameraOn = true;
+        setStageVideo(state.media, true);
+        return replacePeerVideo(videoSenders(), getOutgoingVideoTrack()).then(function () {
+          stream.getTracks().forEach(function (track) { if (track !== freshTrack) { try { track.stop(); } catch (_) {} } });
+          setFeedback('Camera is back on.', 'success');
+        });
+      }).catch(function (error) {
+        setFeedback(error && error.message || 'Could not restart the camera. Check browser permissions and try again.', 'error');
+      }).then(function () { state.cameraSwitching = false; syncMediaButtons(); }, function () { state.cameraSwitching = false; syncMediaButtons(); });
+      return;
+    }
     state.cameraOn = !state.cameraOn;
-    state.media.getVideoTracks().forEach(function (track) { track.enabled = state.cameraOn; });
+    tracks.forEach(function (track) { track.enabled = state.cameraOn; });
     syncMediaButtons();
     setFeedback(state.cameraOn ? 'Camera is on.' : 'Camera is off.', 'info');
   }
@@ -975,6 +1219,7 @@
   }
   function onUnload() {
     stopDurationTicker();
+    stopEffectPipeline();
     releaseWakeLock();
     if (state.role === 'host' && state.stream && state.active) {
       try { if (state.channel) state.channel.send({ type: 'broadcast', event: 'stream_ended', payload: { stream_id: state.stream.id } }); } catch (_) {}
@@ -1000,6 +1245,9 @@
     $('fx-live-mic').addEventListener('click', toggleMic);
     $('fx-live-camera').addEventListener('click', toggleCamera);
     $('fx-live-flip').addEventListener('click', switchCamera);
+    $('fx-live-effects').addEventListener('click', openEffects);
+    $('fx-live-effects-close').addEventListener('click', closeFloatingPanels);
+    $('fx-live-effects-grid').addEventListener('click', onEffectClick);
     $('fx-live-chat-toggle').addEventListener('click', openChat);
     $('fx-live-chat-close').addEventListener('click', closeFloatingPanels);
     $('fx-live-invite-close').addEventListener('click', closeFloatingPanels);
