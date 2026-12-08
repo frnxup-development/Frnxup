@@ -124,9 +124,20 @@
       <form class="fx-unified-composer" data-fx-comment-form>
         <div class="fx-unified-reply-context" data-fx-reply-context hidden></div>
         <div class="fx-unified-mention-suggestions" data-fx-mention-suggestions hidden></div>
-        <div class="fx-unified-compose-top"><textarea data-fx-comment-input maxlength="2000" rows="2" placeholder="Write a comment… use @ to mention someone" aria-label="Write a comment"></textarea><button class="fx-unified-send" type="submit" aria-label="Post comment">➤</button></div>
-        <div class="fx-unified-compose-tools">
-          <button type="button" data-fx-pick="image">▧ Photo</button><button type="button" data-fx-pick="gif">GIF</button><button type="button" data-fx-pick="video">▶ Video</button><button type="button" data-fx-record-voice>🎙 Voice note</button><button type="button" data-fx-pick="audio">♫ Audio</button><button type="button" data-fx-pick="document">▤ Document</button><button type="button" data-fx-contact>▣ Share contact</button>
+        <div class="fx-unified-compose-top">
+          <div class="fx-unified-compose-box">
+            <textarea data-fx-comment-input maxlength="2000" rows="2" placeholder="Write a comment… use @ to mention someone" aria-label="Write a comment"></textarea>
+            <div class="fx-unified-compose-tools" role="group" aria-label="Add to comment">
+              <button class="fx-comment-tool" type="button" data-fx-pick="image" aria-label="Add photo" title="Photo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg></button>
+              <button class="fx-comment-tool fx-comment-tool-gif" type="button" data-fx-pick="gif" aria-label="Add GIF" title="GIF"><span aria-hidden="true">GIF</span></button>
+              <button class="fx-comment-tool" type="button" data-fx-pick="video" aria-label="Add video" title="Video"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg></button>
+              <button class="fx-comment-tool" type="button" data-fx-record-voice aria-label="Record voice note" title="Voice note"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg></button>
+              <button class="fx-comment-tool" type="button" data-fx-pick="audio" aria-label="Add audio" title="Audio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></button>
+              <button class="fx-comment-tool" type="button" data-fx-pick="document" aria-label="Attach document" title="Document"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg></button>
+              <button class="fx-comment-tool" type="button" data-fx-contact aria-label="Share contact" title="Share contact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M19 8v6m-3-3h6"/></svg></button>
+            </div>
+          </div>
+          <button class="fx-unified-send" type="submit" aria-label="Post comment" title="Post comment"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 4 17 8-17 8 3-8z"/><path d="M7 12h14"/></svg></button>
         </div>
         <div class="fx-unified-voice-status" data-fx-voice-status hidden aria-live="polite"><span class="fx-unified-record-dot"></span><span data-fx-voice-time>Ready to record</span><button type="button" data-fx-cancel-record hidden>Cancel</button></div>
         <input type="file" data-fx-input="image" accept="image/*" multiple hidden>
