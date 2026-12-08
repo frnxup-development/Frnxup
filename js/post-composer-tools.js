@@ -105,7 +105,7 @@
     if (action === 'feeling') { showPanel(editor, 'feeling'); return; }
     if (action === 'event') { showPanel(editor, 'event'); return; }
     if (action === 'live') {
-      toast('Live broadcasting has not been connected to this Frnxup project yet. Your other post options are ready to use.');
+      location.href = '/Live/index.html?start=1';
       return;
     }
   }
