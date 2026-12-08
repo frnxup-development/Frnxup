@@ -109,85 +109,137 @@
 
   function mediaPreview(item, index, extraCount, buttonClass, key) {
     var content;
+    var pathAttr = item.path ? ' data-fx-media-object-path="' + esc(item.path) + '"' : '';
+    var mediaStyle = 'position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;background:#302538;';
     if (item.type === 'video') {
-      content = '<video src="' + esc(item.url) + '" muted playsinline preload="metadata" aria-label="Video ' + (index + 1) + '"></video><span class="fx-media-flow-play" aria-hidden="true"><span>▶</span></span>';
+      content = '<video src="' + esc(item.url) + '"' + pathAttr + ' muted playsinline preload="metadata" style="' + mediaStyle + '" aria-label="Video ' + (index + 1) + '"></video><span class="fx-media-flow-play" aria-hidden="true"><span>▶</span></span>';
     } else {
-      content = '<img src="' + esc(item.url) + '" loading="lazy" decoding="async" alt="Photo ' + (index + 1) + ' of this post">';
+      content = '<img src="' + esc(item.url) + '"' + pathAttr + ' loading="lazy" decoding="async" style="' + mediaStyle + '" alt="Photo ' + (index + 1) + ' of this post">';
     }
     if (extraCount > 0) content += '<span class="fx-media-flow-more"><b>+' + extraCount + '</b><small>View all</small></span>';
-    return '<button type="button" class="' + buttonClass + '" data-fx-media-open="' + esc(key) + '" data-fx-media-index="' + index + '" aria-label="Open all ' + (item.type === 'video' ? 'photos and videos, starting with video ' : 'photos and videos, starting with photo ') + (index + 1) + '">' + content + '</button>';
+    return '<button type="button" class="' + buttonClass + '" data-fx-media-open="' + esc(key) + '" data-fx-media-index="' + index + '" aria-label="Open all ' + (item.type === 'video' ? 'photos and videos, starting with video ' : 'photos and videos, starting with photo ') + (index + 1) + '" style="position:relative;display:block;width:100%;height:100%;min-height:0;padding:0;overflow:hidden;border:0;border-radius:9px;background:#302538;">' + content + '</button>';
   }
-
   function galleryCard(item, index, key, stats, extraCount, stacked, hideTileActions) {
     var stageClass = stacked ? 'fx-media-flow-open fx-media-flow-open-stacked' : 'fx-media-flow-open';
     return '<article class="fx-media-flow-card' + (stacked ? ' fx-media-flow-card-stacked' : ' fx-media-flow-card-grid') + '">' +
       mediaPreview(item, index, extraCount, stageClass, key) +
-      (hideTileActions ? '' : actionBar(item, stats)) +
+      (hideTileActions || !item.id ? '' : actionBar(item, stats)) +
       '</article>';
   }
 
-  /* Wrap the parent post/Room action row for multi-media posts. It stays hidden
-     until the reader explicitly asks to see the reactions. */
-  function revealActions(markup, contextId) {
-    if (!markup) return '';
+  /* Wrap post-level actions and the independent action row for every media item.
+     galleryMarkup provides the registered gallery key created by render(). */
+  function revealActions(markup, contextId, galleryMarkup) {
     var safeId = String(contextId || 'post').replace(/[^a-zA-Z0-9_-]/g, '') || 'post';
+    var galleryKeyMatch = String(galleryMarkup || '').match(/data-fx-media-key="([^"]+)"/);
+    var gallery = galleryKeyMatch ? galleries.get(galleryKeyMatch[1]) : null;
+    var individual = '';
+    if (gallery && gallery.items && gallery.items.length) {
+      individual = '<section class="fx-media-individual-actions" aria-label="Independent media interactions">' +
+        '<h4 class="fx-media-individual-heading">Interactions for each photo or video</h4>' +
+        gallery.items.map(function (item, index) {
+          var label = item.type === 'video' ? 'Video ' : 'Photo ';
+          return '<article class="fx-media-individual-action-item" data-fx-media-item-row="' + esc(item.id || ('item-' + index)) + '">' +
+            '<div class="fx-media-individual-action-title"><span class="fx-media-individual-index">' + (index + 1) + '</span><b>' + label + (index + 1) + '</b></div>' +
+            (item.id ? actionBar(item, gallery.counts.get(item.id)) : '<p class="fx-media-individual-unavailable">Individual actions are unavailable for this older attachment.</p>') +
+            '</article>';
+        }).join('') +
+        '</section>';
+    }
+    var parentActions = markup ? '<section class="fx-parent-post-engagement"><h4 class="fx-parent-post-engagement-heading">Post interactions</h4>' + markup + '</section>' : '';
+    var panelMarkup = individual + parentActions;
+    if (!panelMarkup) return '';
     var panelId = 'fx-post-reactions-' + safeId;
     return '<section class="fx-post-reaction-reveal" data-fx-post-reaction-reveal>' +
       '<button type="button" class="fx-post-reaction-reveal-toggle" data-fx-post-reaction-toggle aria-expanded="false" aria-controls="' + esc(panelId) + '">' +
         '<span data-fx-post-reaction-toggle-label>Tap to view reactions</span>' +
         '<span class="fx-post-reaction-reveal-chevron" aria-hidden="true">⌄</span>' +
       '</button>' +
-      '<div class="fx-post-reaction-reveal-panel" id="' + esc(panelId) + '" data-fx-post-reaction-panel hidden>' + markup + '</div>' +
+      '<div class="fx-post-reaction-reveal-panel" id="' + esc(panelId) + '" data-fx-post-reaction-panel hidden>' + panelMarkup + '</div>' +
     '</section>';
+  }
+
+  function isRemoteMediaUrl(value) {
+    return /^(?:https?:|data:|blob:)/i.test(String(value || '').trim());
+  }
+
+  function inferMediaType(item, path) {
+    var declared = String(item && (item.type || item.media_type) || '').toLowerCase();
+    var cleanPath = String(path || '').split(/[?#]/, 1)[0];
+    if (declared === 'video' || declared === 'reel' || declared.indexOf('video/') === 0 || /\.(?:mp4|m4v|mov|webm|ogv|ogg|3gp|avi|mkv)$/i.test(cleanPath)) return 'video';
+    return 'image';
+  }
+
+  async function resolveMediaItem(item, index, options) {
+    item = item || {};
+    var path = String(item.path || item.media_path || item.storage_path || '').trim();
+    var url = String(item.url || item.signedUrl || item.signed_url || '').trim();
+    if (!url && isRemoteMediaUrl(path)) url = path;
+    if (path && !isRemoteMediaUrl(path) && window.FX && typeof window.FX.mediaUrl === 'function' && (options.refreshUrls === true || !url)) {
+      try {
+        var fresh = await window.FX.mediaUrl(path);
+        if (fresh) url = fresh;
+      } catch (error) {
+        console.warn('Could not refresh a media URL from its stored object path.', error && error.message ? error.message : error);
+      }
+    }
+    /* Retry directly against Storage if the common media helper did not return a URL. */
+    if (!url && path && !isRemoteMediaUrl(path) && window.FX && window.FX.client && window.FX.client.storage) {
+      try {
+        var signed = await window.FX.client.storage.from('frnxup-media').createSignedUrl(path, 3600);
+        if (!signed.error && signed.data && signed.data.signedUrl) url = signed.data.signedUrl;
+      } catch (error) {
+        console.warn('Direct Storage signing for a collage item failed.', error && error.message ? error.message : error);
+      }
+    }
+    var type = inferMediaType(item, path);
+    var extension = (path.match(/\.([a-z0-9]{2,6})(?:[?#]|$)/i) || [])[1] || (type === 'video' ? 'mp4' : 'jpg');
+    return Object.assign({}, item, {
+      id: item.id ? String(item.id) : '',
+      path: isRemoteMediaUrl(path) ? '' : path,
+      media_path: path,
+      url: url,
+      type: type,
+      scope: options.scope === 'room' ? 'room' : 'post',
+      parentId: options.parentId || '',
+      roomId: options.roomId || '',
+      messageId: options.messageId || '',
+      name: item.name || ('frnxup-media-' + (index + 1) + '.' + extension.toLowerCase())
+    });
   }
 
   async function render(items, options) {
     options = options || {};
-    var clean = (items || []).filter(function (item) { return item && item.id && item.url; }).map(function (item, index) {
-      return Object.assign({}, item, {
-        id: String(item.id),
-        type: item.type === 'video' ? 'video' : 'image',
-        scope: options.scope === 'room' ? 'room' : 'post',
-        parentId: options.parentId || '',
-        roomId: options.roomId || '',
-        messageId: options.messageId || '',
-        name: item.name || ('frnxup-media-' + (index + 1) + '.' + (item.type === 'video' ? 'mp4' : 'jpg'))
-      });
+    var sourceItems = (items || []).filter(function (item) {
+      return item && (item.url || item.path || item.media_path || item.storage_path);
     });
-    if (clean.length < 2) return '';
+    var prepared = await Promise.all(sourceItems.map(function (item, index) {
+      return resolveMediaItem(item, index, options);
+    }));
+    var clean = prepared.filter(function (item) { return !!item.url; });
+    if (!clean.length) return '';
 
-    var hideTileActions = options.hideTileActions === true;
-    /* The Live Feed, Rooms and Pages now share the approved grid collage.
-       Keep the admin's alternate layout setting available to detail viewers. */
-    var mode = hideTileActions ? 'gallery' : await getMode(false);
+    /* The approved feed presentation is always a collage. Individual controls are
+       revealed below it, and also remain available inside the full media viewer. */
     var key = 'fx-media-' + Math.random().toString(36).slice(2);
-    var counts = await loadCounts(clean.map(function (item) { return item.id; }), options.scope);
+    var validIds = clean.map(function (item) { return item.id; }).filter(Boolean);
+    var counts = await loadCounts(validIds, options.scope);
     var gallery = {
       items: clean,
-      mode: mode,
+      mode: 'gallery',
       scope: options.scope || 'post',
       counts: counts,
       title: options.title || 'Photos and videos'
     };
     galleries.set(key, gallery);
 
-    if (mode === 'stacked') {
-      return '<section class="fx-media-flow-stacked" data-fx-media-flow="stacked" data-fx-media-key="' + esc(key) + '" aria-label="Individual post media">' +
-        clean.map(function (item, index) {
-          return galleryCard(item, index, key, counts.get(item.id), 0, true, hideTileActions);
-        }).join('') +
-        '</section>';
-    }
-
-    /* Match the requested social-feed collage: one lead tile and two smaller
-       tiles. The third tile carries the +N overlay when more media is attached. */
-    var visible = clean.slice(0, 3);
+    var visibleCount = Math.min(clean.length, 4);
+    var visible = clean.slice(0, visibleCount);
     var tiles = visible.map(function (item, index) {
-      var extraCount = index === 2 && clean.length > 3 ? clean.length - 3 : 0;
-      return galleryCard(item, index, key, counts.get(item.id), extraCount, false, hideTileActions);
+      var extraCount = index === visibleCount - 1 && clean.length > visibleCount ? clean.length - visibleCount : 0;
+      return galleryCard(item, index, key, counts.get(item.id), extraCount, false, true);
     }).join('');
-    return '<section class="fx-media-flow-gallery" data-fx-media-flow="gallery" data-fx-media-key="' + esc(key) + '" data-media-count="' + clean.length + '" data-visible-count="' + visible.length + '" aria-label="Photo and video collage">' + tiles +
-      '</section>';
+    return '<section class="fx-media-flow-gallery" data-fx-media-flow="gallery" data-fx-media-key="' + esc(key) + '" data-media-count="' + clean.length + '" data-visible-count="' + visible.length + '" aria-label="Photo and video collage">' + tiles + '</section>';
   }
 
   function shareUrl(item) {
@@ -249,13 +301,13 @@
     host.innerHTML = '<div class="fx-media-viewer-grid">' + active.items.map(function (item, index) {
       var preview;
       if (item.type === 'video') {
-        preview = '<video src="' + esc(item.url) + '" muted playsinline preload="metadata" aria-label="Video ' + (index + 1) + '"></video><span class="fx-media-flow-play" aria-hidden="true"><span>▶</span></span>';
+        preview = '<video src="' + esc(item.url) + '"' + (item.path ? ' data-fx-media-object-path="' + esc(item.path) + '"' : '') + ' muted playsinline preload="metadata" aria-label="Video ' + (index + 1) + '"></video><span class="fx-media-flow-play" aria-hidden="true"><span>▶</span></span>';
       } else {
-        preview = '<img src="' + esc(item.url) + '" loading="lazy" decoding="async" alt="Photo ' + (index + 1) + '">';
+        preview = '<img src="' + esc(item.url) + '"' + (item.path ? ' data-fx-media-object-path="' + esc(item.path) + '"' : '') + ' loading="lazy" decoding="async" alt="Photo ' + (index + 1) + '">';
       }
       return '<article class="fx-media-viewer-item"><button type="button" class="fx-media-viewer-open-item" data-fx-media-viewer-open="' + index + '" aria-label="Open ' + (item.type === 'video' ? 'video ' : 'photo ') + (index + 1) + '">' + preview +
         '<span class="fx-media-viewer-item-number">' + (index + 1) + ' / ' + active.items.length + '</span></button>' +
-        actionBar(item, active.counts.get(item.id)) + '</article>';
+        (item.id ? actionBar(item, active.counts.get(item.id)) : '') + '</article>';
     }).join('') + '</div>';
   }
 
@@ -263,9 +315,9 @@
     if (!viewer || !active) return;
     var item = active.items[active.index];
     viewer.querySelector('[data-fx-media-stage]').innerHTML = item.type === 'video'
-      ? '<video src="' + esc(item.url) + '" controls autoplay playsinline preload="metadata" aria-label="Video ' + (active.index + 1) + ' of ' + active.items.length + '"></video>'
-      : '<img src="' + esc(item.url) + '" alt="Photo ' + (active.index + 1) + ' of ' + active.items.length + '">';
-    viewer.querySelector('[data-fx-media-viewer-actions]').innerHTML = actionBar(item, active.counts.get(item.id));
+      ? '<video src="' + esc(item.url) + '"' + (item.path ? ' data-fx-media-object-path="' + esc(item.path) + '"' : '') + ' controls autoplay playsinline preload="metadata" aria-label="Video ' + (active.index + 1) + ' of ' + active.items.length + '"></video>'
+      : '<img src="' + esc(item.url) + '"' + (item.path ? ' data-fx-media-object-path="' + esc(item.path) + '"' : '') + ' alt="Photo ' + (active.index + 1) + ' of ' + active.items.length + '">';
+    viewer.querySelector('[data-fx-media-viewer-actions]').innerHTML = item.id ? actionBar(item, active.counts.get(item.id)) : '';
     viewer.querySelector('[data-fx-media-prev]').disabled = active.index === 0;
     viewer.querySelector('[data-fx-media-next]').disabled = active.index === active.items.length - 1;
     viewer.querySelector('[data-fx-media-position]').textContent = (active.index + 1) + ' of ' + active.items.length;
@@ -484,6 +536,18 @@
     else if (detail.type === 'room_media') refreshMedia(String(detail.id || ''), 'room');
   });
 
+  document.addEventListener('error', function (event) {
+    var element = event.target;
+    if (!element || !/^(IMG|VIDEO)$/.test(element.tagName || '')) return;
+    var path = element.getAttribute('data-fx-media-object-path');
+    if (!path || element.getAttribute('data-fx-media-url-retried') === '1' || !window.FX || typeof window.FX.mediaUrl !== 'function') return;
+    element.setAttribute('data-fx-media-url-retried', '1');
+    window.FX.mediaUrl(path).then(function (fresh) {
+      if (fresh && fresh !== element.src) element.src = fresh;
+    }).catch(function (error) {
+      console.warn('Post collage media could not be refreshed.', error && error.message ? error.message : error);
+    });
+  }, true);
   document.addEventListener('click', function (event) {
     var reactionToggle = closest(event.target, '[data-fx-post-reaction-toggle]');
     if (reactionToggle) {

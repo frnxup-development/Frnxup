@@ -630,8 +630,10 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         });
     }
     function feedNativeMediaFallback(media, postId) {
-        if (!(media === null || media === void 0 ? void 0 : media.length))
+        var available = (media || []).filter(function (item) { return item && item.url; });
+        if (!available.length)
             return '';
+        media = available;
         if (media.length === 1 && media[0].type === 'video')
             return "<div class=\"fx-feed-video-card\"><video src=\"".concat(FX.esc(media[0].url), "\" controls playsinline preload=\"metadata\" aria-label=\"Video post\"></video></div>");
         var tiles = media.slice(0, 20).map(function (item, index) {
@@ -852,8 +854,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                             mine = (_a = p.post_reactions) === null || _a === void 0 ? void 0 : _a.some(function (r) { return r.user_id === FX.user.id; }), pResults = resultRows.filter(function (r) { return r.post_id === p.id; });
                                             media = (mediaByPost.get(p.id) || []).map(function (item) {
                                                 var type = feedMediaKind(item), path = String(item.media_path || ''), extension = (path.match(/\.([a-z0-9]{2,6})(?:[?#]|$)/i) || [])[1] || (type === 'video' ? 'mp4' : 'jpg');
-                                                return { id: item.id || null, path: item.media_path, url: urlMap.get(item.media_path) || '', type: type, name: "frnxup-".concat(p.id, "-").concat(item.sort_order || 1, ".").concat(extension.toLowerCase()) };
-                                            }).filter(function (item) { return item.url; });
+                                                return { id: item.id || null, path: item.media_path, media_path: item.media_path, url: urlMap.get(item.media_path) || '', type: type, name: "frnxup-".concat(p.id, "-").concat(item.sort_order || 1, ".").concat(extension.toLowerCase()) };
+                                            }).filter(function (item) { return item.path; });
                                             galleryKey = "post-".concat(p.id);
                                             page = p.page_id ? pageById.get(p.page_id) : null;
                                             supportPage = pageByOwner.get(p.user_id) || page;
@@ -865,7 +867,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                             hasVideo = media.some(function (item) { return item.type === 'video'; });
                                             contentType = media.length ? (storedContentType === 'reel' && hasVideo ? 'reel' : hasVideo ? 'video' : 'image') : (storedContentType || 'text');
                                             gallery = '';
-                                            if (!(media.length > 1 && media.every(function (item) { return item.id; }) && window.FXPostMediaInteractions)) return [3 /*break*/, 4];
+                                            if (!(media.length > 1 && window.FXPostMediaInteractions)) return [3 /*break*/, 4];
                                             _q.label = 1;
                                         case 1:
                                             _q.trys.push([1, 3, , 4]);
@@ -904,7 +906,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                             postCaption = p.body ? (isReel ? captionMarkup(p.body, 'reel') : shouldCollapseCaption ? captionMarkup(p.body) : "<div class=\"post-text\">".concat(FX.esc(p.body), "</div>")) : '';
                                             myReaction = ((_j = (_h = p.post_reactions) === null || _h === void 0 ? void 0 : _h.find(function (reaction) { return reaction.user_id === FX.user.id; })) === null || _j === void 0 ? void 0 : _j.reaction) || '';
                                             actions = ((_k = window.FXPostReactions) === null || _k === void 0 ? void 0 : _k.markup(p.id, p.post_reactions || [], commentCounts.get(p.id) || 0, actionCounts.get(p.id) || {})) || "<div class=\"post-actions\"><button data-comment=\"".concat(p.id, "\">Comments</button></div>");
-                                            visibleActions = media.length > 1 && ((_l = window.FXPostMediaInteractions) === null || _l === void 0 ? void 0 : _l.revealActions) ? window.FXPostMediaInteractions.revealActions(actions, p.id) : actions;
+                                            visibleActions = media.length > 1 && ((_l = window.FXPostMediaInteractions) === null || _l === void 0 ? void 0 : _l.revealActions) ? window.FXPostMediaInteractions.revealActions(actions, p.id, gallery) : actions;
                                             return [2 /*return*/, "<article class=\"card post-card fx-post-card-".concat(FX.esc(contentType), "\" data-post=\"").concat(p.id, "\" data-owner=\"").concat(p.user_id, "\" data-content-type=\"").concat(FX.esc(contentType), "\" data-my-reaction=\"").concat(FX.esc(myReaction), "\"><div class=\"post-header\"><a class=\"avatar\" href=\"").concat(authorLink, "\">").concat(avatarUrl ? "<img src=\"".concat(FX.esc(avatarUrl), "\" alt=\"\">") : FX.esc(authorName.slice(0, 2).toUpperCase()), "</a><div class=\"post-head-copy\"><div class=\"fx-post-author-line\"><b><a href=\"").concat(authorLink, "\">").concat(FX.esc(authorName), "</a></b>").concat(supportBadge, "</div><small>@").concat(FX.esc(((_m = p.profiles) === null || _m === void 0 ? void 0 : _m.username) || 'member'), " \u00B7 ").concat(FX.relative(p.created_at), " \u00B7 ").concat(FX.esc(p.visibility), "</small></div><button class=\"post-more\" data-post-menu=\"").concat(p.id, "\" aria-label=\"Post options\" title=\"Post options\">\u2022\u2022\u2022</button></div>").concat(p.repost_of ? "<div class=\"repost-label\">\u21BB Reposted from ".concat(FX.esc(((_o = repostAuthors.get(p.repost_of)) === null || _o === void 0 ? void 0 : _o.display_name) || ((_p = repostAuthors.get(p.repost_of)) === null || _p === void 0 ? void 0 : _p.username) || 'another member'), "</div>") : '').concat(postCaption).concat(gallery).concat(pollMarkup(p.id, pollMap[p.id], votes[p.id], pResults)).concat(visibleActions, "</article>")];
                                     }
                                 });

@@ -392,7 +392,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                                         return [4 /*yield*/, Promise.all(mediaRows.map(function (row) { return FX.mediaUrl(row.media_path); }))];
                                                     case 1:
                                                         mediaUrls = _c.sent();
-                                                        mediaItems = mediaRows.map(function (row, index) { return ({ id: row.id, url: mediaUrls[index], type: row.media_type, name: "room-".concat(message.id, "-").concat(row.sort_order, ".").concat((row.media_path.split('.').pop() || (row.media_type === 'video' ? 'mp4' : 'jpg')).toLowerCase()) }); }).filter(function (item) { return item.url; });
+                                                        mediaItems = mediaRows.map(function (row, index) { return ({ id: row.id, path: row.media_path, media_path: row.media_path, url: mediaUrls[index], type: row.media_type, name: "room-".concat(message.id, "-").concat(row.sort_order, ".").concat((row.media_path.split('.').pop() || (row.media_type === 'video' ? 'mp4' : 'jpg')).toLowerCase()) }); });
                                                         mediaBlock = '';
                                                         if (!(mediaItems.length > 1 && window.FXPostMediaInteractions)) return [3 /*break*/, 3];
                                                         return [4 /*yield*/, window.FXPostMediaInteractions.render(mediaItems, { scope: 'room', roomId: roomId, messageId: message.id, title: 'Room photos and videos', hideTileActions: true })];
@@ -403,13 +403,13 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                                         if (!mediaBlock && mediaItems.length > 1 && window.FXMediaTools) {
                                                             mediaBlock = window.FXMediaTools.collage(mediaItems, 'room-' + message.id, 'Room photos and videos');
                                                         }
-                                                        if (!mediaBlock && mediaItems.length === 1) {
+                                                        if (!mediaBlock && mediaItems.length === 1 && mediaItems[0].url) {
                                                             item = mediaItems[0];
                                                             mediaBlock = "<div class=\"fx-room-message-media\">".concat(item.type === 'video' ? "<video src=\"".concat(esc(item.url), "\" controls playsinline preload=\"metadata\"></video>") : "<img src=\"".concat(esc(item.url), "\" loading=\"lazy\" alt=\"Room photo\">"), "</div>");
                                                         }
                                                         roomActions = ((_a = window.FXPostReactions) === null || _a === void 0 ? void 0 : _a.roomMarkup(message.id, roomId, roomCounts.get(message.id) || {})) || '';
                                                         visibleRoomActions = mediaItems.length > 1 && ((_b = window.FXPostMediaInteractions) === null || _b === void 0 ? void 0 : _b.revealActions)
-                                                            ? window.FXPostMediaInteractions.revealActions(roomActions, 'room-' + message.id)
+                                                            ? window.FXPostMediaInteractions.revealActions(roomActions, 'room-' + message.id, mediaBlock)
                                                             : roomActions;
                                                         return [2 /*return*/, "\n            <article class=\"fx-room-message\" id=\"room-message-".concat(esc(message.id), "\" data-room-post=\"").concat(esc(message.id), "\">\n              <b class=\"fx-room-message-author\">").concat(esc(author), "</b>\n              <div class=\"fx-room-message-body\">").concat(esc(message.body), "</div>\n              ").concat(mediaBlock, "\n              <div class=\"fx-room-message-tools\">\n                <time datetime=\"").concat(esc(message.created_at), "\" title=\"").concat(esc(time), "\">").concat(esc(FX.relative(message.created_at)), "</time>\n              </div>\n              ").concat(visibleRoomActions, "\n            </article>")];
                                                 }

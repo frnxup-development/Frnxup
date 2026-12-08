@@ -191,7 +191,9 @@ async function resolveFeedMediaUrls(paths){
  return resolved;
 }
 function feedNativeMediaFallback(media,postId){
- if(!media?.length)return '';
+ const available=(media||[]).filter(item=>item&&item.url);
+ if(!available.length)return '';
+ media=available;
  if(media.length===1&&media[0].type==='video')return `<div class="fx-feed-video-card"><video src="${FX.esc(media[0].url)}" controls playsinline preload="metadata" aria-label="Video post"></video></div>`;
  const tiles=media.slice(0,20).map((item,index)=>{
    const element=item.type==='video'
@@ -292,15 +294,15 @@ async function loadFeed(){
    const mine=p.post_reactions?.some(r=>r.user_id===FX.user.id),pResults=resultRows.filter(r=>r.post_id===p.id);
    const media=(mediaByPost.get(p.id)||[]).map(item=>{
      const type=feedMediaKind(item),path=String(item.media_path||''),extension=(path.match(/\.([a-z0-9]{2,6})(?:[?#]|$)/i)||[])[1]||(type==='video'?'mp4':'jpg');
-     return {id:item.id||null,path:item.media_path,url:urlMap.get(item.media_path)||'',type,name:`frnxup-${p.id}-${item.sort_order||1}.${extension.toLowerCase()}`};
-   }).filter(item=>item.url);
+     return {id:item.id||null,path:item.media_path,media_path:item.media_path,url:urlMap.get(item.media_path)||'',type,name:`frnxup-${p.id}-${item.sort_order||1}.${extension.toLowerCase()}`};
+   }).filter(item=>item.path);
    const galleryKey=`post-${p.id}`;
    const page=p.page_id?pageById.get(p.page_id):null;const supportPage=pageByOwner.get(p.user_id)||page;const authorName=p.profiles?.display_name||p.profiles?.username||'Frnxup member';const authorLink=`/Dashboard/profile.html?id=${encodeURIComponent(p.user_id)}`;const avatarUrl=authorAvatars[postIndex];const supportBadge=supportPage?`<a class="fx-post-support-badge" href="/Pages/view.html?slug=${encodeURIComponent(supportPage.slug)}" aria-label="Open ${FX.esc(authorName)}’s Frnxup Page" title="Open Frnxup Page">SUPPORT</a>`:'';
    const storedContentType=String(p.content_type||'').toLowerCase();
    const hasVideo=media.some(item=>item.type==='video');
    const contentType=media.length?(storedContentType==='reel'&&hasVideo?'reel':hasVideo?'video':'image'):(storedContentType||'text');
    let gallery='';
-   if(media.length>1&&media.every(item=>item.id)&&window.FXPostMediaInteractions){
+   if(media.length>1&&window.FXPostMediaInteractions){
      try{gallery=await window.FXPostMediaInteractions.render(media,{scope:'post',parentId:p.id,title:'Photos and videos in post',hideTileActions:true})||'';}catch(mediaRenderError){console.warn('Enhanced Live Feed media gallery failed; using the standard media renderer.',mediaRenderError?.message||mediaRenderError);gallery='';}
    }
    if(!gallery&&contentType==='reel'&&media[0]?.type==='video'&&media.length===1){
@@ -318,7 +320,7 @@ async function loadFeed(){
    const shouldCollapseCaption=isReel||contentType==='image'||contentType==='video';
    const postCaption=p.body?(isReel?captionMarkup(p.body,'reel'):shouldCollapseCaption?captionMarkup(p.body):`<div class="post-text">${FX.esc(p.body)}</div>`):'';
    const myReaction=p.post_reactions?.find(reaction=>reaction.user_id===FX.user.id)?.reaction||'';const actions=window.FXPostReactions?.markup(p.id,p.post_reactions||[],commentCounts.get(p.id)||0,actionCounts.get(p.id)||{})||`<div class="post-actions"><button data-comment="${p.id}">Comments</button></div>`;
-   const visibleActions=media.length>1&&window.FXPostMediaInteractions?.revealActions?window.FXPostMediaInteractions.revealActions(actions,p.id):actions;
+   const visibleActions=media.length>1&&window.FXPostMediaInteractions?.revealActions?window.FXPostMediaInteractions.revealActions(actions,p.id,gallery):actions;
    return `<article class="card post-card fx-post-card-${FX.esc(contentType)}" data-post="${p.id}" data-owner="${p.user_id}" data-content-type="${FX.esc(contentType)}" data-my-reaction="${FX.esc(myReaction)}"><div class="post-header"><a class="avatar" href="${authorLink}">${avatarUrl?`<img src="${FX.esc(avatarUrl)}" alt="">`:FX.esc(authorName.slice(0,2).toUpperCase())}</a><div class="post-head-copy"><div class="fx-post-author-line"><b><a href="${authorLink}">${FX.esc(authorName)}</a></b>${supportBadge}</div><small>@${FX.esc(p.profiles?.username||'member')} · ${FX.relative(p.created_at)} · ${FX.esc(p.visibility)}</small></div><button class="post-more" data-post-menu="${p.id}" aria-label="Post options" title="Post options">•••</button></div>${p.repost_of?`<div class="repost-label">↻ Reposted from ${FX.esc(repostAuthors.get(p.repost_of)?.display_name||repostAuthors.get(p.repost_of)?.username||'another member')}</div>`:''}${postCaption}${gallery}${pollMarkup(p.id,pollMap[p.id],votes[p.id],pResults)}${visibleActions}</article>`;
  }));installFeedMediaRetry(host);window.FXMusicPlayback?.scan(host);await appendSponsoredAds(host);FXStates.loaded(host);setupPostCaptions(host);observeFeedVideos(host);
 }
