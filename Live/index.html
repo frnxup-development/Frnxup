@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
+  <script data-frnxup-legacy-js-built="1">(function () {
+    var path = location.pathname;
+    if (path === '/Auth' || path.indexOf('/Auth/') === 0 || path === '/Admin' || path.indexOf('/Admin/') === 0) return;
+    var html = document.documentElement;
+    html.classList.add('fx-auth-pending');
+    var style = document.createElement('style');
+    style.textContent = 'html.fx-auth-pending,html.fx-auth-pending body{background:#F9F6FB!important}html.fx-auth-pending body{visibility:hidden!important}html.fx-auth-pending:before{content:"";position:fixed;inset:0;z-index:2147483646;background:#F9F6FB url("/Asset/frnxup-mark.svg") center calc(50% - 25px)/76px 76px no-repeat}html.fx-auth-pending:after{content:"Loading";position:fixed;z-index:2147483647;top:calc(50% + 34px);left:50%;transform:translateX(-50%);color:#684A89;font:600 14px system-ui,sans-serif;letter-spacing:.04em;animation:frnxup-loading-pulse 1.2s ease-in-out infinite}@keyframes frnxup-loading-pulse{0%,100%{opacity:.55}50%{opacity:1}}';
+    document.head.appendChild(style);
+    window.__frnxupAuthGateTimer = window.setTimeout(function () {
+      if (!html.classList.contains('fx-auth-pending')) return;
+      var login = new URL('/Auth/index.html', location.origin);
+      login.searchParams.set('next', location.pathname + location.search + location.hash || '/');
+      login.searchParams.set('sessionCheck', 'timeout');
+      location.replace(login.toString());
+    }, 12000);
+  })();</script>
+  <script src="/js/theme.legacy.js?v=20261204-support-purple-v1"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>Frnxup Live</title>
+  <link rel="icon" href="/Asset/frnxup-mark.svg">
+  <link rel="stylesheet" href="/Css/app.legacy.css?v=20261204-support-purple-v1">
+  <link rel="stylesheet" href="/Css/live-broadcast.legacy.css?v=20261208-frnxup-live-v1">
+  <link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
+</head>
+<body>
+  <div data-frnxup-shell></div>
+  <main class="page fx-live-page">
+    <header class="fx-live-heading">
+      <div>
+        <span class="fx-live-eyebrow">FRNXUP COMMUNITY</span>
+        <h1>FRNXUP <span>LIVE</span></h1>
+        <p>Share a moment in real time. Go live, invite your community and join conversations as they happen.</p>
+      </div>
+      <a class="fx-live-back" href="/index.html">← Back to Feed</a>
+    </header>
+
+    <section class="fx-live-workspace" aria-label="Live broadcast studio">
+      <div class="fx-live-stage-card">
+        <div class="fx-live-stage-topline">
+          <span class="fx-live-stage-label">LIVE STUDIO</span>
+          <span class="fx-live-status" id="fx-live-status"><i></i><span>Not broadcasting</span></span>
+        </div>
+        <div class="fx-live-stage" id="fx-live-stage">
+          <video id="fx-live-video" autoplay playsinline muted></video>
+          <div class="fx-live-stage-empty" id="fx-live-stage-empty">
+            <span class="fx-live-camera-mark">◉</span>
+            <strong>Your live stage</strong>
+            <span>Enable your camera and microphone to prepare your broadcast.</span>
+          </div>
+          <button class="fx-live-sound" id="fx-live-sound" type="button" hidden>Tap to enable sound</button>
+          <div class="fx-live-stage-caption" id="fx-live-stage-caption" hidden></div>
+        </div>
+        <div class="fx-live-media-controls" id="fx-live-media-controls" hidden>
+          <button type="button" class="fx-live-control" id="fx-live-mic" aria-pressed="true"><span>♫</span><b>Mute mic</b></button>
+          <button type="button" class="fx-live-control" id="fx-live-camera" aria-pressed="true"><span>▣</span><b>Turn camera off</b></button>
+          <span class="fx-live-viewer-count" id="fx-live-viewer-count">0 viewers</span>
+        </div>
+      </div>
+
+      <aside class="fx-live-side-card">
+        <div id="fx-live-setup" class="fx-live-setup">
+          <span class="fx-live-eyebrow">CREATE A BROADCAST</span>
+          <h2>Go live on Frnxup</h2>
+          <p class="fx-live-side-copy">Choose a title, check your camera and start sharing with people on Frnxup.</p>
+          <label class="fx-live-field-label" for="fx-live-title">Live title</label>
+          <input id="fx-live-title" class="fx-live-input" type="text" maxlength="100" placeholder="What are you sharing today?">
+          <button type="button" class="fx-live-primary" id="fx-live-enable">Enable camera &amp; microphone</button>
+          <button type="button" class="fx-live-primary" id="fx-live-start" disabled>Go Live</button>
+          <p class="fx-live-hint">Your browser will ask for camera and microphone permission. You can mute either one before or during the broadcast.</p>
+        </div>
+        <div id="fx-live-viewer-panel" class="fx-live-viewer-panel" hidden>
+          <span class="fx-live-eyebrow">YOU ARE WATCHING</span>
+          <h2 id="fx-live-watch-title">Live broadcast</h2>
+          <p class="fx-live-side-copy" id="fx-live-watch-host"></p>
+          <p class="fx-live-hint">Tap the video or use the sound button if your browser starts playback silently.</p>
+          <button type="button" class="fx-live-secondary" id="fx-live-leave">Leave live</button>
+        </div>
+        <div id="fx-live-host-panel" class="fx-live-host-panel" hidden>
+          <span class="fx-live-eyebrow">YOU ARE ON AIR</span>
+          <h2>Your broadcast is live</h2>
+          <p class="fx-live-side-copy">Keep the conversation going. End the broadcast when you are finished.</p>
+          <button type="button" class="fx-live-secondary" id="fx-live-share">Share live link</button>
+          <button type="button" class="fx-live-end" id="fx-live-end">End live video</button>
+        </div>
+        <p class="fx-live-feedback" id="fx-live-feedback" role="status" aria-live="polite"></p>
+      </aside>
+    </section>
+
+    <section class="fx-live-chat-card" id="fx-live-chat-card" hidden aria-label="Live chat">
+      <div class="fx-live-chat-heading">
+        <div><span class="fx-live-eyebrow">COMMUNITY</span><h2>Live chat</h2></div>
+        <span>Messages are visible to people in this live session</span>
+      </div>
+      <div class="fx-live-chat-messages" id="fx-live-chat-messages" aria-live="polite">
+        <p class="fx-live-chat-empty">Say hello and join the conversation.</p>
+      </div>
+      <form class="fx-live-chat-form" id="fx-live-chat-form">
+        <label class="sr-only" for="fx-live-chat-input">Write a live chat message</label>
+        <input id="fx-live-chat-input" type="text" maxlength="280" autocomplete="off" placeholder="Write a message…">
+        <button type="submit">Send</button>
+      </form>
+    </section>
+
+    <section class="fx-live-discover" aria-labelledby="fx-live-discover-title">
+      <div class="fx-live-discover-heading">
+        <div><span class="fx-live-eyebrow">HAPPENING NOW</span><h2 id="fx-live-discover-title">Live on Frnxup</h2></div>
+        <button type="button" class="fx-live-refresh" id="fx-live-refresh">Refresh</button>
+      </div>
+      <div class="fx-live-list" id="fx-live-list" aria-live="polite" aria-busy="true">
+        <div class="fx-live-list-empty">Checking for live broadcasts…</div>
+      </div>
+    </section>
+
+    <p class="fx-live-footnote">Frnxup Live currently supports small live sessions with up to four viewers per host. Large public broadcasts and recording will be added with dedicated streaming infrastructure.</p>
+  </main>
+
+  <div id="fx-toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+  <script src="/js/config.legacy.js?v=20261204-support-purple-v1"></script>
+  <script src="/js/core.legacy.js?v=20261204-support-purple-v1"></script>
+  <script src="/js/layout.legacy.js?v=20261207-second-header-edge-v1"></script>
+  <script src="/js/live-broadcast.legacy.js?v=20261208-frnxup-live-v1"></script>
+</body>
+</html>
