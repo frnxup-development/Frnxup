@@ -186,18 +186,33 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
             content += '<span class="fx-media-flow-more"><b>+' + extraCount + '</b><small>View all</small></span>';
         return '<button type="button" class="' + buttonClass + '" data-fx-media-open="' + esc(key) + '" data-fx-media-index="' + index + '" aria-label="Open all ' + (item.type === 'video' ? 'photos and videos, starting with video ' : 'photos and videos, starting with photo ') + (index + 1) + '">' + content + '</button>';
     }
-    function galleryCard(item, index, key, stats, extraCount, stacked) {
+    function galleryCard(item, index, key, stats, extraCount, stacked, hideTileActions) {
         var stageClass = stacked ? 'fx-media-flow-open fx-media-flow-open-stacked' : 'fx-media-flow-open';
         return '<article class="fx-media-flow-card' + (stacked ? ' fx-media-flow-card-stacked' : ' fx-media-flow-card-grid') + '">' +
             mediaPreview(item, index, extraCount, stageClass, key) +
-            actionBar(item, stats) +
+            (hideTileActions ? '' : actionBar(item, stats)) +
             '</article>';
+    }
+    /* Wrap the parent post/Room action row for multi-media posts. It stays hidden
+       until the reader explicitly asks to see the reactions. */
+    function revealActions(markup, contextId) {
+        if (!markup)
+            return '';
+        var safeId = String(contextId || 'post').replace(/[^a-zA-Z0-9_-]/g, '') || 'post';
+        var panelId = 'fx-post-reactions-' + safeId;
+        return '<section class="fx-post-reaction-reveal" data-fx-post-reaction-reveal>' +
+            '<button type="button" class="fx-post-reaction-reveal-toggle" data-fx-post-reaction-toggle aria-expanded="false" aria-controls="' + esc(panelId) + '">' +
+            '<span data-fx-post-reaction-toggle-label>Tap to view reactions</span>' +
+            '<span class="fx-post-reaction-reveal-chevron" aria-hidden="true">⌄</span>' +
+            '</button>' +
+            '<div class="fx-post-reaction-reveal-panel" id="' + esc(panelId) + '" data-fx-post-reaction-panel hidden>' + markup + '</div>' +
+            '</section>';
     }
     function render(items, options) {
         return __awaiter(this, void 0, void 0, function () {
-            var clean, mode, key, counts, gallery, visible, tiles;
-            return __generator(this, function (_a) {
-                switch (_a.label) {
+            var clean, hideTileActions, mode, _a, key, counts, gallery, visible, tiles;
+            return __generator(this, function (_b) {
+                switch (_b.label) {
                     case 0:
                         options = options || {};
                         clean = (items || []).filter(function (item) { return item && item.id && item.url; }).map(function (item, index) {
@@ -213,13 +228,20 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                         });
                         if (clean.length < 2)
                             return [2 /*return*/, ''];
-                        return [4 /*yield*/, getMode(false)];
-                    case 1:
-                        mode = _a.sent();
+                        hideTileActions = options.hideTileActions === true;
+                        if (!hideTileActions) return [3 /*break*/, 1];
+                        _a = 'gallery';
+                        return [3 /*break*/, 3];
+                    case 1: return [4 /*yield*/, getMode(false)];
+                    case 2:
+                        _a = _b.sent();
+                        _b.label = 3;
+                    case 3:
+                        mode = _a;
                         key = 'fx-media-' + Math.random().toString(36).slice(2);
                         return [4 /*yield*/, loadCounts(clean.map(function (item) { return item.id; }), options.scope)];
-                    case 2:
-                        counts = _a.sent();
+                    case 4:
+                        counts = _b.sent();
                         gallery = {
                             items: clean,
                             mode: mode,
@@ -231,16 +253,16 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                         if (mode === 'stacked') {
                             return [2 /*return*/, '<section class="fx-media-flow-stacked" data-fx-media-flow="stacked" data-fx-media-key="' + esc(key) + '" aria-label="Individual post media">' +
                                     clean.map(function (item, index) {
-                                        return galleryCard(item, index, key, counts.get(item.id), 0, true);
+                                        return galleryCard(item, index, key, counts.get(item.id), 0, true, hideTileActions);
                                     }).join('') +
                                     '</section>'];
                         }
-                        visible = clean.slice(0, 4);
+                        visible = clean.slice(0, 3);
                         tiles = visible.map(function (item, index) {
-                            var extraCount = index === 3 && clean.length > 4 ? clean.length - 4 : 0;
-                            return galleryCard(item, index, key, counts.get(item.id), extraCount, false);
+                            var extraCount = index === 2 && clean.length > 3 ? clean.length - 3 : 0;
+                            return galleryCard(item, index, key, counts.get(item.id), extraCount, false, hideTileActions);
                         }).join('');
-                        return [2 /*return*/, '<section class="fx-media-flow-gallery" data-fx-media-flow="gallery" data-fx-media-key="' + esc(key) + '" data-media-count="' + clean.length + '" aria-label="Photo and video collage">' + tiles +
+                        return [2 /*return*/, '<section class="fx-media-flow-gallery" data-fx-media-flow="gallery" data-fx-media-key="' + esc(key) + '" data-media-count="' + clean.length + '" data-visible-count="' + visible.length + '" aria-label="Photo and video collage">' + tiles +
                                 '</section>'];
                 }
             });
@@ -612,6 +634,22 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
             refreshMedia(String(detail.id || ''), 'room');
     });
     document.addEventListener('click', function (event) {
+        var reactionToggle = closest(event.target, '[data-fx-post-reaction-toggle]');
+        if (reactionToggle) {
+            event.preventDefault();
+            var revealRoot = closest(reactionToggle, '[data-fx-post-reaction-reveal]');
+            var reactionPanel = revealRoot && revealRoot.querySelector('[data-fx-post-reaction-panel]');
+            if (reactionPanel) {
+                var expanded = reactionToggle.getAttribute('aria-expanded') === 'true';
+                reactionPanel.hidden = expanded;
+                reactionToggle.setAttribute('aria-expanded', String(!expanded));
+                reactionToggle.classList.toggle('is-expanded', !expanded);
+                var label = reactionToggle.querySelector('[data-fx-post-reaction-toggle-label]');
+                if (label)
+                    label.textContent = expanded ? 'Tap to view reactions' : 'Hide reactions';
+            }
+            return;
+        }
         var action = closest(event.target, '[data-fx-media-action]');
         if (action) {
             event.preventDefault();
@@ -678,6 +716,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
     });
     window.FXPostMediaInteractions = {
         render: render,
+        revealActions: revealActions,
         getMode: getMode,
         openById: openById,
         closeViewer: closeViewer,

@@ -844,10 +844,10 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         pollMap = Object.fromEntries(polls.map(function (x) { return [x.post_id, x]; }));
                         _f = host;
                         return [4 /*yield*/, Promise.all(data.map(function (p, postIndex) { return __awaiter(_this, void 0, void 0, function () {
-                                var mine, pResults, media, galleryKey, page, supportPage, authorName, authorLink, avatarUrl, supportBadge, storedContentType, hasVideo, contentType, gallery, mediaRenderError_1, isPage, followId, following, canFollow, followButton, isReel, shouldCollapseCaption, postCaption, myReaction, actions;
-                                var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o;
-                                return __generator(this, function (_p) {
-                                    switch (_p.label) {
+                                var mine, pResults, media, galleryKey, page, supportPage, authorName, authorLink, avatarUrl, supportBadge, storedContentType, hasVideo, contentType, gallery, mediaRenderError_1, isPage, followId, following, canFollow, followButton, isReel, shouldCollapseCaption, postCaption, myReaction, actions, visibleActions;
+                                var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p;
+                                return __generator(this, function (_q) {
+                                    switch (_q.label) {
                                         case 0:
                                             mine = (_a = p.post_reactions) === null || _a === void 0 ? void 0 : _a.some(function (r) { return r.user_id === FX.user.id; }), pResults = resultRows.filter(function (r) { return r.post_id === p.id; });
                                             media = (mediaByPost.get(p.id) || []).map(function (item) {
@@ -866,15 +866,15 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                             contentType = media.length ? (storedContentType === 'reel' && hasVideo ? 'reel' : hasVideo ? 'video' : 'image') : (storedContentType || 'text');
                                             gallery = '';
                                             if (!(media.length > 1 && media.every(function (item) { return item.id; }) && window.FXPostMediaInteractions)) return [3 /*break*/, 4];
-                                            _p.label = 1;
+                                            _q.label = 1;
                                         case 1:
-                                            _p.trys.push([1, 3, , 4]);
-                                            return [4 /*yield*/, window.FXPostMediaInteractions.render(media, { scope: 'post', parentId: p.id, title: 'Photos and videos in post' })];
+                                            _q.trys.push([1, 3, , 4]);
+                                            return [4 /*yield*/, window.FXPostMediaInteractions.render(media, { scope: 'post', parentId: p.id, title: 'Photos and videos in post', hideTileActions: true })];
                                         case 2:
-                                            gallery = (_p.sent()) || '';
+                                            gallery = (_q.sent()) || '';
                                             return [3 /*break*/, 4];
                                         case 3:
-                                            mediaRenderError_1 = _p.sent();
+                                            mediaRenderError_1 = _q.sent();
                                             console.warn('Enhanced Live Feed media gallery failed; using the standard media renderer.', (mediaRenderError_1 === null || mediaRenderError_1 === void 0 ? void 0 : mediaRenderError_1.message) || mediaRenderError_1);
                                             gallery = '';
                                             return [3 /*break*/, 4];
@@ -904,7 +904,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                             postCaption = p.body ? (isReel ? captionMarkup(p.body, 'reel') : shouldCollapseCaption ? captionMarkup(p.body) : "<div class=\"post-text\">".concat(FX.esc(p.body), "</div>")) : '';
                                             myReaction = ((_j = (_h = p.post_reactions) === null || _h === void 0 ? void 0 : _h.find(function (reaction) { return reaction.user_id === FX.user.id; })) === null || _j === void 0 ? void 0 : _j.reaction) || '';
                                             actions = ((_k = window.FXPostReactions) === null || _k === void 0 ? void 0 : _k.markup(p.id, p.post_reactions || [], commentCounts.get(p.id) || 0, actionCounts.get(p.id) || {})) || "<div class=\"post-actions\"><button data-comment=\"".concat(p.id, "\">Comments</button></div>");
-                                            return [2 /*return*/, "<article class=\"card post-card fx-post-card-".concat(FX.esc(contentType), "\" data-post=\"").concat(p.id, "\" data-owner=\"").concat(p.user_id, "\" data-content-type=\"").concat(FX.esc(contentType), "\" data-my-reaction=\"").concat(FX.esc(myReaction), "\"><div class=\"post-header\"><a class=\"avatar\" href=\"").concat(authorLink, "\">").concat(avatarUrl ? "<img src=\"".concat(FX.esc(avatarUrl), "\" alt=\"\">") : FX.esc(authorName.slice(0, 2).toUpperCase()), "</a><div class=\"post-head-copy\"><div class=\"fx-post-author-line\"><b><a href=\"").concat(authorLink, "\">").concat(FX.esc(authorName), "</a></b>").concat(supportBadge, "</div><small>@").concat(FX.esc(((_l = p.profiles) === null || _l === void 0 ? void 0 : _l.username) || 'member'), " \u00B7 ").concat(FX.relative(p.created_at), " \u00B7 ").concat(FX.esc(p.visibility), "</small></div><button class=\"post-more\" data-post-menu=\"").concat(p.id, "\" aria-label=\"Post options\" title=\"Post options\">\u2022\u2022\u2022</button></div>").concat(p.repost_of ? "<div class=\"repost-label\">\u21BB Reposted from ".concat(FX.esc(((_m = repostAuthors.get(p.repost_of)) === null || _m === void 0 ? void 0 : _m.display_name) || ((_o = repostAuthors.get(p.repost_of)) === null || _o === void 0 ? void 0 : _o.username) || 'another member'), "</div>") : '').concat(postCaption).concat(gallery).concat(pollMarkup(p.id, pollMap[p.id], votes[p.id], pResults)).concat(actions, "</article>")];
+                                            visibleActions = media.length > 1 && ((_l = window.FXPostMediaInteractions) === null || _l === void 0 ? void 0 : _l.revealActions) ? window.FXPostMediaInteractions.revealActions(actions, p.id) : actions;
+                                            return [2 /*return*/, "<article class=\"card post-card fx-post-card-".concat(FX.esc(contentType), "\" data-post=\"").concat(p.id, "\" data-owner=\"").concat(p.user_id, "\" data-content-type=\"").concat(FX.esc(contentType), "\" data-my-reaction=\"").concat(FX.esc(myReaction), "\"><div class=\"post-header\"><a class=\"avatar\" href=\"").concat(authorLink, "\">").concat(avatarUrl ? "<img src=\"".concat(FX.esc(avatarUrl), "\" alt=\"\">") : FX.esc(authorName.slice(0, 2).toUpperCase()), "</a><div class=\"post-head-copy\"><div class=\"fx-post-author-line\"><b><a href=\"").concat(authorLink, "\">").concat(FX.esc(authorName), "</a></b>").concat(supportBadge, "</div><small>@").concat(FX.esc(((_m = p.profiles) === null || _m === void 0 ? void 0 : _m.username) || 'member'), " \u00B7 ").concat(FX.relative(p.created_at), " \u00B7 ").concat(FX.esc(p.visibility), "</small></div><button class=\"post-more\" data-post-menu=\"").concat(p.id, "\" aria-label=\"Post options\" title=\"Post options\">\u2022\u2022\u2022</button></div>").concat(p.repost_of ? "<div class=\"repost-label\">\u21BB Reposted from ".concat(FX.esc(((_o = repostAuthors.get(p.repost_of)) === null || _o === void 0 ? void 0 : _o.display_name) || ((_p = repostAuthors.get(p.repost_of)) === null || _p === void 0 ? void 0 : _p.username) || 'another member'), "</div>") : '').concat(postCaption).concat(gallery).concat(pollMarkup(p.id, pollMap[p.id], votes[p.id], pResults)).concat(visibleActions, "</article>")];
                                     }
                                 });
                             }); }))];

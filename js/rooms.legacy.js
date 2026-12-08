@@ -45,6 +45,33 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
         if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
     }
 };
+var __values = (this && this.__values) || function(o) {
+    var s = typeof Symbol === "function" && Symbol.iterator, m = s && o[s], i = 0;
+    if (m) return m.call(o);
+    if (o && typeof o.length === "number") return {
+        next: function () {
+            if (o && i >= o.length) o = void 0;
+            return { value: o && o[i++], done: !o };
+        }
+    };
+    throw new TypeError(s ? "Object is not iterable." : "Symbol.iterator is not defined.");
+};
+var __read = (this && this.__read) || function (o, n) {
+    var m = typeof Symbol === "function" && o[Symbol.iterator];
+    if (!m) return o;
+    var i = m.call(o), r, ar = [], e;
+    try {
+        while ((n === void 0 || n-- > 0) && !(r = i.next()).done) ar.push(r.value);
+    }
+    catch (error) { e = { error: error }; }
+    finally {
+        try {
+            if (r && !r.done && (m = i["return"])) m.call(i);
+        }
+        finally { if (e) throw e.error; }
+    }
+    return ar;
+};
 var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     if (pack || arguments.length === 2) for (var i = 0, l = from.length, ar; i < l; i++) {
         if (ar || !(i in from)) {
@@ -279,11 +306,12 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             return [2 /*return*/, messageLoadPromise];
                         }
                         messageLoadPromise = (function () { return __awaiter(_this, void 0, void 0, function () {
-                            var wasNearBottom, _a, data, error, messages, linkedMessageId, linkedMessage, roomActionCounts, roomCounts, mediaByMessage, mediaResult, _i, _b, row, cards, linkedMessage, target, linkedMediaId;
+                            var wasNearBottom, _a, data, error, messages, linkedMessageId, linkedMessage, roomActionCounts, roomCounts, mediaByMessage, mediaResult, _b, _c, row, cards, linkedMessage, target, linkedMediaId;
+                            var e_1, _d;
                             var _this = this;
-                            var _c, _d, _e;
-                            return __generator(this, function (_f) {
-                                switch (_f.label) {
+                            var _e, _f, _g;
+                            return __generator(this, function (_h) {
+                                switch (_h.label) {
                                     case 0:
                                         if (host.dataset.fxHasContent !== 'true') {
                                             FXStates.loading(host, { title: 'Loading Room conversation', message: 'Fetching the latest messages.' });
@@ -296,7 +324,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                                 .order('created_at', { ascending: false })
                                                 .limit(150)];
                                     case 1:
-                                        _a = _f.sent(), data = _a.data, error = _a.error;
+                                        _a = _h.sent(), data = _a.data, error = _a.error;
                                         if (error) {
                                             FXStates.fail(host, error, { retry: loadRoomMessages, title: 'Room messages could not be loaded' });
                                             return [2 /*return*/];
@@ -308,44 +336,53 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                                 .select('id,body,status,created_at,user_id,profiles(username,display_name)')
                                                 .eq('id', linkedMessageId).eq('room_id', roomId).eq('status', 'published').maybeSingle()];
                                     case 2:
-                                        linkedMessage = (_f.sent()).data;
+                                        linkedMessage = (_h.sent()).data;
                                         if (linkedMessage) {
                                             messages.push(linkedMessage);
                                             messages.sort(function (a, b) { return new Date(a.created_at) - new Date(b.created_at); });
                                         }
-                                        _f.label = 3;
+                                        _h.label = 3;
                                     case 3:
-                                        roomActionCounts = ((_c = window.FXPostReactions) === null || _c === void 0 ? void 0 : _c.loadRoomCounts(messages.map(function (message) { return message.id; }))) || new Map();
+                                        roomActionCounts = ((_e = window.FXPostReactions) === null || _e === void 0 ? void 0 : _e.loadRoomCounts(messages.map(function (message) { return message.id; }))) || new Map();
                                         return [4 /*yield*/, roomActionCounts];
                                     case 4:
-                                        roomCounts = _f.sent();
+                                        roomCounts = _h.sent();
                                         mediaByMessage = new Map();
                                         if (!messages.length) return [3 /*break*/, 6];
                                         return [4 /*yield*/, FX.client.from('room_message_media')
                                                 .select('id,room_message_id,media_path,media_type,sort_order')
                                                 .in('room_message_id', messages.map(function (message) { return message.id; })).order('sort_order', { ascending: true })];
                                     case 5:
-                                        mediaResult = _f.sent();
+                                        mediaResult = _h.sent();
                                         if (mediaResult.error) {
                                             FXStates.fail(host, mediaResult.error, { retry: loadRoomMessages, title: 'Room photos and videos could not be loaded' });
                                             return [2 /*return*/];
                                         }
-                                        for (_i = 0, _b = mediaResult.data || []; _i < _b.length; _i++) {
-                                            row = _b[_i];
-                                            if (!mediaByMessage.has(row.room_message_id))
-                                                mediaByMessage.set(row.room_message_id, []);
-                                            mediaByMessage.get(row.room_message_id).push(row);
+                                        try {
+                                            for (_b = __values(mediaResult.data || []), _c = _b.next(); !_c.done; _c = _b.next()) {
+                                                row = _c.value;
+                                                if (!mediaByMessage.has(row.room_message_id))
+                                                    mediaByMessage.set(row.room_message_id, []);
+                                                mediaByMessage.get(row.room_message_id).push(row);
+                                            }
                                         }
-                                        _f.label = 6;
+                                        catch (e_1_1) { e_1 = { error: e_1_1 }; }
+                                        finally {
+                                            try {
+                                                if (_c && !_c.done && (_d = _b.return)) _d.call(_b);
+                                            }
+                                            finally { if (e_1) throw e_1.error; }
+                                        }
+                                        _h.label = 6;
                                     case 6:
                                         if (!!messages.length) return [3 /*break*/, 7];
                                         FXStates.empty(host, { title: 'Start the conversation', message: 'No messages have been posted in this Room yet.' });
                                         return [3 /*break*/, 9];
                                     case 7: return [4 /*yield*/, Promise.all(messages.map(function (message) { return __awaiter(_this, void 0, void 0, function () {
-                                            var profile, author, created, time, mediaRows, mediaUrls, mediaItems, mediaBlock, item;
-                                            var _a;
-                                            return __generator(this, function (_b) {
-                                                switch (_b.label) {
+                                            var profile, author, created, time, mediaRows, mediaUrls, mediaItems, mediaBlock, item, roomActions, visibleRoomActions;
+                                            var _a, _b;
+                                            return __generator(this, function (_c) {
+                                                switch (_c.label) {
                                                     case 0:
                                                         profile = message.profiles || {};
                                                         author = profile.display_name || profile.username || 'Member';
@@ -354,14 +391,14 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                                         mediaRows = mediaByMessage.get(message.id) || [];
                                                         return [4 /*yield*/, Promise.all(mediaRows.map(function (row) { return FX.mediaUrl(row.media_path); }))];
                                                     case 1:
-                                                        mediaUrls = _b.sent();
+                                                        mediaUrls = _c.sent();
                                                         mediaItems = mediaRows.map(function (row, index) { return ({ id: row.id, url: mediaUrls[index], type: row.media_type, name: "room-".concat(message.id, "-").concat(row.sort_order, ".").concat((row.media_path.split('.').pop() || (row.media_type === 'video' ? 'mp4' : 'jpg')).toLowerCase()) }); }).filter(function (item) { return item.url; });
                                                         mediaBlock = '';
                                                         if (!(mediaItems.length > 1 && window.FXPostMediaInteractions)) return [3 /*break*/, 3];
-                                                        return [4 /*yield*/, window.FXPostMediaInteractions.render(mediaItems, { scope: 'room', roomId: roomId, messageId: message.id, title: 'Room photos and videos' })];
+                                                        return [4 /*yield*/, window.FXPostMediaInteractions.render(mediaItems, { scope: 'room', roomId: roomId, messageId: message.id, title: 'Room photos and videos', hideTileActions: true })];
                                                     case 2:
-                                                        mediaBlock = _b.sent();
-                                                        _b.label = 3;
+                                                        mediaBlock = _c.sent();
+                                                        _c.label = 3;
                                                     case 3:
                                                         if (!mediaBlock && mediaItems.length > 1 && window.FXMediaTools) {
                                                             mediaBlock = window.FXMediaTools.collage(mediaItems, 'room-' + message.id, 'Room photos and videos');
@@ -370,14 +407,18 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                                             item = mediaItems[0];
                                                             mediaBlock = "<div class=\"fx-room-message-media\">".concat(item.type === 'video' ? "<video src=\"".concat(esc(item.url), "\" controls playsinline preload=\"metadata\"></video>") : "<img src=\"".concat(esc(item.url), "\" loading=\"lazy\" alt=\"Room photo\">"), "</div>");
                                                         }
-                                                        return [2 /*return*/, "\n            <article class=\"fx-room-message\" id=\"room-message-".concat(esc(message.id), "\" data-room-post=\"").concat(esc(message.id), "\">\n              <b class=\"fx-room-message-author\">").concat(esc(author), "</b>\n              <div class=\"fx-room-message-body\">").concat(esc(message.body), "</div>\n              ").concat(mediaBlock, "\n              <div class=\"fx-room-message-tools\">\n                <time datetime=\"").concat(esc(message.created_at), "\" title=\"").concat(esc(time), "\">").concat(esc(FX.relative(message.created_at)), "</time>\n              </div>\n              ").concat(((_a = window.FXPostReactions) === null || _a === void 0 ? void 0 : _a.roomMarkup(message.id, roomId, roomCounts.get(message.id) || {})) || '', "\n            </article>")];
+                                                        roomActions = ((_a = window.FXPostReactions) === null || _a === void 0 ? void 0 : _a.roomMarkup(message.id, roomId, roomCounts.get(message.id) || {})) || '';
+                                                        visibleRoomActions = mediaItems.length > 1 && ((_b = window.FXPostMediaInteractions) === null || _b === void 0 ? void 0 : _b.revealActions)
+                                                            ? window.FXPostMediaInteractions.revealActions(roomActions, 'room-' + message.id)
+                                                            : roomActions;
+                                                        return [2 /*return*/, "\n            <article class=\"fx-room-message\" id=\"room-message-".concat(esc(message.id), "\" data-room-post=\"").concat(esc(message.id), "\">\n              <b class=\"fx-room-message-author\">").concat(esc(author), "</b>\n              <div class=\"fx-room-message-body\">").concat(esc(message.body), "</div>\n              ").concat(mediaBlock, "\n              <div class=\"fx-room-message-tools\">\n                <time datetime=\"").concat(esc(message.created_at), "\" title=\"").concat(esc(time), "\">").concat(esc(FX.relative(message.created_at)), "</time>\n              </div>\n              ").concat(visibleRoomActions, "\n            </article>")];
                                                 }
                                             });
                                         }); }))];
                                     case 8:
-                                        cards = _f.sent();
+                                        cards = _h.sent();
                                         host.innerHTML = cards.join('');
-                                        (_d = window.FXMusicPlayback) === null || _d === void 0 ? void 0 : _d.scan(host);
+                                        (_f = window.FXMusicPlayback) === null || _f === void 0 ? void 0 : _f.scan(host);
                                         FXStates.loaded(host);
                                         if (wasNearBottom || host.dataset.fxFirstPaint !== 'true')
                                             host.scrollTop = host.scrollHeight;
@@ -391,8 +432,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                         }
                                         linkedMediaId = new URLSearchParams(location.search).get('media');
                                         if (linkedMediaId)
-                                            (_e = window.FXPostMediaInteractions) === null || _e === void 0 ? void 0 : _e.openById(linkedMediaId);
-                                        _f.label = 9;
+                                            (_g = window.FXPostMediaInteractions) === null || _g === void 0 ? void 0 : _g.openById(linkedMediaId);
+                                        _h.label = 9;
                                     case 9:
                                         host.dataset.fxFirstPaint = 'true';
                                         return [2 /*return*/];
@@ -827,7 +868,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         var input = $('#room-message-media'), host = $('#room-media-preview');
         if (!input || !host)
             return;
-        var files = __spreadArray([], (input.files || []), true);
+        var files = __spreadArray([], __read((input.files || [])), false);
         if (files.length > 20) {
             FX.toast('A Room post can contain at most 20 photos and videos.');
             input.value = '';
@@ -844,22 +885,23 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function sendRoomMessage(event) {
         return __awaiter(this, void 0, void 0, function () {
-            var input, body, roomLocation, musicTrackId, mediaInput, files, button, topButton, uploaded, messageId, _i, files_1, file, path, _a, message, error, musicError, rows, mediaError, roomLocationInput, roomEditor, messageText, error_3, _3, _4, composerTrigger;
-            var _b, _c, _d, _e, _f;
-            return __generator(this, function (_g) {
-                switch (_g.label) {
+            var input, body, roomLocation, musicTrackId, mediaInput, files, button, topButton, uploaded, messageId, files_1, files_1_1, file, path, e_2_1, _a, message, error, musicError, rows, mediaError, roomLocationInput, roomEditor, messageText, error_3, _3, _4, composerTrigger;
+            var e_2, _b;
+            var _c, _d, _e, _f, _g;
+            return __generator(this, function (_h) {
+                switch (_h.label) {
                     case 0:
                         event === null || event === void 0 ? void 0 : event.preventDefault();
-                        if (sendingMessage || (currentMembership === null || currentMembership === void 0 ? void 0 : currentMembership.status) !== 'active' || !((_b = FX.user) === null || _b === void 0 ? void 0 : _b.id))
+                        if (sendingMessage || (currentMembership === null || currentMembership === void 0 ? void 0 : currentMembership.status) !== 'active' || !((_c = FX.user) === null || _c === void 0 ? void 0 : _c.id))
                             return [2 /*return*/];
                         input = $('#room-message');
                         body = input.value.trim();
-                        roomLocation = safeSearchTerm(((_c = $('#room-post-modal [data-fx-location-input]')) === null || _c === void 0 ? void 0 : _c.value) || '');
-                        musicTrackId = ((_d = window.FXMusicLibrary) === null || _d === void 0 ? void 0 : _d.selectedId($('#room-post-modal'))) || '';
+                        roomLocation = safeSearchTerm(((_d = $('#room-post-modal [data-fx-location-input]')) === null || _d === void 0 ? void 0 : _d.value) || '');
+                        musicTrackId = ((_e = window.FXMusicLibrary) === null || _e === void 0 ? void 0 : _e.selectedId($('#room-post-modal'))) || '';
                         if (roomLocation)
                             body = (body ? body + '\n' : '') + '⌖ ' + roomLocation;
                         mediaInput = $('#room-message-media');
-                        files = __spreadArray([], ((mediaInput === null || mediaInput === void 0 ? void 0 : mediaInput.files) || []), true);
+                        files = __spreadArray([], __read(((mediaInput === null || mediaInput === void 0 ? void 0 : mediaInput.files) || [])), false);
                         if (!body && !files.length && !musicTrackId)
                             return [2 /*return*/];
                         if (body.length > 3000) {
@@ -878,60 +920,74 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             topButton.disabled = true;
                         uploaded = [];
                         messageId = null;
-                        _g.label = 1;
+                        _h.label = 1;
                     case 1:
-                        _g.trys.push([1, 12, 21, 22]);
-                        _i = 0, files_1 = files;
-                        _g.label = 2;
+                        _h.trys.push([1, 16, 25, 26]);
+                        _h.label = 2;
                     case 2:
-                        if (!(_i < files_1.length)) return [3 /*break*/, 5];
-                        file = files_1[_i];
-                        return [4 /*yield*/, FX.upload(file, 'rooms')];
+                        _h.trys.push([2, 7, 8, 9]);
+                        files_1 = __values(files), files_1_1 = files_1.next();
+                        _h.label = 3;
                     case 3:
-                        path = _g.sent();
-                        uploaded.push({ media_path: path, media_type: file.type.startsWith('video/') ? 'video' : 'image', sort_order: uploaded.length + 1 });
-                        _g.label = 4;
+                        if (!!files_1_1.done) return [3 /*break*/, 6];
+                        file = files_1_1.value;
+                        return [4 /*yield*/, FX.upload(file, 'rooms')];
                     case 4:
-                        _i++;
-                        return [3 /*break*/, 2];
-                    case 5: return [4 /*yield*/, FX.client.from('room_messages')
+                        path = _h.sent();
+                        uploaded.push({ media_path: path, media_type: file.type.startsWith('video/') ? 'video' : 'image', sort_order: uploaded.length + 1 });
+                        _h.label = 5;
+                    case 5:
+                        files_1_1 = files_1.next();
+                        return [3 /*break*/, 3];
+                    case 6: return [3 /*break*/, 9];
+                    case 7:
+                        e_2_1 = _h.sent();
+                        e_2 = { error: e_2_1 };
+                        return [3 /*break*/, 9];
+                    case 8:
+                        try {
+                            if (files_1_1 && !files_1_1.done && (_b = files_1.return)) _b.call(files_1);
+                        }
+                        finally { if (e_2) throw e_2.error; }
+                        return [7 /*endfinally*/];
+                    case 9: return [4 /*yield*/, FX.client.from('room_messages')
                             .insert({ room_id: roomId, user_id: FX.user.id, body: body || (files.length ? 'Shared photos and videos' : 'Shared a soundtrack') })
                             .select('id').single()];
-                    case 6:
-                        _a = _g.sent(), message = _a.data, error = _a.error;
+                    case 10:
+                        _a = _h.sent(), message = _a.data, error = _a.error;
                         if (error)
                             throw error;
                         messageId = message.id;
-                        if (!musicTrackId) return [3 /*break*/, 8];
+                        if (!musicTrackId) return [3 /*break*/, 12];
                         return [4 /*yield*/, FX.client.from('room_message_music').insert({ room_message_id: messageId, track_id: musicTrackId, added_by: FX.user.id })];
-                    case 7:
-                        musicError = (_g.sent()).error;
+                    case 11:
+                        musicError = (_h.sent()).error;
                         if (musicError)
                             throw new Error(musicError.message + '. Ensure the Frnxup Music Library migration has been run and this track is licensed for Room use.');
-                        _g.label = 8;
-                    case 8:
-                        if (!uploaded.length) return [3 /*break*/, 10];
+                        _h.label = 12;
+                    case 12:
+                        if (!uploaded.length) return [3 /*break*/, 14];
                         rows = uploaded.map(function (item) { return (__assign({ room_message_id: messageId }, item)); });
                         return [4 /*yield*/, FX.client.from('room_message_media').insert(rows)];
-                    case 9:
-                        mediaError = (_g.sent()).error;
+                    case 13:
+                        mediaError = (_h.sent()).error;
                         if (mediaError)
                             throw mediaError;
-                        _g.label = 10;
-                    case 10:
+                        _h.label = 14;
+                    case 14:
                         input.value = '';
                         roomLocationInput = $('#room-post-modal [data-fx-location-input]');
                         if (roomLocationInput)
                             roomLocationInput.value = '';
                         if (mediaInput)
                             mediaInput.value = '';
-                        (_e = window.FXMusicLibrary) === null || _e === void 0 ? void 0 : _e.clear($('#room-post-modal'));
+                        (_f = window.FXMusicLibrary) === null || _f === void 0 ? void 0 : _f.clear($('#room-post-modal'));
                         if ($('#room-media-preview'))
                             $('#room-media-preview').innerHTML = '';
                         roomEditor = $('#room-post-modal');
                         if (roomEditor) {
                             roomEditor.querySelectorAll('[data-fx-composer-panel]').forEach(function (panel) { panel.hidden = true; });
-                            (_f = roomEditor.querySelector('[data-fx-composer-details]')) === null || _f === void 0 ? void 0 : _f.setAttribute('hidden', '');
+                            (_g = roomEditor.querySelector('[data-fx-composer-details]')) === null || _g === void 0 ? void 0 : _g.setAttribute('hidden', '');
                             roomEditor.querySelectorAll('[data-fx-tag-list]').forEach(function (host) { host.innerHTML = ''; });
                             roomEditor.querySelectorAll('[data-fx-tag-input],[data-fx-event-title],[data-fx-event-date],[data-fx-event-location]').forEach(function (field) { field.value = ''; });
                             roomEditor.querySelectorAll('[data-fx-feeling]').forEach(function (item) { return item.classList.remove('is-selected'); });
@@ -944,38 +1000,38 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         }
                         document.body.classList.remove('fx-create-post-open');
                         return [4 /*yield*/, loadRoomMessages()];
-                    case 11:
-                        _g.sent();
-                        return [3 /*break*/, 22];
-                    case 12:
-                        error_3 = _g.sent();
-                        if (!messageId) return [3 /*break*/, 16];
-                        _g.label = 13;
-                    case 13:
-                        _g.trys.push([13, 15, , 16]);
-                        return [4 /*yield*/, FX.client.from('room_messages').delete().eq('id', messageId)];
-                    case 14:
-                        _g.sent();
-                        return [3 /*break*/, 16];
                     case 15:
-                        _3 = _g.sent();
-                        return [3 /*break*/, 16];
+                        _h.sent();
+                        return [3 /*break*/, 26];
                     case 16:
-                        if (!uploaded.length) return [3 /*break*/, 20];
-                        _g.label = 17;
+                        error_3 = _h.sent();
+                        if (!messageId) return [3 /*break*/, 20];
+                        _h.label = 17;
                     case 17:
-                        _g.trys.push([17, 19, , 20]);
-                        return [4 /*yield*/, FX.client.storage.from('frnxup-media').remove(uploaded.map(function (item) { return item.media_path; }))];
+                        _h.trys.push([17, 19, , 20]);
+                        return [4 /*yield*/, FX.client.from('room_messages').delete().eq('id', messageId)];
                     case 18:
-                        _g.sent();
+                        _h.sent();
                         return [3 /*break*/, 20];
                     case 19:
-                        _4 = _g.sent();
+                        _3 = _h.sent();
                         return [3 /*break*/, 20];
                     case 20:
-                        FX.toast(error_3.message || 'Your message could not be sent.');
-                        return [3 /*break*/, 22];
+                        if (!uploaded.length) return [3 /*break*/, 24];
+                        _h.label = 21;
                     case 21:
+                        _h.trys.push([21, 23, , 24]);
+                        return [4 /*yield*/, FX.client.storage.from('frnxup-media').remove(uploaded.map(function (item) { return item.media_path; }))];
+                    case 22:
+                        _h.sent();
+                        return [3 /*break*/, 24];
+                    case 23:
+                        _4 = _h.sent();
+                        return [3 /*break*/, 24];
+                    case 24:
+                        FX.toast(error_3.message || 'Your message could not be sent.');
+                        return [3 /*break*/, 26];
+                    case 25:
                         sendingMessage = false;
                         button.disabled = (currentMembership === null || currentMembership === void 0 ? void 0 : currentMembership.status) !== 'active';
                         if (topButton)
@@ -984,7 +1040,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         if (composerTrigger && !composerTrigger.disabled)
                             composerTrigger.focus();
                         return [7 /*endfinally*/];
-                    case 22: return [2 /*return*/];
+                    case 26: return [2 /*return*/];
                 }
             });
         });

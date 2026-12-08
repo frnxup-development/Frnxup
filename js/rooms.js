@@ -254,7 +254,7 @@
           const mediaItems = mediaRows.map((row,index)=>({id:row.id,url:mediaUrls[index],type:row.media_type,name:`room-${message.id}-${row.sort_order}.${(row.media_path.split('.').pop()|| (row.media_type==='video'?'mp4':'jpg')).toLowerCase()}`})).filter(item=>item.url);
           let mediaBlock = '';
           if (mediaItems.length > 1 && window.FXPostMediaInteractions) {
-            mediaBlock = await window.FXPostMediaInteractions.render(mediaItems,{scope:'room',roomId,messageId:message.id,title:'Room photos and videos'});
+            mediaBlock = await window.FXPostMediaInteractions.render(mediaItems,{scope:'room',roomId,messageId:message.id,title:'Room photos and videos',hideTileActions:true});
           }
           if (!mediaBlock && mediaItems.length > 1 && window.FXMediaTools) {
             mediaBlock = window.FXMediaTools.collage(mediaItems, 'room-' + message.id, 'Room photos and videos');
@@ -263,6 +263,10 @@
             const item=mediaItems[0];
             mediaBlock = `<div class="fx-room-message-media">${item.type==='video'?`<video src="${esc(item.url)}" controls playsinline preload="metadata"></video>`:`<img src="${esc(item.url)}" loading="lazy" alt="Room photo">`}</div>`;
           }
+          const roomActions = window.FXPostReactions?.roomMarkup(message.id, roomId, roomCounts.get(message.id) || {}) || '';
+          const visibleRoomActions = mediaItems.length > 1 && window.FXPostMediaInteractions?.revealActions
+            ? window.FXPostMediaInteractions.revealActions(roomActions, 'room-' + message.id)
+            : roomActions;
           return `
             <article class="fx-room-message" id="room-message-${esc(message.id)}" data-room-post="${esc(message.id)}">
               <b class="fx-room-message-author">${esc(author)}</b>
@@ -271,7 +275,7 @@
               <div class="fx-room-message-tools">
                 <time datetime="${esc(message.created_at)}" title="${esc(time)}">${esc(FX.relative(message.created_at))}</time>
               </div>
-              ${window.FXPostReactions?.roomMarkup(message.id, roomId, roomCounts.get(message.id) || {}) || ''}
+              ${visibleRoomActions}
             </article>`;
         }));
         host.innerHTML = cards.join('');
