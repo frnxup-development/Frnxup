@@ -20,111 +20,147 @@
   })();</script>
   <script src="/js/theme.legacy.js?v=20261204-support-purple-v1"></script>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#17131e">
+  <meta name="color-scheme" content="dark">
   <title>Frnxup Live</title>
   <link rel="icon" href="/Asset/frnxup-mark.svg">
   <link rel="stylesheet" href="/Css/app.legacy.css?v=20261204-support-purple-v1">
-  <link rel="stylesheet" href="/Css/live-broadcast.legacy.css?v=20261208-frnxup-live-v1">
+  <link rel="stylesheet" href="/Css/live-broadcast.legacy.css?v=20261208-frnxup-live-fullscreen-v2">
   <link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
 </head>
-<body>
-  <div data-frnxup-shell></div>
-  <main class="page fx-live-page">
-    <header class="fx-live-heading">
-      <div>
-        <span class="fx-live-eyebrow">FRNXUP COMMUNITY</span>
-        <h1>FRNXUP <span>LIVE</span></h1>
-        <p>Share a moment in real time. Go live, invite your community and join conversations as they happen.</p>
-      </div>
-      <a class="fx-live-back" href="/index.html">← Back to Feed</a>
-    </header>
-
-    <section class="fx-live-workspace" aria-label="Live broadcast studio">
-      <div class="fx-live-stage-card">
-        <div class="fx-live-stage-topline">
-          <span class="fx-live-stage-label">LIVE STUDIO</span>
-          <span class="fx-live-status" id="fx-live-status"><i></i><span>Not broadcasting</span></span>
+<body class="fx-live-body">
+  <main class="fx-live-app" id="fx-live-app" aria-label="Frnxup Live">
+    <section class="fx-live-screen" aria-label="Live video studio">
+      <div class="fx-live-stage" id="fx-live-stage">
+        <video id="fx-live-video" autoplay playsinline muted></video>
+        <div class="fx-live-stage-empty" id="fx-live-stage-empty">
+          <span class="fx-live-camera-mark" aria-hidden="true">
+            <svg viewBox="0 0 48 48"><rect x="5" y="12" width="27" height="24" rx="6"></rect><path d="m32 20 11-6v20l-11-6"></path></svg>
+          </span>
+          <strong>Your Frnxup Live stage</strong>
+          <span>Enable your camera to preview your broadcast. Your video will fill this screen.</span>
         </div>
-        <div class="fx-live-stage" id="fx-live-stage">
-          <video id="fx-live-video" autoplay playsinline muted></video>
-          <div class="fx-live-stage-empty" id="fx-live-stage-empty">
-            <span class="fx-live-camera-mark">◉</span>
-            <strong>Your live stage</strong>
-            <span>Enable your camera and microphone to prepare your broadcast.</span>
+        <div class="fx-live-stage-vignette" aria-hidden="true"></div>
+
+        <header class="fx-live-topbar">
+          <a class="fx-live-back" href="/index.html" aria-label="Back to Frnxup feed" title="Back to Feed">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+          </a>
+          <div class="fx-live-brand" aria-label="Frnxup Live">
+            <span class="fx-live-brand-mark">F</span>
+            <span class="fx-live-brand-copy"><strong>FRNXUP</strong><small>LIVE</small></span>
           </div>
-          <button class="fx-live-sound" id="fx-live-sound" type="button" hidden>Tap to enable sound</button>
-          <div class="fx-live-stage-caption" id="fx-live-stage-caption" hidden></div>
-        </div>
-        <div class="fx-live-media-controls" id="fx-live-media-controls" hidden>
-          <button type="button" class="fx-live-control" id="fx-live-mic" aria-pressed="true"><span>♫</span><b>Mute mic</b></button>
-          <button type="button" class="fx-live-control" id="fx-live-camera" aria-pressed="true"><span>▣</span><b>Turn camera off</b></button>
-          <span class="fx-live-viewer-count" id="fx-live-viewer-count">0 viewers</span>
-        </div>
-      </div>
+          <div class="fx-live-top-meta">
+            <span class="fx-live-status" id="fx-live-status"><i></i><span>Ready to go live</span></span>
+            <span class="fx-live-duration" id="fx-live-duration" hidden>00:00</span>
+            <span class="fx-live-viewer-count" id="fx-live-viewer-count">0 viewers</span>
+          </div>
+          <button class="fx-live-top-action" id="fx-live-browse" type="button" aria-label="Explore live broadcasts" title="Explore Live">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m16.5 16.5 4 4"></path></svg>
+          </button>
+          <button class="fx-live-top-action" id="fx-live-fullscreen" type="button" aria-label="Enter full screen" title="Full screen">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3M21 16v3a2 2 0 0 1-2 2h-3"></path></svg>
+          </button>
+        </header>
 
-      <aside class="fx-live-side-card">
-        <div id="fx-live-setup" class="fx-live-setup">
-          <span class="fx-live-eyebrow">CREATE A BROADCAST</span>
-          <h2>Go live on Frnxup</h2>
-          <p class="fx-live-side-copy">Choose a title, check your camera and start sharing with people on Frnxup.</p>
-          <label class="fx-live-field-label" for="fx-live-title">Live title</label>
-          <input id="fx-live-title" class="fx-live-input" type="text" maxlength="100" placeholder="What are you sharing today?">
-          <button type="button" class="fx-live-primary" id="fx-live-enable">Enable camera &amp; microphone</button>
-          <button type="button" class="fx-live-primary" id="fx-live-start" disabled>Go Live</button>
-          <p class="fx-live-hint">Your browser will ask for camera and microphone permission. You can mute either one before or during the broadcast.</p>
+        <div class="fx-live-stage-caption" id="fx-live-stage-caption" hidden></div>
+        <button class="fx-live-sound" id="fx-live-sound" type="button" hidden>Tap to enable sound</button>
+
+        <div class="fx-live-bottom-area">
+          <div class="fx-live-setup" id="fx-live-setup">
+            <div class="fx-live-setup-heading">
+              <span class="fx-live-eyebrow">YOUR LIVE MOMENT</span>
+              <span class="fx-live-setup-note">Only start when you're ready</span>
+            </div>
+            <label class="fx-live-field-label" for="fx-live-title">Give your live a title</label>
+            <input id="fx-live-title" class="fx-live-input" type="text" maxlength="100" placeholder="What are you sharing today?" autocomplete="off">
+            <div class="fx-live-setup-actions">
+              <button type="button" class="fx-live-secondary" id="fx-live-enable">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"></path><path d="m16 10 5-3v10l-5-3"></path></svg>
+                <span>Enable camera</span>
+              </button>
+              <button type="button" class="fx-live-primary" id="fx-live-start" disabled>
+                <span class="fx-live-start-dot"></span> Go Live
+              </button>
+            </div>
+            <p class="fx-live-hint">Allow camera and microphone access when your browser asks. Your preview stays private until you go live.</p>
+          </div>
+
+          <div class="fx-live-media-controls" id="fx-live-media-controls" hidden aria-label="Live camera controls">
+            <button type="button" class="fx-live-icon-control" id="fx-live-mic" aria-label="Mute microphone" aria-pressed="true" title="Mute microphone">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"></path></svg><span class="sr-only">Mute microphone</span>
+            </button>
+            <button type="button" class="fx-live-icon-control" id="fx-live-flip" aria-label="Switch front or back camera" title="Switch camera">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7V3l-3 3M4 17v4l3-3M5.5 8A7 7 0 0 1 18 6l2 1M18.5 16A7 7 0 0 1 6 18l-2-1"></path></svg><span class="sr-only">Switch camera</span>
+            </button>
+            <button type="button" class="fx-live-icon-control" id="fx-live-camera" aria-label="Turn camera off" aria-pressed="true" title="Turn camera off">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="3"></rect><path d="m16 10 5-3v10l-5-3"></path></svg><span class="sr-only">Turn camera off</span>
+            </button>
+            <button type="button" class="fx-live-icon-control" id="fx-live-effects" aria-label="Toggle soft light effect" aria-pressed="false" title="Soft light">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13 2-9 12h7l-1 8 10-13h-7z"></path></svg><span class="sr-only">Soft light</span>
+            </button>
+            <button type="button" class="fx-live-icon-control" id="fx-live-chat-toggle" hidden aria-label="Open live comments" title="Live comments" aria-expanded="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H7l-4 2 1.2-4.3A7.5 7.5 0 1 1 20 11.5Z"></path><path d="M8 11h8M8 14h5"></path></svg><span class="sr-only">Live comments</span>
+            </button>
+            <button type="button" class="fx-live-icon-control" id="fx-live-share" hidden aria-label="Invite people to this live" title="Invite people">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"></path></svg><span class="sr-only">Invite people</span>
+            </button>
+          </div>
+
+          <div class="fx-live-host-panel" id="fx-live-host-panel" hidden>
+            <span class="fx-live-onair-copy">You're live on Frnxup</span>
+            <button type="button" class="fx-live-end" id="fx-live-end">Finish</button>
+          </div>
+
+          <div class="fx-live-viewer-panel" id="fx-live-viewer-panel" hidden>
+            <div class="fx-live-viewer-copy"><strong id="fx-live-watch-title">Live broadcast</strong><span id="fx-live-watch-host"></span></div>
+            <button type="button" class="fx-live-secondary" id="fx-live-leave">Leave live</button>
+          </div>
         </div>
-        <div id="fx-live-viewer-panel" class="fx-live-viewer-panel" hidden>
-          <span class="fx-live-eyebrow">YOU ARE WATCHING</span>
-          <h2 id="fx-live-watch-title">Live broadcast</h2>
-          <p class="fx-live-side-copy" id="fx-live-watch-host"></p>
-          <p class="fx-live-hint">Tap the video or use the sound button if your browser starts playback silently.</p>
-          <button type="button" class="fx-live-secondary" id="fx-live-leave">Leave live</button>
-        </div>
-        <div id="fx-live-host-panel" class="fx-live-host-panel" hidden>
-          <span class="fx-live-eyebrow">YOU ARE ON AIR</span>
-          <h2>Your broadcast is live</h2>
-          <p class="fx-live-side-copy">Keep the conversation going. End the broadcast when you are finished.</p>
-          <button type="button" class="fx-live-secondary" id="fx-live-share">Share live link</button>
-          <button type="button" class="fx-live-end" id="fx-live-end">End live video</button>
-        </div>
-        <p class="fx-live-feedback" id="fx-live-feedback" role="status" aria-live="polite"></p>
-      </aside>
+
+        <div class="fx-live-feedback" id="fx-live-feedback" role="status" aria-live="polite"></div>
+
+        <section class="fx-live-chat-card" id="fx-live-chat-card" hidden aria-label="Live chat">
+          <div class="fx-live-sheet-heading">
+            <div><span class="fx-live-eyebrow">COMMUNITY</span><h2>Live comments</h2></div>
+            <button type="button" id="fx-live-chat-close" class="fx-live-sheet-close" aria-label="Close live comments">×</button>
+          </div>
+          <div class="fx-live-chat-messages" id="fx-live-chat-messages" aria-live="polite"><p class="fx-live-chat-empty">Say hello and join the conversation.</p></div>
+          <form class="fx-live-chat-form" id="fx-live-chat-form">
+            <label class="sr-only" for="fx-live-chat-input">Write a live chat message</label>
+            <input id="fx-live-chat-input" type="text" maxlength="280" autocomplete="off" placeholder="Write a comment…">
+            <button type="submit">Send</button>
+          </form>
+        </section>
+
+        <section class="fx-live-invite-card" id="fx-live-invite-card" hidden aria-label="Invite people to this live">
+          <div class="fx-live-sheet-heading">
+            <div><span class="fx-live-eyebrow">BRING PEOPLE IN</span><h2>Invite people to your live</h2></div>
+            <button type="button" id="fx-live-invite-close" class="fx-live-sheet-close" aria-label="Close invite panel">×</button>
+          </div>
+          <p>Share this link with Frnxup members so they can open your live broadcast.</p>
+          <div class="fx-live-link-row"><input id="fx-live-invite-url" type="text" readonly aria-label="Live invitation link"><button type="button" id="fx-live-copy-link">Copy link</button></div>
+          <button type="button" id="fx-live-native-share" class="fx-live-native-share">Share using your phone</button>
+        </section>
+
+        <section class="fx-live-discover" id="fx-live-discover" hidden aria-label="Live broadcasts on Frnxup">
+          <div class="fx-live-sheet-heading">
+            <div><span class="fx-live-eyebrow">HAPPENING NOW</span><h2>Live on Frnxup</h2></div>
+            <div class="fx-live-sheet-actions"><button type="button" class="fx-live-refresh" id="fx-live-refresh">Refresh</button><button type="button" id="fx-live-discover-close" class="fx-live-sheet-close" aria-label="Close live broadcasts">×</button></div>
+          </div>
+          <div class="fx-live-list" id="fx-live-list" aria-live="polite" aria-busy="true"><div class="fx-live-list-empty">Checking for live broadcasts…</div></div>
+        </section>
+
+        <p class="fx-live-footnote">Frnxup Live supports small live sessions with up to four viewers per host. Large public broadcasts and recording require dedicated streaming infrastructure.</p>
+      </div>
     </section>
-
-    <section class="fx-live-chat-card" id="fx-live-chat-card" hidden aria-label="Live chat">
-      <div class="fx-live-chat-heading">
-        <div><span class="fx-live-eyebrow">COMMUNITY</span><h2>Live chat</h2></div>
-        <span>Messages are visible to people in this live session</span>
-      </div>
-      <div class="fx-live-chat-messages" id="fx-live-chat-messages" aria-live="polite">
-        <p class="fx-live-chat-empty">Say hello and join the conversation.</p>
-      </div>
-      <form class="fx-live-chat-form" id="fx-live-chat-form">
-        <label class="sr-only" for="fx-live-chat-input">Write a live chat message</label>
-        <input id="fx-live-chat-input" type="text" maxlength="280" autocomplete="off" placeholder="Write a message…">
-        <button type="submit">Send</button>
-      </form>
-    </section>
-
-    <section class="fx-live-discover" aria-labelledby="fx-live-discover-title">
-      <div class="fx-live-discover-heading">
-        <div><span class="fx-live-eyebrow">HAPPENING NOW</span><h2 id="fx-live-discover-title">Live on Frnxup</h2></div>
-        <button type="button" class="fx-live-refresh" id="fx-live-refresh">Refresh</button>
-      </div>
-      <div class="fx-live-list" id="fx-live-list" aria-live="polite" aria-busy="true">
-        <div class="fx-live-list-empty">Checking for live broadcasts…</div>
-      </div>
-    </section>
-
-    <p class="fx-live-footnote">Frnxup Live currently supports small live sessions with up to four viewers per host. Large public broadcasts and recording will be added with dedicated streaming infrastructure.</p>
   </main>
 
   <div id="fx-toast" class="toast" role="status" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
   <script src="/js/config.legacy.js?v=20261204-support-purple-v1"></script>
   <script src="/js/core.legacy.js?v=20261204-support-purple-v1"></script>
-  <script src="/js/layout.legacy.js?v=20261207-second-header-edge-v1"></script>
-  <script src="/js/live-broadcast.legacy.js?v=20261208-frnxup-live-v1"></script>
+  <script src="/js/live-broadcast.legacy.js?v=20261208-frnxup-live-fullscreen-v2"></script>
 </body>
 </html>
