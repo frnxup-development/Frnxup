@@ -549,7 +549,7 @@ var __values = (this && this.__values) || function(o) {
                         isCurrent = function () { return requestId === feedRequest; };
                         FXStates.loading(host, { title: "Loading ".concat(tabNames[filter]), message: 'Loading this Page timeline.' });
                         query = FX.client.from('posts')
-                            .select('id,user_id,page_id,body,media_path,media_type,visibility,status,created_at')
+                            .select('id,user_id,page_id,body,media_path,media_type,visibility,status,location_label,location_lat,location_lon,created_at')
                             .eq('status', 'published')
                             .order('created_at', { ascending: false })
                             .limit(60);
@@ -656,9 +656,9 @@ var __values = (this && this.__values) || function(o) {
                         postCache = new Map(filtered.map(function (post) { return [post.id, post]; }));
                         return [4 /*yield*/, Promise.all(filtered.map(function (post) { return __awaiter(_this, void 0, void 0, function () {
                                 var items, mention, mentionProfile, authorName, avatarUrl, _a, avatar, fallback, mediaFlow, _b, gallery, badgeDestination, authorBadge, meta, ownPost, reactions, ownReaction, engagement, visibleEngagement;
-                                var _c, _d, _e, _f, _g;
-                                return __generator(this, function (_h) {
-                                    switch (_h.label) {
+                                var _c, _d, _e, _f, _g, _h;
+                                return __generator(this, function (_j) {
+                                    switch (_j.label) {
                                         case 0:
                                             items = post.media.filter(function (item) {
                                                 if (filter === 'photos')
@@ -680,11 +680,11 @@ var __values = (this && this.__values) || function(o) {
                                             if (!(mention && mentionProfile.avatar_path)) return [3 /*break*/, 2];
                                             return [4 /*yield*/, FX.mediaUrl(mentionProfile.avatar_path)];
                                         case 1:
-                                            _a = _h.sent();
+                                            _a = _j.sent();
                                             return [3 /*break*/, 3];
                                         case 2:
                                             _a = (mention ? '' : pageAvatarUrl);
-                                            _h.label = 3;
+                                            _j.label = 3;
                                         case 3:
                                             avatarUrl = _a;
                                             avatar = avatarUrl
@@ -696,11 +696,11 @@ var __values = (this && this.__values) || function(o) {
                                             if (!(items.length > 1 && window.FXPostMediaInteractions)) return [3 /*break*/, 5];
                                             return [4 /*yield*/, window.FXPostMediaInteractions.render(items, { scope: 'post', parentId: post.id, title: 'Page photos and videos', hideTileActions: true })];
                                         case 4:
-                                            _b = _h.sent();
+                                            _b = _j.sent();
                                             return [3 /*break*/, 6];
                                         case 5:
                                             _b = '';
-                                            _h.label = 6;
+                                            _j.label = 6;
                                         case 6:
                                             mediaFlow = _b;
                                             gallery = mediaFlow || ((_c = window.FXMediaTools) === null || _c === void 0 ? void 0 : _c.collage(items, "frnxup-page-post-".concat(post.id), 'Page media')) || fallback;
@@ -712,7 +712,7 @@ var __values = (this && this.__values) || function(o) {
                                             ownReaction = ((_e = reactions.find(function (row) { var _a; return row.user_id === ((_a = FX.user) === null || _a === void 0 ? void 0 : _a.id); })) === null || _e === void 0 ? void 0 : _e.reaction) || '';
                                             engagement = ((_f = window.FXPostReactions) === null || _f === void 0 ? void 0 : _f.markup(post.id, reactions, commentCounts.get(post.id) || 0, actionCounts.get(post.id) || {})) || "<div class=\"post-actions\"><button type=\"button\" data-comment=\"".concat(esc(post.id), "\">Comment</button><button type=\"button\" data-share=\"").concat(esc(post.id), "\">Share</button></div>");
                                             visibleEngagement = items.length > 1 && gallery ? '' : engagement;
-                                            return [2 /*return*/, "<article class=\"fx-page-feed-card post-card\" data-page-post=\"".concat(esc(post.id), "\" data-post=\"").concat(esc(post.id), "\" data-owner=\"").concat(esc(post.user_id || ''), "\" data-my-reaction=\"").concat(esc(ownReaction), "\">\n        <div class=\"fx-page-post-header\"><div class=\"fx-page-post-avatar\">").concat(avatar, "</div><div class=\"fx-page-post-author\"><div class=\"fx-page-post-author-line\"><strong><a class=\"fx-page-author-link\" href=\"").concat(esc(mention ? profileUrl(post.user_id) : currentPageUrl()), "\">").concat(esc(authorName), "</a></strong>").concat(authorBadge, "</div><small>").concat(meta, "</small></div></div>\n        ").concat(post.body ? "<div class=\"fx-page-post-text\">".concat(esc(post.body), "</div>") : '', "\n        ").concat(gallery ? "<div class=\"fx-page-post-media\">".concat(gallery, "</div>") : '', "\n        ").concat(visibleEngagement, "\n        ").concat(ownPost ? "<div class=\"fx-page-owner-post-tools\"><button type=\"button\" data-edit-page-post=\"".concat(esc(post.id), "\">Edit post</button><button type=\"button\" data-delete-page-post=\"").concat(esc(post.id), "\">Delete post</button>").concat(page.status === 'active' && page.visibility_mode === 'public' && post.visibility === 'public' ? "<a class=\"fx-page-promote-post\" href=\"/Ads/index.html?promote_post=".concat(encodeURIComponent(post.id), "\" aria-label=\"Enhance this post for more visibility\">\u2197 Enhance your post for more visibility</a>") : '', "</div>") : '', "\n      </article>")];
+                                            return [2 /*return*/, "<article class=\"fx-page-feed-card post-card\" data-page-post=\"".concat(esc(post.id), "\" data-post=\"").concat(esc(post.id), "\" data-owner=\"").concat(esc(post.user_id || ''), "\" data-my-reaction=\"").concat(esc(ownReaction), "\">\n        <div class=\"fx-page-post-header\"><div class=\"fx-page-post-avatar\">").concat(avatar, "</div><div class=\"fx-page-post-author\"><div class=\"fx-page-post-author-line\"><strong><a class=\"fx-page-author-link\" href=\"").concat(esc(mention ? profileUrl(post.user_id) : currentPageUrl()), "\">").concat(esc(authorName), "</a></strong>").concat(authorBadge, "</div><small>").concat(meta, "</small></div></div>\n        ").concat(post.body ? "<div class=\"fx-page-post-text\">".concat(((_g = window.FXSocialText) === null || _g === void 0 ? void 0 : _g.render) ? window.FXSocialText.render(post.body) : esc(post.body), "</div>") : '', "\n        ").concat(((_h = window.FXSocialText) === null || _h === void 0 ? void 0 : _h.locationMarkup) ? window.FXSocialText.locationMarkup(post.location_label, post.location_lat, post.location_lon) : '', "\n        ").concat(gallery ? "<div class=\"fx-page-post-media\">".concat(gallery, "</div>") : '', "\n        ").concat(visibleEngagement, "\n        ").concat(ownPost ? "<div class=\"fx-page-owner-post-tools\"><button type=\"button\" data-edit-page-post=\"".concat(esc(post.id), "\">Edit post</button><button type=\"button\" data-delete-page-post=\"").concat(esc(post.id), "\">Delete post</button>").concat(page.status === 'active' && page.visibility_mode === 'public' && post.visibility === 'public' ? "<a class=\"fx-page-promote-post\" href=\"/Ads/index.html?promote_post=".concat(encodeURIComponent(post.id), "\" aria-label=\"Enhance this post for more visibility\">\u2197 Enhance your post for more visibility</a>") : '', "</div>") : '', "\n      </article>")];
                                     }
                                 });
                             }); }))];
@@ -1345,7 +1345,7 @@ var __values = (this && this.__values) || function(o) {
     }
     function createPost(event) {
         return __awaiter(this, void 0, void 0, function () {
-            var text, pollActive, pollQuestion, pollOptions, pageLocation, musicTrackId, files, message, submit, topSubmit, uploaded, postId, files_1, files_1_1, file, path, e_1_1, first, _a, post, error, uploaded_1, uploaded_1_1, item, mediaError, e_2_1, musicError, expiresAt, pollError, url, error_12;
+            var text, pollActive, pollQuestion, pollOptions, files, pageEditor, composerTools, selectedFriends, selectedLocation, musicTrackId, message, submit, topSubmit, uploaded, postId, files_1, files_1_1, file, path, e_1_1, first, _a, post, error, uploaded_1, uploaded_1_1, item, mediaError, e_2_1, musicError, expiresAt, pollError, url, error_12;
             var e_1, _b, e_2, _c;
             var _d, _e, _f;
             return __generator(this, function (_g) {
@@ -1356,16 +1356,24 @@ var __values = (this && this.__values) || function(o) {
                         pollActive = !!$('#poll-builder') && !$('#poll-builder').hidden;
                         pollQuestion = $('#poll-question') ? $('#poll-question').value.trim() : '';
                         pollOptions = Array.from(document.querySelectorAll('.poll-option')).map(function (input) { return input.value.trim(); }).filter(Boolean);
-                        pageLocation = ((_d = $('#page-post-modal [data-fx-location-input]')) === null || _d === void 0 ? void 0 : _d.value.trim()) || '';
-                        musicTrackId = ((_e = window.FXMusicLibrary) === null || _e === void 0 ? void 0 : _e.selectedId($('#page-post-modal'))) || '';
                         files = __spreadArray([], __read($('#page-post-media').files), false);
+                        pageEditor = $('#page-post-modal');
+                        composerTools = window.FXComposerTools;
+                        selectedFriends = (composerTools === null || composerTools === void 0 ? void 0 : composerTools.selectedFriends(pageEditor)) || [];
+                        selectedLocation = (composerTools === null || composerTools === void 0 ? void 0 : composerTools.selectedLocation(pageEditor)) || { label: ((_d = $('#page-post-modal [data-fx-location-input]')) === null || _d === void 0 ? void 0 : _d.value.trim()) || '', lat: null, lon: null };
+                        musicTrackId = ((_e = window.FXMusicLibrary) === null || _e === void 0 ? void 0 : _e.selectedId(pageEditor)) || '';
+                        text = (composerTools === null || composerTools === void 0 ? void 0 : composerTools.taggedText(text || pollQuestion || (musicTrackId ? 'Shared a soundtrack' : files.length ? 'Shared photos and videos' : ''), selectedFriends)) || (text || pollQuestion || (musicTrackId ? 'Shared a soundtrack' : files.length ? 'Shared photos and videos' : ''));
                         message = $('#page-post-message');
-                        if (!text && !files.length && !pollActive && !musicTrackId) {
+                        if (!text && !files.length && !pollActive && !musicTrackId && !selectedFriends.length) {
                             message.textContent = 'Write something, add media, attach music or create a poll.';
                             return [2 /*return*/];
                         }
                         if (pollActive && (pollQuestion.length < 3 || pollOptions.length < 2)) {
                             message.textContent = 'Add a poll question and at least two options.';
+                            return [2 /*return*/];
+                        }
+                        if (text.length > 5000) {
+                            message.textContent = 'Your text and friend tags exceed the 5,000-character limit.';
                             return [2 /*return*/];
                         }
                         if (files.length > 20 || files.some(function (file) { return !file.type.startsWith('image/') && !file.type.startsWith('video/'); })) {
@@ -1382,7 +1390,7 @@ var __values = (this && this.__values) || function(o) {
                         postId = null;
                         _g.label = 1;
                     case 1:
-                        _g.trys.push([1, 23, 28, 29]);
+                        _g.trys.push([1, 25, 30, 31]);
                         _g.label = 2;
                     case 2:
                         _g.trys.push([2, 7, 8, 9]);
@@ -1415,7 +1423,7 @@ var __values = (this && this.__values) || function(o) {
                         return [4 /*yield*/, FX.client.from('posts').insert({
                                 user_id: FX.user.id, page_id: page.id, body: text || pollQuestion || (musicTrackId ? 'Shared a soundtrack' : ''),
                                 media_path: (first === null || first === void 0 ? void 0 : first.media_path) || null, media_type: (first === null || first === void 0 ? void 0 : first.media_type) || null,
-                                visibility: 'public', status: 'published', location_label: pageLocation || null
+                                visibility: 'public', status: 'published', location_label: selectedLocation.label || null, location_lat: selectedLocation.lat, location_lon: selectedLocation.lon
                             }).select('id').single()];
                     case 10:
                         _a = _g.sent(), post = _a.data, error = _a.error;
@@ -1468,9 +1476,16 @@ var __values = (this && this.__values) || function(o) {
                             throw pollError;
                         _g.label = 22;
                     case 22:
+                        if (!selectedFriends.length) return [3 /*break*/, 24];
+                        return [4 /*yield*/, composerTools.savePostTags(post.id, selectedFriends)];
+                    case 23:
+                        _g.sent();
+                        _g.label = 24;
+                    case 24:
                         closeModal($('#page-post-modal'));
                         $('#page-post-form').reset();
-                        (_f = window.FXMusicLibrary) === null || _f === void 0 ? void 0 : _f.clear($('#page-post-modal'));
+                        composerTools === null || composerTools === void 0 ? void 0 : composerTools.reset(pageEditor);
+                        (_f = window.FXMusicLibrary) === null || _f === void 0 ? void 0 : _f.clear(pageEditor);
                         $('#page-post-preview').innerHTML = '';
                         showToast(pollActive ? 'Your Page poll has been published.' : 'Your Page post has been published.');
                         updateTabUI('all');
@@ -1478,29 +1493,29 @@ var __values = (this && this.__values) || function(o) {
                         url.searchParams.set('tab', 'all');
                         history.pushState({ frnxupPageTab: 'all' }, '', "".concat(url.pathname).concat(url.search));
                         renderFeed('all');
-                        return [3 /*break*/, 29];
-                    case 23:
-                        error_12 = _g.sent();
-                        if (!postId) return [3 /*break*/, 25];
-                        return [4 /*yield*/, FX.client.from('posts').delete().eq('id', postId)];
-                    case 24:
-                        _g.sent();
-                        _g.label = 25;
+                        return [3 /*break*/, 31];
                     case 25:
-                        if (!uploaded.length) return [3 /*break*/, 27];
-                        return [4 /*yield*/, FX.client.storage.from('frnxup-media').remove(uploaded.map(function (item) { return item.media_path; }))];
+                        error_12 = _g.sent();
+                        if (!postId) return [3 /*break*/, 27];
+                        return [4 /*yield*/, FX.client.from('posts').delete().eq('id', postId)];
                     case 26:
                         _g.sent();
                         _g.label = 27;
                     case 27:
-                        message.textContent = error_12.message || 'Your post could not be published. Your text has been kept.';
-                        return [3 /*break*/, 29];
+                        if (!uploaded.length) return [3 /*break*/, 29];
+                        return [4 /*yield*/, FX.client.storage.from('frnxup-media').remove(uploaded.map(function (item) { return item.media_path; }))];
                     case 28:
+                        _g.sent();
+                        _g.label = 29;
+                    case 29:
+                        message.textContent = error_12.message || 'Your post could not be published. Your text has been kept.';
+                        return [3 /*break*/, 31];
+                    case 30:
                         submit.disabled = false;
                         if (topSubmit)
                             topSubmit.disabled = false;
                         return [7 /*endfinally*/];
-                    case 29: return [2 /*return*/];
+                    case 31: return [2 /*return*/];
                 }
             });
         });

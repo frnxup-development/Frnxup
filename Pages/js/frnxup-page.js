@@ -322,7 +322,7 @@
     const isCurrent = () => requestId === feedRequest;
     FXStates.loading(host, {title: `Loading ${tabNames[filter]}`, message: 'Loading this Page timeline.'});
     let query = FX.client.from('posts')
-      .select('id,user_id,page_id,body,media_path,media_type,visibility,status,created_at')
+      .select('id,user_id,page_id,body,media_path,media_type,visibility,status,location_label,location_lat,location_lon,created_at')
       .eq('status', 'published')
       .order('created_at', {ascending: false})
       .limit(60);
@@ -442,7 +442,8 @@
       const visibleEngagement = items.length > 1 && gallery ? '' : engagement;
       return `<article class="fx-page-feed-card post-card" data-page-post="${esc(post.id)}" data-post="${esc(post.id)}" data-owner="${esc(post.user_id || '')}" data-my-reaction="${esc(ownReaction)}">
         <div class="fx-page-post-header"><div class="fx-page-post-avatar">${avatar}</div><div class="fx-page-post-author"><div class="fx-page-post-author-line"><strong><a class="fx-page-author-link" href="${esc(mention ? profileUrl(post.user_id) : currentPageUrl())}">${esc(authorName)}</a></strong>${authorBadge}</div><small>${meta}</small></div></div>
-        ${post.body ? `<div class="fx-page-post-text">${esc(post.body)}</div>` : ''}
+        ${post.body ? `<div class="fx-page-post-text">${window.FXSocialText?.render?window.FXSocialText.render(post.body):esc(post.body)}</div>` : ''}
+        ${window.FXSocialText?.locationMarkup?window.FXSocialText.locationMarkup(post.location_label,post.location_lat,post.location_lon):''}
         ${gallery ? `<div class="fx-page-post-media">${gallery}</div>` : ''}
         ${visibleEngagement}
         ${ownPost ? `<div class="fx-page-owner-post-tools"><button type="button" data-edit-page-post="${esc(post.id)}">Edit post</button><button type="button" data-delete-page-post="${esc(post.id)}">Delete post</button>${page.status === 'active' && page.visibility_mode === 'public' && post.visibility === 'public' ? `<a class="fx-page-promote-post" href="/Ads/index.html?promote_post=${encodeURIComponent(post.id)}" aria-label="Enhance this post for more visibility">↗ Enhance your post for more visibility</a>` : ''}</div>` : ''}
@@ -807,12 +808,17 @@
     const pollActive = !!$('#poll-builder') && !$('#poll-builder').hidden;
     const pollQuestion = $('#poll-question') ? $('#poll-question').value.trim() : '';
     const pollOptions = Array.from(document.querySelectorAll('.poll-option')).map(input => input.value.trim()).filter(Boolean);
-    const pageLocation = $('#page-post-modal [data-fx-location-input]')?.value.trim() || '';
-    const musicTrackId = window.FXMusicLibrary?.selectedId($('#page-post-modal')) || '';
     const files = [...$('#page-post-media').files];
+    const pageEditor = $('#page-post-modal');
+    const composerTools = window.FXComposerTools;
+    const selectedFriends = composerTools?.selectedFriends(pageEditor) || [];
+    const selectedLocation = composerTools?.selectedLocation(pageEditor) || {label: $('#page-post-modal [data-fx-location-input]')?.value.trim() || '', lat: null, lon: null};
+    const musicTrackId = window.FXMusicLibrary?.selectedId(pageEditor) || '';
+    text = composerTools?.taggedText(text || pollQuestion || (musicTrackId ? 'Shared a soundtrack' : files.length ? 'Shared photos and videos' : ''), selectedFriends) || (text || pollQuestion || (musicTrackId ? 'Shared a soundtrack' : files.length ? 'Shared photos and videos' : ''));
     const message = $('#page-post-message');
-    if (!text && !files.length && !pollActive && !musicTrackId) { message.textContent = 'Write something, add media, attach music or create a poll.'; return; }
+    if (!text && !files.length && !pollActive && !musicTrackId && !selectedFriends.length) { message.textContent = 'Write something, add media, attach music or create a poll.'; return; }
     if (pollActive && (pollQuestion.length < 3 || pollOptions.length < 2)) { message.textContent = 'Add a poll question and at least two options.'; return; }
+    if (text.length > 5000) { message.textContent = 'Your text and friend tags exceed the 5,000-character limit.'; return; }
     if (files.length > 20 || files.some(file => !file.type.startsWith('image/') && !file.type.startsWith('video/'))) {
       message.textContent = 'Choose up to 20 photos and videos.'; return;
     }
@@ -832,7 +838,7 @@
       const {data:post, error} = await FX.client.from('posts').insert({
         user_id: FX.user.id, page_id: page.id, body: text || pollQuestion || (musicTrackId ? 'Shared a soundtrack' : ''),
         media_path: first?.media_path || null, media_type: first?.media_type || null,
-        visibility: 'public', status: 'published', location_label: pageLocation || null
+        visibility: 'public', status: 'published', location_label: selectedLocation.label || null, location_lat: selectedLocation.lat, location_lon: selectedLocation.lon
       }).select('id').single();
       if (error) throw error;
       postId = post.id;
@@ -849,9 +855,11 @@
         const {error:pollError} = await FX.client.from('post_polls').insert({post_id:post.id, question:pollQuestion, options:pollOptions, expires_at:expiresAt});
         if (pollError) throw pollError;
       }
+      if (selectedFriends.length) await composerTools.savePostTags(post.id, selectedFriends);
       closeModal($('#page-post-modal'));
       $('#page-post-form').reset();
-      window.FXMusicLibrary?.clear($('#page-post-modal'));
+      composerTools?.reset(pageEditor);
+      window.FXMusicLibrary?.clear(pageEditor);
       $('#page-post-preview').innerHTML = '';
       showToast(pollActive ? 'Your Page poll has been published.' : 'Your Page post has been published.');
       updateTabUI('all');
