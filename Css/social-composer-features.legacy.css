@@ -1,0 +1,56 @@
+/* Frnxup social composer upgrades: friend tagging, map locations and hashtags. */
+.fx-composer-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.fx-composer-panel-heading span,.fx-composer-tag-count{color:#81728d;font-size:11px;font-weight:700}
+.fx-composer-friends-list{display:grid;gap:5px;max-height:230px;overflow:auto;padding:4px 2px;border:1px solid #E9DFF0;border-radius:13px;background:#FBF9FD;overscroll-behavior:contain}
+.fx-composer-friend-row{display:flex;align-items:center;gap:10px;min-height:54px;padding:7px 10px;border-radius:10px;cursor:pointer;transition:background .16s ease,border-color .16s ease}
+.fx-composer-friend-row:hover{background:#F1E8F9}
+.fx-composer-friend-row input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.fx-composer-friend-avatar{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;overflow:hidden;border:2px solid #E7D8F2;border-radius:50%;background:#EDE1F7;color:#6A3597;font-weight:800}
+.fx-composer-friend-avatar img{width:100%;height:100%;object-fit:cover}
+.fx-composer-friend-copy{display:grid;gap:2px;flex:1;min-width:0;color:#302638}
+.fx-composer-friend-copy b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.fx-composer-friend-copy small{color:#84778e;font-size:11px}
+.fx-composer-friend-checkmark{display:grid;place-items:center;width:22px;height:22px;border:1.5px solid #D4C5E0;border-radius:7px;color:transparent;font-size:13px;font-weight:900}
+.fx-composer-friend-row.is-selected{background:#F0E5F9}
+.fx-composer-friend-row.is-selected .fx-composer-friend-checkmark{border-color:#8650B5;background:#8650B5;color:#fff}
+.fx-composer-friend-row:focus-within{outline:2px solid #B58BD3;outline-offset:1px}
+.fx-composer-friends-empty,.fx-composer-tag-empty{padding:11px;color:#81758B;font-size:12px}
+.fx-composer-tags{display:flex;flex-wrap:wrap;gap:6px;min-height:24px}
+.fx-composer-tag{display:inline-flex!important;align-items:center;padding:6px 10px!important;border:1px solid #DFCEED!important;border-radius:999px!important;background:#F3EAFB!important;color:#65318C!important;font-size:11px!important;font-weight:800!important}
+.fx-composer-tag-count{justify-self:end}
+.fx-composer-location-panel{min-width:0}
+.fx-location-search-field,.fx-location-search-row{display:flex;align-items:center;gap:8px;width:100%;min-width:0}
+.fx-location-search-field input,.fx-location-search-row input{min-width:0;flex:1;box-sizing:border-box;width:100%;min-height:42px;padding:10px 12px;border:1px solid #E3D7ED;border-radius:11px;background:#fff;color:#302638;font:inherit}
+.fx-location-search-field button{flex:0 0 auto;min-height:42px;padding:9px 14px;border:0;border-radius:10px;background:#8751B1;color:#fff;font-weight:800;cursor:pointer}
+.fx-location-search-row input[readonly],.fx-composer-location-panel input[readonly]{background:#F8F4FB;color:#624D72}
+.fx-location-selected{display:flex;align-items:center;gap:9px;min-height:36px;padding:8px 10px;border:1px solid #E6DCEE;border-radius:11px;background:#FBF8FE;color:#72647E;font-size:12px}
+.fx-location-selected>span:nth-child(2){display:grid;gap:2px;flex:1;min-width:0}
+.fx-location-selected b{overflow-wrap:anywhere;color:#503363;font-size:12px}
+.fx-location-selected small{color:#8A7A96;font-size:10px}
+.fx-location-selected-dot{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#E8DDF2;color:#70409A;font-weight:900}
+.fx-location-selected button{width:28px;height:28px;border:0;border-radius:50%;background:#F0E6F7;color:#76508E;font-size:18px;cursor:pointer}
+.fx-location-results{display:grid;gap:5px;max-height:180px;overflow:auto}
+.fx-location-result{display:grid;gap:3px;width:100%;padding:9px 11px;border:1px solid #EAE0F0;border-radius:10px;background:#fff;color:#302638;text-align:left;cursor:pointer}
+.fx-location-result:hover,.fx-location-result:focus{border-color:#B68BCF;background:#F8F2FC}
+.fx-location-result b{font-size:12px}
+.fx-location-result small{color:#81758B;font-size:10px}
+.fx-location-result-selected{padding:9px 11px;border-radius:10px;background:#EFE6F7;color:#61398A;font-size:12px;font-weight:800}
+.fx-location-map{width:100%;height:220px;min-height:180px;overflow:hidden;border:1px solid #E5D9ED;border-radius:13px;background:#F0EAF4;z-index:0}
+.fx-location-map .leaflet-container{width:100%;height:100%;font:inherit}
+.fx-location-map-error{padding:12px;color:#8D4D5B;font-size:12px}
+.fx-location-attribution{color:#897D92;font-size:10px;line-height:1.4}
+.fx-hashtag-help{display:block;padding:5px 2px 0;color:#897D94;font-size:11px}
+.fx-hashtag-link{color:#7540A4!important;font-weight:750;text-decoration:none!important}
+.fx-hashtag-link:hover{text-decoration:underline!important}
+.fx-post-location{display:flex;align-items:center;flex-wrap:wrap;gap:6px;width:max-content;max-width:100%;margin:9px 0;padding:7px 10px;border:1px solid #E6DCEE;border-radius:10px;background:#F9F5FC;color:#66358E!important;font-size:12px;font-weight:750;text-decoration:none!important}
+.fx-post-location>span:nth-child(2){overflow-wrap:anywhere}
+.fx-post-location small{color:#8C7A98;font-size:10px;font-weight:600}
+.fx-page-post-text .fx-hashtag-link,.fx-room-message-body .fx-hashtag-link{color:#7540A4!important}
+.dark .fx-composer-friends-list,.dark .fx-location-selected,.dark .fx-location-search-row input,.dark .fx-location-search-field input,.dark .fx-location-result{background:#28212F;color:#EEE5F5;border-color:#52425F}
+.dark .fx-composer-friend-copy{color:#F0E9F5}
+.dark .fx-composer-friend-row:hover,.dark .fx-composer-friend-row.is-selected{background:#392B45}
+.dark .fx-location-selected b{color:#EFE5F7}
+.dark .fx-composer-friends-empty,.dark .fx-composer-tag-empty,.dark .fx-composer-panel-heading span,.dark .fx-composer-tag-count,.dark .fx-location-attribution{color:#B9A9C5}
+.dark .fx-location-map{border-color:#51415E}
+.dark .fx-post-location{background:#2D2436;border-color:#51415E;color:#D7B9ED!important}
+@media(max-width:540px){.fx-location-search-field{align-items:stretch}.fx-location-search-field button{padding-left:10px;padding-right:10px}.fx-location-map{height:190px}.fx-composer-friends-list{max-height:200px}}
