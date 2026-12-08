@@ -10,7 +10,7 @@
     media: null, peer: null, peers: {}, viewerId: '', heartbeat: null,
     active: false, micOn: true, cameraOn: true, cameraFacing: 'user', effectsOn: false, receivedOffer: false,
     joinRetry: null, joinAttempts: 0, chatCount: 0, earlyViewerCandidates: [],
-    durationTicker: null, startedAt: 0, wakeLock: null
+    durationTicker: null, startedAt: 0, wakeLock: null, cameraSwitching: false, feedbackTimer: null
   };
   var client = window.FX && window.FX.client;
   var $ = function (id) { return document.getElementById(id); };
@@ -18,8 +18,16 @@
   function setFeedback(message, kind) {
     var el = $('fx-live-feedback');
     if (!el) return;
+    if (state.feedbackTimer) clearTimeout(state.feedbackTimer);
+    state.feedbackTimer = null;
     el.textContent = message || '';
     el.setAttribute('data-kind', kind || 'info');
+    if (message) {
+      state.feedbackTimer = setTimeout(function () {
+        el.textContent = '';
+        state.feedbackTimer = null;
+      }, kind === 'error' ? 6500 : 4200);
+    }
   }
   function setStatus(message, live) {
     var el = $('fx-live-status');
@@ -41,12 +49,13 @@
     var video = $('fx-live-video');
     var stage = $('fx-live-stage');
     if (!video || !stage) return;
-    video.srcObject = stream || null;
+    var hasVideo = !!(stream && stream.getVideoTracks && stream.getVideoTracks().some(function (track) { return track.readyState !== 'ended'; }));
+    video.srcObject = hasVideo ? stream : null;
     video.muted = !!muted;
-    stage.classList.toggle('has-video', !!stream);
-    stage.classList.toggle('is-front-camera', !!stream && state.role === 'host' && state.cameraFacing === 'user');
+    stage.classList.toggle('has-video', hasVideo);
+    stage.classList.toggle('is-front-camera', hasVideo && state.role === 'host' && state.cameraFacing === 'user');
     stage.classList.toggle('is-soft-light', !!state.effectsOn);
-    if (stream) {
+    if (hasVideo) {
       var play = video.play();
       if (play && typeof play.catch === 'function') play.catch(function () {
         if ($('fx-live-sound')) $('fx-live-sound').hidden = false;
@@ -66,7 +75,6 @@
     $('fx-live-mic').hidden = false;
     $('fx-live-flip').hidden = false;
     $('fx-live-camera').hidden = false;
-    $('fx-live-effects').hidden = false;
     $('fx-live-chat-toggle').hidden = false;
     $('fx-live-share').hidden = false;
   }
@@ -83,7 +91,6 @@
     $('fx-live-mic').hidden = true;
     $('fx-live-flip').hidden = true;
     $('fx-live-camera').hidden = true;
-    $('fx-live-effects').hidden = true;
     $('fx-live-chat-toggle').hidden = false;
     $('fx-live-share').hidden = false;
   }
@@ -99,7 +106,6 @@
     $('fx-live-mic').hidden = false;
     $('fx-live-flip').hidden = false;
     $('fx-live-camera').hidden = false;
-    $('fx-live-effects').hidden = false;
     $('fx-live-chat-toggle').hidden = true;
     $('fx-live-share').hidden = true;
   }
@@ -222,85 +228,166 @@
   function syncMediaButtons() {
     var mic = $('fx-live-mic');
     var camera = $('fx-live-camera');
-    var effects = $('fx-live-effects');
     var flip = $('fx-live-flip');
+    var audioAvailable = !!(state.media && state.media.getAudioTracks && state.media.getAudioTracks().length);
+    var videoAvailable = !!(state.media && state.media.getVideoTracks && state.media.getVideoTracks().some(function (track) { return track.readyState !== 'ended'; }));
     if (mic) {
-      mic.classList.toggle('is-off', !state.micOn);
-      mic.setAttribute('aria-pressed', state.micOn ? 'true' : 'false');
-      mic.setAttribute('aria-label', state.micOn ? 'Mute microphone' : 'Unmute microphone');
-      mic.title = state.micOn ? 'Mute microphone' : 'Unmute microphone';
+      mic.disabled = !audioAvailable;
+      mic.classList.toggle('is-off', !state.micOn || !audioAvailable);
+      mic.setAttribute('aria-pressed', state.micOn && audioAvailable ? 'true' : 'false');
+      mic.setAttribute('aria-label', audioAvailable ? (state.micOn ? 'Mute microphone' : 'Unmute microphone') : 'Microphone unavailable');
+      mic.title = audioAvailable ? (state.micOn ? 'Mute microphone' : 'Unmute microphone') : 'Microphone unavailable';
     }
     if (camera) {
-      camera.classList.toggle('is-off', !state.cameraOn);
-      camera.setAttribute('aria-pressed', state.cameraOn ? 'true' : 'false');
+      camera.disabled = !videoAvailable;
+      camera.classList.toggle('is-off', !state.cameraOn || !videoAvailable);
+      camera.setAttribute('aria-pressed', state.cameraOn && videoAvailable ? 'true' : 'false');
       camera.setAttribute('aria-label', state.cameraOn ? 'Turn camera off' : 'Turn camera on');
       camera.title = state.cameraOn ? 'Turn camera off' : 'Turn camera on';
     }
-    if (effects) {
-      effects.setAttribute('aria-pressed', state.effectsOn ? 'true' : 'false');
-      effects.title = state.effectsOn ? 'Turn preview soft light off' : 'Turn preview soft light on';
+    if (flip) {
+      flip.disabled = state.cameraSwitching || !videoAvailable;
+      flip.setAttribute('aria-busy', state.cameraSwitching ? 'true' : 'false');
+      flip.title = state.cameraFacing === 'user' ? 'Switch to back camera' : 'Switch to front camera';
     }
-    if (flip) flip.title = state.cameraFacing === 'user' ? 'Switch to back camera' : 'Switch to front camera';
+  }
+  function stopTracks(stream) {
+    if (stream && stream.getTracks) stream.getTracks().forEach(function (track) {
+      try { track.stop(); } catch (_) {}
+    });
+  }
+  function preferredCameraDevice(currentTrack, nextFacing) {
+    var currentId = '';
+    try { currentId = currentTrack && currentTrack.getSettings ? currentTrack.getSettings().deviceId || '' : ''; } catch (_) {}
+    if (!navigator.mediaDevices.enumerateDevices) return Promise.resolve('');
+    return navigator.mediaDevices.enumerateDevices().then(function (devices) {
+      var cameras = (devices || []).filter(function (device) { return device.kind === 'videoinput' && device.deviceId !== currentId; });
+      if (!cameras.length) return '';
+      var pattern = nextFacing === 'environment' ? /back|rear|environment|world/i : /front|user|facetime|selfie/i;
+      var preferred = cameras.filter(function (device) { return pattern.test(device.label || ''); })[0];
+      return (preferred || cameras[0]).deviceId || '';
+    }).catch(function () { return ''; });
+  }
+  function requestCameraStream(facing, preferredDeviceId, blockedDeviceId) {
+    var attempts = [];
+    if (preferredDeviceId) attempts.push({ video: { deviceId: { exact: preferredDeviceId } }, audio: false });
+    attempts.push({ video: { facingMode: { ideal: facing } }, audio: false });
+    attempts.push({ video: { facingMode: facing }, audio: false });
+    attempts.push({ video: true, audio: false });
+    function tryAttempt(index, lastError) {
+      if (index >= attempts.length) return Promise.reject(lastError || new Error('The other camera is not available.'));
+      return navigator.mediaDevices.getUserMedia(attempts[index]).then(function (stream) {
+        var track = stream.getVideoTracks && stream.getVideoTracks()[0];
+        if (!track) {
+          stopTracks(stream);
+          return tryAttempt(index + 1, new Error('Your device did not return a video camera.'));
+        }
+        var settings = {};
+        try { settings = track.getSettings ? track.getSettings() : {}; } catch (_) {}
+        var sameDevice = !!(blockedDeviceId && settings.deviceId && settings.deviceId === blockedDeviceId);
+        var wrongFacing = !!(settings.facingMode && settings.facingMode !== facing && settings.facingMode !== 'unknown');
+        if (sameDevice || wrongFacing) {
+          stopTracks(stream);
+          var mismatch = new Error('The browser selected the current camera instead of the other camera.');
+          mismatch.name = 'NotFoundError';
+          return tryAttempt(index + 1, mismatch);
+        }
+        return stream;
+      }, function (error) {
+        return tryAttempt(index + 1, error);
+      });
+    }
+    return tryAttempt(0, null);
+  }
+  function videoSenders() {
+    var senders = [];
+    Object.keys(state.peers).forEach(function (id) {
+      var pc = state.peers[id] && state.peers[id].pc;
+      if (!pc || !pc.getSenders) return;
+      var sender = pc.getSenders().filter(function (item) { return item.track && item.track.kind === 'video'; })[0];
+      if (sender && sender.replaceTrack) senders.push(sender);
+    });
+    return senders;
+  }
+  function installCameraTrack(newTrack, oldTrack, facing) {
+    newTrack.enabled = state.cameraOn;
+    var senders = videoSenders();
+    return Promise.all(senders.map(function (sender) { return sender.replaceTrack(newTrack); })).then(function () {
+      if (state.media && oldTrack && state.media.getTracks().indexOf(oldTrack) !== -1) state.media.removeTrack(oldTrack);
+      if (state.media && state.media.getTracks().indexOf(newTrack) === -1) state.media.addTrack(newTrack);
+      if (oldTrack && oldTrack !== newTrack) { try { oldTrack.stop(); } catch (_) {} }
+      state.cameraFacing = facing;
+      setStageVideo(state.media, true);
+      syncMediaButtons();
+    });
   }
   function switchCamera() {
+    if (state.cameraSwitching) return;
     if (!state.media || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       setFeedback('Enable your camera before switching cameras.', 'info');
       return;
     }
     var oldTrack = state.media.getVideoTracks()[0];
-    if (!oldTrack) { setFeedback('No active camera track was found.', 'error'); return; }
-    var nextFacing = state.cameraFacing === 'user' ? 'environment' : 'user';
-    var button = $('fx-live-flip');
-    if (button) button.disabled = true;
+    if (!oldTrack) { setFeedback('Turn your camera on before switching lenses.', 'error'); return; }
+    var oldFacing = state.cameraFacing;
+    var nextFacing = oldFacing === 'user' ? 'environment' : 'user';
+    var oldDeviceId = '';
+    try { oldDeviceId = oldTrack.getSettings ? oldTrack.getSettings().deviceId || '' : ''; } catch (_) {}
+    state.cameraSwitching = true;
+    syncMediaButtons();
     setFeedback(nextFacing === 'environment' ? 'Switching to your back camera…' : 'Switching to your front camera…', 'info');
-    navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { exact: nextFacing }, width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 20, max: 24 } },
-      audio: false
+    preferredCameraDevice(oldTrack, nextFacing).then(function (targetDeviceId) {
+      // First try opening the alternate lens without interrupting the current preview.
+      return requestCameraStream(nextFacing, targetDeviceId, oldDeviceId).catch(function (firstError) {
+        // Some Android devices cannot open both lenses at once. Release the current lens, then retry.
+        try { oldTrack.stop(); } catch (_) {}
+        return requestCameraStream(nextFacing, targetDeviceId, oldDeviceId).catch(function (switchError) {
+          // Restore the original lens if the alternate lens could not be opened.
+          return requestCameraStream(oldFacing, oldDeviceId, '').then(function (restoreStream) {
+            var restoredTrack = restoreStream.getVideoTracks()[0];
+            return installCameraTrack(restoredTrack, oldTrack, oldFacing).then(function () {
+              var restoredError = new Error('The previous camera was restored, but the other camera could not be opened.');
+              restoredError.name = 'CameraSwitchRestoredError';
+              throw restoredError;
+            });
+          }).catch(function (restoreError) {
+            if (restoreError === switchError || restoreError === firstError) throw restoreError;
+            throw new Error('Frnxup could not open either camera. Close other apps using the camera and try again.');
+          });
+        });
+      });
     }).then(function (newStream) {
       var newTrack = newStream.getVideoTracks()[0];
-      if (!newTrack) throw new Error('No camera was returned by your device.');
-      newTrack.enabled = state.cameraOn;
-      var senders = [];
-      Object.keys(state.peers).forEach(function (id) {
-        var pc = state.peers[id] && state.peers[id].pc;
-        if (!pc || !pc.getSenders) return;
-        var sender = pc.getSenders().filter(function (item) { return item.track && item.track.kind === 'video'; })[0];
-        if (sender && sender.replaceTrack) senders.push(sender);
-      });
-      var replaced = [];
-      return senders.reduce(function (chain, sender) {
-        return chain.then(function () {
-          return sender.replaceTrack(newTrack).then(function () { replaced.push(sender); });
-        });
-      }, Promise.resolve()).then(function () {
-        state.media.removeTrack(oldTrack);
-        state.media.addTrack(newTrack);
-        try { oldTrack.stop(); } catch (_) {}
-        state.cameraFacing = nextFacing;
-        setStageVideo(state.media, true);
-        syncMediaButtons();
+      return installCameraTrack(newTrack, oldTrack, nextFacing).then(function () {
+        newStream.getTracks().forEach(function (track) { if (track !== newTrack) { try { track.stop(); } catch (_) {} } });
         setFeedback(nextFacing === 'environment' ? 'Back camera is on.' : 'Front camera is on.', 'success');
       }).catch(function (error) {
-        return replaced.reduce(function (chain, sender) {
-          return chain.then(function () { return sender.replaceTrack(oldTrack).catch(function () {}); });
-        }, Promise.resolve()).then(function () { throw error; });
-      }).then(function () {
-        newStream.getTracks().forEach(function (track) { if (track !== newTrack) track.stop(); });
-      }, function (error) {
-        newStream.getTracks().forEach(function (track) { try { track.stop(); } catch (_) {} });
+        stopTracks(newStream);
         throw error;
       });
     }).catch(function (error) {
-      var message = error && (error.name === 'OverconstrainedError' || error.name === 'NotFoundError')
-        ? 'Your device could not find the other camera. Check that it has both front and back cameras.'
-        : (error && error.message) || 'Frnxup could not switch cameras. Please try again.';
+      var name = error && error.name;
+      var message = name === 'CameraSwitchRestoredError'
+        ? 'The other camera could not start. Your previous camera has been restored.'
+        : name === 'NotAllowedError' || name === 'SecurityError'
+          ? 'Camera permission was denied. Allow camera access in your browser settings.'
+          : name === 'NotReadableError' || name === 'AbortError'
+            ? 'The other camera could not start. Close any camera app or browser tab using it, then try again.'
+            : 'Frnxup could not switch to the other camera. Check that your phone has both front and back cameras.';
       setFeedback(message, 'error');
-    }).then(function () { if (button) button.disabled = false; }, function () { if (button) button.disabled = false; });
-  }
-  function toggleEffects() {
-    state.effectsOn = !state.effectsOn;
-    $('fx-live-stage').classList.toggle('is-soft-light', state.effectsOn);
-    syncMediaButtons();
+      // If the original camera stopped and no replacement was installed, make the state honest.
+      if (oldTrack.readyState === 'ended' && state.media && state.media.getVideoTracks().indexOf(oldTrack) !== -1) {
+        state.media.removeTrack(oldTrack);
+        state.cameraOn = false;
+        setStageVideo(state.media, true);
+      }
+    }).then(function () {
+      state.cameraSwitching = false;
+      syncMediaButtons();
+    }, function () {
+      state.cameraSwitching = false;
+      syncMediaButtons();
+    });
   }
   function sendBroadcast(eventName, payload) {
     if (!state.channel || !state.active) return Promise.resolve(null);
@@ -666,22 +753,59 @@
       setFeedback(error && error.message ? error.message : 'Could not start your broadcast. Please try again.', 'error');
     });
   }
+  function requestHostMedia() {
+    var preferredVideo = { facingMode: { ideal: 'user' } };
+    var audioConstraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+    return navigator.mediaDevices.getUserMedia({ video: preferredVideo, audio: audioConstraints }).catch(function (firstError) {
+      if (firstError && (firstError.name === 'NotAllowedError' || firstError.name === 'SecurityError' || firstError.name === 'PermissionDeniedError')) throw firstError;
+      // A number of Android browsers fail when camera and microphone are requested together.
+      // Retry video independently, then add an audio track if the microphone can be opened.
+      return navigator.mediaDevices.getUserMedia({ video: preferredVideo, audio: false }).then(function (videoStream) {
+        return navigator.mediaDevices.getUserMedia({ video: false, audio: audioConstraints }).then(function (audioStream) {
+          audioStream.getAudioTracks().forEach(function (track) { videoStream.addTrack(track); });
+          audioStream.getVideoTracks().forEach(function (track) { try { track.stop(); } catch (_) {} });
+          return videoStream;
+        }).catch(function () {
+          videoStream.__frnxupAudioUnavailable = true;
+          return videoStream;
+        });
+      }).catch(function (videoError) {
+        // Last-resort browser-default camera constraints handle older mobile camera drivers.
+        return navigator.mediaDevices.getUserMedia({ video: true, audio: false }).then(function (videoStream) {
+          videoStream.__frnxupAudioUnavailable = true;
+          return videoStream;
+        }).catch(function () { throw videoError || firstError; });
+      });
+    });
+  }
+  function mediaErrorMessage(error) {
+    var name = error && error.name;
+    if (name === 'NotAllowedError' || name === 'SecurityError' || name === 'PermissionDeniedError') return 'Camera or microphone permission was denied. Allow access in your browser settings and try again.';
+    if (name === 'NotFoundError' || name === 'DevicesNotFoundError') return 'No camera was found. Connect or enable a camera, then try again.';
+    if (name === 'NotReadableError' || name === 'AbortError') return 'Your camera could not start. Close other apps or browser tabs using the camera, then try again.';
+    if (name === 'OverconstrainedError') return 'Your camera does not support the requested video mode. Try again using your phone camera settings.';
+    return 'Frnxup could not start your camera. Check browser permissions and close any other app using the camera.';
+  }
   function enableMedia() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       setFeedback('Camera access requires a secure browser connection. Open Frnxup in Chrome and allow camera permissions.', 'error');
       return;
     }
+    if (state.media && state.media.getVideoTracks && state.media.getVideoTracks().some(function (track) { return track.readyState !== 'ended'; })) {
+      $('fx-live-start').disabled = false;
+      $('fx-live-media-controls').hidden = false;
+      setFeedback('Your camera is already ready.', 'success');
+      return;
+    }
     requestImmersiveMode();
     $('fx-live-enable').disabled = true;
     setFeedback('Requesting camera and microphone permission…');
-    navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: 'user' }, width: { ideal: 720 }, height: { ideal: 1280 }, frameRate: { ideal: 24, max: 30 } },
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
-    }).then(function (stream) {
+    requestHostMedia().then(function (stream) {
+      if (!stream.getVideoTracks || !stream.getVideoTracks().length) throw new Error('No camera track was returned.');
       state.media = stream;
       state.role = 'host';
       state.cameraFacing = 'user';
-      state.micOn = true;
+      state.micOn = stream.getAudioTracks().length > 0;
       state.cameraOn = true;
       state.effectsOn = false;
       setStageVideo(stream, true);
@@ -689,11 +813,10 @@
       $('fx-live-start').disabled = false;
       $('fx-live-enable').querySelector('span').textContent = 'Camera ready';
       syncMediaButtons();
-      setFeedback('Camera ready. Your preview is private until you select Go Live.', 'success');
+      setFeedback(state.micOn ? 'Camera and microphone are ready. Your preview is private until you go live.' : 'Camera is ready. Microphone access was unavailable, so this preview is video-only.', state.micOn ? 'success' : 'info');
     }).catch(function (error) {
       $('fx-live-enable').disabled = false;
-      var reason = error && error.name === 'NotAllowedError' ? 'Camera or microphone permission was denied. Allow access in your browser settings and try again.' : 'Frnxup could not access your camera or microphone. Check that another app is not using them.';
-      setFeedback(reason, 'error');
+      setFeedback(mediaErrorMessage(error), 'error');
     });
   }
   function watchBroadcast(streamId) {
@@ -877,7 +1000,6 @@
     $('fx-live-mic').addEventListener('click', toggleMic);
     $('fx-live-camera').addEventListener('click', toggleCamera);
     $('fx-live-flip').addEventListener('click', switchCamera);
-    $('fx-live-effects').addEventListener('click', toggleEffects);
     $('fx-live-chat-toggle').addEventListener('click', openChat);
     $('fx-live-chat-close').addEventListener('click', closeFloatingPanels);
     $('fx-live-invite-close').addEventListener('click', closeFloatingPanels);
