@@ -64,3 +64,18 @@
 .dark.user-dashboard .fx-action-card b, .dark.user-dashboard .fx-action-card span{color:#d9c0eb}
 .dark.user-dashboard .fx-dashboard-section-title>a{color:#c5a3df}
 html.fx-no-flex-gap .user-dashboard .fx-dashboard-section-title > * + *{margin-left:12px !important;margin-top:12px !important}
+
+
+/* Stable, copyable public profile link on the member dashboard */
+.user-dashboard .fx-profile-link-widget>p{font-size:11px;line-height:1.5;color:#8d7b98;margin:5px 0 10px}
+.user-dashboard .fx-profile-link-control{display:flex;gap:6px;align-items:stretch;min-width:0}
+.user-dashboard .fx-profile-link-control input{width:100%;min-width:0;height:38px;padding:0 9px;border:1px solid #eadff1;border-radius:9px;background:#faf7fc;color:#6f587d;font-size:10px;outline:none}
+.user-dashboard .fx-profile-link-control button,.user-dashboard .fx-profile-link-actions button{border:0;border-radius:9px;background:#eee3f7;color:#795097;padding:0 12px;font-size:10px;font-weight:900;cursor:pointer;white-space:nowrap}
+.user-dashboard .fx-profile-link-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px}
+.user-dashboard .fx-profile-link-actions button{height:32px;background:#8b5cab;color:#fff}
+.user-dashboard #fx-profile-link-status{font-size:9px;color:#845ba1;text-align:right;min-width:0}
+.dark .user-dashboard .fx-profile-link-widget>p{color:var(--muted)}
+.dark .user-dashboard .fx-profile-link-control input{background:var(--surface-2);border-color:var(--line);color:var(--text)}
+.dark .user-dashboard .fx-profile-link-control button{background:var(--surface-2);color:#ddc8ed;border:1px solid var(--line)}
+.dark .user-dashboard .fx-profile-link-actions button{background:#76508f;color:#fff}
+.dark .user-dashboard #fx-profile-link-status{color:#d4b9e5}
