@@ -1,0 +1,107 @@
+/* Shared Frnxup brand wordmark + home Circle heading. */
+:root {
+  --fx-frnxup-wordmark-purple: #762DB8;
+  --fx-frnxup-wordmark-purple-dark: #C7A1EA;
+}
+
+/* Keep the existing official circular F-arrow logo; restyle only its wordmark. */
+.brand-header .brand > .frnxup-brand-wordmark,
+.fx-unified-sidebar .fx-sidebar-brand > .frnxup-brand-wordmark {
+  display: inline-block !important;
+  color: var(--fx-frnxup-wordmark-purple) !important;
+  font-family: Manrope, Inter, system-ui, -apple-system, "Segoe UI", sans-serif !important;
+  font-size: inherit !important;
+  font-style: normal !important;
+  font-weight: 850 !important;
+  letter-spacing: .22em !important;
+  line-height: 1 !important;
+  margin-right: -.22em !important;
+  white-space: nowrap !important;
+  text-decoration: none !important;
+  text-transform: none !important;
+}
+.brand-header .brand { gap: 10px !important; }
+.brand-header .brand > img,
+.fx-unified-sidebar .fx-sidebar-brand > img { flex: 0 0 auto !important; object-fit: contain !important; }
+.dark .brand-header .brand > .frnxup-brand-wordmark,
+.dark .fx-unified-sidebar .fx-sidebar-brand > .frnxup-brand-wordmark {
+  color: var(--fx-frnxup-wordmark-purple-dark) !important;
+}
+@media (max-width: 700px) {
+  .brand-header .brand > .frnxup-brand-wordmark { letter-spacing: .18em !important; margin-right: -.18em !important; }
+  .brand-header .brand { gap: 9px !important; }
+}
+
+/* Compass-led identity for the home feed's Frnxup Circle panel. */
+.fx-home-suggestions-heading { align-items: center !important; }
+.fx-home-suggestions-heading > .fx-home-suggestions-brand {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  align-items: center !important;
+  gap: 13px !important;
+  min-width: 0 !important;
+}
+.fx-home-circle-mark {
+  display: grid !important;
+  place-items: center !important;
+  flex: 0 0 66px !important;
+  width: 66px !important;
+  height: 66px !important;
+  border-radius: 50% !important;
+  background: linear-gradient(145deg, #F8F2FD 0%, #E7D7F6 100%) !important;
+  box-shadow: inset 0 0 0 2px #E2CEF3, 0 3px 10px rgba(98, 48, 145, .10) !important;
+}
+.fx-home-circle-mark svg { display: block !important; width: 52px !important; height: 52px !important; }
+.fx-home-circle-divider {
+  display: block !important;
+  flex: 0 0 2px !important;
+  width: 2px !important;
+  height: 58px !important;
+  border-radius: 2px !important;
+  background: #B78ADD !important;
+}
+.fx-home-suggestions-copy { display: grid !important; gap: 4px !important; min-width: 0 !important; }
+.fx-home-suggestions-copy h2 {
+  margin: 0 !important;
+  color: var(--text, #21142C) !important;
+  font: 850 calc(19px * var(--fx-font-scale, 1))/1.2 Manrope, "DM Sans", sans-serif !important;
+  letter-spacing: -.025em !important;
+  overflow-wrap: anywhere !important;
+}
+.fx-home-circle-wordmark {
+  display: inline-block !important;
+  color: var(--fx-frnxup-wordmark-purple) !important;
+  font-weight: 900 !important;
+  letter-spacing: .11em !important;
+  margin-right: -.11em !important;
+  white-space: nowrap !important;
+}
+.fx-home-suggestions-copy small {
+  color: var(--muted, #776586) !important;
+  font: 500 calc(12px * var(--fx-font-scale, 1))/1.4 "DM Sans", sans-serif !important;
+}
+.fx-home-suggestions-tools { margin-left: auto !important; }
+.dark .fx-home-suggestions-copy h2 { color: var(--text, #FAF7FC) !important; }
+.dark .fx-home-circle-wordmark { color: var(--fx-frnxup-wordmark-purple-dark) !important; }
+.dark .fx-home-circle-mark { background: linear-gradient(145deg, #382246, #291638) !important; box-shadow: inset 0 0 0 2px #68458B, 0 3px 10px rgba(0,0,0,.2) !important; }
+.dark .fx-home-circle-divider { background: #8D61B5 !important; }
+@media (max-width: 700px) {
+  .fx-home-suggestions-heading { gap: 8px !important; }
+  .fx-home-suggestions-heading > .fx-home-suggestions-brand { gap: 9px !important; }
+  .fx-home-circle-mark { flex-basis: 49px !important; width: 49px !important; height: 49px !important; }
+  .fx-home-circle-mark svg { width: 39px !important; height: 39px !important; }
+  .fx-home-circle-divider { height: 44px !important; }
+  .fx-home-suggestions-copy h2 { font-size: calc(16px * var(--fx-font-scale, 1)) !important; }
+  .fx-home-suggestions-copy small { font-size: calc(10px * var(--fx-font-scale, 1)) !important; }
+  .fx-home-suggestions-tools { gap: 4px !important; }
+}
+@media (max-width: 390px) {
+  .fx-home-suggestions-heading > .fx-home-suggestions-brand { gap: 7px !important; }
+  .fx-home-circle-mark { flex-basis: 43px !important; width: 43px !important; height: 43px !important; }
+  .fx-home-circle-mark svg { width: 34px !important; height: 34px !important; }
+  .fx-home-circle-divider { height: 39px !important; }
+  .fx-home-suggestions-copy h2 { font-size: calc(14px * var(--fx-font-scale, 1)) !important; }
+  .fx-home-suggestions-copy small { font-size: calc(9px * var(--fx-font-scale, 1)) !important; }
+  .fx-home-suggestions-arrow { width: 25px !important; height: 25px !important; }
+  .fx-home-suggestions-tools > a { font-size: calc(10px * var(--fx-font-scale, 1)) !important; }
+}
