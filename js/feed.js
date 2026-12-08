@@ -132,7 +132,99 @@ async function appendSponsoredAds(host){
  }catch(_){/* Ads must never prevent the organic feed from rendering. */}
 }
 
-async function safeFeedMediaUrl(path){try{return path?await FX.mediaUrl(path):'';}catch(_){return '';}}
+/* Live Feed media URL resolver.
+   The home feed can contain far more attachments than a profile or Page view.
+   Sign them in batches, cache only until shortly before expiry, and use a small
+   concurrency fallback when the batch endpoint is unavailable. */
+const feedMediaUrlCache=new Map();
+function feedMediaIsRemote(path){return /^(?:https?:|data:|blob:)/i.test(String(path||'').trim());}
+function feedMediaKind(item){
+ const declared=String(item?.media_type||item?.type||'').trim().toLowerCase();
+ const path=String(item?.media_path||item?.path||'').split(/[?#]/,1)[0];
+ if(declared==='video'||declared==='reel'||declared.startsWith('video/')||/\.(?:mp4|m4v|mov|webm|ogv|ogg|3gp|avi|mkv)$/i.test(path))return 'video';
+ return 'image';
+}
+async function safeFeedMediaUrl(path){
+ if(!path)return '';
+ const value=String(path).trim();
+ if(feedMediaIsRemote(value))return value;
+ try{return await FX.mediaUrl(value)||'';}catch(_){return '';}
+}
+async function resolveFeedMediaUrls(paths){
+ const unique=[...new Set((paths||[]).filter(Boolean).map(path=>String(path).trim()))];
+ const resolved=new Map(),now=Date.now(),pending=[];
+ unique.forEach(path=>{
+   if(feedMediaIsRemote(path)){resolved.set(path,path);return;}
+   const cached=feedMediaUrlCache.get(path);
+   if(cached&&cached.expiresAt>now+30000)resolved.set(path,cached.url);
+   else pending.push(path);
+ });
+ const store=(path,url)=>{
+   if(!path||!url)return;
+   resolved.set(path,url);
+   feedMediaUrlCache.set(path,{url,expiresAt:Date.now()+50*60*1000});
+ };
+ for(let start=0;start<pending.length;start+=50){
+   const batch=pending.slice(start,start+50);
+   try{
+     const {data,error}=await FX.client.storage.from('frnxup-media').createSignedUrls(batch,3600);
+     if(error)throw error;
+     (data||[]).forEach((item,index)=>{
+       const path=item?.path||batch[index];
+       const url=item?.signedUrl||item?.signedURL||'';
+       if(!item?.error&&url)store(path,url);
+     });
+   }catch(error){
+     console.warn('Live Feed batch media signing failed; trying individual URLs.',error?.message||error);
+   }
+ }
+ const missing=pending.filter(path=>!resolved.has(path));
+ let cursor=0;
+ const workers=Array.from({length:Math.min(4,missing.length)},async()=>{
+   while(cursor<missing.length){
+     const path=missing[cursor++];
+     const url=await safeFeedMediaUrl(path);
+     if(url)store(path,url);
+   }
+ });
+ await Promise.all(workers);
+ return resolved;
+}
+function feedNativeMediaFallback(media,postId){
+ if(!media?.length)return '';
+ if(media.length===1&&media[0].type==='video')return `<div class="fx-feed-video-card"><video src="${FX.esc(media[0].url)}" controls playsinline preload="metadata" aria-label="Video post"></video></div>`;
+ const tiles=media.slice(0,20).map((item,index)=>{
+   const element=item.type==='video'
+     ? `<video src="${FX.esc(item.url)}" controls playsinline preload="metadata" aria-label="Video ${index+1}" style="display:block;width:100%;height:100%;object-fit:contain;background:#100B15"></video>`
+     : `<img src="${FX.esc(item.url)}" loading="lazy" decoding="async" alt="Photo ${index+1}" style="display:block;width:100%;height:100%;object-fit:contain;background:#F4EFF8">`;
+   return `<div style="position:relative;min-width:0;min-height:180px;aspect-ratio:4/3;overflow:hidden;background:#F4EFF8">${element}</div>`;
+ }).join('');
+ return `<div class="fx-feed-native-media-fallback" style="display:grid;grid-template-columns:repeat(${media.length===1?1:2},minmax(0,1fr));gap:4px;width:100%;margin:10px 0;overflow:hidden">${tiles}</div>`;
+}
+function annotateFeedMediaMarkup(markup,media){
+ let html=String(markup||'');
+ (media||[]).forEach(item=>{
+   if(!item?.url||!item?.path)return;
+   const source=`src="${FX.esc(item.url)}"`,attribute=`data-fx-feed-media-path="${FX.esc(item.path)}"`;
+   html=html.split(source).join(`${attribute} ${source}`);
+ });
+ return html;
+}
+function installFeedMediaRetry(host){
+ if(!host||host.dataset.fxMediaRetryInstalled==='1')return;
+ host.dataset.fxMediaRetryInstalled='1';
+ host.addEventListener('error',async event=>{
+   const element=event.target;
+   if(!element||!(/^(IMG|VIDEO)$/).test(element.tagName||''))return;
+   const path=element.dataset?.fxFeedMediaPath;
+   if(!path||element.dataset.fxFeedMediaRetried==='1')return;
+   element.dataset.fxFeedMediaRetried='1';
+   try{
+     const fresh=await safeFeedMediaUrl(path);
+     if(fresh&&fresh!==element.src)element.src=fresh;
+   }catch(error){console.warn('Live Feed media refresh failed.',error?.message||error);}
+ },true);
+}
 
 async function loadFeed(){
  const host=$('#feed-list');if(!host)return;if(!FX.client){FXStates.render(host,'configuration');return;}if(!FX.user){FXStates.empty(host,{title:'Sign in to see your feed',message:'Posts from friends and communities will appear here.'});return;}
@@ -168,37 +260,66 @@ async function loadFeed(){
  /* Supporting tables decorate the feed; they must not hide the published posts if
     one supporting lookup is unavailable or denied. */
  const mediaByPost=new Map();
- ((mediaRowsResult&&mediaRowsResult.data)||[]).forEach(row=>{if(!mediaByPost.has(row.post_id))mediaByPost.set(row.post_id,[]);mediaByPost.get(row.post_id).push(row)});
- for(const post of data){if(!mediaByPost.has(post.id)&&post.media_path)mediaByPost.set(post.id,[{post_id:post.id,media_path:post.media_path,media_type:post.media_type||'image',sort_order:1}]);}
+ if(mediaRowsResult?.error)console.warn('Live Feed post_media lookup failed; the primary post media_path fallback will be used.',mediaRowsResult.error.message||mediaRowsResult.error);
+ ((mediaRowsResult&&!mediaRowsResult.error&&mediaRowsResult.data)||[]).forEach(row=>{
+   if(!row?.post_id||!row?.media_path)return;
+   if(!mediaByPost.has(row.post_id))mediaByPost.set(row.post_id,[]);
+   mediaByPost.get(row.post_id).push(row);
+ });
+ /* Some older posts only have posts.media_path; others have both the legacy
+    field and post_media rows. Merge by path so the primary attachment is never
+    lost and no duplicate is introduced. */
+ for(const post of data){
+   if(!post.media_path)continue;
+   const items=mediaByPost.get(post.id)||[];
+   if(!items.some(item=>item.media_path===post.media_path)){
+     items.push({id:null,post_id:post.id,media_path:post.media_path,media_type:post.media_type||'image',sort_order:items.length?Math.min(...items.map(item=>Number(item.sort_order)||1))-0.5:1});
+     mediaByPost.set(post.id,items);
+   }
+ }
+ mediaByPost.forEach(items=>items.sort((a,b)=>(Number(a.sort_order)||0)-(Number(b.sort_order)||0)));
  const allMedia=[...mediaByPost.values()].flat();
- const [urls,authorAvatars,pageAvatars]=await Promise.all([Promise.all(allMedia.map(item=>safeFeedMediaUrl(item.media_path))),Promise.all(data.map(post=>post.profiles?.avatar_path?safeFeedMediaUrl(post.profiles.avatar_path):'')),Promise.all(authorPages.map(page=>page.avatar_path?safeFeedMediaUrl(page.avatar_path):''))]);
+ const pathsToSign=[...allMedia.map(item=>item.media_path),...data.map(post=>post.profiles?.avatar_path||''),...authorPages.map(page=>page.avatar_path||'')];
+ const signedUrlMap=await resolveFeedMediaUrls(pathsToSign);
+ const authorAvatars=data.map(post=>post.profiles?.avatar_path?signedUrlMap.get(String(post.profiles.avatar_path).trim())||'':'');
+ const pageAvatars=authorPages.map(page=>page.avatar_path?signedUrlMap.get(String(page.avatar_path).trim())||'':'');
  const pageAvatarMap=new Map((authorPages||[]).map((page,index)=>[page.id,pageAvatars[index]]));
- const urlMap=new Map(allMedia.map((item,index)=>[item.media_path,urls[index]]));
+ const urlMap=new Map(allMedia.map(item=>[item.media_path,signedUrlMap.get(String(item.media_path||'').trim())||'']));
  const polls=(pollResult&&!pollResult.error&&pollResult.data)||[],votes=Object.fromEntries(((voteResult&&!voteResult.error&&voteResult.data)||[]).map(v=>[v.post_id,Number(v.option_index)]));const commentCounts=new Map();((commentsResult&&!commentsResult.error&&commentsResult.data)||[]).forEach(row=>commentCounts.set(row.post_id,(commentCounts.get(row.post_id)||0)+1));let resultRows=[];
  if(polls.length){const {data:r,error:pollResultsError}=await FX.client.rpc('frnxup_poll_results',{p_post_ids:polls.map(x=>x.post_id)});resultRows=pollResultsError?[]:(r||[]);} 
  const pollMap=Object.fromEntries(polls.map(x=>[x.post_id,x]));
  host.innerHTML=await Promise.all(data.map(async (p,postIndex)=>{
    const mine=p.post_reactions?.some(r=>r.user_id===FX.user.id),pResults=resultRows.filter(r=>r.post_id===p.id);
-   const media=(mediaByPost.get(p.id)||[]).map(item=>({id:item.id,url:urlMap.get(item.media_path),type:item.media_type,name:`frnxup-${p.id}-${item.sort_order}.${(item.media_path?.split('.').pop()||(item.media_type==='video'?'mp4':'jpg')).toLowerCase()}`})).filter(item=>item.url);
+   const media=(mediaByPost.get(p.id)||[]).map(item=>{
+     const type=feedMediaKind(item),path=String(item.media_path||''),extension=(path.match(/\.([a-z0-9]{2,6})(?:[?#]|$)/i)||[])[1]||(type==='video'?'mp4':'jpg');
+     return {id:item.id||null,path:item.media_path,url:urlMap.get(item.media_path)||'',type,name:`frnxup-${p.id}-${item.sort_order||1}.${extension.toLowerCase()}`};
+   }).filter(item=>item.url);
    const galleryKey=`post-${p.id}`;
    const page=p.page_id?pageById.get(p.page_id):null;const supportPage=pageByOwner.get(p.user_id)||page;const authorName=p.profiles?.display_name||p.profiles?.username||'Frnxup member';const authorLink=`/Dashboard/profile.html?id=${encodeURIComponent(p.user_id)}`;const avatarUrl=authorAvatars[postIndex];const supportBadge=supportPage?`<a class="fx-post-support-badge" href="/Pages/view.html?slug=${encodeURIComponent(supportPage.slug)}" aria-label="Open ${FX.esc(authorName)}’s Frnxup Page" title="Open Frnxup Page">SUPPORT</a>`:'';
-   const contentType=p.content_type||(media[0]?.type==='video'?'video':media.length?'image':'text');
+   const storedContentType=String(p.content_type||'').toLowerCase();
+   const hasVideo=media.some(item=>item.type==='video');
+   const contentType=media.length?(storedContentType==='reel'&&hasVideo?'reel':hasVideo?'video':'image'):(storedContentType||'text');
    let gallery='';
    if(media.length>1&&media.every(item=>item.id)&&window.FXPostMediaInteractions){
-     gallery=await window.FXPostMediaInteractions.render(media,{scope:'post',parentId:p.id,title:'Photos and videos in post'});
-   }else if(contentType==='reel'&&media[0]?.type==='video'){
+     try{gallery=await window.FXPostMediaInteractions.render(media,{scope:'post',parentId:p.id,title:'Photos and videos in post'})||'';}catch(mediaRenderError){console.warn('Enhanced Live Feed media gallery failed; using the standard media renderer.',mediaRenderError?.message||mediaRenderError);gallery='';}
+   }
+   if(!gallery&&contentType==='reel'&&media[0]?.type==='video'&&media.length===1){
      const isPage=!!page,followId=isPage?page.id:p.user_id,following=isPage?followingPages.has(followId):followingMembers.has(followId),canFollow=isPage?page.owner_user_id!==FX.user.id:p.user_id!==FX.user.id;
      const followButton=canFollow&&!isPage?`<button type="button" class="fx-feed-reel-follow ${following?'following':''}" data-feed-follow-id="${FX.esc(followId)}" data-feed-follow-kind="member" data-feed-following="${following?'1':'0'}">${following?'Following ✓':'Follow'}</button>`:'';
      gallery=`<section class="fx-feed-reel-media"><video data-feed-video="${p.id}" class="fx-feed-auto-video fx-feed-reel-video" src="${FX.esc(media[0].url)}" muted loop playsinline preload="metadata" aria-label="Reel video"></video><div class="fx-feed-reel-shade"></div><button class="fx-feed-video-sound" type="button" data-feed-sound="${p.id}" aria-label="Turn sound on">🔇</button><div class="fx-feed-reel-info"><div class="fx-feed-reel-creator"><b>${FX.esc(authorName)}</b>${supportBadge}${followButton}</div><span>${FX.esc(p.profiles?.username?`@${p.profiles.username}`:'Frnxup creator')}</span>${p.body?captionMarkup(p.body,'reel'):''}<a href="/Reels/index.html?post=${encodeURIComponent(p.id)}">Open full-screen Reels ↗</a></div></section>`;
-   }else if(media.length===1&&media[0]?.type==='video'){
+   }else if(!gallery&&media.length===1&&media[0]?.type==='video'){
      gallery=`<div class="fx-feed-video-card"><video data-feed-video="${p.id}" class="fx-feed-auto-video" src="${FX.esc(media[0].url)}" muted playsinline controls preload="metadata" aria-label="Video post"></video><button type="button" class="fx-feed-video-sound" data-feed-sound="${p.id}" aria-label="Turn sound on">🔇 Sound</button></div>`;
-   }else if(media.length>1){gallery=window.FXMediaTools?.collage(media,galleryKey,'Photos and videos in post')||'';}else if(media.length){gallery=window.FXMediaTools?.collage(media,galleryKey,'Post media')||'';}
+   }else if(!gallery&&media.length){
+     try{gallery=window.FXMediaTools?.collage(media,galleryKey,media.length>1?'Photos and videos in post':'Post media')||'';}catch(mediaCollageError){console.warn('Standard Live Feed media renderer failed.',mediaCollageError?.message||mediaCollageError);gallery='';}
+     if(!gallery)gallery=feedNativeMediaFallback(media,p.id);
+   }
+   gallery=annotateFeedMediaMarkup(gallery,media);
    const isReel=contentType==='reel';
    const shouldCollapseCaption=isReel||contentType==='image'||contentType==='video';
    const postCaption=p.body?(isReel?captionMarkup(p.body,'reel'):shouldCollapseCaption?captionMarkup(p.body):`<div class="post-text">${FX.esc(p.body)}</div>`):'';
    const myReaction=p.post_reactions?.find(reaction=>reaction.user_id===FX.user.id)?.reaction||'';const actions=window.FXPostReactions?.markup(p.id,p.post_reactions||[],commentCounts.get(p.id)||0,actionCounts.get(p.id)||{})||`<div class="post-actions"><button data-comment="${p.id}">Comments</button></div>`;
    return `<article class="card post-card fx-post-card-${FX.esc(contentType)}" data-post="${p.id}" data-owner="${p.user_id}" data-content-type="${FX.esc(contentType)}" data-my-reaction="${FX.esc(myReaction)}"><div class="post-header"><a class="avatar" href="${authorLink}">${avatarUrl?`<img src="${FX.esc(avatarUrl)}" alt="">`:FX.esc(authorName.slice(0,2).toUpperCase())}</a><div class="post-head-copy"><div class="fx-post-author-line"><b><a href="${authorLink}">${FX.esc(authorName)}</a></b>${supportBadge}</div><small>@${FX.esc(p.profiles?.username||'member')} · ${FX.relative(p.created_at)} · ${FX.esc(p.visibility)}</small></div><button class="post-more" data-post-menu="${p.id}" aria-label="Post options" title="Post options">•••</button></div>${p.repost_of?`<div class="repost-label">↻ Reposted from ${FX.esc(repostAuthors.get(p.repost_of)?.display_name||repostAuthors.get(p.repost_of)?.username||'another member')}</div>`:''}${postCaption}${gallery}${pollMarkup(p.id,pollMap[p.id],votes[p.id],pResults)}${actions}</article>`;
- }));window.FXMusicPlayback?.scan(host);await appendSponsoredAds(host);FXStates.loaded(host);setupPostCaptions(host);observeFeedVideos(host);
+ }));installFeedMediaRetry(host);window.FXMusicPlayback?.scan(host);await appendSponsoredAds(host);FXStates.loaded(host);setupPostCaptions(host);observeFeedVideos(host);
 }
 async function createPost(){
  const body=$('#post-content').value.trim(),files=[...($('#post-media').files||[])],visibility=$('#post-visibility').value,msg=$('#post-message'),pollActive=!$('#poll-builder').hidden,question=$('#poll-question').value.trim(),options=[...document.querySelectorAll('.poll-option')].map(x=>x.value.trim()).filter(Boolean),musicTrackId=window.FXMusicLibrary?.selectedId($('#post-modal'))||'';
