@@ -447,6 +447,7 @@
     }));
     if (!isCurrent()) return;
     host.innerHTML = cards.join('');
+    window.FXMusicPlayback?.scan(host);
     FXStates.loaded(host);
   }
 
@@ -804,9 +805,10 @@
     const pollQuestion = $('#poll-question') ? $('#poll-question').value.trim() : '';
     const pollOptions = Array.from(document.querySelectorAll('.poll-option')).map(input => input.value.trim()).filter(Boolean);
     const pageLocation = $('#page-post-modal [data-fx-location-input]')?.value.trim() || '';
+    const musicTrackId = window.FXMusicLibrary?.selectedId($('#page-post-modal')) || '';
     const files = [...$('#page-post-media').files];
     const message = $('#page-post-message');
-    if (!text && !files.length && !pollActive) { message.textContent = 'Write something, add media or create a poll.'; return; }
+    if (!text && !files.length && !pollActive && !musicTrackId) { message.textContent = 'Write something, add media, attach music or create a poll.'; return; }
     if (pollActive && (pollQuestion.length < 3 || pollOptions.length < 2)) { message.textContent = 'Add a poll question and at least two options.'; return; }
     if (files.length > 20 || files.some(file => !file.type.startsWith('image/') && !file.type.startsWith('video/'))) {
       message.textContent = 'Choose up to 20 photos and videos.'; return;
@@ -825,7 +827,7 @@
       }
       const first = uploaded[0] || null;
       const {data:post, error} = await FX.client.from('posts').insert({
-        user_id: FX.user.id, page_id: page.id, body: text || pollQuestion,
+        user_id: FX.user.id, page_id: page.id, body: text || pollQuestion || (musicTrackId ? 'Shared a soundtrack' : ''),
         media_path: first?.media_path || null, media_type: first?.media_type || null,
         visibility: 'public', status: 'published', location_label: pageLocation || null
       }).select('id').single();
@@ -835,6 +837,10 @@
         const {error:mediaError} = await FX.client.from('post_media').insert({post_id:post.id, ...item});
         if (mediaError) throw mediaError;
       }
+      if (musicTrackId) {
+        const {error:musicError} = await FX.client.from('post_music').insert({post_id:post.id,track_id:musicTrackId,added_by:FX.user.id});
+        if (musicError) throw new Error(musicError.message + '. Ensure the Frnxup Music Library migration has been run and this track is licensed for Page posts.');
+      }
       if (pollActive) {
         const expiresAt = new Date(Date.now() + Number($('#poll-duration').value || 7) * 86400000).toISOString();
         const {error:pollError} = await FX.client.from('post_polls').insert({post_id:post.id, question:pollQuestion, options:pollOptions, expires_at:expiresAt});
@@ -842,6 +848,7 @@
       }
       closeModal($('#page-post-modal'));
       $('#page-post-form').reset();
+      window.FXMusicLibrary?.clear($('#page-post-modal'));
       $('#page-post-preview').innerHTML = '';
       showToast(pollActive ? 'Your Page poll has been published.' : 'Your Page post has been published.');
       updateTabUI('all');
