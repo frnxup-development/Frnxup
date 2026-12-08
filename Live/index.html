@@ -26,7 +26,7 @@
   <title>Frnxup Live</title>
   <link rel="icon" href="/Asset/frnxup-mark.svg">
   <link rel="stylesheet" href="/Css/app.legacy.css?v=20261204-support-purple-v1">
-  <link rel="stylesheet" href="/Css/live-broadcast.legacy.css?v=20261208-frnxup-live-controls-v3">
+  <link rel="stylesheet" href="/Css/live-broadcast.legacy.css?v=20261208-frnxup-live-effects-v4">
   <link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
 </head>
 <body class="fx-live-body">
@@ -41,6 +41,7 @@
           <strong>Your Frnxup Live stage</strong>
           <span>Enable your camera to preview your broadcast. Your video will fill this screen.</span>
         </div>
+        <div class="fx-live-effect-overlay" id="fx-live-effect-overlay" data-effect="original" aria-hidden="true"></div>
         <div class="fx-live-stage-vignette" aria-hidden="true"></div>
 
         <header class="fx-live-topbar">
@@ -76,6 +77,9 @@
           </button>
           <button type="button" class="fx-live-icon-control" id="fx-live-flip" aria-label="Flip camera" title="Flip camera">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7V3l-3 3M4 17v4l3-3M5.5 8A7 7 0 0 1 18 6l2 1M18.5 16A7 7 0 0 1 6 18l-2-1"></path></svg><span class="sr-only">Flip front or back camera</span>
+          </button>
+          <button type="button" class="fx-live-icon-control fx-live-effects-control" id="fx-live-effects" aria-label="Open camera effects" title="Camera effects" aria-expanded="false" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 1.6 6.4L20 10l-6.4 1.6L12 18l-1.6-6.4L4 10l6.4-1.6L12 2Z"></path><path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z"></path></svg><span class="sr-only">Camera effects</span>
           </button>
           <button type="button" class="fx-live-icon-control" id="fx-live-chat-toggle" hidden aria-label="Open live comments" title="Live comments" aria-expanded="false">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H7l-4 2 1.2-4.3A7.5 7.5 0 1 1 20 11.5Z"></path><path d="M8 11h8M8 14h5"></path></svg><span class="sr-only">Live comments</span>
@@ -120,6 +124,32 @@
 
         <div class="fx-live-feedback" id="fx-live-feedback" role="status" aria-live="polite"></div>
 
+        <section class="fx-live-effects-card" id="fx-live-effects-card" hidden aria-label="Camera and video effects">
+          <div class="fx-live-sheet-heading">
+            <div><span class="fx-live-eyebrow">LIVE STUDIO</span><h2>Camera effects</h2></div>
+            <button type="button" id="fx-live-effects-close" class="fx-live-sheet-close" aria-label="Close camera effects">×</button>
+          </div>
+          <p class="fx-live-effects-note">Choose a look. Effects are applied to your preview and broadcast.</p>
+          <div class="fx-live-effects-grid" id="fx-live-effects-grid">
+            <button type="button" class="fx-live-effect-option" data-live-effect="original" aria-pressed="true"><span class="fx-live-effect-thumb fx-effect-original">○</span><strong>Original</strong></button>
+            <button type="button" class="fx-live-effect-option" data-live-effect="warm-glow" aria-pressed="false"><span class="fx-live-effect-thumb fx-effect-warm">☀</span><strong>Warm glow</strong></button>
+            <button type="button" class="fx-live-effect-option" data-live-effect="soft-light" aria-pressed="false"><span class="fx-live-effect-thumb fx-effect-soft">✦</span><strong>Soft light</strong></button>
+            <button type="button" class="fx-live-effect-option" data-live-effect="stage-lights" aria-pressed="false"><span class="fx-live-effect-thumb fx-effect-stage">◉</span><strong>Stage lights</strong></button>
+            <button type="button" class="fx-live-effect-option" data-live-effect="christmas-lights" aria-pressed="false"><span class="fx-live-effect-thumb fx-effect-xmas">✧</span><strong>Christmas lights</strong></button>
+            <button type="button" class="fx-live-effect-option" data-live-effect="golden-hour" aria-pressed="false"><span class="fx-live-effect-thumb fx-effect-golden">🌅</span><strong>Golden hour</strong></button>
+            <button type="button" class="fx-live-effect-option" data-live-effect="cool-tone" aria-pressed="false"><span class="fx-live-effect-thumb fx-effect-cool">❄</span><strong>Cool tone</strong></button>
+            <button type="button" class="fx-live-effect-option" data-live-effect="cinematic" aria-pressed="false"><span class="fx-live-effect-thumb fx-effect-cinema">▰</span><strong>Cinematic</strong></button>
+            <button type="button" class="fx-live-effect-option" data-live-effect="vintage" aria-pressed="false"><span class="fx-live-effect-thumb fx-effect-vintage">◷</span><strong>Vintage</strong></button>
+            <button type="button" class="fx-live-effect-option" data-live-effect="black-white" aria-pressed="false"><span class="fx-live-effect-thumb fx-effect-bw">◐</span><strong>Black &amp; white</strong></button>
+            <button type="button" class="fx-live-effect-option" data-live-effect="vivid" aria-pressed="false"><span class="fx-live-effect-thumb fx-effect-vivid">✺</span><strong>Vivid color</strong></button>
+            <button type="button" class="fx-live-effect-option" data-live-effect="dreamy" aria-pressed="false"><span class="fx-live-effect-thumb fx-effect-dreamy">☁</span><strong>Dreamy glow</strong></button>
+            <button type="button" class="fx-live-effect-option" data-live-effect="neon-party" aria-pressed="false"><span class="fx-live-effect-thumb fx-effect-neon">✷</span><strong>Neon party</strong></button>
+            <button type="button" class="fx-live-effect-option" data-live-effect="spotlight" aria-pressed="false"><span class="fx-live-effect-thumb fx-effect-spotlight">◉</span><strong>Spotlight</strong></button>
+            <button type="button" class="fx-live-effect-option" data-live-effect="snowfall" aria-pressed="false"><span class="fx-live-effect-thumb fx-effect-snow">❄</span><strong>Snowfall</strong></button>
+            <button type="button" class="fx-live-effect-option" data-live-effect="low-light" aria-pressed="false"><span class="fx-live-effect-thumb fx-effect-lowlight">☼</span><strong>Low-light boost</strong></button>
+          </div>
+        </section>
+
         <section class="fx-live-chat-card" id="fx-live-chat-card" hidden aria-label="Live chat">
           <div class="fx-live-sheet-heading">
             <div><span class="fx-live-eyebrow">COMMUNITY</span><h2>Live comments</h2></div>
@@ -158,6 +188,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
   <script src="/js/config.legacy.js?v=20261204-support-purple-v1"></script>
   <script src="/js/core.legacy.js?v=20261204-support-purple-v1"></script>
-  <script src="/js/live-broadcast.legacy.js?v=20261208-frnxup-live-controls-v3"></script>
+  <script src="/js/live-broadcast.legacy.js?v=20261208-frnxup-live-effects-v4"></script>
 </body>
 </html>
