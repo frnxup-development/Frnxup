@@ -179,7 +179,7 @@ grant insert, update, delete on public.music_categories, public.music_tracks to 
 -- Public catalogue audio/artwork is available only after a track has passed the
 -- licensing workflow. The private proof bucket is administrator-only.
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
-values ('frnxup-music','frnxup-music',false,31457280,array['audio/mpeg','audio/mp3','audio/mp4','audio/aac','audio/ogg','audio/wav','audio/x-wav','audio/webm','audio/flac','audio/x-m4a','audio/m4a','image/jpeg','image/png','image/webp'))
+values ('frnxup-music','frnxup-music',false,31457280,array['audio/mpeg','audio/mp3','audio/mp4','audio/aac','audio/ogg','audio/wav','audio/x-wav','audio/webm','audio/flac','audio/x-m4a','audio/m4a','image/jpeg','image/png','image/webp'])
 on conflict (id) do update set public=false,file_size_limit=excluded.file_size_limit,allowed_mime_types=excluded.allowed_mime_types;
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 values ('frnxup-music-licenses','frnxup-music-licenses',false,10485760,array['application/pdf','image/jpeg','image/png','image/webp'])
