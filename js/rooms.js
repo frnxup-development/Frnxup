@@ -275,6 +275,7 @@
             </article>`;
         }));
         host.innerHTML = cards.join('');
+        window.FXMusicPlayback?.scan(host);
         FXStates.loaded(host);
         if (wasNearBottom || host.dataset.fxFirstPaint !== 'true') host.scrollTop = host.scrollHeight;
         const linkedMessage = linkedMessageId;
@@ -581,10 +582,11 @@
     const input = $('#room-message');
     let body = input.value.trim();
     const roomLocation = safeSearchTerm($('#room-post-modal [data-fx-location-input]')?.value || '');
+    const musicTrackId = window.FXMusicLibrary?.selectedId($('#room-post-modal')) || '';
     if (roomLocation) body = (body ? body + '\n' : '') + '⌖ ' + roomLocation;
     const mediaInput=$('#room-message-media');
     const files=[...(mediaInput?.files||[])];
-    if (!body && !files.length) return;
+    if (!body && !files.length && !musicTrackId) return;
     if (body.length > 3000) {
       FX.toast('Room messages must be 3,000 characters or fewer.');
       return;
@@ -606,10 +608,11 @@
         uploaded.push({media_path:path,media_type:file.type.startsWith('video/')?'video':'image',sort_order:uploaded.length+1});
       }
       const {data:message,error} = await FX.client.from('room_messages')
-        .insert({ room_id: roomId, user_id: FX.user.id, body:body || 'Shared photos and videos' })
+        .insert({ room_id: roomId, user_id: FX.user.id, body:body || (files.length ? 'Shared photos and videos' : 'Shared a soundtrack') })
         .select('id').single();
       if (error) throw error;
       messageId=message.id;
+      if(musicTrackId){const {error:musicError}=await FX.client.from('room_message_music').insert({room_message_id:messageId,track_id:musicTrackId,added_by:FX.user.id});if(musicError)throw new Error(musicError.message+'. Ensure the Frnxup Music Library migration has been run and this track is licensed for Room use.');}
       if(uploaded.length){
         const rows=uploaded.map(item=>({room_message_id:messageId,...item}));
         const {error:mediaError}=await FX.client.from('room_message_media').insert(rows);
@@ -617,7 +620,7 @@
       }
       input.value = '';
       const roomLocationInput=$('#room-post-modal [data-fx-location-input]');if(roomLocationInput)roomLocationInput.value='';
-      if(mediaInput)mediaInput.value='';
+      if(mediaInput)mediaInput.value='';window.FXMusicLibrary?.clear($('#room-post-modal'));
       if ($('#room-media-preview')) $('#room-media-preview').innerHTML='';
       const roomEditor = $('#room-post-modal');
       if (roomEditor) {

@@ -144,13 +144,7 @@
                 locationInput.focus();
             return;
         }
-        if (action === 'music') {
-            var musicPanel = showPanel(editor, 'music');
-            var musicInput = musicPanel && musicPanel.querySelector('[data-fx-music-file]');
-            if (musicInput)
-                musicInput.click();
-            return;
-        }
+        if (action === 'music') { if (window.FXMusicLibrary && typeof window.FXMusicLibrary.open === 'function') window.FXMusicLibrary.open(editor); else toast('The Frnxup Music Library could not be loaded. Refresh the page and try again.'); return; }
         if (action === 'tag') {
             showPanel(editor, 'tag');
             return;
@@ -250,35 +244,7 @@
             toast('Event details added to this post.');
         }
     });
-    document.addEventListener('change', function (event) {
-        var musicInput = event.target.closest('[data-fx-music-file]');
-        if (!musicInput)
-            return;
-        var editor = closestEditor(musicInput);
-        var file = musicInput.files && musicInput.files[0];
-        if (!editor || !file)
-            return;
-        if (!file.type || file.type.indexOf('audio/') !== 0) {
-            musicInput.value = '';
-            toast('Choose an audio file.');
-            return;
-        }
-        if (file.size > 30 * 1024 * 1024) {
-            musicInput.value = '';
-            toast('Music files must be 30 MB or smaller.');
-            return;
-        }
-        var preview = editor.querySelector('[data-fx-music-preview]');
-        if (!preview) {
-            preview = document.createElement('div');
-            preview.className = 'fx-composer-music-preview';
-            preview.setAttribute('data-fx-music-preview', '');
-            musicInput.parentNode.appendChild(preview);
-        }
-        var url = URL.createObjectURL(file);
-        preview.innerHTML = '<b>Selected music</b><span>' + file.name.replace(/[&<>"']/g, '') + '</span><audio controls preload="metadata" src="' + url + '"></audio>';
-    });
-    document.addEventListener('input', function (event) {
+        document.addEventListener('input', function (event) {
         var textarea = event.target.closest('[data-fx-composer-text]');
         if (!textarea)
             return;

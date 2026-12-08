@@ -45,33 +45,6 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
         if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
     }
 };
-var __values = (this && this.__values) || function(o) {
-    var s = typeof Symbol === "function" && Symbol.iterator, m = s && o[s], i = 0;
-    if (m) return m.call(o);
-    if (o && typeof o.length === "number") return {
-        next: function () {
-            if (o && i >= o.length) o = void 0;
-            return { value: o && o[i++], done: !o };
-        }
-    };
-    throw new TypeError(s ? "Object is not iterable." : "Symbol.iterator is not defined.");
-};
-var __read = (this && this.__read) || function (o, n) {
-    var m = typeof Symbol === "function" && o[Symbol.iterator];
-    if (!m) return o;
-    var i = m.call(o), r, ar = [], e;
-    try {
-        while ((n === void 0 || n-- > 0) && !(r = i.next()).done) ar.push(r.value);
-    }
-    catch (error) { e = { error: error }; }
-    finally {
-        try {
-            if (r && !r.done && (m = i["return"])) m.call(i);
-        }
-        finally { if (e) throw e.error; }
-    }
-    return ar;
-};
 var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     if (pack || arguments.length === 2) for (var i = 0, l = from.length, ar; i < l; i++) {
         if (ar || !(i in from)) {
@@ -231,12 +204,11 @@ var _this = this;
     }
     function loadStatuses() {
         return __awaiter(this, void 0, void 0, function () {
-            var host, _a, data, error, groups, cards, groups_1, groups_1_1, _b, userId, rows, latest, media, _c, name_1, avatar, _d, background, e_1_1;
-            var e_1, _e;
+            var host, _a, data, error, groups, cards, _i, groups_1, _b, userId, rows, latest, media, _c, name_1, avatar, _d, background;
             var _this = this;
-            var _f, _g, _h;
-            return __generator(this, function (_j) {
-                switch (_j.label) {
+            var _e, _f, _g;
+            return __generator(this, function (_h) {
+                switch (_h.label) {
                     case 0:
                         host = $('#status-list');
                         if (!host)
@@ -253,7 +225,7 @@ var _this = this;
                             FXStates.loading(host, { title: 'Loading stories and status', message: 'Checking for new updates from your community.' });
                         return [4 /*yield*/, FX.client.from('statuses').select('id,user_id,text,media_path,media_type,created_at,expires_at,profiles!statuses_user_id_fkey(username,display_name,avatar_path)').gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(60)];
                     case 1:
-                        _a = _j.sent(), data = _a.data, error = _a.error;
+                        _a = _h.sent(), data = _a.data, error = _a.error;
                         if (error) {
                             FXStates.fail(host, error, { retry: loadStatuses });
                             return [2 /*return*/];
@@ -262,54 +234,40 @@ var _this = this;
                         (data || []).forEach(function (row) { if (!groups.has(row.user_id))
                             groups.set(row.user_id, []); groups.get(row.user_id).push(row); });
                         cards = ['<button type="button" class="fx-story-card fx-story-create" data-add-status><span class="fx-story-create-icon">＋</span><span class="fx-story-name">Add to story</span></button>'];
-                        _j.label = 2;
+                        _i = 0, groups_1 = groups;
+                        _h.label = 2;
                     case 2:
-                        _j.trys.push([2, 12, 13, 14]);
-                        groups_1 = __values(groups), groups_1_1 = groups_1.next();
-                        _j.label = 3;
-                    case 3:
-                        if (!!groups_1_1.done) return [3 /*break*/, 11];
-                        _b = __read(groups_1_1.value, 2), userId = _b[0], rows = _b[1];
+                        if (!(_i < groups_1.length)) return [3 /*break*/, 10];
+                        _b = groups_1[_i], userId = _b[0], rows = _b[1];
                         latest = rows[0];
-                        if (!latest.media_path) return [3 /*break*/, 5];
+                        if (!latest.media_path) return [3 /*break*/, 4];
                         return [4 /*yield*/, FX.mediaUrl(latest.media_path)];
+                    case 3:
+                        _c = _h.sent();
+                        return [3 /*break*/, 5];
                     case 4:
-                        _c = _j.sent();
-                        return [3 /*break*/, 6];
-                    case 5:
                         _c = '';
-                        _j.label = 6;
-                    case 6:
+                        _h.label = 5;
+                    case 5:
                         media = _c;
-                        name_1 = ((_f = latest.profiles) === null || _f === void 0 ? void 0 : _f.display_name) || ((_g = latest.profiles) === null || _g === void 0 ? void 0 : _g.username) || 'Frnxup member';
-                        if (!((_h = latest.profiles) === null || _h === void 0 ? void 0 : _h.avatar_path)) return [3 /*break*/, 8];
+                        name_1 = ((_e = latest.profiles) === null || _e === void 0 ? void 0 : _e.display_name) || ((_f = latest.profiles) === null || _f === void 0 ? void 0 : _f.username) || 'Frnxup member';
+                        if (!((_g = latest.profiles) === null || _g === void 0 ? void 0 : _g.avatar_path)) return [3 /*break*/, 7];
                         return [4 /*yield*/, FX.mediaUrl(latest.profiles.avatar_path)];
+                    case 6:
+                        _d = _h.sent();
+                        return [3 /*break*/, 8];
                     case 7:
-                        _d = _j.sent();
-                        return [3 /*break*/, 9];
-                    case 8:
                         _d = '';
-                        _j.label = 9;
-                    case 9:
+                        _h.label = 8;
+                    case 8:
                         avatar = _d;
                         background = media && latest.media_type === 'image' ? " style=\"background-image:linear-gradient(0deg,#170F20CC,transparent 65%),url('".concat(FX.esc(media), "')\"") : '';
                         cards.push("<button type=\"button\" class=\"fx-story-card\" data-story-user=\"".concat(FX.esc(userId), "\"").concat(background, ">").concat(latest.media_type === 'video' && media ? '<span class="fx-story-play">▶</span>' : '', "<span class=\"fx-story-count\">").concat(rows.length, "</span>").concat(avatar ? "<img class=\"fx-story-avatar\" src=\"".concat(FX.esc(avatar), "\" alt=\"\">") : "<span class=\"fx-story-avatar fx-story-initial\">".concat(FX.esc(name_1.slice(0, 1).toUpperCase()), "</span>"), "<span class=\"fx-story-name\">").concat(FX.esc(name_1), "</span></button>"));
-                        _j.label = 10;
+                        _h.label = 9;
+                    case 9:
+                        _i++;
+                        return [3 /*break*/, 2];
                     case 10:
-                        groups_1_1 = groups_1.next();
-                        return [3 /*break*/, 3];
-                    case 11: return [3 /*break*/, 14];
-                    case 12:
-                        e_1_1 = _j.sent();
-                        e_1 = { error: e_1_1 };
-                        return [3 /*break*/, 14];
-                    case 13:
-                        try {
-                            if (groups_1_1 && !groups_1_1.done && (_e = groups_1.return)) _e.call(groups_1);
-                        }
-                        finally { if (e_1) throw e_1.error; }
-                        return [7 /*endfinally*/];
-                    case 14:
                         host.innerHTML = "<div class=\"fx-story-row\">".concat(cards.join(''), "</div>");
                         FXStates.loaded(host);
                         host.onclick = function (event) {
@@ -373,7 +331,7 @@ var _this = this;
         var _a;
         if (feedMediaObserver)
             feedMediaObserver.disconnect();
-        var videos = __spreadArray([], __read(host.querySelectorAll('[data-feed-video]')), false);
+        var videos = __spreadArray([], host.querySelectorAll('[data-feed-video]'), true);
         if (!videos.length)
             return;
         var reduced = (_a = window.matchMedia) === null || _a === void 0 ? void 0 : _a.call(window, '(prefers-reduced-motion: reduce)').matches;
@@ -398,7 +356,7 @@ var _this = this;
         return "<div class=\"post-text fx-post-caption is-collapsed\" data-post-caption><span class=\"fx-caption-text\">".concat(safe, "</span><button type=\"button\" class=\"fx-caption-toggle\" data-caption-toggle hidden>See all</button></div>");
     }
     function setupPostCaptions(host) {
-        var captions = __spreadArray([], __read(host.querySelectorAll('[data-post-caption]')), false);
+        var captions = __spreadArray([], host.querySelectorAll('[data-post-caption]'), true);
         if (!captions.length)
             return;
         var measure = function () { return captions.forEach(function (caption) {
@@ -476,7 +434,7 @@ var _this = this;
                             children[insertAt].insertAdjacentHTML('beforebegin', nodes);
                         else
                             host.insertAdjacentHTML('beforeend', nodes);
-                        adNodes = __spreadArray([], __read(host.querySelectorAll('[data-ad-card]')), false).filter(function (n) { return n.dataset.adTracked !== '1'; });
+                        adNodes = __spreadArray([], host.querySelectorAll('[data-ad-card]'), true).filter(function (n) { return n.dataset.adTracked !== '1'; });
                         if ('IntersectionObserver' in window) {
                             observer_1 = new IntersectionObserver(function (entries) { return entries.forEach(function (entry) { if (entry.isIntersecting) {
                                 var el = entry.target;
@@ -501,10 +459,9 @@ var _this = this;
     }
     function loadFeed() {
         return __awaiter(this, void 0, void 0, function () {
-            var host, q, _a, fs, friendshipError, ids_1, _b, data, error, ids, authorIds, _c, authorPages, authorPagesError, pageById, pageByOwner, memberFollowIds, pageFollowIds, followingMembers, followingPages, result, result, ids2, repostIds, repostAuthors, _d, originals, originalError, _e, mediaRowsResult, pollResult, voteResult, commentsResult, actionCounts, dependentError, mediaByPost, data_1, data_1_1, post, allMedia, _f, urls, authorAvatars, pageAvatars, pageAvatarMap, urlMap, polls, votes, commentCounts, resultRows, _g, r, pollResultsError, pollMap, _h;
-            var e_2, _j;
+            var host, q, _a, fs, friendshipError, ids_1, _b, data, error, ids, authorIds, _c, authorPages, authorPagesError, pageById, pageByOwner, memberFollowIds, pageFollowIds, followingMembers, followingPages, result, result, ids2, repostIds, repostAuthors, _d, originals, originalError, _e, mediaRowsResult, pollResult, voteResult, commentsResult, actionCounts, dependentError, mediaByPost, _i, data_1, post, allMedia, _f, urls, authorAvatars, pageAvatars, pageAvatarMap, urlMap, polls, votes, commentCounts, resultRows, _g, r, pollResultsError, pollMap, _h;
             var _this = this;
-            var _k, _l;
+            var _j, _k, _l;
             return __generator(this, function (_m) {
                 switch (_m.label) {
                     case 0:
@@ -551,7 +508,7 @@ var _this = this;
                             return [2 /*return*/];
                         }
                         ids = data.map(function (p) { return p.id; });
-                        authorIds = __spreadArray([], __read(new Set(data.map(function (p) { return p.user_id; }).filter(Boolean))), false);
+                        authorIds = __spreadArray([], new Set(data.map(function (p) { return p.user_id; }).filter(Boolean)), true);
                         return [4 /*yield*/, FX.client.from('frnxup_pages').select('id,owner_user_id,name,slug,avatar_path,status,is_primary,visibility_mode').in('owner_user_id', authorIds).eq('status', 'active').eq('visibility_mode', 'public').order('created_at', { ascending: false })];
                     case 4:
                         _c = _m.sent(), authorPages = _c.data, authorPagesError = _c.error;
@@ -561,9 +518,9 @@ var _this = this;
                         }
                         pageById = new Map((authorPages || []).map(function (x) { return [x.id, x]; }));
                         pageByOwner = new Map();
-                        __spreadArray([], __read((authorPages || [])), false).sort(function (a, b) { return Number(!!b.is_primary) - Number(!!a.is_primary); }).forEach(function (x) { if (!pageByOwner.has(x.owner_user_id))
+                        __spreadArray([], (authorPages || []), true).sort(function (a, b) { return Number(!!b.is_primary) - Number(!!a.is_primary); }).forEach(function (x) { if (!pageByOwner.has(x.owner_user_id))
                             pageByOwner.set(x.owner_user_id, x); });
-                        memberFollowIds = authorIds.filter(function (id) { return id !== FX.user.id; }), pageFollowIds = __spreadArray([], __read(new Set(data.map(function (post) { return post.page_id; }).filter(Boolean))), false);
+                        memberFollowIds = authorIds.filter(function (id) { return id !== FX.user.id; }), pageFollowIds = __spreadArray([], new Set(data.map(function (post) { return post.page_id; }).filter(Boolean)), true);
                         followingMembers = new Set(), followingPages = new Set();
                         if (!memberFollowIds.length) return [3 /*break*/, 6];
                         return [4 /*yield*/, FX.client.from('user_follows').select('following_id').eq('follower_id', FX.user.id).in('following_id', memberFollowIds)];
@@ -582,7 +539,7 @@ var _this = this;
                         _m.label = 8;
                     case 8:
                         ids2 = ids;
-                        repostIds = __spreadArray([], __read(new Set(data.map(function (p) { return p.repost_of; }).filter(Boolean))), false);
+                        repostIds = __spreadArray([], new Set(data.map(function (p) { return p.repost_of; }).filter(Boolean)), true);
                         repostAuthors = new Map();
                         if (!repostIds.length) return [3 /*break*/, 10];
                         return [4 /*yield*/, FX.client.from('posts').select('id,profiles!posts_user_id_fkey(username,display_name)').in('id', repostIds)];
@@ -599,11 +556,11 @@ var _this = this;
                             FX.client.from('post_polls').select('post_id,question,options,expires_at').in('post_id', ids),
                             FX.client.from('poll_votes').select('post_id,option_index').eq('user_id', FX.user.id).in('post_id', ids),
                             FX.client.from('post_comments').select('post_id').in('post_id', ids).eq('status', 'published'),
-                            ((_k = window.FXPostReactions) === null || _k === void 0 ? void 0 : _k.loadCounts(ids)) || Promise.resolve(new Map())
+                            ((_j = window.FXPostReactions) === null || _j === void 0 ? void 0 : _j.loadCounts(ids)) || Promise.resolve(new Map())
                         ])];
                     case 11:
-                        _e = __read.apply(void 0, [_m.sent(), 5]), mediaRowsResult = _e[0], pollResult = _e[1], voteResult = _e[2], commentsResult = _e[3], actionCounts = _e[4];
-                        dependentError = (_l = [mediaRowsResult, pollResult, voteResult, commentsResult].find(function (result) { return result === null || result === void 0 ? void 0 : result.error; })) === null || _l === void 0 ? void 0 : _l.error;
+                        _e = _m.sent(), mediaRowsResult = _e[0], pollResult = _e[1], voteResult = _e[2], commentsResult = _e[3], actionCounts = _e[4];
+                        dependentError = (_k = [mediaRowsResult, pollResult, voteResult, commentsResult].find(function (result) { return result === null || result === void 0 ? void 0 : result.error; })) === null || _k === void 0 ? void 0 : _k.error;
                         if (dependentError) {
                             FXStates.fail(host, dependentError, { retry: loadFeed, title: 'Post media or poll information could not be loaded' });
                             return [2 /*return*/];
@@ -611,24 +568,15 @@ var _this = this;
                         mediaByPost = new Map();
                         (mediaRowsResult.data || []).forEach(function (row) { if (!mediaByPost.has(row.post_id))
                             mediaByPost.set(row.post_id, []); mediaByPost.get(row.post_id).push(row); });
-                        try {
-                            for (data_1 = __values(data), data_1_1 = data_1.next(); !data_1_1.done; data_1_1 = data_1.next()) {
-                                post = data_1_1.value;
-                                if (!mediaByPost.has(post.id) && post.media_path)
-                                    mediaByPost.set(post.id, [{ post_id: post.id, media_path: post.media_path, media_type: post.media_type || 'image', sort_order: 1 }]);
-                            }
+                        for (_i = 0, data_1 = data; _i < data_1.length; _i++) {
+                            post = data_1[_i];
+                            if (!mediaByPost.has(post.id) && post.media_path)
+                                mediaByPost.set(post.id, [{ post_id: post.id, media_path: post.media_path, media_type: post.media_type || 'image', sort_order: 1 }]);
                         }
-                        catch (e_2_1) { e_2 = { error: e_2_1 }; }
-                        finally {
-                            try {
-                                if (data_1_1 && !data_1_1.done && (_j = data_1.return)) _j.call(data_1);
-                            }
-                            finally { if (e_2) throw e_2.error; }
-                        }
-                        allMedia = __spreadArray([], __read(mediaByPost.values()), false).flat();
+                        allMedia = __spreadArray([], mediaByPost.values(), true).flat();
                         return [4 /*yield*/, Promise.all([Promise.all(allMedia.map(function (item) { return FX.mediaUrl(item.media_path); })), Promise.all(data.map(function (post) { var _a; return ((_a = post.profiles) === null || _a === void 0 ? void 0 : _a.avatar_path) ? FX.mediaUrl(post.profiles.avatar_path) : ''; })), Promise.all((authorPages || []).map(function (page) { return page.avatar_path ? FX.mediaUrl(page.avatar_path) : ''; }))])];
                     case 12:
-                        _f = __read.apply(void 0, [_m.sent(), 3]), urls = _f[0], authorAvatars = _f[1], pageAvatars = _f[2];
+                        _f = _m.sent(), urls = _f[0], authorAvatars = _f[1], pageAvatars = _f[2];
                         pageAvatarMap = new Map((authorPages || []).map(function (page, index) { return [page.id, pageAvatars[index]]; }));
                         urlMap = new Map(allMedia.map(function (item, index) { return [item.media_path, urls[index]]; }));
                         polls = pollResult.data || [], votes = Object.fromEntries((voteResult.data || []).map(function (v) { return [v.post_id, Number(v.option_index)]; }));
@@ -698,6 +646,7 @@ var _this = this;
                             }); }))];
                     case 15:
                         _h.innerHTML = _m.sent();
+                        (_l = window.FXMusicPlayback) === null || _l === void 0 ? void 0 : _l.scan(host);
                         return [4 /*yield*/, appendSponsoredAds(host)];
                     case 16:
                         _m.sent();
@@ -711,15 +660,14 @@ var _this = this;
     }
     function createPost() {
         return __awaiter(this, void 0, void 0, function () {
-            var body, files, visibility, msg, pollActive, question, options, submit, uploaded, postId, files_1, files_1_1, file, path, e_3_1, first, activePageId, _a, post, error, uploaded_1, uploaded_1_1, item, mediaError, e_4_1, expiry, pollError, uploadPreview, postEditor, e_5;
-            var e_3, _b, e_4, _c;
-            var _d, _e;
-            return __generator(this, function (_f) {
-                switch (_f.label) {
+            var body, files, visibility, msg, pollActive, question, options, musicTrackId, submit, uploaded, postId, _i, files_1, file, path, first, activePageId, _a, post, error, _b, uploaded_1, item, mediaError, musicError, expiry, pollError, uploadPreview, postEditor, e_1;
+            var _c, _d, _e, _f;
+            return __generator(this, function (_g) {
+                switch (_g.label) {
                     case 0:
-                        body = $('#post-content').value.trim(), files = __spreadArray([], __read(($('#post-media').files || [])), false), visibility = $('#post-visibility').value, msg = $('#post-message'), pollActive = !$('#poll-builder').hidden, question = $('#poll-question').value.trim(), options = __spreadArray([], __read(document.querySelectorAll('.poll-option')), false).map(function (x) { return x.value.trim(); }).filter(Boolean);
-                        if (!body && !files.length && !pollActive) {
-                            FX.setMessage(msg, 'Write something, attach media or create a poll.', 'error');
+                        body = $('#post-content').value.trim(), files = __spreadArray([], ($('#post-media').files || []), true), visibility = $('#post-visibility').value, msg = $('#post-message'), pollActive = !$('#poll-builder').hidden, question = $('#poll-question').value.trim(), options = __spreadArray([], document.querySelectorAll('.poll-option'), true).map(function (x) { return x.value.trim(); }).filter(Boolean), musicTrackId = ((_c = window.FXMusicLibrary) === null || _c === void 0 ? void 0 : _c.selectedId($('#post-modal'))) || '';
+                        if (!body && !files.length && !pollActive && !musicTrackId) {
+                            FX.setMessage(msg, 'Write something, attach media, add music or create a poll.', 'error');
                             return [2 /*return*/];
                         }
                         if (pollActive && (question.length < 3 || options.length < 2)) {
@@ -739,87 +687,68 @@ var _this = this;
                         if ($('#publish-post-top'))
                             $('#publish-post-top').disabled = true;
                         uploaded = [], postId = null;
-                        _f.label = 1;
+                        _g.label = 1;
                     case 1:
-                        _f.trys.push([1, 22, 27, 28]);
-                        _f.label = 2;
+                        _g.trys.push([1, 16, 21, 22]);
+                        _i = 0, files_1 = files;
+                        _g.label = 2;
                     case 2:
-                        _f.trys.push([2, 7, 8, 9]);
-                        files_1 = __values(files), files_1_1 = files_1.next();
-                        _f.label = 3;
-                    case 3:
-                        if (!!files_1_1.done) return [3 /*break*/, 6];
-                        file = files_1_1.value;
+                        if (!(_i < files_1.length)) return [3 /*break*/, 5];
+                        file = files_1[_i];
                         return [4 /*yield*/, FX.upload(file, 'posts')];
-                    case 4:
-                        path = _f.sent();
+                    case 3:
+                        path = _g.sent();
                         uploaded.push({ media_path: path, media_type: file.type.startsWith('video/') ? 'video' : 'image', sort_order: uploaded.length + 1 });
-                        _f.label = 5;
+                        _g.label = 4;
+                    case 4:
+                        _i++;
+                        return [3 /*break*/, 2];
                     case 5:
-                        files_1_1 = files_1.next();
-                        return [3 /*break*/, 3];
-                    case 6: return [3 /*break*/, 9];
-                    case 7:
-                        e_3_1 = _f.sent();
-                        e_3 = { error: e_3_1 };
-                        return [3 /*break*/, 9];
-                    case 8:
-                        try {
-                            if (files_1_1 && !files_1_1.done && (_b = files_1.return)) _b.call(files_1);
-                        }
-                        finally { if (e_3) throw e_3.error; }
-                        return [7 /*endfinally*/];
-                    case 9:
                         first = uploaded[0] || null;
                         activePageId = FX.activePageId();
-                        return [4 /*yield*/, FX.client.from('posts').insert({ user_id: FX.user.id, page_id: activePageId, body: body || question, media_path: (first === null || first === void 0 ? void 0 : first.media_path) || null, media_type: (first === null || first === void 0 ? void 0 : first.media_type) || null, content_type: !uploaded.length ? 'text' : (first === null || first === void 0 ? void 0 : first.media_type) === 'video' ? 'video' : 'image', visibility: visibility, location_label: $('#post-location-label').value.trim() || null }).select('id').single()];
-                    case 10:
-                        _a = _f.sent(), post = _a.data, error = _a.error;
+                        return [4 /*yield*/, FX.client.from('posts').insert({ user_id: FX.user.id, page_id: activePageId, body: body || question || (musicTrackId ? 'Shared a soundtrack' : ''), media_path: (first === null || first === void 0 ? void 0 : first.media_path) || null, media_type: (first === null || first === void 0 ? void 0 : first.media_type) || null, content_type: !uploaded.length ? 'text' : (first === null || first === void 0 ? void 0 : first.media_type) === 'video' ? 'video' : 'image', visibility: visibility, location_label: $('#post-location-label').value.trim() || null }).select('id').single()];
+                    case 6:
+                        _a = _g.sent(), post = _a.data, error = _a.error;
                         if (error)
                             throw error;
                         postId = post.id;
-                        _f.label = 11;
-                    case 11:
-                        _f.trys.push([11, 16, 17, 18]);
-                        uploaded_1 = __values(uploaded), uploaded_1_1 = uploaded_1.next();
-                        _f.label = 12;
-                    case 12:
-                        if (!!uploaded_1_1.done) return [3 /*break*/, 15];
-                        item = uploaded_1_1.value;
+                        _b = 0, uploaded_1 = uploaded;
+                        _g.label = 7;
+                    case 7:
+                        if (!(_b < uploaded_1.length)) return [3 /*break*/, 10];
+                        item = uploaded_1[_b];
                         return [4 /*yield*/, FX.client.from('post_media').insert(__assign({ post_id: post.id }, item))];
-                    case 13:
-                        mediaError = (_f.sent()).error;
+                    case 8:
+                        mediaError = (_g.sent()).error;
                         if (mediaError)
                             throw new Error("".concat(mediaError.message, ". Ensure the post-photo migration has been run in Supabase."));
-                        _f.label = 14;
-                    case 14:
-                        uploaded_1_1 = uploaded_1.next();
-                        return [3 /*break*/, 12];
-                    case 15: return [3 /*break*/, 18];
-                    case 16:
-                        e_4_1 = _f.sent();
-                        e_4 = { error: e_4_1 };
-                        return [3 /*break*/, 18];
-                    case 17:
-                        try {
-                            if (uploaded_1_1 && !uploaded_1_1.done && (_c = uploaded_1.return)) _c.call(uploaded_1);
-                        }
-                        finally { if (e_4) throw e_4.error; }
-                        return [7 /*endfinally*/];
-                    case 18:
-                        if (!pollActive) return [3 /*break*/, 20];
+                        _g.label = 9;
+                    case 9:
+                        _b++;
+                        return [3 /*break*/, 7];
+                    case 10:
+                        if (!musicTrackId) return [3 /*break*/, 12];
+                        return [4 /*yield*/, FX.client.from('post_music').insert({ post_id: post.id, track_id: musicTrackId, added_by: FX.user.id })];
+                    case 11:
+                        musicError = (_g.sent()).error;
+                        if (musicError)
+                            throw new Error("".concat(musicError.message, ". Ensure the Frnxup Music Library migration has been run and this track is licensed for use."));
+                        _g.label = 12;
+                    case 12:
+                        if (!pollActive) return [3 /*break*/, 14];
                         expiry = new Date(Date.now() + Number($('#poll-duration').value) * 86400000).toISOString();
                         return [4 /*yield*/, FX.client.from('post_polls').insert({ post_id: post.id, question: question, options: options, expires_at: expiry })];
-                    case 19:
-                        pollError = (_f.sent()).error;
+                    case 13:
+                        pollError = (_g.sent()).error;
                         if (pollError)
                             throw pollError;
-                        _f.label = 20;
-                    case 20:
+                        _g.label = 14;
+                    case 14:
                         $('#post-modal').classList.remove('open');
                         document.body.classList.remove('fx-create-post-open');
                         $('#post-content').value = '';
                         $('#post-media').value = '';
+                        (_d = window.FXMusicLibrary) === null || _d === void 0 ? void 0 : _d.clear($('#post-modal'));
                         $('#post-location-label').value = '';
                         $('#poll-question').value = '';
                         document.querySelectorAll('.poll-option').forEach(function (x) { return x.value = ''; });
@@ -829,7 +758,7 @@ var _this = this;
                             uploadPreview.innerHTML = '';
                         postEditor = $('#post-modal');
                         postEditor.querySelectorAll('[data-fx-composer-panel]').forEach(function (panel) { return panel.hidden = true; });
-                        (_d = postEditor.querySelector('[data-fx-composer-details]')) === null || _d === void 0 ? void 0 : _d.setAttribute('hidden', '');
+                        (_e = postEditor.querySelector('[data-fx-composer-details]')) === null || _e === void 0 ? void 0 : _e.setAttribute('hidden', '');
                         postEditor.querySelectorAll('[data-fx-meta-tagged-people],[data-fx-meta-feeling],[data-fx-meta-event-title],[data-fx-meta-event-date],[data-fx-meta-event-location],[data-fx-meta-background]').forEach(function (input) { return input.value = ''; });
                         postEditor.querySelectorAll('[data-fx-tag-list]').forEach(function (host) { return host.innerHTML = ''; });
                         postEditor.querySelectorAll('[data-fx-tag-input],[data-fx-event-title],[data-fx-event-date],[data-fx-event-location]').forEach(function (input) { return input.value = ''; });
@@ -838,34 +767,34 @@ var _this = this;
                         postEditor.querySelectorAll('[data-post-bg]').forEach(function (button, index) { return button.classList.toggle('is-active', index === 0); });
                         $('#post-content-count').textContent = '0';
                         FX.toast(uploaded.length > 1 ? 'Your photo and video post has been published.' : pollActive ? 'Your poll has been published.' : 'Your post has been published.');
-                        ((_e = msg.nextElementSibling) === null || _e === void 0 ? void 0 : _e.matches('[data-fx-upload-state-slot]')) && msg.nextElementSibling.remove();
+                        ((_f = msg.nextElementSibling) === null || _f === void 0 ? void 0 : _f.matches('[data-fx-upload-state-slot]')) && msg.nextElementSibling.remove();
                         msg.textContent = '';
                         return [4 /*yield*/, loadFeed()];
-                    case 21:
-                        _f.sent();
-                        return [3 /*break*/, 28];
-                    case 22:
-                        e_5 = _f.sent();
-                        if (!postId) return [3 /*break*/, 24];
+                    case 15:
+                        _g.sent();
+                        return [3 /*break*/, 22];
+                    case 16:
+                        e_1 = _g.sent();
+                        if (!postId) return [3 /*break*/, 18];
                         return [4 /*yield*/, FX.client.from('posts').delete().eq('id', postId)];
-                    case 23:
-                        _f.sent();
-                        _f.label = 24;
-                    case 24:
-                        if (!uploaded.length) return [3 /*break*/, 26];
+                    case 17:
+                        _g.sent();
+                        _g.label = 18;
+                    case 18:
+                        if (!uploaded.length) return [3 /*break*/, 20];
                         return [4 /*yield*/, FX.client.storage.from('frnxup-media').remove(uploaded.map(function (x) { return x.media_path; }))];
-                    case 25:
-                        _f.sent();
-                        _f.label = 26;
-                    case 26:
-                        FXStates.failUpload(msg, e_5, { retry: createPost });
-                        return [3 /*break*/, 28];
-                    case 27:
+                    case 19:
+                        _g.sent();
+                        _g.label = 20;
+                    case 20:
+                        FXStates.failUpload(msg, e_1, { retry: createPost });
+                        return [3 /*break*/, 22];
+                    case 21:
                         submit.disabled = false;
                         if ($('#publish-post-top'))
                             $('#publish-post-top').disabled = false;
                         return [7 /*endfinally*/];
-                    case 28: return [2 /*return*/];
+                    case 22: return [2 /*return*/];
                 }
             });
         });
@@ -893,7 +822,7 @@ var _this = this;
         window.FXCamera.open({ mode: mode, onFile: setCapturedPostFile });
     }
     function createStatus() {
-        return __awaiter(this, void 0, void 0, function () { var body, file, path, kind, expires, error, preview, msg, e_6; var _a; return __generator(this, function (_b) {
+        return __awaiter(this, void 0, void 0, function () { var body, file, path, kind, expires, error, preview, msg, e_2; var _a; return __generator(this, function (_b) {
             switch (_b.label) {
                 case 0:
                     body = $('#status-text').value.trim(), file = $('#status-media').files[0];
@@ -931,8 +860,8 @@ var _this = this;
                     loadStatuses();
                     return [3 /*break*/, 6];
                 case 5:
-                    e_6 = _b.sent();
-                    FXStates.failUpload('#status-message', e_6, { retry: createStatus });
+                    e_2 = _b.sent();
+                    FXStates.failUpload('#status-message', e_2, { retry: createStatus });
                     return [3 /*break*/, 6];
                 case 6: return [2 /*return*/];
             }
@@ -1000,7 +929,7 @@ var _this = this;
                 case 6:
                     next_1 = '/Auth/index.html?next=' + encodeURIComponent(location.pathname + location.search);
                     [['#suggestions', 'Sign in to see people you may know'], ['#status-list', 'Sign in to see status updates'], ['#feed-list', 'Sign in to see your feed']].forEach(function (_a) {
-                        var _b = __read(_a, 2), selector = _b[0], title = _b[1];
+                        var selector = _a[0], title = _a[1];
                         var host = $(selector);
                         if (host)
                             FXStates.render(host, 'auth', { title: title, message: 'This Frnxup feature is available after you sign in.', href: next_1 });
