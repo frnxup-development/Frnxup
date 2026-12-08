@@ -132,6 +132,8 @@ async function appendSponsoredAds(host){
  }catch(_){/* Ads must never prevent the organic feed from rendering. */}
 }
 
+async function safeFeedMediaUrl(path){try{return path?await FX.mediaUrl(path):'';}catch(_){return '';}}
+
 async function loadFeed(){
  const host=$('#feed-list');if(!host)return;if(!FX.client){FXStates.render(host,'configuration');return;}if(!FX.user){FXStates.empty(host,{title:'Sign in to see your feed',message:'Posts from friends and communities will appear here.'});return;}
  if(host.dataset.fxHasContent!=='true')FXStates.loading(host,{title:'Loading your feed',message:'Fetching the latest posts from your Frnxup community.'});
@@ -148,32 +150,32 @@ async function loadFeed(){
  if(error){FXStates.fail(host,error,{retry:loadFeed});return;}
  if(!data?.length){FXStates.empty(host,{title:'Your feed is waiting for its first post',message:'There are no posts to show right now. Share something or connect with more people.'});return;}
  const ids=data.map(p=>p.id);const authorIds=[...new Set(data.map(p=>p.user_id).filter(Boolean))];
- const {data:authorPages,error:authorPagesError}=await FX.client.from('frnxup_pages').select('id,owner_user_id,name,slug,avatar_path,status,is_primary,visibility_mode').in('owner_user_id',authorIds).eq('status','active').eq('visibility_mode','public').order('created_at',{ascending:false});
- if(authorPagesError){FXStates.fail(host,authorPagesError,{retry:loadFeed,title:'Page identity information could not be loaded'});return;}
+ const {data:authorPagesData,error:authorPagesError}=await FX.client.from('frnxup_pages').select('id,owner_user_id,name,slug,avatar_path,status,is_primary,visibility_mode').in('owner_user_id',authorIds).eq('status','active').eq('visibility_mode','public').order('created_at',{ascending:false});
+ const authorPages=authorPagesError?[]:(authorPagesData||[]);
  const pageById=new Map((authorPages||[]).map(x=>[x.id,x]));const pageByOwner=new Map();[...(authorPages||[])].sort((a,b)=>Number(!!b.is_primary)-Number(!!a.is_primary)).forEach(x=>{if(!pageByOwner.has(x.owner_user_id))pageByOwner.set(x.owner_user_id,x)});
  const memberFollowIds=authorIds.filter(id=>id!==FX.user.id),pageFollowIds=[...new Set(data.map(post=>post.page_id).filter(Boolean))];let followingMembers=new Set(),followingPages=new Set();
  if(memberFollowIds.length){const result=await FX.client.from('user_follows').select('following_id').eq('follower_id',FX.user.id).in('following_id',memberFollowIds);if(!result.error)followingMembers=new Set((result.data||[]).map(row=>row.following_id));}
  if(pageFollowIds.length){const result=await FX.client.from('frnxup_page_followers').select('page_id').eq('user_id',FX.user.id).in('page_id',pageFollowIds);if(!result.error)followingPages=new Set((result.data||[]).map(row=>row.page_id));}
  const ids2=ids;const repostIds=[...new Set(data.map(p=>p.repost_of).filter(Boolean))];let repostAuthors=new Map();
- if(repostIds.length){const {data:originals,error:originalError}=await FX.client.from('posts').select('id,profiles!posts_user_id_fkey(username,display_name)').in('id',repostIds);if(originalError){FXStates.fail(host,originalError,{retry:loadFeed,title:'Reposted content could not be loaded'});return;}repostAuthors=new Map((originals||[]).map(x=>[x.id,x.profiles]));}
+ if(repostIds.length){const {data:originals}=await FX.client.from('posts').select('id,profiles!posts_user_id_fkey(username,display_name)').in('id',repostIds);repostAuthors=new Map((originals||[]).map(x=>[x.id,x.profiles]));}
  const [mediaRowsResult,pollResult,voteResult,commentsResult,actionCounts]=await Promise.all([
    FX.client.from('post_media').select('id,post_id,media_path,media_type,sort_order').in('post_id',ids).order('sort_order',{ascending:true}),
    FX.client.from('post_polls').select('post_id,question,options,expires_at').in('post_id',ids),
    FX.client.from('poll_votes').select('post_id,option_index').eq('user_id',FX.user.id).in('post_id',ids),
    FX.client.from('post_comments').select('post_id').in('post_id',ids).eq('status','published'),
-   window.FXPostReactions?.loadCounts(ids) || Promise.resolve(new Map())
+   Promise.resolve().then(()=>window.FXPostReactions?.loadCounts(ids)||new Map()).catch(()=>new Map())
  ]);
- const dependentError=[mediaRowsResult,pollResult,voteResult,commentsResult].find(result=>result?.error)?.error;
- if(dependentError){FXStates.fail(host,dependentError,{retry:loadFeed,title:'Post media or poll information could not be loaded'});return;}
+ /* Supporting tables decorate the feed; they must not hide the published posts if
+    one supporting lookup is unavailable or denied. */
  const mediaByPost=new Map();
- (mediaRowsResult.data||[]).forEach(row=>{if(!mediaByPost.has(row.post_id))mediaByPost.set(row.post_id,[]);mediaByPost.get(row.post_id).push(row)});
+ ((mediaRowsResult&&mediaRowsResult.data)||[]).forEach(row=>{if(!mediaByPost.has(row.post_id))mediaByPost.set(row.post_id,[]);mediaByPost.get(row.post_id).push(row)});
  for(const post of data){if(!mediaByPost.has(post.id)&&post.media_path)mediaByPost.set(post.id,[{post_id:post.id,media_path:post.media_path,media_type:post.media_type||'image',sort_order:1}]);}
  const allMedia=[...mediaByPost.values()].flat();
- const [urls,authorAvatars,pageAvatars]=await Promise.all([Promise.all(allMedia.map(item=>FX.mediaUrl(item.media_path))),Promise.all(data.map(post=>post.profiles?.avatar_path?FX.mediaUrl(post.profiles.avatar_path):'')),Promise.all((authorPages||[]).map(page=>page.avatar_path?FX.mediaUrl(page.avatar_path):''))]);
+ const [urls,authorAvatars,pageAvatars]=await Promise.all([Promise.all(allMedia.map(item=>safeFeedMediaUrl(item.media_path))),Promise.all(data.map(post=>post.profiles?.avatar_path?safeFeedMediaUrl(post.profiles.avatar_path):'')),Promise.all(authorPages.map(page=>page.avatar_path?safeFeedMediaUrl(page.avatar_path):''))]);
  const pageAvatarMap=new Map((authorPages||[]).map((page,index)=>[page.id,pageAvatars[index]]));
  const urlMap=new Map(allMedia.map((item,index)=>[item.media_path,urls[index]]));
- const polls=pollResult.data||[],votes=Object.fromEntries((voteResult.data||[]).map(v=>[v.post_id,Number(v.option_index)]));const commentCounts=new Map();(commentsResult.data||[]).forEach(row=>commentCounts.set(row.post_id,(commentCounts.get(row.post_id)||0)+1));let resultRows=[];
- if(polls.length){const {data:r,error:pollResultsError}=await FX.client.rpc('frnxup_poll_results',{p_post_ids:polls.map(x=>x.post_id)});if(pollResultsError){FXStates.fail(host,pollResultsError,{retry:loadFeed,title:'Poll results could not be loaded'});return;}resultRows=r||[];}
+ const polls=(pollResult&&!pollResult.error&&pollResult.data)||[],votes=Object.fromEntries(((voteResult&&!voteResult.error&&voteResult.data)||[]).map(v=>[v.post_id,Number(v.option_index)]));const commentCounts=new Map();((commentsResult&&!commentsResult.error&&commentsResult.data)||[]).forEach(row=>commentCounts.set(row.post_id,(commentCounts.get(row.post_id)||0)+1));let resultRows=[];
+ if(polls.length){const {data:r,error:pollResultsError}=await FX.client.rpc('frnxup_poll_results',{p_post_ids:polls.map(x=>x.post_id)});resultRows=pollResultsError?[]:(r||[]);} 
  const pollMap=Object.fromEntries(polls.map(x=>[x.post_id,x]));
  host.innerHTML=await Promise.all(data.map(async (p,postIndex)=>{
    const mine=p.post_reactions?.some(r=>r.user_id===FX.user.id),pResults=resultRows.filter(r=>r.post_id===p.id);

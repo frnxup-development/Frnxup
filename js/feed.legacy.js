@@ -57,6 +57,14 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
 var _this = this;
 (function () {
     var $ = FX.qs;
+    function safeFeedMediaUrl(path) {
+        if (!path) return Promise.resolve('');
+        try {
+            return Promise.resolve(FX.mediaUrl(path)).catch(function () { return ''; });
+        } catch (_) {
+            return Promise.resolve('');
+        }
+    }
     var activeFilter = 'latest', activeContentFilter = 'all', feedMediaObserver = null;
     function homeSuggestionCard(profile, photoUrl) {
         var name = profile.display_name || profile.username || 'Frnxup member';
@@ -512,10 +520,8 @@ var _this = this;
                         return [4 /*yield*/, FX.client.from('frnxup_pages').select('id,owner_user_id,name,slug,avatar_path,status,is_primary,visibility_mode').in('owner_user_id', authorIds).eq('status', 'active').eq('visibility_mode', 'public').order('created_at', { ascending: false })];
                     case 4:
                         _c = _m.sent(), authorPages = _c.data, authorPagesError = _c.error;
-                        if (authorPagesError) {
-                            FXStates.fail(host, authorPagesError, { retry: loadFeed, title: 'Page identity information could not be loaded' });
-                            return [2 /*return*/];
-                        }
+                        if (authorPagesError)
+                            authorPages = [];
                         pageById = new Map((authorPages || []).map(function (x) { return [x.id, x]; }));
                         pageByOwner = new Map();
                         __spreadArray([], (authorPages || []), true).sort(function (a, b) { return Number(!!b.is_primary) - Number(!!a.is_primary); }).forEach(function (x) { if (!pageByOwner.has(x.owner_user_id))
@@ -545,10 +551,6 @@ var _this = this;
                         return [4 /*yield*/, FX.client.from('posts').select('id,profiles!posts_user_id_fkey(username,display_name)').in('id', repostIds)];
                     case 9:
                         _d = _m.sent(), originals = _d.data, originalError = _d.error;
-                        if (originalError) {
-                            FXStates.fail(host, originalError, { retry: loadFeed, title: 'Reposted content could not be loaded' });
-                            return [2 /*return*/];
-                        }
                         repostAuthors = new Map((originals || []).map(function (x) { return [x.id, x.profiles]; }));
                         _m.label = 10;
                     case 10: return [4 /*yield*/, Promise.all([
@@ -556,17 +558,14 @@ var _this = this;
                             FX.client.from('post_polls').select('post_id,question,options,expires_at').in('post_id', ids),
                             FX.client.from('poll_votes').select('post_id,option_index').eq('user_id', FX.user.id).in('post_id', ids),
                             FX.client.from('post_comments').select('post_id').in('post_id', ids).eq('status', 'published'),
-                            ((_j = window.FXPostReactions) === null || _j === void 0 ? void 0 : _j.loadCounts(ids)) || Promise.resolve(new Map())
+                            Promise.resolve(((_j = window.FXPostReactions) === null || _j === void 0 ? void 0 : _j.loadCounts(ids)) || new Map()).catch(function () { return new Map(); })
                         ])];
                     case 11:
-                        _e = _m.sent(), mediaRowsResult = _e[0], pollResult = _e[1], voteResult = _e[2], commentsResult = _e[3], actionCounts = _e[4];
-                        dependentError = (_k = [mediaRowsResult, pollResult, voteResult, commentsResult].find(function (result) { return result === null || result === void 0 ? void 0 : result.error; })) === null || _k === void 0 ? void 0 : _k.error;
-                        if (dependentError) {
-                            FXStates.fail(host, dependentError, { retry: loadFeed, title: 'Post media or poll information could not be loaded' });
-                            return [2 /*return*/];
-                        }
+                        _e = _m.sent(), mediaRowsResult = _e[0], pollResult = _e[1], voteResult = _e[2], commentsResult = _e[3], actionCounts = _e[4] || new Map();
+                        /* Supporting tables are optional for the core feed. If one is unavailable,
+                           continue with post rows and whatever supporting data did load. */
                         mediaByPost = new Map();
-                        (mediaRowsResult.data || []).forEach(function (row) { if (!mediaByPost.has(row.post_id))
+                        ((mediaRowsResult && mediaRowsResult.data) || []).forEach(function (row) { if (!mediaByPost.has(row.post_id))
                             mediaByPost.set(row.post_id, []); mediaByPost.get(row.post_id).push(row); });
                         for (_i = 0, data_1 = data; _i < data_1.length; _i++) {
                             post = data_1[_i];
@@ -574,24 +573,20 @@ var _this = this;
                                 mediaByPost.set(post.id, [{ post_id: post.id, media_path: post.media_path, media_type: post.media_type || 'image', sort_order: 1 }]);
                         }
                         allMedia = __spreadArray([], mediaByPost.values(), true).flat();
-                        return [4 /*yield*/, Promise.all([Promise.all(allMedia.map(function (item) { return FX.mediaUrl(item.media_path); })), Promise.all(data.map(function (post) { var _a; return ((_a = post.profiles) === null || _a === void 0 ? void 0 : _a.avatar_path) ? FX.mediaUrl(post.profiles.avatar_path) : ''; })), Promise.all((authorPages || []).map(function (page) { return page.avatar_path ? FX.mediaUrl(page.avatar_path) : ''; }))])];
+                        return [4 /*yield*/, Promise.all([Promise.all(allMedia.map(function (item) { return safeFeedMediaUrl(item.media_path); })), Promise.all(data.map(function (post) { var _a; return ((_a = post.profiles) === null || _a === void 0 ? void 0 : _a.avatar_path) ? safeFeedMediaUrl(post.profiles.avatar_path) : ''; })), Promise.all((authorPages || []).map(function (page) { return page.avatar_path ? safeFeedMediaUrl(page.avatar_path) : ''; }))])];
                     case 12:
                         _f = _m.sent(), urls = _f[0], authorAvatars = _f[1], pageAvatars = _f[2];
                         pageAvatarMap = new Map((authorPages || []).map(function (page, index) { return [page.id, pageAvatars[index]]; }));
                         urlMap = new Map(allMedia.map(function (item, index) { return [item.media_path, urls[index]]; }));
-                        polls = pollResult.data || [], votes = Object.fromEntries((voteResult.data || []).map(function (v) { return [v.post_id, Number(v.option_index)]; }));
+                        polls = (pollResult && !pollResult.error && pollResult.data) || [], votes = Object.fromEntries(((voteResult && !voteResult.error && voteResult.data) || []).map(function (v) { return [v.post_id, Number(v.option_index)]; }));
                         commentCounts = new Map();
-                        (commentsResult.data || []).forEach(function (row) { return commentCounts.set(row.post_id, (commentCounts.get(row.post_id) || 0) + 1); });
+                        ((commentsResult && !commentsResult.error && commentsResult.data) || []).forEach(function (row) { return commentCounts.set(row.post_id, (commentCounts.get(row.post_id) || 0) + 1); });
                         resultRows = [];
                         if (!polls.length) return [3 /*break*/, 14];
                         return [4 /*yield*/, FX.client.rpc('frnxup_poll_results', { p_post_ids: polls.map(function (x) { return x.post_id; }) })];
                     case 13:
                         _g = _m.sent(), r = _g.data, pollResultsError = _g.error;
-                        if (pollResultsError) {
-                            FXStates.fail(host, pollResultsError, { retry: loadFeed, title: 'Poll results could not be loaded' });
-                            return [2 /*return*/];
-                        }
-                        resultRows = r || [];
+                        resultRows = pollResultsError ? [] : (r || []);
                         _m.label = 14;
                     case 14:
                         pollMap = Object.fromEntries(polls.map(function (x) { return [x.post_id, x]; }));
