@@ -8,8 +8,9 @@
   var state = {
     user: null, profile: null, role: 'host', stream: null, channel: null,
     media: null, peer: null, peers: {}, viewerId: '', heartbeat: null,
-    active: false, micOn: true, cameraOn: true, receivedOffer: false,
-    joinRetry: null, joinAttempts: 0, chatCount: 0, earlyViewerCandidates: []
+    active: false, micOn: true, cameraOn: true, cameraFacing: 'user', effectsOn: false, receivedOffer: false,
+    joinRetry: null, joinAttempts: 0, chatCount: 0, earlyViewerCandidates: [],
+    durationTicker: null, startedAt: 0, wakeLock: null
   };
   var client = window.FX && window.FX.client;
   var $ = function (id) { return document.getElementById(id); };
@@ -43,6 +44,8 @@
     video.srcObject = stream || null;
     video.muted = !!muted;
     stage.classList.toggle('has-video', !!stream);
+    stage.classList.toggle('is-front-camera', !!stream && state.role === 'host' && state.cameraFacing === 'user');
+    stage.classList.toggle('is-soft-light', !!state.effectsOn);
     if (stream) {
       var play = video.play();
       if (play && typeof play.catch === 'function') play.catch(function () {
@@ -55,14 +58,34 @@
     $('fx-live-viewer-panel').hidden = true;
     $('fx-live-host-panel').hidden = false;
     $('fx-live-media-controls').hidden = false;
-    $('fx-live-chat-card').hidden = false;
+    $('fx-live-chat-card').hidden = true;
+    $('fx-live-invite-card').hidden = true;
+    $('fx-live-discover').hidden = true;
+    $('fx-live-app').classList.remove('is-viewer');
+    $('fx-live-app').classList.add('is-on-air');
+    $('fx-live-mic').hidden = false;
+    $('fx-live-flip').hidden = false;
+    $('fx-live-camera').hidden = false;
+    $('fx-live-effects').hidden = false;
+    $('fx-live-chat-toggle').hidden = false;
+    $('fx-live-share').hidden = false;
   }
   function showViewerPanel() {
     $('fx-live-setup').hidden = true;
     $('fx-live-host-panel').hidden = true;
     $('fx-live-viewer-panel').hidden = false;
-    $('fx-live-media-controls').hidden = true;
-    $('fx-live-chat-card').hidden = false;
+    $('fx-live-media-controls').hidden = false;
+    $('fx-live-chat-card').hidden = true;
+    $('fx-live-invite-card').hidden = true;
+    $('fx-live-discover').hidden = true;
+    $('fx-live-app').classList.remove('is-on-air');
+    $('fx-live-app').classList.add('is-viewer');
+    $('fx-live-mic').hidden = true;
+    $('fx-live-flip').hidden = true;
+    $('fx-live-camera').hidden = true;
+    $('fx-live-effects').hidden = true;
+    $('fx-live-chat-toggle').hidden = false;
+    $('fx-live-share').hidden = false;
   }
   function showSetupPanel() {
     $('fx-live-setup').hidden = false;
@@ -70,6 +93,214 @@
     $('fx-live-host-panel').hidden = true;
     $('fx-live-media-controls').hidden = !state.media;
     $('fx-live-chat-card').hidden = true;
+    $('fx-live-invite-card').hidden = true;
+    $('fx-live-discover').hidden = true;
+    $('fx-live-app').classList.remove('is-viewer', 'is-on-air');
+    $('fx-live-mic').hidden = false;
+    $('fx-live-flip').hidden = false;
+    $('fx-live-camera').hidden = false;
+    $('fx-live-effects').hidden = false;
+    $('fx-live-chat-toggle').hidden = true;
+    $('fx-live-share').hidden = true;
+  }
+  function requestImmersiveMode() {
+    var root = document.documentElement;
+    try {
+      if (!document.fullscreenElement && root && root.requestFullscreen) {
+        var request = root.requestFullscreen();
+        if (request && typeof request.catch === 'function') request.catch(function () {});
+      } else if (!document.fullscreenElement && root && root.webkitRequestFullscreen) {
+        root.webkitRequestFullscreen();
+      }
+    } catch (_) {}
+    if (navigator.wakeLock && navigator.wakeLock.request && !state.wakeLock) {
+      navigator.wakeLock.request('screen').then(function (lock) { state.wakeLock = lock; }).catch(function () {});
+    }
+  }
+  function releaseWakeLock() {
+    if (state.wakeLock && state.wakeLock.release) {
+      try { state.wakeLock.release(); } catch (_) {}
+    }
+    state.wakeLock = null;
+  }
+  function toggleFullscreen() {
+    try {
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(function () {});
+      } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+        document.webkitExitFullscreen();
+      } else if (document.documentElement.requestFullscreen) {
+        var req = document.documentElement.requestFullscreen();
+        if (req && typeof req.catch === 'function') req.catch(function () { setFeedback('Use your browser full-screen option for an immersive view.', 'info'); });
+      } else if (document.documentElement.webkitRequestFullscreen) {
+        document.documentElement.webkitRequestFullscreen();
+      } else {
+        setFeedback('Your browser keeps its own navigation bars visible. Frnxup Live is already using the full available screen.', 'info');
+      }
+    } catch (_) { setFeedback('Your browser could not enter full-screen mode.', 'info'); }
+  }
+  function startDurationTicker() {
+    stopDurationTicker();
+    state.startedAt = state.stream && state.stream.created_at ? new Date(state.stream.created_at).getTime() : Date.now();
+    function update() {
+      var seconds = Math.max(0, Math.floor((Date.now() - state.startedAt) / 1000));
+      var hours = Math.floor(seconds / 3600);
+      var minutes = Math.floor((seconds % 3600) / 60);
+      var rest = seconds % 60;
+      var pad = function (number) { return ('0' + number).slice(-2); };
+      var value = (hours ? pad(hours) + ':' : '') + pad(minutes) + ':' + pad(rest);
+      var output = $('fx-live-duration');
+      if (output) { output.textContent = value; output.hidden = false; }
+    }
+    update();
+    state.durationTicker = setInterval(update, 1000);
+  }
+  function stopDurationTicker() {
+    if (state.durationTicker) clearInterval(state.durationTicker);
+    state.durationTicker = null;
+    var output = $('fx-live-duration');
+    if (output) output.hidden = true;
+  }
+  function closeFloatingPanels() {
+    $('fx-live-chat-card').hidden = true;
+    $('fx-live-invite-card').hidden = true;
+    $('fx-live-discover').hidden = true;
+    $('fx-live-chat-toggle').setAttribute('aria-expanded', 'false');
+  }
+  function openChat() {
+    var panel = $('fx-live-chat-card');
+    var open = panel.hidden;
+    closeFloatingPanels();
+    panel.hidden = !open;
+    $('fx-live-chat-toggle').setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) {
+      var input = $('fx-live-chat-input');
+      if (input) setTimeout(function () { input.focus(); }, 80);
+    }
+  }
+  function openDiscover() {
+    var panel = $('fx-live-discover');
+    var open = panel.hidden;
+    closeFloatingPanels();
+    panel.hidden = !open;
+    if (open) refreshStreams();
+  }
+  function openInvite() {
+    if (!state.stream) {
+      setFeedback('Start your live broadcast first, then invite people with its link.', 'info');
+      return;
+    }
+    var panel = $('fx-live-invite-card');
+    var open = panel.hidden;
+    closeFloatingPanels();
+    panel.hidden = !open;
+    if (open) {
+      $('fx-live-invite-url').value = new URL('/Live/index.html?watch=' + encodeURIComponent(state.stream.id), location.origin).toString();
+    }
+  }
+  function copyInviteLink() {
+    var input = $('fx-live-invite-url');
+    if (!input || !input.value) return;
+    var url = input.value;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(function () {
+        setFeedback('Live invitation link copied. Send it to your friends on Frnxup.', 'success');
+      }).catch(function () { input.focus(); input.select(); setFeedback('Select and copy the invitation link.', 'info'); });
+    } else {
+      input.focus(); input.select();
+      try { document.execCommand('copy'); setFeedback('Live invitation link copied.', 'success'); }
+      catch (_) { setFeedback('Select and copy the invitation link.', 'info'); }
+    }
+  }
+  function shareInviteWithPhone() {
+    var input = $('fx-live-invite-url');
+    if (!input || !input.value) return;
+    if (navigator.share) {
+      navigator.share({ title: cleanText(state.stream && state.stream.title, 100) || 'Frnxup Live', text: 'Join my live broadcast on Frnxup.', url: input.value }).catch(function () {});
+    } else copyInviteLink();
+  }
+  function syncMediaButtons() {
+    var mic = $('fx-live-mic');
+    var camera = $('fx-live-camera');
+    var effects = $('fx-live-effects');
+    var flip = $('fx-live-flip');
+    if (mic) {
+      mic.classList.toggle('is-off', !state.micOn);
+      mic.setAttribute('aria-pressed', state.micOn ? 'true' : 'false');
+      mic.setAttribute('aria-label', state.micOn ? 'Mute microphone' : 'Unmute microphone');
+      mic.title = state.micOn ? 'Mute microphone' : 'Unmute microphone';
+    }
+    if (camera) {
+      camera.classList.toggle('is-off', !state.cameraOn);
+      camera.setAttribute('aria-pressed', state.cameraOn ? 'true' : 'false');
+      camera.setAttribute('aria-label', state.cameraOn ? 'Turn camera off' : 'Turn camera on');
+      camera.title = state.cameraOn ? 'Turn camera off' : 'Turn camera on';
+    }
+    if (effects) {
+      effects.setAttribute('aria-pressed', state.effectsOn ? 'true' : 'false');
+      effects.title = state.effectsOn ? 'Turn preview soft light off' : 'Turn preview soft light on';
+    }
+    if (flip) flip.title = state.cameraFacing === 'user' ? 'Switch to back camera' : 'Switch to front camera';
+  }
+  function switchCamera() {
+    if (!state.media || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setFeedback('Enable your camera before switching cameras.', 'info');
+      return;
+    }
+    var oldTrack = state.media.getVideoTracks()[0];
+    if (!oldTrack) { setFeedback('No active camera track was found.', 'error'); return; }
+    var nextFacing = state.cameraFacing === 'user' ? 'environment' : 'user';
+    var button = $('fx-live-flip');
+    if (button) button.disabled = true;
+    setFeedback(nextFacing === 'environment' ? 'Switching to your back camera…' : 'Switching to your front camera…', 'info');
+    navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { exact: nextFacing }, width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 20, max: 24 } },
+      audio: false
+    }).then(function (newStream) {
+      var newTrack = newStream.getVideoTracks()[0];
+      if (!newTrack) throw new Error('No camera was returned by your device.');
+      newTrack.enabled = state.cameraOn;
+      var senders = [];
+      Object.keys(state.peers).forEach(function (id) {
+        var pc = state.peers[id] && state.peers[id].pc;
+        if (!pc || !pc.getSenders) return;
+        var sender = pc.getSenders().filter(function (item) { return item.track && item.track.kind === 'video'; })[0];
+        if (sender && sender.replaceTrack) senders.push(sender);
+      });
+      var replaced = [];
+      return senders.reduce(function (chain, sender) {
+        return chain.then(function () {
+          return sender.replaceTrack(newTrack).then(function () { replaced.push(sender); });
+        });
+      }, Promise.resolve()).then(function () {
+        state.media.removeTrack(oldTrack);
+        state.media.addTrack(newTrack);
+        try { oldTrack.stop(); } catch (_) {}
+        state.cameraFacing = nextFacing;
+        setStageVideo(state.media, true);
+        syncMediaButtons();
+        setFeedback(nextFacing === 'environment' ? 'Back camera is on.' : 'Front camera is on.', 'success');
+      }).catch(function (error) {
+        return replaced.reduce(function (chain, sender) {
+          return chain.then(function () { return sender.replaceTrack(oldTrack).catch(function () {}); });
+        }, Promise.resolve()).then(function () { throw error; });
+      }).then(function () {
+        newStream.getTracks().forEach(function (track) { if (track !== newTrack) track.stop(); });
+      }, function (error) {
+        newStream.getTracks().forEach(function (track) { try { track.stop(); } catch (_) {} });
+        throw error;
+      });
+    }).catch(function (error) {
+      var message = error && (error.name === 'OverconstrainedError' || error.name === 'NotFoundError')
+        ? 'Your device could not find the other camera. Check that it has both front and back cameras.'
+        : (error && error.message) || 'Frnxup could not switch cameras. Please try again.';
+      setFeedback(message, 'error');
+    }).then(function () { if (button) button.disabled = false; }, function () { if (button) button.disabled = false; });
+  }
+  function toggleEffects() {
+    state.effectsOn = !state.effectsOn;
+    $('fx-live-stage').classList.toggle('is-soft-light', state.effectsOn);
+    syncMediaButtons();
   }
   function sendBroadcast(eventName, payload) {
     if (!state.channel || !state.active) return Promise.resolve(null);
@@ -284,6 +515,12 @@
     state.media = null;
     setStageVideo(null, true);
     $('fx-live-media-controls').hidden = true;
+    var enableButton = $('fx-live-enable');
+    if (enableButton) {
+      enableButton.disabled = false;
+      var label = enableButton.querySelector('span');
+      if (label) label.textContent = 'Enable camera';
+    }
   }
   function clearChat() {
     var box = $('fx-live-chat-messages');
@@ -313,6 +550,8 @@
     var activeChannel = state.channel;
     state.active = false;
     stopHeartbeat();
+    stopDurationTicker();
+    releaseWakeLock();
     var notify = activeChannel ? activeChannel.send({ type: 'broadcast', event: 'stream_ended', payload: { stream_id: streamId } }).catch(function () {}) : Promise.resolve();
     var clearViewers = client.from('frnxup_live_viewers').delete().eq('stream_id', streamId).then(function () {}).catch(function () {});
     var update = client.from('frnxup_live_streams').update({ status: 'ended', ended_at: new Date().toISOString(), last_heartbeat_at: new Date().toISOString() }).eq('id', streamId).eq('host_user_id', state.user.id).then(function (result) { if (result && result.error) throw result.error; return result; });
@@ -321,9 +560,12 @@
       closeChannel();
       stopMedia();
       state.stream = null;
-      setStatus('Not broadcasting', false);
+      state.effectsOn = false;
+      state.cameraFacing = 'user';
+      setStatus('Ready to go live', false);
       $('fx-live-stage-caption').hidden = true;
       $('fx-live-sound').hidden = true;
+      closeFloatingPanels();
       if (!fromUnload) {
         showSetupPanel();
         $('fx-live-start').disabled = true;
@@ -337,7 +579,12 @@
       closeChannel();
       stopMedia();
       state.stream = null;
-      setStatus('Not broadcasting', false);
+      setStatus('Ready to go live', false);
+      if (!fromUnload) {
+        showSetupPanel();
+        $('fx-live-start').disabled = true;
+        $('fx-live-enable').disabled = false;
+      }
     });
   }
   function leaveViewer() {
@@ -353,6 +600,7 @@
     state.stream = null;
     state.receivedOffer = false;
     state.earlyViewerCandidates = [];
+    if (window.history && window.history.replaceState) window.history.replaceState({}, document.title, '/Live/index.html');
     $('fx-live-stage-caption').hidden = true;
     setStatus('Not watching', false);
     showSetupPanel();
@@ -369,13 +617,15 @@
           state.active = true;
           state.role = 'host';
           showHostPanel();
-          setStatus('You are live', true);
+          setStatus('LIVE', true);
           var title = cleanText(state.stream.title, 100);
           $('fx-live-stage-caption').textContent = title;
           $('fx-live-stage-caption').hidden = !title;
           updateHostViewerCount();
           startHeartbeat();
-          setFeedback('You are now live on Frnxup. Share the page link with your viewers.', 'success');
+          startDurationTicker();
+          requestImmersiveMode();
+          setFeedback('You are live. Invite people to watch using your live link.', 'success');
           refreshStreams();
           resolve();
         } else if ((status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') && !finished) {
@@ -421,25 +671,25 @@
       setFeedback('Camera access requires a secure browser connection. Open Frnxup in Chrome and allow camera permissions.', 'error');
       return;
     }
+    requestImmersiveMode();
     $('fx-live-enable').disabled = true;
     setFeedback('Requesting camera and microphone permission…');
     navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 20, max: 24 } },
+      video: { facingMode: { ideal: 'user' }, width: { ideal: 720 }, height: { ideal: 1280 }, frameRate: { ideal: 24, max: 30 } },
       audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
     }).then(function (stream) {
       state.media = stream;
+      state.role = 'host';
+      state.cameraFacing = 'user';
       state.micOn = true;
       state.cameraOn = true;
+      state.effectsOn = false;
       setStageVideo(stream, true);
       $('fx-live-media-controls').hidden = false;
       $('fx-live-start').disabled = false;
-      $('fx-live-mic').classList.remove('is-off');
-      $('fx-live-mic').setAttribute('aria-pressed', 'true');
-      $('fx-live-mic').querySelector('b').textContent = 'Mute mic';
-      $('fx-live-camera').classList.remove('is-off');
-      $('fx-live-camera').setAttribute('aria-pressed', 'true');
-      $('fx-live-camera').querySelector('b').textContent = 'Turn camera off';
-      setFeedback('Camera ready. Check your preview, then select Go Live.', 'success');
+      $('fx-live-enable').querySelector('span').textContent = 'Camera ready';
+      syncMediaButtons();
+      setFeedback('Camera ready. Your preview is private until you select Go Live.', 'success');
     }).catch(function (error) {
       $('fx-live-enable').disabled = false;
       var reason = error && error.name === 'NotAllowedError' ? 'Camera or microphone permission was denied. Allow access in your browser settings and try again.' : 'Frnxup could not access your camera or microphone. Check that another app is not using them.';
@@ -449,9 +699,7 @@
   function watchBroadcast(streamId) {
     state.role = 'viewer';
     state.viewerId = state.user.id;
-    $('fx-live-viewer-panel').hidden = false;
-    $('fx-live-setup').hidden = true;
-    $('fx-live-host-panel').hidden = true;
+    showViewerPanel();
     $('fx-live-watch-title').textContent = 'Connecting to live broadcast…';
     $('fx-live-watch-host').textContent = '';
     setStatus('Connecting', false);
@@ -577,33 +825,21 @@
     input.value = '';
   }
   function shareLive() {
-    if (!state.stream) return;
-    var url = new URL('/Live/index.html?watch=' + encodeURIComponent(state.stream.id), location.origin).toString();
-    if (navigator.share) {
-      navigator.share({ title: cleanText(state.stream.title, 100) || 'Frnxup Live', text: 'Join my live broadcast on Frnxup.', url: url }).catch(function () {});
-      return;
-    }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(url).then(function () { setFeedback('Live link copied. Share it with your community.', 'success'); }).catch(function () { window.prompt('Copy your live link', url); });
-    } else window.prompt('Copy your live link', url);
+    openInvite();
   }
   function toggleMic() {
     if (!state.media) return;
     state.micOn = !state.micOn;
     state.media.getAudioTracks().forEach(function (track) { track.enabled = state.micOn; });
-    var btn = $('fx-live-mic');
-    btn.classList.toggle('is-off', !state.micOn);
-    btn.setAttribute('aria-pressed', state.micOn ? 'true' : 'false');
-    btn.querySelector('b').textContent = state.micOn ? 'Mute mic' : 'Unmute mic';
+    syncMediaButtons();
+    setFeedback(state.micOn ? 'Microphone is on.' : 'Microphone is muted.', 'info');
   }
   function toggleCamera() {
     if (!state.media) return;
     state.cameraOn = !state.cameraOn;
     state.media.getVideoTracks().forEach(function (track) { track.enabled = state.cameraOn; });
-    var btn = $('fx-live-camera');
-    btn.classList.toggle('is-off', !state.cameraOn);
-    btn.setAttribute('aria-pressed', state.cameraOn ? 'true' : 'false');
-    btn.querySelector('b').textContent = state.cameraOn ? 'Turn camera off' : 'Turn camera on';
+    syncMediaButtons();
+    setFeedback(state.cameraOn ? 'Camera is on.' : 'Camera is off.', 'info');
   }
   function onStreamCardClick(event) {
     var button = event.target.closest ? event.target.closest('[data-watch-id]') : null;
@@ -615,6 +851,8 @@
     }
   }
   function onUnload() {
+    stopDurationTicker();
+    releaseWakeLock();
     if (state.role === 'host' && state.stream && state.active) {
       try { if (state.channel) state.channel.send({ type: 'broadcast', event: 'stream_ended', payload: { stream_id: state.stream.id } }); } catch (_) {}
       try { client.from('frnxup_live_streams').update({ status: 'ended', ended_at: new Date().toISOString() }).eq('id', state.stream.id).eq('host_user_id', state.user.id).then(function () {}).catch(function () {}); } catch (_) {}
@@ -631,11 +869,21 @@
   }
   function bindEvents() {
     $('fx-live-enable').addEventListener('click', enableMedia);
-    $('fx-live-start').addEventListener('click', startBroadcast);
+    $('fx-live-start').addEventListener('click', function () { requestImmersiveMode(); startBroadcast(); });
     $('fx-live-end').addEventListener('click', function () { endBroadcast(false); });
     $('fx-live-share').addEventListener('click', shareLive);
+    $('fx-live-copy-link').addEventListener('click', copyInviteLink);
+    $('fx-live-native-share').addEventListener('click', shareInviteWithPhone);
     $('fx-live-mic').addEventListener('click', toggleMic);
     $('fx-live-camera').addEventListener('click', toggleCamera);
+    $('fx-live-flip').addEventListener('click', switchCamera);
+    $('fx-live-effects').addEventListener('click', toggleEffects);
+    $('fx-live-chat-toggle').addEventListener('click', openChat);
+    $('fx-live-chat-close').addEventListener('click', closeFloatingPanels);
+    $('fx-live-invite-close').addEventListener('click', closeFloatingPanels);
+    $('fx-live-discover-close').addEventListener('click', closeFloatingPanels);
+    $('fx-live-browse').addEventListener('click', openDiscover);
+    $('fx-live-fullscreen').addEventListener('click', toggleFullscreen);
     $('fx-live-leave').addEventListener('click', leaveViewer);
     $('fx-live-refresh').addEventListener('click', refreshStreams);
     $('fx-live-list').addEventListener('click', onStreamCardClick);
@@ -643,6 +891,15 @@
     $('fx-live-sound').addEventListener('click', function () {
       var video = $('fx-live-video');
       if (video) { video.muted = false; video.play().then(function () { $('fx-live-sound').hidden = true; }).catch(function () { setFeedback('Tap the video to allow playback audio.', 'info'); }); }
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') closeFloatingPanels();
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (state.wakeLock && state.wakeLock.released) state.wakeLock = null;
+      if (document.visibilityState === 'visible' && state.active && navigator.wakeLock && !state.wakeLock) {
+        navigator.wakeLock.request('screen').then(function (lock) { state.wakeLock = lock; }).catch(function () {});
+      }
     });
     window.addEventListener('pagehide', onUnload);
   }
@@ -663,8 +920,9 @@
         var start = params.get('start') === '1';
         if (watchId) watchBroadcast(watchId);
         else if (start) {
-          $('fx-live-title').focus();
-          setFeedback('Set a title and enable your camera when you are ready to go live.');
+          var title = $('fx-live-title');
+          if (title) setTimeout(function () { title.focus(); }, 120);
+          setFeedback('Set your title, enable your camera and go live when you are ready.');
         }
       });
     }).catch(function () { setFeedback('Frnxup Live could not load your account. Refresh and try again.', 'error'); });
