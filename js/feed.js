@@ -110,7 +110,8 @@ function pollMarkup(postId,poll,myVote,results){if(!poll)return '';const total=r
 
 async function appendSponsoredAds(host){
  try{
-  const {data:ads,error}=await FX.client.rpc('frnxup_ads_get_feed',{p_limit:2});
+  const destinationKey=isCreatorFeed?'creator_feeds':'general_live';
+  const {data:ads,error}=await FX.client.rpc('frnxup_ads_get_feed',{p_limit:2,p_destination:destinationKey});
   if(error||!ads?.length)return;
   const cards=await Promise.all(ads.map(async ad=>{
    let media='';if(ad.media_path){try{media=/^https:\/\//i.test(ad.media_path)?ad.media_path:await FX.mediaUrl(ad.media_path);}catch(_){}}
@@ -125,10 +126,10 @@ async function appendSponsoredAds(host){
   if(children.length>insertAt)children[insertAt].insertAdjacentHTML('beforebegin',nodes);else host.insertAdjacentHTML('beforeend',nodes);
   const adNodes=[...host.querySelectorAll('[data-ad-card]')].filter(n=>n.dataset.adTracked!=='1');
   if('IntersectionObserver'in window){
-   const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){const el=entry.target;el.dataset.adTracked='1';FX.client.rpc('frnxup_ads_record_impression',{p_campaign_id:el.dataset.adCard,p_creative_id:el.dataset.adCreative}).catch(()=>{});observer.unobserve(el);}}),{threshold:.5});
+   const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){const el=entry.target;el.dataset.adTracked='1';FX.client.rpc('frnxup_ads_record_impression',{p_campaign_id:el.dataset.adCard,p_creative_id:el.dataset.adCreative,p_destination:isCreatorFeed?'creator_feeds':'general_live'}).catch(()=>{});observer.unobserve(el);}}),{threshold:.5});
    adNodes.forEach(n=>observer.observe(n));
-  }else adNodes.forEach(n=>{n.dataset.adTracked='1';FX.client.rpc('frnxup_ads_record_impression',{p_campaign_id:n.dataset.adCard,p_creative_id:n.dataset.adCreative}).catch(()=>{});});
-  host.querySelectorAll('[data-ad-click]').forEach(link=>link.addEventListener('click',event=>{const href=link.href;if(!href||href.endsWith('#'))return;event.preventDefault();window.open(href,'_blank','noopener,noreferrer');FX.client.rpc('frnxup_ads_record_click',{p_campaign_id:link.dataset.adClick,p_creative_id:link.dataset.adCreative}).catch(()=>{});}));
+  }else adNodes.forEach(n=>{n.dataset.adTracked='1';FX.client.rpc('frnxup_ads_record_impression',{p_campaign_id:n.dataset.adCard,p_creative_id:n.dataset.adCreative,p_destination:isCreatorFeed?'creator_feeds':'general_live'}).catch(()=>{});});
+  host.querySelectorAll('[data-ad-click]').forEach(link=>link.addEventListener('click',event=>{const href=link.href;if(!href||href.endsWith('#'))return;event.preventDefault();window.open(href,'_blank','noopener,noreferrer');FX.client.rpc('frnxup_ads_record_click',{p_campaign_id:link.dataset.adClick,p_creative_id:link.dataset.adCreative,p_destination:isCreatorFeed?'creator_feeds':'general_live'}).catch(()=>{});}));
  }catch(_){/* Ads must never prevent the organic feed from rendering. */}
 }
 
@@ -232,7 +233,7 @@ async function loadFeed(){
  const host=$('#feed-list');if(!host)return;if(!FX.client){FXStates.render(host,'configuration');return;}if(!FX.user){FXStates.empty(host,{title:'Sign in to see your feed',message:'Posts from friends and communities will appear here.'});return;}
  if(host.dataset.fxHasContent!=='true')FXStates.loading(host,{title:'Loading your feed',message:'Fetching the latest posts from your Frnxup community.'});
  let q=FX.client.from('posts').select('id,user_id,page_id,body,media_path,media_type,content_type,visibility,created_at,profiles!posts_user_id_fkey(username,display_name,avatar_path),post_reactions(user_id,reaction),repost_of').eq('status','published').order('created_at',{ascending:false}).limit(40);
- if(isCreatorFeed){const creatorPageId=window.FXCreatorPage?.id||FX.activePageId();if(!creatorPageId){FXStates.render(host,'unavailable',{title:'Choose your Frnxup Page',message:'Switch to one of your Pages to view its Creator feed.'});return;}q=q.eq('page_id',creatorPageId);}
+ if(isCreatorFeed){const creatorPageId=window.FXCreatorPage?.id||FX.activePageId();if(!creatorPageId){host.innerHTML='';await appendSponsoredAds(host);if(host.querySelector('[data-ad-card]'))FXStates.loaded(host);else FXStates.render(host,'unavailable',{title:'Choose your Frnxup Page',message:'Switch to one of your Pages to view its Creator feed.'});return;}q=q.eq('page_id',creatorPageId);}else{q=q.is('page_id',null);}
  if(activeContentFilter!=='all')q=q.eq('content_type',activeContentFilter);
  if(!isCreatorFeed&&activeFilter==='friends'){
    const {data:fs,error:friendshipError}=await FX.client.from('friendships').select('user_a,user_b').or(`user_a.eq.${FX.user.id},user_b.eq.${FX.user.id}`);
@@ -243,7 +244,7 @@ async function loadFeed(){
  }
  const {data,error}=await q;
  if(error){FXStates.fail(host,error,{retry:loadFeed});return;}
- if(!data?.length){FXStates.empty(host,{title:'Your feed is waiting for its first post',message:'There are no posts to show right now. Share something or connect with more people.'});return;}
+ if(!data?.length){host.innerHTML='';await appendSponsoredAds(host);if(host.querySelector('[data-ad-card]'))FXStates.loaded(host);else FXStates.empty(host,{title:'Your feed is waiting for its first post',message:'There are no posts to show right now. Share something or connect with more people.'});return;}
  const ids=data.map(p=>p.id);const authorIds=[...new Set(data.map(p=>p.user_id).filter(Boolean))];
  const {data:authorPagesData,error:authorPagesError}=await FX.client.from('frnxup_pages').select('id,owner_user_id,name,slug,avatar_path,status,is_primary,visibility_mode').in('owner_user_id',authorIds).eq('status','active').eq('visibility_mode','public').order('created_at',{ascending:false});
  const authorPages=authorPagesError?[]:(authorPagesData||[]);

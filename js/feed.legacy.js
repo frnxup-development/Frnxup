@@ -431,7 +431,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                 switch (_b.label) {
                     case 0:
                         _b.trys.push([0, 3, , 4]);
-                        return [4 /*yield*/, FX.client.rpc('frnxup_ads_get_feed', { p_limit: 2 })];
+                        return [4 /*yield*/, FX.client.rpc('frnxup_ads_get_feed', { p_limit: 2, p_destination: isCreatorFeed ? 'creator_feeds' : 'general_live' })];
                     case 1:
                         _a = _b.sent(), ads = _a.data, error = _a.error;
                         if (error || !(ads === null || ads === void 0 ? void 0 : ads.length))
@@ -482,15 +482,15 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             observer_1 = new IntersectionObserver(function (entries) { return entries.forEach(function (entry) { if (entry.isIntersecting) {
                                 var el = entry.target;
                                 el.dataset.adTracked = '1';
-                                FX.client.rpc('frnxup_ads_record_impression', { p_campaign_id: el.dataset.adCard, p_creative_id: el.dataset.adCreative }).catch(function () { });
+                                FX.client.rpc('frnxup_ads_record_impression', { p_campaign_id: el.dataset.adCard, p_creative_id: el.dataset.adCreative, p_destination: isCreatorFeed ? 'creator_feeds' : 'general_live' }).catch(function () { });
                                 observer_1.unobserve(el);
                             } }); }, { threshold: .5 });
                             adNodes.forEach(function (n) { return observer_1.observe(n); });
                         }
                         else
-                            adNodes.forEach(function (n) { n.dataset.adTracked = '1'; FX.client.rpc('frnxup_ads_record_impression', { p_campaign_id: n.dataset.adCard, p_creative_id: n.dataset.adCreative }).catch(function () { }); });
+                            adNodes.forEach(function (n) { n.dataset.adTracked = '1'; FX.client.rpc('frnxup_ads_record_impression', { p_campaign_id: n.dataset.adCard, p_creative_id: n.dataset.adCreative, p_destination: isCreatorFeed ? 'creator_feeds' : 'general_live' }).catch(function () { }); });
                         host.querySelectorAll('[data-ad-click]').forEach(function (link) { return link.addEventListener('click', function (event) { var href = link.href; if (!href || href.endsWith('#'))
-                            return; event.preventDefault(); window.open(href, '_blank', 'noopener,noreferrer'); FX.client.rpc('frnxup_ads_record_click', { p_campaign_id: link.dataset.adClick, p_creative_id: link.dataset.adCreative }).catch(function () { }); }); });
+                            return; event.preventDefault(); window.open(href, '_blank', 'noopener,noreferrer'); FX.client.rpc('frnxup_ads_record_click', { p_campaign_id: link.dataset.adClick, p_creative_id: link.dataset.adCreative, p_destination: isCreatorFeed ? 'creator_feeds' : 'general_live' }).catch(function () { }); }); });
                         return [3 /*break*/, 4];
                     case 3:
                         _2 = _b.sent();
@@ -718,10 +718,16 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         if (isCreatorFeed) {
                             creatorPageId = ((_h = window.FXCreatorPage) === null || _h === void 0 ? void 0 : _h.id) || FX.activePageId();
                             if (!creatorPageId) {
-                                FXStates.render(host, 'unavailable', { title: 'Choose your Frnxup Page', message: 'Switch to one of your Pages to view its Creator feed.' });
+                                host.innerHTML = '';
+                                appendSponsoredAds(host).then(function () {
+                                    if (host.querySelector('[data-ad-card]')) FXStates.loaded(host);
+                                    else FXStates.render(host, 'unavailable', { title: 'Choose your Frnxup Page', message: 'Switch to one of your Pages to view its Creator feed.' });
+                                });
                                 return [2 /*return*/];
                             }
                             q = q.eq('page_id', creatorPageId);
+                        } else {
+                            q = q.is('page_id', null);
                         }
                         if (activeContentFilter !== 'all')
                             q = q.eq('content_type', activeContentFilter);
@@ -748,7 +754,11 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             return [2 /*return*/];
                         }
                         if (!(data === null || data === void 0 ? void 0 : data.length)) {
-                            FXStates.empty(host, { title: 'Your feed is waiting for its first post', message: 'There are no posts to show right now. Share something or connect with more people.' });
+                            host.innerHTML = '';
+                            appendSponsoredAds(host).then(function () {
+                                if (host.querySelector('[data-ad-card]')) FXStates.loaded(host);
+                                else FXStates.empty(host, { title: 'Your feed is waiting for its first post', message: 'There are no posts to show right now. Share something or connect with more people.' });
+                            });
                             return [2 /*return*/];
                         }
                         ids = data.map(function (p) { return p.id; });
