@@ -32,10 +32,41 @@
     }
     return true;
   }
+  async function signMediaRows(rows) {
+    const paths=[...new Set((rows||[]).map(row=>row.storage_path).filter(Boolean))];
+    const signedByPath=new Map();
+    if(paths.length){
+      const bucket=FX.client.storage.from('frnxup-media');
+      // Sign in batches. A single missing/expired image must never hide a listing.
+      for(let start=0;start<paths.length;start+=50){
+        const batch=paths.slice(start,start+50);
+        try{
+          const result=await bucket.createSignedUrls(batch,3600);
+          if(result.error){console.warn('Marketplace image signing was unavailable; listing placeholders will be shown.',result.error.message||result.error);continue;}
+          (result.data||[]).forEach(item=>{if(item?.path&&item?.signedUrl)signedByPath.set(item.path,item.signedUrl);});
+        }catch(signError){console.warn('Marketplace image signing failed; listing placeholders will be shown.',signError?.message||signError);}
+      }
+    }
+    return (rows||[]).map(row=>({...row,url:signedByPath.get(row.storage_path)||''}));
+  }
   async function fetchMedia(listingId) {
-    const {data,error} = await FX.client.from('market_listing_media').select('id,storage_path,sort_order').eq('listing_id',listingId).order('sort_order');
-    if (error) throw error;
-    return Promise.all((data||[]).map(async m=>{const {data:urlData,error:urlError}=await FX.client.storage.from('frnxup-media').createSignedUrl(m.storage_path,3600);if(urlError)throw urlError;return {...m,url:urlData?.signedUrl||''};}));
+    try{
+      const {data,error}=await FX.client.from('market_listing_media').select('id,listing_id,storage_path,sort_order').eq('listing_id',listingId).order('sort_order');
+      if(error){console.warn('Marketplace media lookup failed; item details will load without photos.',error.message||error);return [];}
+      return await signMediaRows(data||[]);
+    }catch(mediaError){console.warn('Marketplace media lookup failed; item details will load without photos.',mediaError?.message||mediaError);return [];}
+  }
+  async function fetchMediaForListings(listings) {
+    const listingIds=(listings||[]).map(row=>row.id).filter(Boolean);
+    const byListing=new Map();
+    if(!listingIds.length)return byListing;
+    try{
+      const {data,error}=await FX.client.from('market_listing_media').select('id,listing_id,storage_path,sort_order').in('listing_id',listingIds).order('sort_order');
+      if(error){console.warn('Marketplace media batch lookup failed; listing cards will use image placeholders.',error.message||error);return byListing;}
+      const signed=await signMediaRows(data||[]);
+      signed.forEach(media=>{if(!media.listing_id)return;if(!byListing.has(media.listing_id))byListing.set(media.listing_id,[]);byListing.get(media.listing_id).push(media);});
+    }catch(mediaError){console.warn('Marketplace media batch lookup failed; listing cards will use image placeholders.',mediaError?.message||mediaError);}
+    return byListing;
   }
   function cardMarkup(listing, media, own=false) {
     const image = media[0]?.url;
@@ -88,7 +119,11 @@
     if(error){FXStates.fail(host,error,{retry:loadBrowse});$('#market-result-count').textContent='Marketplace data is not available';return}
     const rows=data||[]; $('#market-result-count').textContent=`${rows.length} item${rows.length===1?'':'s'} found`;
     if(!rows.length){FXStates.empty(host,{title:mine?'You have not listed anything yet':'No matching items found',message:mine?'Create your first Marketplace listing to get started.':'Try another category, search term or location.'});return}
-    try { host.innerHTML=(await Promise.all(rows.map(async row=>cardMarkup(row,await fetchMedia(row.id),mine)))).join('');FXStates.loaded(host); } catch(mediaError) { FXStates.fail(host,mediaError,{retry:loadBrowse,title:'Marketplace photos could not be loaded'}); return; }
+    // Retrieve all listing photos in one table query and sign them in small batches.
+    // Marketplace listings remain usable if the optional media table or a photo is unavailable.
+    const mediaByListing=await fetchMediaForListings(rows);
+    host.innerHTML=rows.map(row=>cardMarkup(row,mediaByListing.get(row.id)||[],mine)).join('');
+    FXStates.loaded(host);
     if(FX.user) FX.trackActivity('market_browse','market','/Market/index.html',{mine,category,condition,location:locationText});
   }
   async function loadInbox() {

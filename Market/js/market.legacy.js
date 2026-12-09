@@ -116,27 +116,103 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         }
         return true;
     }
+    function signMediaRows(rows) {
+        return __awaiter(this, void 0, void 0, function () {
+            var paths, signedByPath, bucket, start, batch, result, signError_1;
+            return __generator(this, function (_a) {
+                switch (_a.label) {
+                    case 0:
+                        paths = __spreadArray([], __read(new Set((rows || []).map(function (row) { return row.storage_path; }).filter(Boolean))), false);
+                        signedByPath = new Map();
+                        if (!paths.length) return [3 /*break*/, 6];
+                        bucket = FX.client.storage.from('frnxup-media');
+                        start = 0;
+                        _a.label = 1;
+                    case 1:
+                        if (!(start < paths.length)) return [3 /*break*/, 6];
+                        batch = paths.slice(start, start + 50);
+                        _a.label = 2;
+                    case 2:
+                        _a.trys.push([2, 4, , 5]);
+                        return [4 /*yield*/, bucket.createSignedUrls(batch, 3600)];
+                    case 3:
+                        result = _a.sent();
+                        if (result.error) {
+                            console.warn('Marketplace image signing was unavailable; listing placeholders will be shown.', result.error.message || result.error);
+                            return [3 /*break*/, 5];
+                        }
+                        (result.data || []).forEach(function (item) { if ((item === null || item === void 0 ? void 0 : item.path) && (item === null || item === void 0 ? void 0 : item.signedUrl))
+                            signedByPath.set(item.path, item.signedUrl); });
+                        return [3 /*break*/, 5];
+                    case 4:
+                        signError_1 = _a.sent();
+                        console.warn('Marketplace image signing failed; listing placeholders will be shown.', (signError_1 === null || signError_1 === void 0 ? void 0 : signError_1.message) || signError_1);
+                        return [3 /*break*/, 5];
+                    case 5:
+                        start += 50;
+                        return [3 /*break*/, 1];
+                    case 6: return [2 /*return*/, (rows || []).map(function (row) { return (__assign(__assign({}, row), { url: signedByPath.get(row.storage_path) || '' })); })];
+                }
+            });
+        });
+    }
     function fetchMedia(listingId) {
         return __awaiter(this, void 0, void 0, function () {
-            var _a, data, error;
-            var _this = this;
+            var _a, data, error, mediaError_1;
             return __generator(this, function (_b) {
                 switch (_b.label) {
-                    case 0: return [4 /*yield*/, FX.client.from('market_listing_media').select('id,storage_path,sort_order').eq('listing_id', listingId).order('sort_order')];
+                    case 0:
+                        _b.trys.push([0, 3, , 4]);
+                        return [4 /*yield*/, FX.client.from('market_listing_media').select('id,listing_id,storage_path,sort_order').eq('listing_id', listingId).order('sort_order')];
                     case 1:
                         _a = _b.sent(), data = _a.data, error = _a.error;
-                        if (error)
-                            throw error;
-                        return [2 /*return*/, Promise.all((data || []).map(function (m) { return __awaiter(_this, void 0, void 0, function () { var _a, urlData, urlError; return __generator(this, function (_b) {
-                                switch (_b.label) {
-                                    case 0: return [4 /*yield*/, FX.client.storage.from('frnxup-media').createSignedUrl(m.storage_path, 3600)];
-                                    case 1:
-                                        _a = _b.sent(), urlData = _a.data, urlError = _a.error;
-                                        if (urlError)
-                                            throw urlError;
-                                        return [2 /*return*/, __assign(__assign({}, m), { url: (urlData === null || urlData === void 0 ? void 0 : urlData.signedUrl) || '' })];
-                                }
-                            }); }); }))];
+                        if (error) {
+                            console.warn('Marketplace media lookup failed; item details will load without photos.', error.message || error);
+                            return [2 /*return*/, []];
+                        }
+                        return [4 /*yield*/, signMediaRows(data || [])];
+                    case 2: return [2 /*return*/, _b.sent()];
+                    case 3:
+                        mediaError_1 = _b.sent();
+                        console.warn('Marketplace media lookup failed; item details will load without photos.', (mediaError_1 === null || mediaError_1 === void 0 ? void 0 : mediaError_1.message) || mediaError_1);
+                        return [2 /*return*/, []];
+                    case 4: return [2 /*return*/];
+                }
+            });
+        });
+    }
+    function fetchMediaForListings(listings) {
+        return __awaiter(this, void 0, void 0, function () {
+            var listingIds, byListing, _a, data, error, signed, mediaError_2;
+            return __generator(this, function (_b) {
+                switch (_b.label) {
+                    case 0:
+                        listingIds = (listings || []).map(function (row) { return row.id; }).filter(Boolean);
+                        byListing = new Map();
+                        if (!listingIds.length)
+                            return [2 /*return*/, byListing];
+                        _b.label = 1;
+                    case 1:
+                        _b.trys.push([1, 4, , 5]);
+                        return [4 /*yield*/, FX.client.from('market_listing_media').select('id,listing_id,storage_path,sort_order').in('listing_id', listingIds).order('sort_order')];
+                    case 2:
+                        _a = _b.sent(), data = _a.data, error = _a.error;
+                        if (error) {
+                            console.warn('Marketplace media batch lookup failed; listing cards will use image placeholders.', error.message || error);
+                            return [2 /*return*/, byListing];
+                        }
+                        return [4 /*yield*/, signMediaRows(data || [])];
+                    case 3:
+                        signed = _b.sent();
+                        signed.forEach(function (media) { if (!media.listing_id)
+                            return; if (!byListing.has(media.listing_id))
+                            byListing.set(media.listing_id, []); byListing.get(media.listing_id).push(media); });
+                        return [3 /*break*/, 5];
+                    case 4:
+                        mediaError_2 = _b.sent();
+                        console.warn('Marketplace media batch lookup failed; listing cards will use image placeholders.', (mediaError_2 === null || mediaError_2 === void 0 ? void 0 : mediaError_2.message) || mediaError_2);
+                        return [3 /*break*/, 5];
+                    case 5: return [2 /*return*/, byListing];
                 }
             });
         });
@@ -150,11 +226,10 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function loadBrowse() {
         return __awaiter(this, void 0, void 0, function () {
-            var host, mine, saved, inbox, _a, user, userError, q, category, locationText, condition, request, _b, savedRows, savedError, ids, safe, sort, _c, data, error, rows, _d, mediaError_1;
-            var _this = this;
-            var _e, _f, _g, _h, _j;
-            return __generator(this, function (_k) {
-                switch (_k.label) {
+            var host, mine, saved, inbox, _a, user, userError, q, category, locationText, condition, request, _b, savedRows, savedError, ids, safe, sort, _c, data, error, rows, mediaByListing;
+            var _d, _e, _f, _g, _h;
+            return __generator(this, function (_j) {
+                switch (_j.label) {
                     case 0:
                         host = $('#market-listing-grid');
                         if (!FX.client) {
@@ -173,14 +248,14 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         $('#market-section-title').textContent = 'Marketplace inbox';
                         return [4 /*yield*/, loadInbox()];
                     case 1:
-                        _k.sent();
+                        _j.sent();
                         return [2 /*return*/];
                     case 2:
                         $('#market-main-results').hidden = false;
                         $('#market-inbox-panel').hidden = true;
                         return [4 /*yield*/, FX.client.auth.getUser()];
                     case 3:
-                        _a = _k.sent(), user = _a.data, userError = _a.error;
+                        _a = _j.sent(), user = _a.data, userError = _a.error;
                         if (userError) {
                             FXStates.fail(host, userError, { retry: loadBrowse, title: 'Marketplace sign-in status could not be checked' });
                             return [2 /*return*/];
@@ -193,10 +268,10 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             $('#market-section-title').textContent = 'My listings';
                         else if (saved)
                             $('#market-section-title').textContent = 'Saved items';
-                        q = ((_e = $('#market-q')) === null || _e === void 0 ? void 0 : _e.value.trim()) || '';
-                        category = ((_f = $('#market-category')) === null || _f === void 0 ? void 0 : _f.value) || '';
-                        locationText = ((_g = $('#market-location')) === null || _g === void 0 ? void 0 : _g.value.trim()) || '';
-                        condition = ((_h = $('#market-condition')) === null || _h === void 0 ? void 0 : _h.value) || '';
+                        q = ((_d = $('#market-q')) === null || _d === void 0 ? void 0 : _d.value.trim()) || '';
+                        category = ((_e = $('#market-category')) === null || _e === void 0 ? void 0 : _e.value) || '';
+                        locationText = ((_f = $('#market-location')) === null || _f === void 0 ? void 0 : _f.value.trim()) || '';
+                        condition = ((_g = $('#market-condition')) === null || _g === void 0 ? void 0 : _g.value) || '';
                         request = FX.client.from('market_listings').select('id,seller_id,title,description,category,price,condition,location_name,status,featured_until,created_at,view_count').order('featured_until', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false }).limit(100);
                         if (!mine) return [3 /*break*/, 4];
                         request = request.eq('seller_id', user.user.id);
@@ -205,7 +280,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         if (!saved) return [3 /*break*/, 6];
                         return [4 /*yield*/, FX.client.from('market_saved_listings').select('listing_id').eq('user_id', user.user.id)];
                     case 5:
-                        _b = _k.sent(), savedRows = _b.data, savedError = _b.error;
+                        _b = _j.sent(), savedRows = _b.data, savedError = _b.error;
                         if (savedError) {
                             FXStates.fail(host, savedError, { retry: loadBrowse });
                             return [2 /*return*/];
@@ -220,7 +295,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         return [3 /*break*/, 7];
                     case 6:
                         request = request.eq('status', 'published');
-                        _k.label = 7;
+                        _j.label = 7;
                     case 7:
                         if (category)
                             request = request.eq('category', category);
@@ -232,14 +307,14 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             safe = q.replace(/[(),.%]/g, ' ').slice(0, 80);
                             request = request.or("title.ilike.%".concat(safe, "%,description.ilike.%").concat(safe, "%"));
                         }
-                        sort = ((_j = $('#market-sort')) === null || _j === void 0 ? void 0 : _j.value) || 'recent';
+                        sort = ((_h = $('#market-sort')) === null || _h === void 0 ? void 0 : _h.value) || 'recent';
                         if (sort === 'price_asc')
                             request = request.order('price', { ascending: true });
                         if (sort === 'price_desc')
                             request = request.order('price', { ascending: false });
                         return [4 /*yield*/, request];
                     case 8:
-                        _c = _k.sent(), data = _c.data, error = _c.error;
+                        _c = _j.sent(), data = _c.data, error = _c.error;
                         if (error) {
                             FXStates.fail(host, error, { retry: loadBrowse });
                             $('#market-result-count').textContent = 'Marketplace data is not available';
@@ -251,28 +326,11 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             FXStates.empty(host, { title: mine ? 'You have not listed anything yet' : 'No matching items found', message: mine ? 'Create your first Marketplace listing to get started.' : 'Try another category, search term or location.' });
                             return [2 /*return*/];
                         }
-                        _k.label = 9;
+                        return [4 /*yield*/, fetchMediaForListings(rows)];
                     case 9:
-                        _k.trys.push([9, 11, , 12]);
-                        _d = host;
-                        return [4 /*yield*/, Promise.all(rows.map(function (row) { return __awaiter(_this, void 0, void 0, function () { var _a, _b; return __generator(this, function (_c) {
-                                switch (_c.label) {
-                                    case 0:
-                                        _a = cardMarkup;
-                                        _b = [row];
-                                        return [4 /*yield*/, fetchMedia(row.id)];
-                                    case 1: return [2 /*return*/, _a.apply(void 0, _b.concat([_c.sent(), mine]))];
-                                }
-                            }); }); }))];
-                    case 10:
-                        _d.innerHTML = (_k.sent()).join('');
+                        mediaByListing = _j.sent();
+                        host.innerHTML = rows.map(function (row) { return cardMarkup(row, mediaByListing.get(row.id) || [], mine); }).join('');
                         FXStates.loaded(host);
-                        return [3 /*break*/, 12];
-                    case 11:
-                        mediaError_1 = _k.sent();
-                        FXStates.fail(host, mediaError_1, { retry: loadBrowse, title: 'Marketplace photos could not be loaded' });
-                        return [2 /*return*/];
-                    case 12:
                         if (FX.user)
                             FX.trackActivity('market_browse', 'market', '/Market/index.html', { mine: mine, category: category, condition: condition, location: locationText });
                         return [2 /*return*/];
@@ -771,7 +829,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function loadItem() {
         return __awaiter(this, void 0, void 0, function () {
-            var id, host, _a, item, error, user, media, mediaError_2, _b, seller, sellerError, avatar, _c, first;
+            var id, host, _a, item, error, user, media, mediaError_3, _b, seller, sellerError, avatar, _c, first;
             var _this = this;
             var _d, _e;
             return __generator(this, function (_f) {
@@ -815,8 +873,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         media = _f.sent();
                         return [3 /*break*/, 6];
                     case 5:
-                        mediaError_2 = _f.sent();
-                        FXStates.fail(host, mediaError_2, { retry: loadItem, title: 'Marketplace photos could not be loaded' });
+                        mediaError_3 = _f.sent();
+                        FXStates.fail(host, mediaError_3, { retry: loadItem, title: 'Marketplace photos could not be loaded' });
                         return [2 /*return*/];
                     case 6: return [4 /*yield*/, FX.client.from('profiles').select('id,username,display_name,avatar_path').eq('id', item.seller_id).maybeSingle()];
                     case 7:
