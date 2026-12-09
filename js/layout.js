@@ -23,13 +23,6 @@
     headerCss.href = new URL('Css/second-header-layout.css?v=20261207-second-header-edge-v1', appRootUrl).href;
     document.head.appendChild(headerCss);
   }
-  if (!document.getElementById('fx-frnxup-branding-css')) {
-    const brandCss = document.createElement('link');
-    brandCss.id = 'fx-frnxup-branding-css';
-    brandCss.rel = 'stylesheet';
-    brandCss.href = new URL('Css/frnxup-branding-system.css?v=20261208-frnxup-circle-wordmark-v1', appRootUrl).href;
-    document.head.appendChild(brandCss);
-  }
   const loadSharedScript = (marker,file) => {
     if (document.querySelector(`script[data-${marker}]`) || [...document.scripts].some(el=>el.src.includes(file))) return;
     const node=document.createElement('script'); node.src=new URL(`js/${file}?v=20261207-celebrations-v1`,appRootUrl).href; node.async=false; node.dataset[marker.replace(/-([a-z])/g,(_,c)=>c.toUpperCase())]=''; document.body.appendChild(node);
@@ -93,7 +86,7 @@
     ['Messages', '/Messages/index.html', 'messages'],
     ['Reels', '/Reels/index.html', 'reel'],
     ['Notifications', '/Notifications/index.html', 'notifications'],
-    ['Pages', '/Pages/index.html', 'pages']
+    ['Frnxup Market', '/Market/index.html', 'market']
   ];
   const current = location.pathname;
   const activeFor = (key) => {
@@ -104,6 +97,7 @@
     if (key === 'notifications') return current.startsWith(routePath('/Notifications/'));
     if (key === 'reel') return current.startsWith(routePath('/Reels/'));
     if (key === 'pages') return current.startsWith(routePath('/Pages/'));
+    if (key === 'market') return current.startsWith(routePath('/Market/'));
     if (key === 'ads') return current.startsWith(routePath('/Ads/'));
     return false;
   };
@@ -113,7 +107,7 @@
   } else {
     shell.innerHTML = `
       <header class="brand-header">
-        <a class="brand" href="${appHref('/index.html')}"><img src="${appHref('/Asset/frnxup-mark.svg')}" alt=""><span class="frnxup-brand-wordmark" aria-label="Frnxup">Frnxup</span></a>
+        <a class="brand" href="${appHref('/index.html')}"><img src="${appHref('/Asset/frnxup-mark.svg')}" alt=""><span>Frnxup</span></a>
         <button class="menu-button fx-menu-trigger" id="fx-global-menu-trigger" data-fx-sidebar-trigger type="button" aria-label="Open navigation" aria-controls="fx-unified-sidebar" aria-expanded="false"><span aria-hidden="true">☰</span></button>
       </header>
       <header class="action-header">
@@ -131,7 +125,7 @@
   sidebar.inert = true;
   sidebar.innerHTML = `
     <div class="fx-sidebar-head">
-      <a class="fx-sidebar-brand" href="${appHref('/index.html')}"><img src="${appHref('/Asset/frnxup-mark.svg')}" alt=""><span class="frnxup-brand-wordmark" aria-label="Frnxup">Frnxup</span></a>
+      <a class="fx-sidebar-brand" href="${appHref('/index.html')}"><img src="${appHref('/Asset/frnxup-mark.svg')}" alt=""><span>Frnxup</span></a>
       <button class="fx-sidebar-close" type="button" aria-label="Close navigation">×</button>
     </div>
     <a class="fx-sidebar-account" id="fx-sidebar-account" href="${appHref('/Dashboard/profile.html')}" hidden>

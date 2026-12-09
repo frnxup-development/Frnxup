@@ -164,7 +164,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         ['Messages', '/Messages/index.html', 'messages'],
         ['Reels', '/Reels/index.html', 'reel'],
         ['Notifications', '/Notifications/index.html', 'notifications'],
-        ['Pages', '/Pages/index.html', 'pages']
+        ['Frnxup Market', '/Market/index.html', 'market']
     ];
     var current = location.pathname;
     var activeFor = function (key) {
@@ -182,6 +182,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             return current.startsWith(routePath('/Reels/'));
         if (key === 'pages')
             return current.startsWith(routePath('/Pages/'));
+        if (key === 'market')
+            return current.startsWith(routePath('/Market/'));
         if (key === 'ads')
             return current.startsWith(routePath('/Ads/'));
         return false;
