@@ -52,3 +52,58 @@ html.fx-no-flex-gap .market-publish-card > * + *{margin-left:18px !important;mar
 html.fx-no-flex-gap .market-thumbs > * + *{margin-left:9px !important;margin-top:9px !important}
 html.fx-no-flex-gap .market-seller-box > * + *{margin-left:11px !important;margin-top:11px !important}
 html.fx-no-flex-gap .market-modal-head > * + *{margin-left:15px !important;margin-top:15px !important}
+
+/* Responsive marketplace card alignment and overflow protection. */
+.market-page,.market-page *{box-sizing:border-box}
+.market-page{width:100%;max-width:1240px;min-width:0;overflow-x:clip}
+.market-header,.market-head-actions,.market-filters,.market-results-section,.market-section-heading{min-width:0}
+.market-grid{grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch}
+.market-card{display:flex;flex-direction:column;min-width:0;height:100%}
+.market-card-image{width:100%;flex:0 0 auto;aspect-ratio:4/3}
+.market-card-image img{display:block;width:100%;height:100%;object-fit:cover}
+.market-card-copy{display:flex;flex:1 1 auto;flex-direction:column;min-width:0;overflow:hidden}
+.market-card-title{display:-webkit-box;min-height:2.7em;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere;word-break:break-word}
+.market-card-price{line-height:1.2;overflow-wrap:anywhere;word-break:break-word}
+.market-card-meta{min-width:0;align-items:baseline;overflow-wrap:anywhere;word-break:break-word}
+.market-card-meta span{min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:break-word}
+.market-card-actions{margin-top:auto;padding-top:11px}
+.market-filters>*{min-width:0;max-width:100%}
+.market-search-main{min-width:0}
+.market-search-main input{min-width:0;width:100%}
+.market-section-heading select{max-width:100%;min-width:0}
+.market-item-detail>*{min-width:0}
+.market-item-card h1,.market-item-description{overflow-wrap:anywhere;word-break:break-word}
+.market-form-two>*{min-width:0}
+.market-form-card,.market-item-card{min-width:0}
+@media(max-width:1050px){.market-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:720px){
+ .market-page{padding-inline:12px}
+ .market-header{align-items:flex-start;flex-direction:column}
+ .market-head-actions{display:grid;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .market-head-actions .market-btn{min-width:0;padding:9px 8px;font-size:13px}
+ .market-head-actions .market-btn:last-child{grid-column:1/-1}
+ .market-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .market-search-main{grid-column:1/-1}
+ .market-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .market-card{height:100%}
+ .market-card-copy{padding:9px}
+ .market-card-title{font-size:14px;min-height:2.7em}
+ .market-card-price{font-size:18px}
+ .market-card-meta{font-size:11px}
+ .market-card-actions .market-btn{flex:1 1 auto;min-width:0;padding:7px 8px;font-size:11px}
+ .market-section-heading{align-items:flex-start;flex-wrap:wrap}
+ .market-item-detail{grid-template-columns:minmax(0,1fr);gap:13px}
+ .market-item-card{padding:16px}
+ .market-upload-preview{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .market-publish-card{align-items:stretch;flex-direction:column;gap:8px}
+ .market-publish-btn{width:100%}
+}
+@media(max-width:380px){
+ .market-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+ .market-card-image{aspect-ratio:16/9}
+ .market-head-actions{grid-template-columns:minmax(0,1fr)}
+ .market-head-actions .market-btn:last-child{grid-column:auto}
+ .market-filters{grid-template-columns:minmax(0,1fr)}
+ .market-search-main{grid-column:auto}
+ .market-upload-preview{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
