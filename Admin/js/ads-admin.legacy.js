@@ -90,6 +90,12 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             });
         });
     }
+    function dateInputValue(value) {
+        if (!value) return '';
+        var d = new Date(value);
+        if (isNaN(d.getTime())) return '';
+        return [d.getFullYear(), ('0' + (d.getMonth() + 1)).slice(-2), ('0' + d.getDate()).slice(-2)].join('-');
+    }
     function table(headers, rows) { return "<table class=\"admin-table\"><thead><tr>".concat(headers.map(function (x) { return "<th>".concat(x, "</th>"); }).join(''), "</tr></thead><tbody>").concat(rows || '<tr><td colspan="' + headers.length + '">No records found.</td></tr>', "</tbody></table>"); }
     function loadSettings() {
         return __awaiter(this, void 0, void 0, function () { var _a, data, error, f; return __generator(this, function (_b) {
@@ -120,17 +126,45 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         }); });
     }
     function loadCampaigns() {
-        return __awaiter(this, void 0, void 0, function () { var _a, data, error; return __generator(this, function (_b) {
-            switch (_b.label) {
-                case 0: return [4 /*yield*/, FX.client.from('ad_campaigns').select('id,campaign_name,business_id,total_budget_kobo,status,objective,ad_format,created_at,admin_notes,source_post_id,ad_business_accounts(business_name,closed_at,financial_review_required)').order('created_at', { ascending: false }).limit(100)];
-                case 1:
-                    _a = _b.sent(), data = _a.data, error = _a.error;
-                    if (error)
-                        throw error;
-                    $('#ad-admin-campaigns').innerHTML = table(['Campaign', 'Advertiser', 'Budget', 'Status', 'Actions'], (data || []).map(function (c) { var _a, _b, _c; return "<tr><td><b>".concat(esc(c.campaign_name), "</b><br><small>").concat(esc(c.objective), " \u00B7 ").concat(esc(c.ad_format), "</small>").concat(c.source_post_id ? '<br><small>Promoted Page post</small>' : '', "<br><small>").concat(esc(c.admin_notes || ''), "</small></td><td>").concat(esc(((_a = c.ad_business_accounts) === null || _a === void 0 ? void 0 : _a.business_name) || '—')).concat(((_b = c.ad_business_accounts) === null || _b === void 0 ? void 0 : _b.closed_at) ? '<br><b>Business closed</b>' : '').concat(((_c = c.ad_business_accounts) === null || _c === void 0 ? void 0 : _c.financial_review_required) ? '<br><small>Financial review required</small>' : '', "</td><td>").concat(money(c.total_budget_kobo), "</td><td>").concat(esc(c.status), "</td><td>").concat(c.status === 'pending_review' || c.status === 'approved' ? "<button class=\"admin-action action-green\" data-ad-action=\"campaign:approve\" data-id=\"".concat(c.id, "\">Approve</button> ") : '').concat(c.status === 'approved' ? "<button class=\"admin-action action-green\" data-ad-action=\"campaign:activate\" data-id=\"".concat(c.id, "\">Activate</button> ") : '').concat(c.status === 'active' ? "<button class=\"admin-action action-yellow\" data-ad-action=\"campaign:pause\" data-id=\"".concat(c.id, "\">Pause</button> ") : '').concat(['pending_review', 'approved', 'active'].includes(c.status) ? "<button class=\"admin-action action-yellow\" data-ad-action=\"campaign:reject\" data-id=\"".concat(c.id, "\">Reject</button>") : '—', "</td></tr>"); }).join(''));
-                    return [2 /*return*/];
-            }
-        }); });
+        return __awaiter(this, void 0, void 0, function () {
+            var _a, data, error, rows;
+            return __generator(this, function (_b) {
+                switch (_b.label) {
+                    case 0:
+                        return [4 /*yield*/, FX.client.from('ad_campaigns').select('id,campaign_name,business_id,total_budget_kobo,status,objective,ad_format,created_at,admin_notes,source_post_id,starts_at,ends_at,delivery_destinations,ad_business_accounts(business_name,closed_at,financial_review_required)').order('created_at', { ascending: false }).limit(100)];
+                    case 1:
+                        _a = _b.sent(), data = _a.data, error = _a.error;
+                        if (error) throw error;
+                        rows = (data || []).map(function (c) {
+                            var destinations = Array.isArray(c.delivery_destinations) ? c.delivery_destinations : [];
+                            var selected = destinations.length === 2 ? 'both' : destinations[0] || '';
+                            var showControls = c.status === 'pending_review' || c.status === 'approved';
+                            var controls = showControls ? '<div class="fx-ad-approval-controls" data-campaign-controls="' + c.id + '">' +
+                                '<label>Feed destination<select data-campaign-destination required>' +
+                                '<option value="" ' + (selected ? '' : 'selected') + ' disabled>Choose feed destination</option>' +
+                                '<option value="general_live" ' + (selected === 'general_live' ? 'selected' : '') + '>General Live Feed only</option>' +
+                                '<option value="creator_feeds" ' + (selected === 'creator_feeds' ? 'selected' : '') + '>Creator Feeds only</option>' +
+                                '<option value="both" ' + (selected === 'both' ? 'selected' : '') + '>Both feeds</option></select></label>' +
+                                '<div class="fx-ad-date-grid"><label>Start date<input type="date" data-campaign-start value="' + dateInputValue(c.starts_at) + '" required></label>' +
+                                '<label>End date<input type="date" data-campaign-end value="' + dateInputValue(c.ends_at) + '" required></label></div>' +
+                                '<button class="admin-action action-green" data-ad-action="campaign:approve" data-id="' + c.id + '">' + (c.status === 'approved' ? 'Update distribution' : 'Approve & publish') + '</button></div>' : '';
+                            var placement = destinations.length === 2 ? 'Both feeds' : destinations[0] === 'creator_feeds' ? 'Creator Feeds only' : destinations[0] === 'general_live' ? 'General Live Feed only' : 'Not selected';
+                            var schedule = c.starts_at && c.ends_at ? new Date(c.starts_at).toLocaleDateString() + ' – ' + new Date(c.ends_at).toLocaleDateString() : 'Dates not approved';
+                            var advertiser = c.ad_business_accounts || {};
+                            var actionButtons = controls;
+                            if (c.status === 'paused') actionButtons += '<button class="admin-action action-green" data-ad-action="campaign:activate" data-id="' + c.id + '">Resume</button> ';
+                            if (c.status === 'approved' || c.status === 'active') actionButtons += '<button class="admin-action action-yellow" data-ad-action="campaign:pause" data-id="' + c.id + '">Pause</button> ';
+                            if (['pending_review', 'approved', 'active'].indexOf(c.status) >= 0) actionButtons += '<button class="admin-action action-yellow" data-ad-action="campaign:reject" data-id="' + c.id + '">Reject</button>';
+                            else if (!controls && !actionButtons) actionButtons = '—';
+                            return '<tr><td><b>' + esc(c.campaign_name) + '</b><br><small>' + esc(c.objective) + ' · ' + esc(c.ad_format) + '</small>' + (c.source_post_id ? '<br><small>Promoted Page post</small>' : '') + '<br><small>' + esc(c.admin_notes || '') + '</small></td>' +
+                                '<td>' + esc(advertiser.business_name || '—') + (advertiser.closed_at ? '<br><b>Business closed</b>' : '') + (advertiser.financial_review_required ? '<br><small>Financial review required</small>' : '') + '</td>' +
+                                '<td>' + money(c.total_budget_kobo) + '</td><td>' + esc(c.status) + '<br><small>' + esc(placement) + '</small><br><small>' + esc(schedule) + '</small></td><td>' + actionButtons + '</td></tr>';
+                        });
+                        $('#ad-admin-campaigns').innerHTML = table(['Campaign', 'Advertiser', 'Budget', 'Status / placement', 'Actions'], rows.join(''));
+                        return [2 /*return*/];
+                }
+            });
+        });
     }
     function loadCreatives() {
         return __awaiter(this, void 0, void 0, function () {
@@ -271,6 +305,22 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                 note = prompt('Confirm that outstanding payments, refunds and balances have been checked. Enter the reconciliation note:') || '';
                                 if (!note.trim())
                                     return [2 /*return*/];
+                            }
+                            if (entity === 'campaign' && action === 'approve') {
+                                var row = b.closest('tr');
+                                var destination = row && row.querySelector('[data-campaign-destination]') ? row.querySelector('[data-campaign-destination]').value : '';
+                                var startDate = row && row.querySelector('[data-campaign-start]') ? row.querySelector('[data-campaign-start]').value : '';
+                                var endDate = row && row.querySelector('[data-campaign-end]') ? row.querySelector('[data-campaign-end]').value : '';
+                                if (!destination || !startDate || !endDate) { toast('Choose a feed destination, start date and end date.'); return [2 /*return*/]; }
+                                var startAt = new Date(startDate + 'T00:00:00');
+                                var endAt = new Date(endDate + 'T23:59:59.999');
+                                if (isNaN(startAt.getTime()) || isNaN(endAt.getTime()) || endAt <= startAt) { toast('The campaign end date must be after its start date.'); return [2 /*return*/]; }
+                                b.disabled = true;
+                                FX.client.rpc('frnxup_ads_admin_approve_campaign', { p_campaign_id: b.dataset.id, p_destination: destination, p_starts_at: startAt.toISOString(), p_ends_at: endAt.toISOString(), p_note: null })
+                                    .then(function (result) { if (result.error) throw result.error; return refresh(); })
+                                    .then(function () { toast('Campaign approved for the selected feed destination(s).'); })
+                                    .catch(function (err) { b.disabled = false; toast(err.message || 'Campaign approval failed.'); });
+                                return [2 /*return*/];
                             }
                             b.disabled = true;
                             _b.label = 1;
