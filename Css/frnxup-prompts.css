@@ -1,0 +1,3 @@
+/* Optional theme hooks for the shared Frnxup prompt system. */
+:root{--frnxup-prompt-accent:#873bd0;--frnxup-prompt-soft:#f1e5ff}
+[data-theme="dark"] .fxp-dialog,[data-theme="dark"] .fxp-toast{--fxp-card:#211c28;--fxp-text:#f7f1fc;--fxp-muted:#c4b8cf;--fxp-input:#17121d}
