@@ -104,6 +104,7 @@
       FX.trackActivity?.('page_dashboard_view', 'frnxup_page', page.id);
     } else {
       FX.trackActivity?.('page_view', 'frnxup_page', page.id);
+      try { FX.client.rpc('frnxup_record_page_view', { p_page_id: page.id }).then(function (result) { if (result && result.error) console.debug('Page view metric not recorded:', result.error.message); }); } catch (_) {}
     }
     return page;
   }
