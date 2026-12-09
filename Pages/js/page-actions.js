@@ -29,7 +29,6 @@
     ['✎','Edit Page details','Change the Page name, category and description.','edit-details'],
     ['⚙','Page settings','Control supporter count and public visibility.','settings'],
     ['◷','Add to story','Share a photo or video story for 24 hours.','story'],
-    ['↩','Switch to personal account','Leave Page mode and return to your personal account.','switch-account']
   ];
 
   function stateError(host, error, retry) { if (host) FXStates.fail(host, error, { retry, title: 'Could not load this Page section' }); }
@@ -129,10 +128,6 @@
       }
     };
   }
-  function switchAccount() {
-    frame('Switch to personal account','This ends Page mode on this device. Your Page and its posts remain unchanged.',`<section class="pa-panel"><div class="pa-notice"><b>What happens next?</b><p>You will return to your personal Frnxup dashboard. You can switch back to this Page at any time.</p></div><div class="pa-buttons"><button class="pa-primary" id="confirm-switch-personal" type="button">Switch to personal account</button><a class="pa-secondary" href="${dashboard()}">Stay on this Page</a></div></section>`);
-    $('#confirm-switch-personal').onclick=async()=>{await log('switched_to_personal_account');FX.setActivePage(null);location.assign('/Dashboard/index.html')};
-  }
   function sharePage() {
     const url=shareUrl();
     frame('Share your Page','Copy the Page link or use your phone’s share sheet to send it to people.',`<section class="pa-panel"><label class="pa-label" for="page-share-url">Public Page link</label><input class="pa-input" id="page-share-url" readonly value="${esc(url)}"><div class="pa-buttons"><button class="pa-primary" type="button" id="copy-page-link">Copy link</button><button class="pa-secondary" type="button" id="native-share-page">Share…</button></div><p class="pa-help">Anyone with access to this Page can open the link. ${page.visibility_mode==='hidden'?'This Page is currently hidden; make it public in Page status before sharing.':''}</p></section>`);
@@ -219,7 +214,7 @@
     const host=$('#page-activity-list');FXStates.loading(host,{title:'Loading Page activity',message:'Fetching recent management actions.'});const {data,error}=await FX.client.from('frnxup_page_activity').select('action,details,created_at').eq('page_id',page.id).order('created_at',{ascending:false}).limit(100);if(error){stateError(host,error,activity);return;}if(!data?.length){stateEmpty(host,'No activity recorded','No Page actions have been recorded yet.');return;}host.innerHTML=data.map(row=>`<article class="pa-list-row"><span><b>${esc(row.action.replace(/_/g,' '))}</b><small>${esc(FX.time(row.created_at))}</small></span><small>${esc(JSON.stringify(row.details||{}).slice(0,160))}</small></article>`).join('');FXStates.loaded(host);
   }
   async function advertiseHistory() { /* Requests remain pending until reviewed by Frnxup. */ }
-  const views={actions:menu,'profile-photo':()=>imageEditor('profile-photo'),'cover-photo':()=>imageEditor('cover-photo'),'create-post':createPost,'switch-account':switchAccount,share:sharePage,followers, 'edit-details':editDetails,settings,status,'action-button':actionButton,invite,advertise,archive:archivedPosts,'review-posts':reviewPosts,highlights,search,story,'activity-log':activity};
+  const views={actions:menu,'profile-photo':()=>imageEditor('profile-photo'),'cover-photo':()=>imageEditor('cover-photo'),'create-post':createPost,share:sharePage,followers, 'edit-details':editDetails,settings,status,'action-button':actionButton,invite,advertise,archive:archivedPosts,'review-posts':reviewPosts,highlights,search,story,'activity-log':activity};
 
   async function init(){
     try{await loadPage();document.title=`${page.name} · ${action.replace(/-/g,' ')} · Frnxup`;if(views[action])await views[action]();else menu();}

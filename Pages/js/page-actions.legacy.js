@@ -116,8 +116,7 @@ var __values = (this && this.__values) || function(o) {
         ['♙', 'Manage supporters', 'View or remove Page supporters.', 'followers'],
         ['✎', 'Edit Page details', 'Change the Page name, category and description.', 'edit-details'],
         ['⚙', 'Page settings', 'Control supporter count and public visibility.', 'settings'],
-        ['◷', 'Add to story', 'Share a photo or video story for 24 hours.', 'story'],
-        ['↩', 'Switch to personal account', 'Leave Page mode and return to your personal account.', 'switch-account']
+        ['◷', 'Add to story', 'Share a photo or video story for 24 hours.', 'story']
     ];
     function stateError(host, error, retry) { if (host)
         FXStates.fail(host, error, { retry: retry, title: 'Could not load this Page section' }); }
@@ -386,20 +385,6 @@ var __values = (this && this.__values) || function(o) {
                 }
             });
         }); };
-    }
-    function switchAccount() {
-        var _this = this;
-        frame('Switch to personal account', 'This ends Page mode on this device. Your Page and its posts remain unchanged.', "<section class=\"pa-panel\"><div class=\"pa-notice\"><b>What happens next?</b><p>You will return to your personal Frnxup dashboard. You can switch back to this Page at any time.</p></div><div class=\"pa-buttons\"><button class=\"pa-primary\" id=\"confirm-switch-personal\" type=\"button\">Switch to personal account</button><a class=\"pa-secondary\" href=\"".concat(dashboard(), "\">Stay on this Page</a></div></section>"));
-        $('#confirm-switch-personal').onclick = function () { return __awaiter(_this, void 0, void 0, function () { return __generator(this, function (_a) {
-            switch (_a.label) {
-                case 0: return [4 /*yield*/, log('switched_to_personal_account')];
-                case 1:
-                    _a.sent();
-                    FX.setActivePage(null);
-                    location.assign('/Dashboard/index.html');
-                    return [2 /*return*/];
-            }
-        }); }); };
     }
     function sharePage() {
         var _this = this;
@@ -1064,7 +1049,7 @@ var __values = (this && this.__values) || function(o) {
             return [2 /*return*/];
         }); });
     }
-    var views = { actions: menu, 'profile-photo': function () { return imageEditor('profile-photo'); }, 'cover-photo': function () { return imageEditor('cover-photo'); }, 'create-post': createPost, 'switch-account': switchAccount, share: sharePage, followers: followers, 'edit-details': editDetails, settings: settings, status: status, 'action-button': actionButton, invite: invite, advertise: advertise, archive: archivedPosts, 'review-posts': reviewPosts, highlights: highlights, search: search, story: story, 'activity-log': activity };
+    var views = { actions: menu, 'profile-photo': function () { return imageEditor('profile-photo'); }, 'cover-photo': function () { return imageEditor('cover-photo'); }, 'create-post': createPost, share: sharePage, followers: followers, 'edit-details': editDetails, settings: settings, status: status, 'action-button': actionButton, invite: invite, advertise: advertise, archive: archivedPosts, 'review-posts': reviewPosts, highlights: highlights, search: search, story: story, 'activity-log': activity };
     function init() {
         return __awaiter(this, void 0, void 0, function () {
             var error_1;
