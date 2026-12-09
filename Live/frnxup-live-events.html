@@ -9,7 +9,7 @@
   <title>Frnxup Live Events</title>
   <link rel="icon" href="/Asset/frnxup-mark.svg">
   <link rel="stylesheet" href="/Css/app.legacy.css?v=20261204-support-purple-v1">
-  <link rel="stylesheet" href="/Css/live-schedule.legacy.css?v=20261209-live-events-persistence-v3">
+  <link rel="stylesheet" href="/Css/live-schedule.legacy.css?v=20261209-live-events-hub-v4">
   <script>
     (function(){var path=location.pathname;if(path.indexOf('/Auth/')===0||path.indexOf('/Admin/')===0)return;var h=document.documentElement;h.classList.add('fx-auth-pending');var s=document.createElement('style');s.textContent='html.fx-auth-pending,html.fx-auth-pending body{background:#F9F6FB!important}html.fx-auth-pending body{visibility:hidden!important}html.fx-auth-pending:before{content:"";position:fixed;inset:0;z-index:2147483646;background:#F9F6FB url("/Asset/frnxup-mark.svg") center/70px no-repeat}';document.head.appendChild(s);window.__frnxupAuthGateTimer=setTimeout(function(){if(!h.classList.contains('fx-auth-pending'))return;var login=new URL('/Auth/index.html',location.origin);login.searchParams.set('next',location.pathname+location.search);location.replace(login.toString());},12000);})();
   </script>
@@ -18,38 +18,72 @@
   <div data-frnxup-shell></div>
   <main class="page fx-live-events-main">
     <div class="fx-schedule-page">
-      <div class="fx-schedule-shell">
+      <div class="fx-schedule-shell fx-live-events-hub">
         <header class="fx-live-events-heading">
           <div class="fx-live-events-brandline"><span class="fx-live-events-mark">F</span><span class="fx-live-events-eyebrow">FRNXUP LIVE</span></div>
           <div class="fx-live-events-heading-row">
-            <div><h1 class="fx-live-events-page-title">Frnxup Live Events</h1><p class="fx-schedule-intro">Plan a livestream, share it with your community and manage all your upcoming events in one place.</p></div>
-            <a class="fx-schedule-secondary" href="/index.html">Back to Home Feed</a>
+            <div><h1 class="fx-live-events-page-title">Events</h1><p class="fx-schedule-intro">Discover upcoming livestreams, plan your own event and invite your Frnxup community.</p></div>
+            <a class="fx-schedule-secondary" href="/index.html">Back to Home</a>
           </div>
         </header>
 
-        <section class="fx-schedule-card fx-owned-events-section" id="fx-schedule-manage" aria-labelledby="fx-owned-events-title">
-          <div class="fx-owned-events-heading"><div><span class="fx-schedule-kicker">Your events</span><h2 id="fx-owned-events-title" class="fx-owned-events-title">Manage your livestreams</h2><p class="fx-owned-events-subtitle">Manage upcoming events and keep completed or cancelled events in your saved history for later review.</p></div><button type="button" class="fx-schedule-primary" id="fx-schedule-new-event">＋ Schedule event</button></div>
+        <nav class="fx-live-events-tabs" role="tablist" aria-label="Live event sections">
+          <button type="button" class="is-active" data-live-events-tab="upcoming" role="tab" aria-selected="true">⌕ Upcoming</button>
+          <button type="button" data-live-events-tab="create" role="tab" aria-selected="false">＋ Create</button>
+          <button type="button" data-live-events-tab="mine" role="tab" aria-selected="false">▦ Your events</button>
+        </nav>
+
+        <section class="fx-live-events-directory" id="fx-live-events-directory" aria-labelledby="fx-live-events-upcoming-title">
+          <div class="fx-events-section-heading">
+            <div><h2 id="fx-live-events-upcoming-title">Upcoming events</h2><p>Livestreams scheduled by people and Pages across Frnxup.</p></div>
+            <button type="button" class="fx-events-refresh" id="fx-live-events-refresh" aria-label="Refresh events">↻ Refresh</button>
+          </div>
+          <div class="fx-events-search-row">
+            <label class="fx-events-search"><span aria-hidden="true">⌕</span><input id="fx-live-events-search" type="search" placeholder="Search live events or hosts" autocomplete="off"></label>
+          </div>
+          <div class="fx-events-filter-row" role="group" aria-label="Filter events by date">
+            <button type="button" class="is-active" data-live-events-filter="all">All upcoming</button>
+            <button type="button" data-live-events-filter="tomorrow">Tomorrow</button>
+            <button type="button" data-live-events-filter="week">This week</button>
+            <button type="button" data-live-events-filter="weekend">This weekend</button>
+          </div>
+          <section class="fx-events-list-section">
+            <div id="fx-live-events-upcoming" class="fx-live-events-grid" aria-live="polite"><div class="fx-events-loading">Loading upcoming Frnxup Live events…</div></div>
+          </section>
+          <section class="fx-events-suggested-section" id="fx-live-events-suggested-section">
+            <div class="fx-events-section-heading"><div><h2>Suggested for you</h2><p>More livestreams from your Frnxup community.</p></div></div>
+            <div id="fx-live-events-suggested" class="fx-live-events-suggested-track" aria-live="polite"></div>
+          </section>
+          <section class="fx-events-discover-footer">
+            <h2>Find more live events</h2>
+            <p>Check back for new broadcasts, or create an event and let your community know when you will be live.</p>
+            <button type="button" class="fx-schedule-primary" data-live-events-tab="create">＋ Schedule your live event</button>
+          </section>
+        </section>
+
+        <section class="fx-schedule-card fx-owned-events-section" id="fx-schedule-manage" aria-labelledby="fx-owned-events-title" hidden>
+          <div class="fx-owned-events-heading"><div><span class="fx-schedule-kicker">Your events</span><h2 id="fx-owned-events-title" class="fx-owned-events-title">Your livestreams</h2><p class="fx-owned-events-subtitle">Edit and share upcoming events, or review completed and cancelled schedules.</p></div><button type="button" class="fx-schedule-primary" data-live-events-tab="create">＋ Create event</button></div>
           <div id="fx-schedule-owned-events" class="fx-owned-events-list" aria-live="polite"><div class="fx-schedule-loading">Loading your events…</div></div>
         </section>
 
-        <section class="fx-schedule-card fx-schedule-create-card" id="fx-schedule-create">
+        <section class="fx-schedule-card fx-schedule-create-card" id="fx-schedule-create" hidden>
           <span class="fx-schedule-kicker" id="fx-schedule-form-kicker">Create an announcement</span>
           <h2 class="fx-schedule-title" id="fx-schedule-form-title">Schedule a live event</h2>
-          <p class="fx-schedule-intro">Your event poster, title and date will appear in the Home Feed after you publish your schedule.</p>
+          <p class="fx-schedule-intro">Your event will appear on the Frnxup Live Events page. You can choose to share it to the Home Feed after it is scheduled.</p>
           <form class="fx-schedule-form" id="fx-schedule-form">
             <div class="fx-schedule-field"><label for="fx-schedule-event-title">Live event name</label><input id="fx-schedule-event-title" type="text" maxlength="100" required placeholder="e.g. Evening Worship & Prayer"><span class="fx-schedule-help">Use a clear title so people know what your livestream is about.</span></div>
             <div class="fx-schedule-field"><label for="fx-schedule-cover">Event picture</label><div class="fx-schedule-cover-picker fx-schedule-cover-picker-wide"><div class="fx-schedule-cover-preview" id="fx-schedule-cover-preview">Your event picture will appear here</div><div><input id="fx-schedule-cover" type="file" accept="image/*"><div class="fx-schedule-help">Choose a clear event poster or cover image. JPG, PNG or WebP · up to 8 MB. Required for new events; optional when editing.</div></div></div></div>
             <div class="fx-schedule-field"><label for="fx-schedule-date">Date and start time</label><input id="fx-schedule-date" type="datetime-local" required><span class="fx-schedule-help">The event time is saved in UTC and displayed to each member in their local timezone.</span></div>
             <div class="fx-schedule-timezone"><span aria-hidden="true">◷</span><span>Current device timezone: <strong id="fx-schedule-timezone">Detecting…</strong></span></div>
             <p class="fx-schedule-status" id="fx-schedule-status" role="status" aria-live="polite"></p>
-            <div class="fx-schedule-submit"><button type="submit" class="fx-schedule-primary" id="fx-schedule-submit">Publish scheduled live</button><button type="button" class="fx-schedule-secondary" id="fx-schedule-reset" hidden>Cancel editing</button></div>
+            <div class="fx-schedule-submit"><button type="submit" class="fx-schedule-primary" id="fx-schedule-submit">Publish scheduled live</button><button type="button" class="fx-schedule-secondary" id="fx-schedule-reset" hidden>Cancel editing</button><button type="button" class="fx-schedule-secondary" data-live-events-tab="upcoming">Back to events</button></div>
           </form>
         </section>
 
         <section class="fx-schedule-card fx-schedule-detail-card" id="fx-schedule-detail" hidden>
           <span class="fx-schedule-kicker">Frnxup Live event</span>
           <div id="fx-schedule-detail-content" class="fx-schedule-detail"></div>
-          <div class="fx-schedule-share-box" id="fx-schedule-share-box" hidden><strong>Share your Frnxup event link</strong><div class="fx-schedule-share-row"><input id="fx-schedule-share-url" type="text" readonly aria-label="Shareable Frnxup event link"><button type="button" class="fx-schedule-primary" id="fx-schedule-copy">Copy link</button></div><div class="fx-schedule-detail-actions"><button type="button" class="fx-schedule-secondary" id="fx-schedule-share">Share with your phone</button><button type="button" class="fx-schedule-secondary" id="fx-schedule-calendar">Add to calendar</button><a href="/Live/frnxup-live-events.html" class="fx-schedule-secondary">Back to Frnxup Live Events</a></div></div>
+          <div class="fx-schedule-share-box" id="fx-schedule-share-box" hidden><strong>Share your Frnxup event link</strong><div class="fx-schedule-share-row"><input id="fx-schedule-share-url" type="text" readonly aria-label="Shareable Frnxup event link"><button type="button" class="fx-schedule-primary" id="fx-schedule-copy">Copy link</button></div><div class="fx-schedule-detail-actions"><button type="button" class="fx-schedule-secondary" id="fx-schedule-share">Share with your phone</button><button type="button" class="fx-schedule-secondary" id="fx-schedule-calendar">Add to calendar</button><button type="button" class="fx-schedule-secondary" data-live-events-tab="upcoming">Back to events</button></div></div>
         </section>
       </div>
     </div>
@@ -58,7 +92,8 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
   <script src="/js/config.legacy.js?v=20261204-support-purple-v1"></script>
   <script src="/js/core.legacy.js?v=20261204-support-purple-v1"></script>
-  <script src="/js/layout.legacy.js?v=20261209-live-events-persistence-v3"></script>
-  <script src="/js/live-schedule-page.legacy.js?v=20261209-live-events-persistence-v3"></script>
+  <script src="/js/layout.legacy.js?v=20261209-live-events-hub-v4"></script>
+  <script src="/js/post-composer-tools.legacy.js?v=20261209-event-share-linkify-v1"></script>
+  <script src="/js/live-schedule-page.legacy.js?v=20261209-live-events-hub-v4"></script>
 </body>
 </html>
