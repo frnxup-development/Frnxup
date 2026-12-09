@@ -29,7 +29,6 @@
   };
   loadSharedScript('frnxupPreferencesLayer','frnxup-preferences.js');
   loadSharedScript('frnxupCelebrationsLayer','frnxup-global-celebrations.js');
-  loadSharedScript('frnxupPageIdentityLayer','page-identity-switcher.legacy.js');
   if (!shell) return;
 
   // Resolve shared navigation routes from this app's own folder. This keeps
@@ -155,7 +154,7 @@
         <a class="fx-sidebar-link" data-sidebar-route="dashboard" href="${appHref('/Dashboard/index.html')}">${icon('profile')}<span>Dashboard</span></a>
         <a class="fx-sidebar-link" data-sidebar-route="profile" href="${appHref('/Dashboard/profile.html')}">${icon('profile')}<span>Your profile</span></a>
         <a class="fx-sidebar-link" data-sidebar-route="profile-settings" href="${appHref('/Dashboard/profile-settings.html')}">${icon('edit')}<span>Edit profile</span></a>
-        <a class="fx-sidebar-link" data-sidebar-route="pages" href="${appHref('/Pages/index.html')}">${icon('pages')}<span>Your Pages</span></a>
+        <a class="fx-sidebar-link" data-sidebar-route="account-management" href="${appHref('/Account/account-management.html')}">${icon('profile')}<span>Account management</span></a>
         <a class="fx-sidebar-link" data-sidebar-route="memories" href="${appHref('/Dashboard/memories.html')}">${icon('memory')}<span>Your memories</span></a>
         <a class="fx-sidebar-link" data-sidebar-route="page-settings" href="${appHref('/Dashboard/page-settings.html')}">${icon('settings')}<span>Page Settings</span></a>
         <a class="fx-sidebar-link" data-sidebar-route="celebrations" href="${appHref('/Dashboard/celebrations.html')}">${icon('celebrations')}<span>Celebrations</span></a>
@@ -193,6 +192,7 @@
     dashboard: () => current === routePath('/Dashboard/index.html'),
     profile: () => current === routePath('/Dashboard/profile.html'),
     'profile-settings': () => current === routePath('/Dashboard/profile-settings.html'),
+    'account-management': () => current === routePath('/Account/account-management.html'),
     pages: () => current.startsWith(routePath('/Pages/')),
     memories: () => current === routePath('/Dashboard/memories.html'),
     'page-settings': () => current === routePath('/Dashboard/page-settings.html'),
