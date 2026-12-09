@@ -435,3 +435,11 @@ html.fx-no-flex-gap .fx-sidebar-auth > * + *{margin-left:12px !important;margin-
 .dark .fx-sidebar-link.fx-sidebar-live-events-link{background:#241b2d;border-color:#554064;color:#eadcf8 !important}
 .dark .fx-sidebar-link.fx-sidebar-live-events-link > svg{stroke:#c39ae5}
 .dark .fx-sidebar-link.fx-sidebar-live-events-link:hover,.dark .fx-sidebar-link.fx-sidebar-live-events-link:focus-visible,.dark .fx-sidebar-link.fx-sidebar-live-events-link.is-active{background:#3c2a4b;border-color:#75558e;color:#fff !important}
+
+/* High-contrast lavender navigation trigger in both color themes. */
+html:not(.dark) .fx-menu-trigger{background:#F1E8FA!important;border:1px solid #C9B0E3!important;color:#70449A!important;box-shadow:0 2px 8px rgba(99,62,133,.12)!important}
+html:not(.dark) .fx-menu-trigger svg{stroke:#70449A!important;stroke-width:2.5!important}
+html.dark .fx-menu-trigger{background:#382747!important;border:1px solid #A77BCB!important;color:#E3C9FA!important;box-shadow:0 0 0 1px rgba(211,177,241,.18),0 4px 14px rgba(0,0,0,.3)!important}
+html.dark .fx-menu-trigger svg{stroke:#E3C9FA!important;stroke-width:2.6!important}
+html.dark .fx-menu-trigger:hover,html.dark .fx-menu-trigger:focus-visible{background:#4A315D!important;border-color:#C19AE0!important;color:#F2E5FF!important;outline:2px solid rgba(193,154,224,.28);outline-offset:2px}
+html:not(.dark) .fx-menu-trigger:hover,html:not(.dark) .fx-menu-trigger:focus-visible{background:#E8D8F5!important;border-color:#AE8BCF!important;outline:2px solid rgba(174,139,207,.25);outline-offset:2px}
