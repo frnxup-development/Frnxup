@@ -116,7 +116,8 @@ var __values = (this && this.__values) || function(o) {
         ['♙', 'Manage supporters', 'View or remove Page supporters.', 'followers'],
         ['✎', 'Edit Page details', 'Change the Page name, category and description.', 'edit-details'],
         ['⚙', 'Page settings', 'Control supporter count and public visibility.', 'settings'],
-        ['◷', 'Add to story', 'Share a photo or video story for 24 hours.', 'story']
+        ['◷', 'Add to story', 'Share a photo or video story for 24 hours.', 'story'],
+        ['↩', 'Switch to personal account', 'Leave Page mode and return to your personal account.', 'switch-account']
     ];
     function stateError(host, error, retry) { if (host)
         FXStates.fail(host, error, { retry: retry, title: 'Could not load this Page section' }); }
@@ -385,6 +386,20 @@ var __values = (this && this.__values) || function(o) {
                 }
             });
         }); };
+    }
+    function switchAccount() {
+        var _this = this;
+        frame('Switch to personal account', 'This ends Page mode on this device. Your Page and its posts remain unchanged.', "<section class=\"pa-panel\"><div class=\"pa-notice\"><b>What happens next?</b><p>You will return to your personal Frnxup dashboard. You can switch back to this Page at any time.</p></div><div class=\"pa-buttons\"><button class=\"pa-primary\" id=\"confirm-switch-personal\" type=\"button\">Switch to personal account</button><a class=\"pa-secondary\" href=\"".concat(dashboard(), "\">Stay on this Page</a></div></section>"));
+        $('#confirm-switch-personal').onclick = function () { return __awaiter(_this, void 0, void 0, function () { return __generator(this, function (_a) {
+            switch (_a.label) {
+                case 0: return [4 /*yield*/, log('switched_to_personal_account')];
+                case 1:
+                    _a.sent();
+                    FX.setActivePage(null);
+                    location.assign('/Dashboard/index.html');
+                    return [2 /*return*/];
+            }
+        }); }); };
     }
     function sharePage() {
         var _this = this;
@@ -966,56 +981,11 @@ var __values = (this && this.__values) || function(o) {
         }); }); };
     }
     function story() {
-        return __awaiter(this, void 0, void 0, function () {
-            var input;
-            var _this = this;
-            return __generator(this, function (_a) {
-                frame('Add to Page story', 'Share one photo or video with your Page supporters. Stories expire automatically after 24 hours.', "<form class=\"pa-panel\" id=\"page-story-form\"><label class=\"pa-label\" for=\"story-caption\">Caption (optional)</label><textarea class=\"pa-input\" id=\"story-caption\" maxlength=\"500\" rows=\"3\"></textarea><label class=\"pa-label\" for=\"story-file\">Photo or video</label><input class=\"pa-input\" id=\"story-file\" type=\"file\" accept=\"image/*,video/*\" required><div id=\"story-preview\" class=\"pa-preview-grid\"></div><div class=\"pa-buttons\"><button class=\"pa-primary\" type=\"submit\">Share story</button><a class=\"pa-secondary\" href=\"".concat(dashboard(), "\">Cancel</a></div></form>"));
-                input = $('#story-file');
-                input.onchange = function () { var _a; var f = (_a = input.files) === null || _a === void 0 ? void 0 : _a[0]; if (!f)
-                    return; var url = URL.createObjectURL(f), el = document.createElement(f.type.startsWith('video/') ? 'video' : 'img'); el.src = url; if (el.tagName === 'VIDEO') {
-                    el.controls = true;
-                    el.playsInline = true;
-                } $('#story-preview').replaceChildren(el); };
-                $('#page-story-form').onsubmit = function (e) { return __awaiter(_this, void 0, void 0, function () { var f, btn, path, error, err_3; var _a; return __generator(this, function (_b) {
-                    switch (_b.label) {
-                        case 0:
-                            e.preventDefault();
-                            f = (_a = input.files) === null || _a === void 0 ? void 0 : _a[0];
-                            if (!f || (!f.type.startsWith('image/') && !f.type.startsWith('video/')))
-                                return [2 /*return*/, message('Choose a photo or video.', 'error')];
-                            btn = e.submitter;
-                            btn.disabled = true;
-                            btn.textContent = 'Uploading…';
-                            _b.label = 1;
-                        case 1:
-                            _b.trys.push([1, 5, , 6]);
-                            return [4 /*yield*/, FX.upload(f, 'pages-stories')];
-                        case 2:
-                            path = _b.sent();
-                            return [4 /*yield*/, FX.client.from('frnxup_page_stories').insert({ page_id: page.id, owner_user_id: FX.user.id, media_path: path, media_type: f.type.startsWith('video/') ? 'video' : 'image', caption: $('#story-caption').value.trim() })];
-                        case 3:
-                            error = (_b.sent()).error;
-                            if (error)
-                                throw error;
-                            return [4 /*yield*/, log('story_published', { media_type: f.type.startsWith('video/') ? 'video' : 'image' })];
-                        case 4:
-                            _b.sent();
-                            message('Your Page story is live for 24 hours.', 'success');
-                            setTimeout(function () { return location.assign(dashboard()); }, 700);
-                            return [3 /*break*/, 6];
-                        case 5:
-                            err_3 = _b.sent();
-                            FXStates.failUpload($('#action-message'), err_3, { retry: function () { return $('#page-story-form').requestSubmit(); } });
-                            btn.disabled = false;
-                            btn.textContent = 'Share story';
-                            return [3 /*break*/, 6];
-                        case 6: return [2 /*return*/];
-                    }
-                }); }); };
-                return [2 /*return*/];
-            });
-        });
+        if (window.FXStoryCreator && page) {
+            window.FXStoryCreator.openPage({ id: page.id, name: page.name });
+            return;
+        }
+        message('The Frnxup Story creator is unavailable. Refresh this page and try again.', 'error');
     }
     function activity() {
         return __awaiter(this, void 0, void 0, function () {
@@ -1049,7 +1019,7 @@ var __values = (this && this.__values) || function(o) {
             return [2 /*return*/];
         }); });
     }
-    var views = { actions: menu, 'profile-photo': function () { return imageEditor('profile-photo'); }, 'cover-photo': function () { return imageEditor('cover-photo'); }, 'create-post': createPost, share: sharePage, followers: followers, 'edit-details': editDetails, settings: settings, status: status, 'action-button': actionButton, invite: invite, advertise: advertise, archive: archivedPosts, 'review-posts': reviewPosts, highlights: highlights, search: search, story: story, 'activity-log': activity };
+    var views = { actions: menu, 'profile-photo': function () { return imageEditor('profile-photo'); }, 'cover-photo': function () { return imageEditor('cover-photo'); }, 'create-post': createPost, 'switch-account': switchAccount, share: sharePage, followers: followers, 'edit-details': editDetails, settings: settings, status: status, 'action-button': actionButton, invite: invite, advertise: advertise, archive: archivedPosts, 'review-posts': reviewPosts, highlights: highlights, search: search, story: story, 'activity-log': activity };
     function init() {
         return __awaiter(this, void 0, void 0, function () {
             var error_1;
