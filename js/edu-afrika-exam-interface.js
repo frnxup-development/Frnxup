@@ -630,7 +630,7 @@
 
   async function unshareAttemptScore(){
     const button=$('cbt-unshare-score'),status=$('cbt-share-status');if(!state.resultAttemptId||!button)return;
-    if(!confirm('Remove this score from the public EDU-AFRIKA achievements page? Your private result and reward record will remain saved.'))return;
+    if(!await window.FrnxupPrompts.confirm('Remove this score from the public EDU-AFRIKA achievements page? Your private result and reward record will remain saved.'))return;
     button.disabled=true;status.textContent='Removing public score…';
     try{const result=await rpc('edu_unshare_attempt_score',{p_session_token:state.token,p_attempt_id:state.resultAttemptId});status.textContent=result?.message||'Your score is now private.';button.hidden=true;}
     catch(error){status.textContent=errText(error);}
@@ -817,12 +817,12 @@
     $('cbt-resume-toggle')?.addEventListener('click',()=>toggleExamPause(false));
     $('cbt-modal-x').addEventListener('click',closeReviewModal);
     $('cbt-modal-return').addEventListener('click',closeReviewModal);
-    $('cbt-modal-submit').addEventListener('click',()=>{
+    $('cbt-modal-submit').addEventListener('click',async()=>{
       if(state.submitting)return;
       const unanswered=state.questions.filter(q=>!String(q.answer||'').trim()).length;
       const flagged=state.flagged.size;
       const confirmText=`Submit this examination now?\n\n${unanswered} unanswered question(s).\n${flagged} marked for review.\nYou will not be able to change your answers afterwards.`;
-      if(!confirm(confirmText))return;
+      if(!await window.FrnxupPrompts.confirm(confirmText))return;
       submitExam(true);
     });
     $('cbt-review-modal').addEventListener('click',event=>{if(event.target.matches('[data-close-modal]'))closeReviewModal();const jump=event.target.closest('[data-jump]');if(jump){closeReviewModal();goTo(Number(jump.dataset.jump));}});

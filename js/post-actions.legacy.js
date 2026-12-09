@@ -135,7 +135,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                     return [2 /*return*/];
                 case 3:
                     action = event.target.closest('[data-post-action]');
-                    if (!action) return [3 /*break*/, 24];
+                    if (!action) return [3 /*break*/, 27];
                     event.preventDefault();
                     menu = action.closest('.post-menu');
                     card = action.closest('[data-post]') || document.querySelector('#post-detail .post-card');
@@ -146,7 +146,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                     closeMenus();
                     _g.label = 4;
                 case 4:
-                    _g.trys.push([4, 22, , 23]);
+                    _g.trys.push([4, 25, , 26]);
                     if (!(action.dataset.postAction === 'toggle-comments')) return [3 /*break*/, 6];
                     commentsEnabled = action.dataset.commentsEnabled !== '0';
                     nextEnabled = !commentsEnabled;
@@ -195,11 +195,13 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                     FX.toast(nextEnabled ? 'Comments are now enabled on this post.' : 'Comments have been turned off for this post.');
                     _g.label = 6;
                 case 6:
-                    if (!(action.dataset.postAction === 'delete')) return [3 /*break*/, 8];
-                    if (!confirm('Delete this post permanently?'))
+                    if (!(action.dataset.postAction === 'delete')) return [3 /*break*/, 9];
+                    return [4 /*yield*/, window.FrnxupPrompts.confirm('Delete this post permanently?')];
+                case 7:
+                    if (!(_g.sent()))
                         return [2 /*return*/];
                     return [4 /*yield*/, FX.client.from('posts').delete().eq('id', postId).eq('user_id', FX.user.id)];
-                case 7:
+                case 8:
                     error = (_g.sent()).error;
                     if (error)
                         throw error;
@@ -208,51 +210,53 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                         location.href = '/index.html';
                     else
                         card === null || card === void 0 ? void 0 : card.remove();
-                    _g.label = 8;
-                case 8:
-                    if (!(action.dataset.postAction === 'edit')) return [3 /*break*/, 11];
-                    return [4 /*yield*/, FX.client.from('posts').select('body').eq('id', postId).eq('user_id', FX.user.id).maybeSingle()];
+                    _g.label = 9;
                 case 9:
+                    if (!(action.dataset.postAction === 'edit')) return [3 /*break*/, 13];
+                    return [4 /*yield*/, FX.client.from('posts').select('body').eq('id', postId).eq('user_id', FX.user.id).maybeSingle()];
+                case 10:
                     _c = _g.sent(), post = _c.data, readError = _c.error;
                     if (readError)
                         throw readError;
                     if (!post)
                         throw new Error('You can only edit your own post.');
-                    body = prompt('Edit your post', post.body || '');
+                    return [4 /*yield*/, window.FrnxupPrompts.prompt('Edit your post', post.body || '')];
+                case 11:
+                    body = _g.sent();
                     if (body === null)
                         return [2 /*return*/];
                     return [4 /*yield*/, FX.client.from('posts').update({ body: body.trim(), updated_at: new Date().toISOString() }).eq('id', postId).eq('user_id', FX.user.id)];
-                case 10:
+                case 12:
                     error = (_g.sent()).error;
                     if (error)
                         throw error;
                     FX.toast('Post updated.');
                     location.reload();
-                    _g.label = 11;
-                case 11:
-                    if (!(action.dataset.postAction === 'save')) return [3 /*break*/, 14];
+                    _g.label = 13;
+                case 13:
+                    if (!(action.dataset.postAction === 'save')) return [3 /*break*/, 16];
                     return [4 /*yield*/, FX.client.from('bookmarks').insert({ user_id: FX.user.id, post_id: postId })];
-                case 12:
+                case 14:
                     error = (_g.sent()).error;
                     if (error && error.code !== '23505')
                         throw error;
                     FX.toast((error === null || error === void 0 ? void 0 : error.code) === '23505' ? 'This post is already saved.' : 'Post saved.');
                     return [4 /*yield*/, ((_f = window.FXPostReactions) === null || _f === void 0 ? void 0 : _f.refreshCard(postId))];
-                case 13:
-                    _g.sent();
-                    _g.label = 14;
-                case 14:
-                    if (!(action.dataset.postAction === 'share')) return [3 /*break*/, 16];
-                    return [4 /*yield*/, sharePost(postId)];
                 case 15:
                     _g.sent();
                     _g.label = 16;
                 case 16:
-                    if (!(action.dataset.postAction === 'repost')) return [3 /*break*/, 19];
+                    if (!(action.dataset.postAction === 'share')) return [3 /*break*/, 18];
+                    return [4 /*yield*/, sharePost(postId)];
+                case 17:
+                    _g.sent();
+                    _g.label = 18;
+                case 18:
+                    if (!(action.dataset.postAction === 'repost')) return [3 /*break*/, 21];
                     return [4 /*yield*/, FX.client.from('posts')
                             .select('id,user_id,body,media_path,media_type,visibility,location_label,status,repost_of')
                             .eq('id', postId).eq('status', 'published').maybeSingle()];
-                case 17:
+                case 19:
                     _d = _g.sent(), original = _d.data, readError = _d.error;
                     if (readError)
                         throw readError;
@@ -268,33 +272,35 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                             location_label: original.location_label,
                             repost_of: originalId
                         })];
-                case 18:
+                case 20:
                     error = (_g.sent()).error;
                     if (error)
                         throw error;
                     FX.toast('Post reposted to your feed.');
                     if (location.pathname.endsWith('/index.html') || location.pathname === '/')
                         location.reload();
-                    _g.label = 19;
-                case 19:
-                    if (!(action.dataset.postAction === 'report')) return [3 /*break*/, 21];
-                    reason = prompt('Why are you reporting this post?');
+                    _g.label = 21;
+                case 21:
+                    if (!(action.dataset.postAction === 'report')) return [3 /*break*/, 24];
+                    return [4 /*yield*/, window.FrnxupPrompts.prompt('Why are you reporting this post?')];
+                case 22:
+                    reason = _g.sent();
                     if (!(reason === null || reason === void 0 ? void 0 : reason.trim()))
                         return [2 /*return*/];
                     return [4 /*yield*/, FX.client.from('reports').insert({ reporter_id: FX.user.id, target_type: 'post', target_id: postId, reason: reason.trim() })];
-                case 20:
+                case 23:
                     error = (_g.sent()).error;
                     if (error)
                         throw error;
                     FX.toast('Report sent to the moderation team.');
-                    _g.label = 21;
-                case 21: return [3 /*break*/, 23];
-                case 22:
+                    _g.label = 24;
+                case 24: return [3 /*break*/, 26];
+                case 25:
                     error_2 = _g.sent();
                     FX.toast(error_2.message || 'That action could not be completed.');
-                    return [3 /*break*/, 23];
-                case 23: return [2 /*return*/];
-                case 24:
+                    return [3 /*break*/, 26];
+                case 26: return [2 /*return*/];
+                case 27:
                     if (!event.target.closest('.post-menu'))
                         closeMenus();
                     return [2 /*return*/];

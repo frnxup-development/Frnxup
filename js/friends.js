@@ -206,7 +206,7 @@
         if (button.dataset.add) { await addFriend(button.dataset.add, button); }
         else if (button.dataset.cancelPending) { await cancelPendingRequest(button.dataset.cancelPending, button); }
         if (button.dataset.removeFriend) {
-          if (!confirm('Remove this friend?')) return;
+          if (!await window.FrnxupPrompts.confirm('Remove this friend?')) return;
           const pair = [FX.user.id, button.dataset.removeFriend].sort();
           const { error } = await FX.client.from('friendships').delete().eq('user_a', pair[0]).eq('user_b', pair[1]);
           if (error) throw error;

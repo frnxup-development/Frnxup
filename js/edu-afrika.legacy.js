@@ -474,29 +474,30 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             var button, data, error_4;
             return __generator(this, function (_a) {
                 switch (_a.label) {
-                    case 0:
-                        if (!confirm('Generate a new EDU-AFRIKA password for the Frnxup account that is currently signed in? Your old EDU password will stop working.'))
+                    case 0: return [4 /*yield*/, window.FrnxupPrompts.confirm('Generate a new EDU-AFRIKA password for the Frnxup account that is currently signed in? Your old EDU password will stop working.')];
+                    case 1:
+                        if (!(_a.sent()))
                             return [2 /*return*/];
                         button = $('edu-recover-button');
                         setBusy(button, true, 'Generating password…');
                         message('');
-                        _a.label = 1;
-                    case 1:
-                        _a.trys.push([1, 3, 4, 5]);
-                        return [4 /*yield*/, rpc('edu_recover_password')];
+                        _a.label = 2;
                     case 2:
+                        _a.trys.push([2, 4, 5, 6]);
+                        return [4 /*yield*/, rpc('edu_recover_password')];
+                    case 3:
                         data = _a.sent();
                         displayIssuedPassword(data === null || data === void 0 ? void 0 : data.password);
                         toast('A new EDU-AFRIKA password has been generated.');
-                        return [3 /*break*/, 5];
-                    case 3:
+                        return [3 /*break*/, 6];
+                    case 4:
                         error_4 = _a.sent();
                         message(errText(error_4));
-                        return [3 /*break*/, 5];
-                    case 4:
+                        return [3 /*break*/, 6];
+                    case 5:
                         setBusy(button, false);
                         return [7 /*endfinally*/];
-                    case 5: return [2 /*return*/];
+                    case 6: return [2 /*return*/];
                 }
             });
         });
@@ -1693,18 +1694,25 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function submitExam() {
         return __awaiter(this, arguments, void 0, function (auto) {
-            var unanswered, flagged, submitMessage, button, completedAttemptId, answers, data, error_22;
-            var _a;
+            var unanswered, flagged, submitMessage, _a, button, completedAttemptId, answers, data, error_22;
+            var _b;
             if (auto === void 0) { auto = false; }
-            return __generator(this, function (_b) {
-                switch (_b.label) {
+            return __generator(this, function (_c) {
+                switch (_c.label) {
                     case 0:
-                        if (!((_a = state.attempt) === null || _a === void 0 ? void 0 : _a.attempt_id) || state.submitting)
+                        if (!((_b = state.attempt) === null || _b === void 0 ? void 0 : _b.attempt_id) || state.submitting)
                             return [2 /*return*/];
                         unanswered = state.questions.filter(function (q) { return !String(q.answer || '').trim(); }).length;
                         flagged = state.flaggedQuestions.size;
                         submitMessage = "Submit this examination now?\n\n".concat(unanswered, " unanswered question(s)").concat(flagged ? "\n".concat(flagged, " question(s) marked for review") : '', ". You will not be able to change your answers after submission.");
-                        if (!auto && !confirm(submitMessage))
+                        _a = !auto;
+                        if (!_a) return [3 /*break*/, 2];
+                        return [4 /*yield*/, window.FrnxupPrompts.confirm(submitMessage)];
+                    case 1:
+                        _a = !(_c.sent());
+                        _c.label = 2;
+                    case 2:
+                        if (_a)
                             return [2 /*return*/];
                         state.submitting = true;
                         button = $('edu-submit-exam');
@@ -1713,37 +1721,37 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         clearInterval(state.timer);
                         completedAttemptId = state.attempt.attempt_id;
                         answers = Object.fromEntries(state.questions.map(function (q) { return [q.id, String(q.answer || '')]; }));
-                        _b.label = 1;
-                    case 1:
-                        _b.trys.push([1, 6, 7, 8]);
+                        _c.label = 3;
+                    case 3:
+                        _c.trys.push([3, 8, 9, 10]);
                         return [4 /*yield*/, rpc('edu_submit_exam', { p_password: state.sessionToken, p_attempt_id: state.attempt.attempt_id, p_answers: answers })];
-                    case 2:
-                        data = _b.sent();
+                    case 4:
+                        data = _c.sent();
                         clearAttemptTimerKeys(completedAttemptId);
                         showResult(data);
                         return [4 /*yield*/, loadHistory()];
-                    case 3:
-                        _b.sent();
-                        return [4 /*yield*/, loadStudentAnalytics()];
-                    case 4:
-                        _b.sent();
-                        return [4 /*yield*/, loadRewardSummary()];
                     case 5:
-                        _b.sent();
-                        return [3 /*break*/, 8];
+                        _c.sent();
+                        return [4 /*yield*/, loadStudentAnalytics()];
                     case 6:
-                        error_22 = _b.sent();
+                        _c.sent();
+                        return [4 /*yield*/, loadRewardSummary()];
+                    case 7:
+                        _c.sent();
+                        return [3 /*break*/, 10];
+                    case 8:
+                        error_22 = _c.sent();
                         message(errText(error_22));
                         clearInterval(state.timer);
                         if (auto && button)
                             button.disabled = false;
-                        return [3 /*break*/, 8];
-                    case 7:
+                        return [3 /*break*/, 10];
+                    case 9:
                         state.submitting = false;
                         if (button)
                             setBusy(button, false);
                         return [7 /*endfinally*/];
-                    case 8: return [2 /*return*/];
+                    case 10: return [2 /*return*/];
                 }
             });
         });
@@ -1869,29 +1877,30 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         text = scoreShareText();
                         _b.label = 1;
                     case 1:
-                        _b.trys.push([1, 7, , 8]);
+                        _b.trys.push([1, 8, , 9]);
                         if (!navigator.share) return [3 /*break*/, 3];
                         return [4 /*yield*/, navigator.share({ title: 'My EDU-AFRIKA practice score', text: text, url: 'https://frnxup.com/Edu-Afrika/index.html' })];
                     case 2:
                         _b.sent();
-                        return [3 /*break*/, 6];
+                        return [3 /*break*/, 7];
                     case 3:
                         if (!((_a = navigator.clipboard) === null || _a === void 0 ? void 0 : _a.writeText)) return [3 /*break*/, 5];
                         return [4 /*yield*/, navigator.clipboard.writeText(text)];
                     case 4:
                         _b.sent();
                         toast('Score copied. You can now share it.');
-                        return [3 /*break*/, 6];
-                    case 5:
-                        window.prompt('Copy your score message:', text);
-                        _b.label = 6;
-                    case 6: return [3 /*break*/, 8];
-                    case 7:
+                        return [3 /*break*/, 7];
+                    case 5: return [4 /*yield*/, window.FrnxupPrompts.prompt('Copy your score message:', text)];
+                    case 6:
+                        _b.sent();
+                        _b.label = 7;
+                    case 7: return [3 /*break*/, 9];
+                    case 8:
                         error_25 = _b.sent();
                         if ((error_25 === null || error_25 === void 0 ? void 0 : error_25.name) !== 'AbortError')
                             toast('Sharing could not be opened on this device.');
-                        return [3 /*break*/, 8];
-                    case 8: return [2 /*return*/];
+                        return [3 /*break*/, 9];
+                    case 9: return [2 /*return*/];
                 }
             });
         });
@@ -1901,27 +1910,28 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             var button, data, error_26;
             return __generator(this, function (_a) {
                 switch (_a.label) {
-                    case 0:
-                        if (!confirm('Generate a new EDU-AFRIKA password? Your current password will stop working immediately.'))
+                    case 0: return [4 /*yield*/, window.FrnxupPrompts.confirm('Generate a new EDU-AFRIKA password? Your current password will stop working immediately.')];
+                    case 1:
+                        if (!(_a.sent()))
                             return [2 /*return*/];
                         button = $('edu-reset-password');
                         setBusy(button, true, 'Generating…');
-                        _a.label = 1;
-                    case 1:
-                        _a.trys.push([1, 3, 4, 5]);
-                        return [4 /*yield*/, rpc('edu_recover_password')];
+                        _a.label = 2;
                     case 2:
+                        _a.trys.push([2, 4, 5, 6]);
+                        return [4 /*yield*/, rpc('edu_recover_password')];
+                    case 3:
                         data = _a.sent();
                         displayIssuedPassword(data === null || data === void 0 ? void 0 : data.password);
-                        return [3 /*break*/, 5];
-                    case 3:
+                        return [3 /*break*/, 6];
+                    case 4:
                         error_26 = _a.sent();
                         toast(errText(error_26));
-                        return [3 /*break*/, 5];
-                    case 4:
+                        return [3 /*break*/, 6];
+                    case 5:
                         setBusy(button, false);
                         return [7 /*endfinally*/];
-                    case 5: return [2 /*return*/];
+                    case 6: return [2 /*return*/];
                 }
             });
         });

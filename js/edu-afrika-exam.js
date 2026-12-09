@@ -236,12 +236,12 @@
     $('cbt-review-open').addEventListener('click',openReviewModal);
     $('cbt-modal-x').addEventListener('click',closeReviewModal);
     $('cbt-modal-return').addEventListener('click',closeReviewModal);
-    $('cbt-modal-submit').addEventListener('click',()=>{
+    $('cbt-modal-submit').addEventListener('click',async()=>{
       if(state.submitting)return;
       const unanswered=state.questions.filter(q=>!String(q.answer||'').trim()).length;
       const flagged=state.flagged.size;
       const confirmText=`Submit this examination now?\n\n${unanswered} unanswered question(s).\n${flagged} marked for review.\nYou will not be able to change your answers afterwards.`;
-      if(!confirm(confirmText))return;
+      if(!await window.FrnxupPrompts.confirm(confirmText))return;
       submitExam(true);
     });
     $('cbt-review-modal').addEventListener('click',event=>{if(event.target.matches('[data-close-modal]'))closeReviewModal();const jump=event.target.closest('[data-jump]');if(jump){closeReviewModal();goTo(Number(jump.dataset.jump));}});

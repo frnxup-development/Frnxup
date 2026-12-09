@@ -841,45 +841,53 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         var username, _a, profile, profileError, error, error_5;
                         return __generator(this, function (_b) {
                             switch (_b.label) {
-                                case 0:
-                                    username = prompt('Enter the exact username of your Frnxup friend to add');
+                                case 0: return [4 /*yield*/, window.FrnxupPrompts.prompt('Enter the exact username of your Frnxup friend to add')];
+                                case 1:
+                                    username = _b.sent();
                                     if (!username)
                                         return [2 /*return*/];
-                                    _b.label = 1;
-                                case 1:
-                                    _b.trys.push([1, 4, , 5]);
-                                    return [4 /*yield*/, FX.client.from('profiles').select('id').ilike('username', username.replace(/^@/, '')).maybeSingle()];
+                                    _b.label = 2;
                                 case 2:
+                                    _b.trys.push([2, 5, , 6]);
+                                    return [4 /*yield*/, FX.client.from('profiles').select('id').ilike('username', username.replace(/^@/, '')).maybeSingle()];
+                                case 3:
                                     _a = _b.sent(), profile = _a.data, profileError = _a.error;
                                     if (profileError || !profile)
                                         throw new Error('Friend not found or profile is not visible.');
                                     return [4 /*yield*/, FX.client.rpc('manage_group_member', { p_conversation_id: cid, p_user_id: profile.id, p_action: 'add' })];
-                                case 3:
+                                case 4:
                                     error = (_b.sent()).error;
                                     if (error)
                                         throw error;
                                     FX.toast('Friend added to the group.');
                                     loadChat();
-                                    return [3 /*break*/, 5];
-                                case 4:
+                                    return [3 /*break*/, 6];
+                                case 5:
                                     error_5 = _b.sent();
                                     FX.toast(error_5.message);
-                                    return [3 /*break*/, 5];
-                                case 5: return [2 /*return*/];
+                                    return [3 /*break*/, 6];
+                                case 6: return [2 /*return*/];
                             }
                         });
                     }); });
                     (_c = $('#group-members')) === null || _c === void 0 ? void 0 : _c.addEventListener('click', function (event) { return __awaiter(void 0, void 0, void 0, function () {
-                        var button, error;
-                        return __generator(this, function (_a) {
-                            switch (_a.label) {
+                        var button, _a, error;
+                        return __generator(this, function (_b) {
+                            switch (_b.label) {
                                 case 0:
                                     button = event.target.closest('[data-group-remove]');
-                                    if (!button || !confirm('Remove this member from the group?'))
+                                    _a = !button;
+                                    if (_a) return [3 /*break*/, 2];
+                                    return [4 /*yield*/, window.FrnxupPrompts.confirm('Remove this member from the group?')];
+                                case 1:
+                                    _a = !(_b.sent());
+                                    _b.label = 2;
+                                case 2:
+                                    if (_a)
                                         return [2 /*return*/];
                                     return [4 /*yield*/, FX.client.rpc('manage_group_member', { p_conversation_id: cid, p_user_id: button.dataset.groupRemove, p_action: 'remove' })];
-                                case 1:
-                                    error = (_a.sent()).error;
+                                case 3:
+                                    error = (_b.sent()).error;
                                     if (error)
                                         FX.toast(error.message);
                                     else {
@@ -900,41 +908,45 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                         return [2 /*return*/];
                                     _a.label = 1;
                                 case 1:
-                                    _a.trys.push([1, 6, , 7]);
+                                    _a.trys.push([1, 8, , 9]);
                                     if (button.dataset.reply) {
                                         replyTo = button.dataset.reply;
                                         $('#reply-context').textContent = "Replying to ".concat(button.dataset.name || 'member', " \u00B7 tap to cancel");
                                         $('#reply-context').onclick = function () { replyTo = null; $('#reply-context').textContent = ''; };
                                         $('#message-input').focus();
                                     }
-                                    if (!button.dataset.edit) return [3 /*break*/, 3];
-                                    next = prompt('Edit your message');
+                                    if (!button.dataset.edit) return [3 /*break*/, 4];
+                                    return [4 /*yield*/, window.FrnxupPrompts.prompt('Edit your message')];
+                                case 2:
+                                    next = _a.sent();
                                     if (next === null || !next.trim())
                                         return [2 /*return*/];
                                     return [4 /*yield*/, FX.client.from('messages').update({ body: next.trim(), edited_at: new Date().toISOString() }).eq('id', button.dataset.edit).eq('sender_id', FX.user.id)];
-                                case 2:
+                                case 3:
                                     error = (_a.sent()).error;
                                     if (error)
                                         throw error;
                                     loadMessages();
-                                    _a.label = 3;
-                                case 3:
-                                    if (!button.dataset.delete) return [3 /*break*/, 5];
-                                    if (!confirm('Delete this message?'))
+                                    _a.label = 4;
+                                case 4:
+                                    if (!button.dataset.delete) return [3 /*break*/, 7];
+                                    return [4 /*yield*/, window.FrnxupPrompts.confirm('Delete this message?')];
+                                case 5:
+                                    if (!(_a.sent()))
                                         return [2 /*return*/];
                                     return [4 /*yield*/, FX.client.from('messages').update({ body: 'Message deleted', deleted_at: new Date().toISOString() }).eq('id', button.dataset.delete).eq('sender_id', FX.user.id)];
-                                case 4:
+                                case 6:
                                     error = (_a.sent()).error;
                                     if (error)
                                         throw error;
                                     loadMessages();
-                                    _a.label = 5;
-                                case 5: return [3 /*break*/, 7];
-                                case 6:
+                                    _a.label = 7;
+                                case 7: return [3 /*break*/, 9];
+                                case 8:
                                     error_6 = _a.sent();
                                     FX.toast(error_6.message);
-                                    return [3 /*break*/, 7];
-                                case 7: return [2 /*return*/];
+                                    return [3 /*break*/, 9];
+                                case 9: return [2 /*return*/];
                             }
                         });
                     }); });

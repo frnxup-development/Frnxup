@@ -1593,27 +1593,29 @@ var __values = (this && this.__values) || function(o) {
                         button = $('cbt-unshare-score'), status = $('cbt-share-status');
                         if (!state.resultAttemptId || !button)
                             return [2 /*return*/];
-                        if (!confirm('Remove this score from the public EDU-AFRIKA achievements page? Your private result and reward record will remain saved.'))
+                        return [4 /*yield*/, window.FrnxupPrompts.confirm('Remove this score from the public EDU-AFRIKA achievements page? Your private result and reward record will remain saved.')];
+                    case 1:
+                        if (!(_a.sent()))
                             return [2 /*return*/];
                         button.disabled = true;
                         status.textContent = 'Removing public score…';
-                        _a.label = 1;
-                    case 1:
-                        _a.trys.push([1, 3, 4, 5]);
-                        return [4 /*yield*/, rpc('edu_unshare_attempt_score', { p_session_token: state.token, p_attempt_id: state.resultAttemptId })];
+                        _a.label = 2;
                     case 2:
+                        _a.trys.push([2, 4, 5, 6]);
+                        return [4 /*yield*/, rpc('edu_unshare_attempt_score', { p_session_token: state.token, p_attempt_id: state.resultAttemptId })];
+                    case 3:
                         result = _a.sent();
                         status.textContent = (result === null || result === void 0 ? void 0 : result.message) || 'Your score is now private.';
                         button.hidden = true;
-                        return [3 /*break*/, 5];
-                    case 3:
+                        return [3 /*break*/, 6];
+                    case 4:
                         error_11 = _a.sent();
                         status.textContent = errText(error_11);
-                        return [3 /*break*/, 5];
-                    case 4:
+                        return [3 /*break*/, 6];
+                    case 5:
                         button.disabled = false;
                         return [7 /*endfinally*/];
-                    case 5: return [2 /*return*/];
+                    case 6: return [2 /*return*/];
                 }
             });
         });
@@ -2068,16 +2070,25 @@ var __values = (this && this.__values) || function(o) {
         (_f = $('cbt-resume-toggle')) === null || _f === void 0 ? void 0 : _f.addEventListener('click', function () { return toggleExamPause(false); });
         $('cbt-modal-x').addEventListener('click', closeReviewModal);
         $('cbt-modal-return').addEventListener('click', closeReviewModal);
-        $('cbt-modal-submit').addEventListener('click', function () {
-            if (state.submitting)
-                return;
-            var unanswered = state.questions.filter(function (q) { return !String(q.answer || '').trim(); }).length;
-            var flagged = state.flagged.size;
-            var confirmText = "Submit this examination now?\n\n".concat(unanswered, " unanswered question(s).\n").concat(flagged, " marked for review.\nYou will not be able to change your answers afterwards.");
-            if (!confirm(confirmText))
-                return;
-            submitExam(true);
-        });
+        $('cbt-modal-submit').addEventListener('click', function () { return __awaiter(void 0, void 0, void 0, function () {
+            var unanswered, flagged, confirmText;
+            return __generator(this, function (_a) {
+                switch (_a.label) {
+                    case 0:
+                        if (state.submitting)
+                            return [2 /*return*/];
+                        unanswered = state.questions.filter(function (q) { return !String(q.answer || '').trim(); }).length;
+                        flagged = state.flagged.size;
+                        confirmText = "Submit this examination now?\n\n".concat(unanswered, " unanswered question(s).\n").concat(flagged, " marked for review.\nYou will not be able to change your answers afterwards.");
+                        return [4 /*yield*/, window.FrnxupPrompts.confirm(confirmText)];
+                    case 1:
+                        if (!(_a.sent()))
+                            return [2 /*return*/];
+                        submitExam(true);
+                        return [2 /*return*/];
+                }
+            });
+        }); });
         $('cbt-review-modal').addEventListener('click', function (event) { if (event.target.matches('[data-close-modal]'))
             closeReviewModal(); var jump = event.target.closest('[data-jump]'); if (jump) {
             closeReviewModal();

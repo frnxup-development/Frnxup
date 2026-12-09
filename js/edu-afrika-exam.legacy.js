@@ -736,16 +736,25 @@ var __values = (this && this.__values) || function(o) {
         $('cbt-review-open').addEventListener('click', openReviewModal);
         $('cbt-modal-x').addEventListener('click', closeReviewModal);
         $('cbt-modal-return').addEventListener('click', closeReviewModal);
-        $('cbt-modal-submit').addEventListener('click', function () {
-            if (state.submitting)
-                return;
-            var unanswered = state.questions.filter(function (q) { return !String(q.answer || '').trim(); }).length;
-            var flagged = state.flagged.size;
-            var confirmText = "Submit this examination now?\n\n".concat(unanswered, " unanswered question(s).\n").concat(flagged, " marked for review.\nYou will not be able to change your answers afterwards.");
-            if (!confirm(confirmText))
-                return;
-            submitExam(true);
-        });
+        $('cbt-modal-submit').addEventListener('click', function () { return __awaiter(void 0, void 0, void 0, function () {
+            var unanswered, flagged, confirmText;
+            return __generator(this, function (_a) {
+                switch (_a.label) {
+                    case 0:
+                        if (state.submitting)
+                            return [2 /*return*/];
+                        unanswered = state.questions.filter(function (q) { return !String(q.answer || '').trim(); }).length;
+                        flagged = state.flagged.size;
+                        confirmText = "Submit this examination now?\n\n".concat(unanswered, " unanswered question(s).\n").concat(flagged, " marked for review.\nYou will not be able to change your answers afterwards.");
+                        return [4 /*yield*/, window.FrnxupPrompts.confirm(confirmText)];
+                    case 1:
+                        if (!(_a.sent()))
+                            return [2 /*return*/];
+                        submitExam(true);
+                        return [2 /*return*/];
+                }
+            });
+        }); });
         $('cbt-review-modal').addEventListener('click', function (event) { if (event.target.matches('[data-close-modal]'))
             closeReviewModal(); var jump = event.target.closest('[data-jump]'); if (jump) {
             closeReviewModal();

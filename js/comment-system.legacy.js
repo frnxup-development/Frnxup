@@ -45,6 +45,22 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
         if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
     }
 };
+var __read = (this && this.__read) || function (o, n) {
+    var m = typeof Symbol === "function" && o[Symbol.iterator];
+    if (!m) return o;
+    var i = m.call(o), r, ar = [], e;
+    try {
+        while ((n === void 0 || n-- > 0) && !(r = i.next()).done) ar.push(r.value);
+    }
+    catch (error) { e = { error: error }; }
+    finally {
+        try {
+            if (r && !r.done && (m = i["return"])) m.call(i);
+        }
+        finally { if (e) throw e.error; }
+    }
+    return ar;
+};
 var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     if (pack || arguments.length === 2) for (var i = 0, l = from.length, ar; i < l; i++) {
         if (ar || !(i in from)) {
@@ -53,6 +69,17 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         }
     }
     return to.concat(ar || Array.prototype.slice.call(from));
+};
+var __values = (this && this.__values) || function(o) {
+    var s = typeof Symbol === "function" && Symbol.iterator, m = s && o[s], i = 0;
+    if (m) return m.call(o);
+    if (o && typeof o.length === "number") return {
+        next: function () {
+            if (o && i >= o.length) o = void 0;
+            return { value: o && o[i++], done: !o };
+        }
+    };
+    throw new TypeError(s ? "Object is not iterable." : "Symbol.iterator is not defined.");
 };
 /* Shared Frnxup comments for posts, Reels, room messages and Group contexts. */
 (function () {
@@ -78,7 +105,6 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     var discussionCache = new Map();
     var signedMediaCache = new Map();
     var profileCache = new Map();
-    var actorPageCache = new Map();
     // Username-to-profile resolution is shared by current and previously saved
     // comments. A short negative-cache TTL avoids repeated lookups for invalid handles.
     var mentionProfileCache = new Map();
@@ -106,7 +132,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             if (value.username || value.handle || value.id || value.user_id || value.profile_id)
                 return [value];
             return Object.entries(value).map(function (_a) {
-                var username = _a[0], id = _a[1];
+                var _b = __read(_a, 2), username = _b[0], id = _b[1];
                 return ({ username: username, id: id });
             });
         }
@@ -118,7 +144,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         var match;
         while ((match = pattern.exec(String(text || ''))) !== null)
             result.add(normalizeHandle(match[2]));
-        return __spreadArray([], result, true);
+        return __spreadArray([], __read(result), false);
     }
     function getMentionProfileId(handle) {
         var key = normalizeHandle(handle);
@@ -228,60 +254,17 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                 return "<a class=\"fx-unified-attachment fx-unified-file\" data-fx-lazy-link ".concat(lazy, " href=\"#\" target=\"_blank\" rel=\"noopener\">\u25A4 <span>").concat(esc(item.name || 'Document'), "</span><small>").concat(esc(item.mime || 'File'), "</small></a>");
             }
             function prepareRows(data) {
-                return (data || []).map(function (row) { return (__assign(__assign({}, row), { actor_page: row.actor_page_id ? (actorPageCache.get(String(row.actor_page_id)) || null) : null, _attachments: Array.isArray(row.attachments) ? row.attachments.map(function (item) { return (__assign({}, item)); }) : [] })); });
+                return (data || []).map(function (row) { return (__assign(__assign({}, row), { _attachments: Array.isArray(row.attachments) ? row.attachments.map(function (item) { return (__assign({}, item)); }) : [] })); });
             }
             function cloneRows(data) {
-                return (data || []).map(function (row) { return (__assign(__assign({}, row), { profiles: row.profiles ? __assign({}, row.profiles) : null, actor_page: row.actor_page ? __assign({}, row.actor_page) : null, attachments: Array.isArray(row.attachments) ? row.attachments.map(function (item) { return (__assign({}, item)); }) : [], _attachments: Array.isArray(row._attachments) ? row._attachments.map(function (item) { return (__assign({}, item)); }) : [] })); });
-            }
-            function hydrateActorPages() {
-                return __awaiter(this, arguments, void 0, function (commentRows) {
-                    var ids, missing, _a, data, error, changed;
-                    if (commentRows === void 0) { commentRows = rows; }
-                    return __generator(this, function (_b) {
-                        switch (_b.label) {
-                            case 0:
-                                if (!FX.client)
-                                    return [2 /*return*/];
-                                ids = __spreadArray([], new Set((commentRows || []).map(function (row) { return row.actor_page_id; }).filter(Boolean).map(String)), true);
-                                missing = ids.filter(function (id) { return !actorPageCache.has(id); });
-                                if (!missing.length) return [3 /*break*/, 2];
-                                return [4 /*yield*/, FX.client.from('frnxup_pages').select('id,name,slug,avatar_path').in('id', missing)];
-                            case 1:
-                                _a = _b.sent(), data = _a.data, error = _a.error;
-                                if (error) {
-                                    console.warn('Frnxup comment Page identity hydration failed:', error.message);
-                                    return [2 /*return*/];
-                                }
-                                (data || []).forEach(function (page) { return actorPageCache.set(String(page.id), page); });
-                                missing.forEach(function (id) { if (!actorPageCache.has(id))
-                                    actorPageCache.set(id, null); });
-                                _b.label = 2;
-                            case 2:
-                                changed = false;
-                                (commentRows || []).forEach(function (row) {
-                                    var page = row.actor_page_id ? (actorPageCache.get(String(row.actor_page_id)) || null) : null;
-                                    if (row.actor_page !== page) {
-                                        row.actor_page = page;
-                                        changed = true;
-                                    }
-                                });
-                                if (changed && !disposed) {
-                                    renderList({ preserveScroll: true });
-                                    cacheDiscussion();
-                                }
-                                return [2 /*return*/];
-                        }
-                    });
-                });
+                return (data || []).map(function (row) { return (__assign(__assign({}, row), { profiles: row.profiles ? __assign({}, row.profiles) : null, attachments: Array.isArray(row.attachments) ? row.attachments.map(function (item) { return (__assign({}, item)); }) : [], _attachments: Array.isArray(row._attachments) ? row._attachments.map(function (item) { return (__assign({}, item)); }) : [] })); });
             }
             function renderComment(comment) {
                 var _a, _b, _c;
                 var mine = !!FX.user && comment.user_id === FX.user.id;
                 var profile = comment.profiles || {};
-                var actorPage = comment.actor_page || null;
-                var name = (actorPage === null || actorPage === void 0 ? void 0 : actorPage.name) || profile.display_name || profile.username || 'Frnxup member';
-                var avatarPath = (actorPage === null || actorPage === void 0 ? void 0 : actorPage.avatar_path) || profile.avatar_path || '';
-                var actorHref = actorPage ? "/Pages/page.html?id=".concat(encodeURIComponent(actorPage.id)) : '';
+                var name = profile.display_name || profile.username || 'Frnxup member';
+                var avatarPath = profile.avatar_path || '';
                 var deleted = comment.status === 'deleted';
                 var reactionRows = reactions.get(comment.id) || [];
                 var ownReaction = ((_a = reactionRows.find(function (r) { return r.user_reaction; })) === null || _a === void 0 ? void 0 : _a.reaction) || null;
@@ -298,7 +281,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                 var actions = "<div class=\"fx-unified-comment-actions\"><button type=\"button\" class=\"fx-unified-reply-action\" data-fx-reply=\"".concat(comment.id, "\">Reply</button>").concat(summary ? "<span class=\"fx-unified-inline-reactions\">".concat(summary, "</span>") : '', "<button type=\"button\" class=\"fx-unified-react-action\" data-fx-react=\"").concat(comment.id, "\" aria-label=\"React to comment\" title=\"React to comment\">").concat(ownReaction ? (((_c = REACTIONS.find(function (x) { return x.key === ownReaction; })) === null || _c === void 0 ? void 0 : _c.emoji) || '👍') : '👍', "</button><button type=\"button\" class=\"fx-unified-more-toggle\" data-fx-more-toggle=\"").concat(comment.id, "\" aria-label=\"More comment actions\" aria-expanded=\"false\">\u2022\u2022\u2022</button><div class=\"fx-unified-more-menu\" data-fx-more-menu=\"").concat(comment.id, "\" hidden>").concat(extraActions, "</div></div>");
                 var reactionTray = "<div class=\"fx-unified-reaction-tray\" data-fx-tray=\"".concat(comment.id, "\" hidden>").concat(REACTIONS.map(function (r) { return "<button type=\"button\" title=\"".concat(r.label, "\" data-fx-reaction=\"").concat(r.key, "\" data-fx-reaction-id=\"").concat(comment.id, "\">").concat(r.emoji, "</button>"); }).join(''), "</div>");
                 var avatarMarkup = avatarPath ? "<img data-fx-lazy-type=\"image\" data-fx-lazy-path=\"".concat(esc(avatarPath), "\" loading=\"lazy\" alt=\"\">") : esc(name.slice(0, 1).toUpperCase());
-                return "<article class=\"fx-unified-comment\" id=\"fx-comment-".concat(comment.id, "\" data-fx-comment=\"").concat(comment.id, "\">\n        <div class=\"fx-unified-comment-main\"><div class=\"fx-unified-avatar\">").concat(avatarMarkup, "</div>\n          <div class=\"fx-unified-comment-content\"><div class=\"fx-unified-comment-bubble\"><div class=\"fx-unified-comment-byline\"><b>").concat(actorPage ? "<a class=\"fx-unified-page-actor-link\" href=\"".concat(actorHref, "\">").concat(esc(name), "</a>") : esc(name), "</b>").concat(actorPage ? '<small class="fx-unified-page-actor-badge">PAGE</small>' : '', "<time datetime=\"").concat(esc(comment.created_at), "\">").concat(esc(FX.relative(comment.created_at)), "</time>").concat(mine ? '<small>You</small>' : '', "</div><div class=\"fx-unified-comment-text ").concat(deleted ? 'deleted' : '', "\">").concat(deleted ? 'This comment was deleted.' : bodyMarkup(comment.body, comment.mentions), "</div>").concat(attachments ? "<div class=\"fx-unified-attachments\">".concat(attachments, "</div>") : '', "</div>\n            ").concat(actions).concat(replyControl).concat(reactionTray, "\n          </div></div>\n        ").concat(children.length ? "<div class=\"fx-unified-children\">".concat(children.map(renderComment).join(''), "</div>") : '', "\n      </article>");
+                return "<article class=\"fx-unified-comment\" id=\"fx-comment-".concat(comment.id, "\" data-fx-comment=\"").concat(comment.id, "\">\n        <div class=\"fx-unified-comment-main\"><div class=\"fx-unified-avatar\">").concat(avatarMarkup, "</div>\n          <div class=\"fx-unified-comment-content\"><div class=\"fx-unified-comment-bubble\"><div class=\"fx-unified-comment-byline\"><b>").concat(esc(name), "</b><time datetime=\"").concat(esc(comment.created_at), "\">").concat(esc(FX.relative(comment.created_at)), "</time>").concat(mine ? '<small>You</small>' : '', "</div><div class=\"fx-unified-comment-text ").concat(deleted ? 'deleted' : '', "\">").concat(deleted ? 'This comment was deleted.' : bodyMarkup(comment.body, comment.mentions), "</div>").concat(attachments ? "<div class=\"fx-unified-attachments\">".concat(attachments, "</div>") : '', "</div>\n            ").concat(actions).concat(replyControl).concat(reactionTray, "\n          </div></div>\n        ").concat(children.length ? "<div class=\"fx-unified-children\">".concat(children.map(renderComment).join(''), "</div>") : '', "\n      </article>");
             }
             function renderList(options) {
                 if (options === void 0) { options = {}; }
@@ -416,13 +399,13 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     at: Date.now(), rows: cloneRows(rows),
                     rootOffset: rootOffset,
                     rootHasMore: rootHasMore,
-                    replyCounts: __spreadArray([], replyCounts.entries(), true),
-                    replyPages: __spreadArray([], replyPages.entries(), true).map(function (_a) {
-                        var id = _a[0], state = _a[1];
+                    replyCounts: __spreadArray([], __read(replyCounts.entries()), false),
+                    replyPages: __spreadArray([], __read(replyPages.entries()), false).map(function (_a) {
+                        var _b = __read(_a, 2), id = _b[0], state = _b[1];
                         return [id, __assign({}, state)];
                     }),
-                    reactions: __spreadArray([], reactions.entries(), true).map(function (_a) {
-                        var id = _a[0], value = _a[1];
+                    reactions: __spreadArray([], __read(reactions.entries()), false).map(function (_a) {
+                        var _b = __read(_a, 2), id = _b[0], value = _b[1];
                         return [id, value.map(function (item) { return (__assign({}, item)); })];
                     })
                 });
@@ -433,7 +416,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     return __generator(this, function (_b) {
                         switch (_b.label) {
                             case 0:
-                                unique = __spreadArray([], new Set((ids || []).filter(Boolean)), true);
+                                unique = __spreadArray([], __read(new Set((ids || []).filter(Boolean))), false);
                                 missing = unique.filter(function (id) { return !profileCache.has(id); });
                                 if (!missing.length) return [3 /*break*/, 2];
                                 return [4 /*yield*/, FX.client.from('profiles')
@@ -492,7 +475,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                             idOnly.add(String(id));
                                     });
                                 });
-                                unresolvedHandles = __spreadArray([], handles, true).filter(function (handle) { return getMentionProfileId(handle) === undefined; });
+                                unresolvedHandles = __spreadArray([], __read(handles), false).filter(function (handle) { return getMentionProfileId(handle) === undefined; });
                                 changed = false;
                                 if (!unresolvedHandles.length) return [3 /*break*/, 2];
                                 return [4 /*yield*/, FX.client.from('profiles')
@@ -516,7 +499,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             case 2:
                                 if (!idOnly.size) return [3 /*break*/, 4];
                                 return [4 /*yield*/, FX.client.from('profiles')
-                                        .select('id,username').eq('account_status', 'active').in('id', __spreadArray([], idOnly, true))];
+                                        .select('id,username').eq('account_status', 'active').in('id', __spreadArray([], __read(idOnly), false))];
                             case 3:
                                 _b = _c.sent(), data = _b.data, error = _b.error;
                                 if (!error)
@@ -552,7 +535,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     return __generator(this, function (_b) {
                         switch (_b.label) {
                             case 0: return [4 /*yield*/, FX.client.from('post_comments')
-                                    .select('id,post_id,context_type,context_id,user_id,actor_page_id,parent_id,body,attachments,mentions,status,created_at')
+                                    .select('id,post_id,context_type,context_id,user_id,parent_id,body,attachments,mentions,status,created_at')
                                     .eq('context_type', context.type).eq('context_id', context.id).is('parent_id', null)
                                     .in('status', ['published', 'deleted']).order('created_at', { ascending: false }).order('id', { ascending: false })
                                     .range(offset, offset + ROOT_PAGE_SIZE - 1)];
@@ -571,7 +554,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     return __generator(this, function (_a) {
                         switch (_a.label) {
                             case 0:
-                                unique = __spreadArray([], new Set((ids || []).filter(Boolean)), true);
+                                unique = __spreadArray([], __read(new Set((ids || []).filter(Boolean))), false);
                                 if (!unique.length)
                                     return [2 /*return*/];
                                 return [4 /*yield*/, FX.client.rpc('frnxup_comment_reply_counts', {
@@ -606,7 +589,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             case 0:
                                 if (!FX.user)
                                     return [2 /*return*/];
-                                unique = __spreadArray([], new Set((ids || []).filter(Boolean)), true);
+                                unique = __spreadArray([], __read(new Set((ids || []).filter(Boolean))), false);
                                 if (!unique.length)
                                     return [2 /*return*/];
                                 return [4 /*yield*/, FX.client.rpc('frnxup_comment_reaction_summary', { p_comment_ids: unique })];
@@ -649,7 +632,6 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                     rootLoading = false;
                                     renderList({ scrollToBottom: config.scrollToLatest !== false });
                                     hydrateProfiles(rows.map(function (row) { return row.user_id; })).catch(function () { });
-                                    hydrateActorPages(rows).catch(function () { });
                                     hydrateMentionProfiles(rows).catch(function () { });
                                     // A valid in-memory first-page cache appears immediately; refresh quietly once it expires.
                                     return [2 /*return*/];
@@ -668,7 +650,6 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                 cacheDiscussion();
                                 ids = rows.map(function (row) { return row.id; });
                                 hydrateProfiles(rows.map(function (row) { return row.user_id; })).catch(function () { });
-                                hydrateActorPages(rows).catch(function () { });
                                 hydrateMentionProfiles(rows).catch(function () { });
                                 fetchReplyCounts(ids).catch(function () { });
                                 fetchReactions(ids).catch(function () { });
@@ -705,14 +686,13 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                 rootOffset += older.length;
                                 rootHasMore = older.length === ROOT_PAGE_SIZE;
                                 known_1 = new Set(rows.map(function (row) { return row.id; }));
-                                rows = __spreadArray(__spreadArray([], older.filter(function (row) { return !known_1.has(row.id); }), true), rows, true);
+                                rows = __spreadArray(__spreadArray([], __read(older.filter(function (row) { return !known_1.has(row.id); })), false), __read(rows), false);
                                 rootLoading = false;
                                 renderList();
                                 list.scrollTop = previousTop + (list.scrollHeight - previousHeight);
                                 cacheDiscussion();
                                 ids = older.map(function (row) { return row.id; });
                                 hydrateProfiles(older.map(function (row) { return row.user_id; })).catch(function () { });
-                                hydrateActorPages(older).catch(function () { });
                                 hydrateMentionProfiles(older).catch(function () { });
                                 fetchReplyCounts(ids).catch(function () { });
                                 fetchReactions(ids).catch(function () { });
@@ -744,7 +724,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             case 1:
                                 _b.trys.push([1, 3, , 4]);
                                 return [4 /*yield*/, FX.client.from('post_comments')
-                                        .select('id,post_id,context_type,context_id,user_id,actor_page_id,parent_id,body,attachments,mentions,status,created_at')
+                                        .select('id,post_id,context_type,context_id,user_id,parent_id,body,attachments,mentions,status,created_at')
                                         .eq('context_type', context.type).eq('context_id', context.id).eq('parent_id', parentId)
                                         .in('status', ['published', 'deleted']).order('created_at', { ascending: false }).order('id', { ascending: false })
                                         .range(state.offset, state.offset + REPLY_PAGE_SIZE - 1)];
@@ -755,7 +735,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                 incoming = prepareRows(data).reverse();
                                 known_2 = new Set(rows.map(function (row) { return row.id; }));
                                 fresh = incoming.filter(function (row) { return !known_2.has(row.id); });
-                                rows.push.apply(rows, fresh);
+                                rows.push.apply(rows, __spreadArray([], __read(fresh), false));
                                 state.offset += (data || []).length;
                                 state.loaded += fresh.length;
                                 state.hasMore = (data || []).length === REPLY_PAGE_SIZE;
@@ -765,7 +745,6 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                 cacheDiscussion();
                                 ids = fresh.map(function (row) { return row.id; });
                                 hydrateProfiles(fresh.map(function (row) { return row.user_id; })).catch(function () { });
-                                hydrateActorPages(fresh).catch(function () { });
                                 hydrateMentionProfiles(fresh).catch(function () { });
                                 fetchReplyCounts(ids).catch(function () { });
                                 fetchReactions(ids).catch(function () { });
@@ -833,19 +812,23 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             }
             function uploadPending() {
                 return __awaiter(this, void 0, void 0, function () {
-                    var uploaded, _i, pending_1, item, file, safeName, path, ext, mimeFallback, mime, error;
-                    return __generator(this, function (_a) {
-                        switch (_a.label) {
+                    var uploaded, pending_1, pending_1_1, item, file, safeName, path, ext, mimeFallback, mime, error, e_1_1;
+                    var e_1, _a;
+                    return __generator(this, function (_b) {
+                        switch (_b.label) {
                             case 0:
                                 uploaded = [];
-                                _i = 0, pending_1 = pending;
-                                _a.label = 1;
+                                _b.label = 1;
                             case 1:
-                                if (!(_i < pending_1.length)) return [3 /*break*/, 4];
-                                item = pending_1[_i];
+                                _b.trys.push([1, 6, 7, 8]);
+                                pending_1 = __values(pending), pending_1_1 = pending_1.next();
+                                _b.label = 2;
+                            case 2:
+                                if (!!pending_1_1.done) return [3 /*break*/, 5];
+                                item = pending_1_1.value;
                                 if (item.type === 'contact') {
                                     uploaded.push({ type: 'contact', name: item.contact.name, phone: item.contact.phone, email: item.contact.email });
-                                    return [3 /*break*/, 3];
+                                    return [3 /*break*/, 4];
                                 }
                                 file = item.file;
                                 safeName = file.name.replace(/[^a-z0-9._-]/gi, '_').slice(-110) || 'attachment';
@@ -854,16 +837,27 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                 mimeFallback = { pdf: 'application/pdf', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xls: 'application/vnd.ms-excel', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', ppt: 'application/vnd.ms-powerpoint', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', txt: 'text/plain', csv: 'text/csv', odt: 'application/vnd.oasis.opendocument.text', ods: 'application/vnd.oasis.opendocument.spreadsheet', odp: 'application/vnd.oasis.opendocument.presentation', gif: 'image/gif' };
                                 mime = (file.type || mimeFallback[ext] || 'application/octet-stream').split(';')[0].trim().toLowerCase();
                                 return [4 /*yield*/, FX.client.storage.from('frnxup-media').upload(path, file, { cacheControl: '3600', upsert: false, contentType: mime })];
-                            case 2:
-                                error = (_a.sent()).error;
+                            case 3:
+                                error = (_b.sent()).error;
                                 if (error)
                                     throw error;
                                 uploaded.push({ type: item.type, path: path, name: file.name, mime: file.type, size: file.size });
-                                _a.label = 3;
-                            case 3:
-                                _i++;
-                                return [3 /*break*/, 1];
-                            case 4: return [2 /*return*/, uploaded];
+                                _b.label = 4;
+                            case 4:
+                                pending_1_1 = pending_1.next();
+                                return [3 /*break*/, 2];
+                            case 5: return [3 /*break*/, 8];
+                            case 6:
+                                e_1_1 = _b.sent();
+                                e_1 = { error: e_1_1 };
+                                return [3 /*break*/, 8];
+                            case 7:
+                                try {
+                                    if (pending_1_1 && !pending_1_1.done && (_a = pending_1.return)) _a.call(pending_1);
+                                }
+                                finally { if (e_1) throw e_1.error; }
+                                return [7 /*endfinally*/];
+                            case 8: return [2 /*return*/, uploaded];
                         }
                     });
                 });
@@ -987,7 +981,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             }
             function pickDeviceContact() {
                 return __awaiter(this, void 0, void 0, function () {
-                    var picker, selected, contact, first, name_1, phone, email, error_5;
+                    var picker, selected, contact, first, name, phone, email, error_5;
                     var _a;
                     return __generator(this, function (_b) {
                         switch (_b.label) {
@@ -1010,12 +1004,12 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                     return [2 /*return*/];
                                 contact = selected[0] || {};
                                 first = function (value) { return Array.isArray(value) ? (value.find(Boolean) || '') : (value || ''); };
-                                name_1 = String(first(contact.name) || 'Frnxup contact').trim();
+                                name = String(first(contact.name) || 'Frnxup contact').trim();
                                 phone = String(first(contact.tel)).trim();
                                 email = String(first(contact.email)).trim();
                                 if (!phone && !email)
                                     return [2 /*return*/, toast('The selected contact has no phone number or email to share.')];
-                                pending.push({ type: 'contact', contact: { name: name_1, phone: phone, email: email } });
+                                pending.push({ type: 'contact', contact: { name: name, phone: phone, email: email } });
                                 updatePending();
                                 toast('Contact added. It will be shared when you post your comment.');
                                 return [3 /*break*/, 4];
@@ -1033,9 +1027,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             function submit(event) {
                 return __awaiter(this, void 0, void 0, function () {
                     var body, attachments, resolvedMentions, payload, _a, data, error, posted, targetParent, parentPage, error_6;
-                    var _b;
-                    return __generator(this, function (_c) {
-                        switch (_c.label) {
+                    return __generator(this, function (_b) {
+                        switch (_b.label) {
                             case 0:
                                 event.preventDefault();
                                 if (!FX.user) {
@@ -1049,32 +1042,28 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                     return [2 /*return*/, toast('Comments can contain up to 2,000 characters.')];
                                 send.disabled = true;
                                 send.textContent = '…';
-                                _c.label = 1;
+                                _b.label = 1;
                             case 1:
-                                _c.trys.push([1, 5, 6, 7]);
+                                _b.trys.push([1, 5, 6, 7]);
                                 return [4 /*yield*/, uploadPending()];
                             case 2:
-                                attachments = _c.sent();
+                                attachments = _b.sent();
                                 // Resolve manually typed @handles as well as suggestion-picked mentions.
                                 // Only active Frnxup profiles receive a saved ID and clickable profile link.
                                 return [4 /*yield*/, hydrateMentionProfiles([{ body: body, mentions: mentions }], false)];
                             case 3:
                                 // Resolve manually typed @handles as well as suggestion-picked mentions.
                                 // Only active Frnxup profiles receive a saved ID and clickable profile link.
-                                _c.sent();
+                                _b.sent();
                                 resolvedMentions = mentionMetadataForBody(body, mentions);
-                                payload = { post_id: (context.type === 'post' || context.type === 'reel') ? context.id : null, context_type: context.type, context_id: context.id, user_id: FX.user.id, actor_page_id: ((_b = FX.activePageId) === null || _b === void 0 ? void 0 : _b.call(FX)) || null, parent_id: replyTarget, body: body, attachments: attachments, mentions: resolvedMentions };
-                                return [4 /*yield*/, FX.client.from('post_comments').insert(payload).select('id,post_id,context_type,context_id,user_id,actor_page_id,parent_id,body,attachments,mentions,status,created_at').single()];
+                                payload = { post_id: (context.type === 'post' || context.type === 'reel') ? context.id : null, context_type: context.type, context_id: context.id, user_id: FX.user.id, parent_id: replyTarget, body: body, attachments: attachments, mentions: resolvedMentions };
+                                return [4 /*yield*/, FX.client.from('post_comments').insert(payload).select('id,post_id,context_type,context_id,user_id,parent_id,body,attachments,mentions,status,created_at').single()];
                             case 4:
-                                _a = _c.sent(), data = _a.data, error = _a.error;
+                                _a = _b.sent(), data = _a.data, error = _a.error;
                                 if (error)
                                     throw error;
                                 posted = prepareRows([data])[0];
                                 posted.profiles = profileCache.get(FX.user.id) || null;
-                                if (posted.actor_page_id && window.FXCreatorPage && String(window.FXCreatorPage.id) === String(posted.actor_page_id)) {
-                                    posted.actor_page = window.FXCreatorPage;
-                                    actorPageCache.set(String(posted.actor_page_id), window.FXCreatorPage);
-                                }
                                 targetParent = replyTarget;
                                 if (targetParent) {
                                     rows.push(posted);
@@ -1100,13 +1089,12 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                 cacheDiscussion();
                                 window.dispatchEvent(new CustomEvent('frnxup:comment-added', { detail: { type: context.type, id: context.id } }));
                                 hydrateProfiles([posted.user_id]).catch(function () { });
-                                hydrateActorPages([posted]).catch(function () { });
                                 hydrateMentionProfiles([posted]).catch(function () { });
                                 fetchReplyCounts([posted.id]).catch(function () { });
                                 fetchReactions([posted.id]).catch(function () { });
                                 return [3 /*break*/, 7];
                             case 5:
-                                error_6 = _c.sent();
+                                error_6 = _b.sent();
                                 toast(error_6.message || 'Your comment could not be posted.');
                                 return [3 /*break*/, 7];
                             case 6:
@@ -1121,9 +1109,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             function react(id, key) {
                 return __awaiter(this, void 0, void 0, function () {
                     var current, error, error;
-                    var _a;
-                    return __generator(this, function (_b) {
-                        switch (_b.label) {
+                    return __generator(this, function (_a) {
+                        switch (_a.label) {
                             case 0:
                                 if (!FX.user)
                                     return [2 /*return*/, toast('Sign in to react to comments.')];
@@ -1131,21 +1118,21 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                 if (!((current === null || current === void 0 ? void 0 : current.reaction) === key)) return [3 /*break*/, 2];
                                 return [4 /*yield*/, FX.client.from('comment_reactions').delete().eq('comment_id', id).eq('user_id', FX.user.id)];
                             case 1:
-                                error = (_b.sent()).error;
+                                error = (_a.sent()).error;
                                 if (error)
                                     throw error;
                                 return [3 /*break*/, 4];
-                            case 2: return [4 /*yield*/, FX.client.from('comment_reactions').upsert({ comment_id: id, user_id: FX.user.id, actor_page_id: ((_a = FX.activePageId) === null || _a === void 0 ? void 0 : _a.call(FX)) || null, reaction: key }, { onConflict: 'comment_id,user_id' })];
+                            case 2: return [4 /*yield*/, FX.client.from('comment_reactions').upsert({ comment_id: id, user_id: FX.user.id, reaction: key }, { onConflict: 'comment_id,user_id' })];
                             case 3:
-                                error = (_b.sent()).error;
+                                error = (_a.sent()).error;
                                 if (error)
                                     throw error;
-                                _b.label = 4;
+                                _a.label = 4;
                             case 4:
                                 invalidateCache();
                                 return [4 /*yield*/, fetchReactions([id])];
                             case 5:
-                                _b.sent();
+                                _a.sent();
                                 cacheDiscussion();
                                 return [2 /*return*/];
                         }
@@ -1154,7 +1141,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             }
             function handleAction(button) {
                 return __awaiter(this, void 0, void 0, function () {
-                    var id, row, next, resolvedMentions, error, error, url, e_1, reason, error;
+                    var id, row, next, resolvedMentions, error, error, url, e_2, reason, error;
                     return __generator(this, function (_a) {
                         switch (_a.label) {
                             case 0:
@@ -1164,20 +1151,22 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                     return [2 /*return*/];
                                 if (button.hasAttribute('data-fx-reply'))
                                     return [2 /*return*/, setReply(row)];
-                                if (!button.hasAttribute('data-fx-edit')) return [3 /*break*/, 3];
+                                if (!button.hasAttribute('data-fx-edit')) return [3 /*break*/, 4];
                                 if (!FX.user || row.user_id !== FX.user.id)
                                     return [2 /*return*/, toast('You can only edit your own comments.')];
-                                next = prompt('Edit your comment', row.body || '');
+                                return [4 /*yield*/, window.FrnxupPrompts.prompt('Edit your comment', row.body || '')];
+                            case 1:
+                                next = _a.sent();
                                 if (next === null)
                                     return [2 /*return*/];
                                 if (!next.trim() && !(row.attachments || []).length)
                                     return [2 /*return*/, toast('A comment needs text or an attachment.')];
                                 return [4 /*yield*/, hydrateMentionProfiles([{ body: next.trim(), mentions: row.mentions || [] }], false)];
-                            case 1:
+                            case 2:
                                 _a.sent();
                                 resolvedMentions = mentionMetadataForBody(next.trim(), row.mentions || []);
                                 return [4 /*yield*/, FX.client.from('post_comments').update({ body: next.trim(), mentions: resolvedMentions }).eq('id', id).eq('user_id', FX.user.id)];
-                            case 2:
+                            case 3:
                                 error = (_a.sent()).error;
                                 if (error)
                                     throw error;
@@ -1188,14 +1177,16 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                 cacheDiscussion();
                                 hydrateMentionProfiles([row]).catch(function () { });
                                 return [2 /*return*/];
-                            case 3:
-                                if (!button.hasAttribute('data-fx-delete')) return [3 /*break*/, 5];
+                            case 4:
+                                if (!button.hasAttribute('data-fx-delete')) return [3 /*break*/, 7];
                                 if (!FX.user || row.user_id !== FX.user.id)
                                     return [2 /*return*/, toast('You can only delete your own comments.')];
-                                if (!confirm('Delete this comment? Replies will remain in the thread.'))
+                                return [4 /*yield*/, window.FrnxupPrompts.confirm('Delete this comment? Replies will remain in the thread.')];
+                            case 5:
+                                if (!(_a.sent()))
                                     return [2 /*return*/];
                                 return [4 /*yield*/, FX.client.from('post_comments').update({ body: 'This comment was deleted.', status: 'deleted' }).eq('id', id).eq('user_id', FX.user.id)];
-                            case 4:
+                            case 6:
                                 error = (_a.sent()).error;
                                 if (error)
                                     throw error;
@@ -1205,42 +1196,44 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                 renderList({ preserveScroll: true });
                                 cacheDiscussion();
                                 return [2 /*return*/];
-                            case 5:
-                                if (!button.hasAttribute('data-fx-share')) return [3 /*break*/, 11];
-                                url = "".concat(location.origin).concat(location.pathname).concat(location.search, "#fx-comment-").concat(id);
-                                if (!navigator.share) return [3 /*break*/, 9];
-                                _a.label = 6;
-                            case 6:
-                                _a.trys.push([6, 8, , 9]);
-                                return [4 /*yield*/, navigator.share({ title: 'Frnxup comment', url: url })];
                             case 7:
+                                if (!button.hasAttribute('data-fx-share')) return [3 /*break*/, 13];
+                                url = "".concat(location.origin).concat(location.pathname).concat(location.search, "#fx-comment-").concat(id);
+                                if (!navigator.share) return [3 /*break*/, 11];
+                                _a.label = 8;
+                            case 8:
+                                _a.trys.push([8, 10, , 11]);
+                                return [4 /*yield*/, navigator.share({ title: 'Frnxup comment', url: url })];
+                            case 9:
                                 _a.sent();
                                 return [2 /*return*/];
-                            case 8:
-                                e_1 = _a.sent();
-                                if (e_1.name === 'AbortError')
-                                    return [2 /*return*/];
-                                return [3 /*break*/, 9];
-                            case 9: return [4 /*yield*/, navigator.clipboard.writeText(url)];
                             case 10:
+                                e_2 = _a.sent();
+                                if (e_2.name === 'AbortError')
+                                    return [2 /*return*/];
+                                return [3 /*break*/, 11];
+                            case 11: return [4 /*yield*/, navigator.clipboard.writeText(url)];
+                            case 12:
                                 _a.sent();
                                 toast('Comment link copied.');
                                 return [2 /*return*/];
-                            case 11:
-                                if (!button.hasAttribute('data-fx-report')) return [3 /*break*/, 13];
+                            case 13:
+                                if (!button.hasAttribute('data-fx-report')) return [3 /*break*/, 16];
                                 if (!FX.user)
                                     return [2 /*return*/];
-                                reason = prompt('Why are you reporting this comment?');
+                                return [4 /*yield*/, window.FrnxupPrompts.prompt('Why are you reporting this comment?')];
+                            case 14:
+                                reason = _a.sent();
                                 if (!(reason === null || reason === void 0 ? void 0 : reason.trim()))
                                     return [2 /*return*/];
                                 return [4 /*yield*/, FX.client.from('reports').insert({ reporter_id: FX.user.id, target_type: 'comment', target_id: id, reason: reason.trim() })];
-                            case 12:
+                            case 15:
                                 error = (_a.sent()).error;
                                 if (error)
                                     throw error;
                                 toast('Comment reported.');
-                                _a.label = 13;
-                            case 13: return [2 /*return*/];
+                                _a.label = 16;
+                            case 16: return [2 /*return*/];
                         }
                     });
                 });
@@ -1313,7 +1306,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     mentionBox.hidden = true;
                 } });
                 root.addEventListener('click', function (event) { return __awaiter(_this, void 0, void 0, function () {
-                    var profileMention, profileId, target, moreToggle, menu, earlier, replies, retry, lazyLink, attachmentPath, popup, url, error_7, pick, kind, inputFile, contactBtn, name_2, phone, email, rm, mention, username, before, lastAt, tokenStart, key_1, reaction, error_8, reply, error_9, reactBtn, tray, saveContact, comment, item, vcardEscape, lines, blob, url_1, a;
+                    var profileMention, profileId, target, moreToggle, menu, earlier, replies, retry, lazyLink, attachmentPath, popup, url, error_7, pick, kind, inputFile, contactBtn, name, phone, email, rm, mention, username, before, lastAt, tokenStart, key_1, reaction, error_8, reply, error_9, reactBtn, tray, saveContact, comment, item, vcardEscape, lines, blob, url_1, a;
                     var _a;
                     return __generator(this, function (_b) {
                         switch (_b.label) {
@@ -1424,10 +1417,10 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                     return [2 /*return*/];
                                 }
                                 if (event.target.closest('[data-fx-contact-save]')) {
-                                    name_2 = $('[data-fx-contact-name]', root).value.trim(), phone = $('[data-fx-contact-phone]', root).value.trim(), email = $('[data-fx-contact-email]', root).value.trim();
-                                    if (!name_2 || (!phone && !email))
+                                    name = $('[data-fx-contact-name]', root).value.trim(), phone = $('[data-fx-contact-phone]', root).value.trim(), email = $('[data-fx-contact-email]', root).value.trim();
+                                    if (!name || (!phone && !email))
                                         return [2 /*return*/, toast('Enter a contact name and at least a phone number or email.')];
-                                    pending.push({ type: 'contact', contact: { name: name_2, phone: phone, email: email } });
+                                    pending.push({ type: 'contact', contact: { name: name, phone: phone, email: email } });
                                     contactForm.hidden = true;
                                     updatePending();
                                     return [2 /*return*/];
@@ -1518,31 +1511,41 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     });
                 }); });
                 root.querySelectorAll('[data-fx-input]').forEach(function (fileInput) { return fileInput.addEventListener('change', function () {
+                    var e_3, _a;
                     var kind = fileInput.dataset.fxInput;
-                    for (var _i = 0, _a = __spreadArray([], (fileInput.files || []), true); _i < _a.length; _i++) {
-                        var file = _a[_i];
+                    try {
+                        for (var _b = __values(__spreadArray([], __read((fileInput.files || [])), false)), _c = _b.next(); !_c.done; _c = _b.next()) {
+                            var file = _c.value;
+                            try {
+                                var inferred = classifyFile(file);
+                                if (kind === 'gif' && inferred !== 'gif')
+                                    throw new Error('Choose a GIF file.');
+                                if (kind === 'image' && inferred !== 'image')
+                                    throw new Error('Choose an image file.');
+                                if (kind === 'video' && inferred !== 'video')
+                                    throw new Error('Choose a video file.');
+                                if (kind === 'audio' && inferred !== 'audio')
+                                    throw new Error('Choose an audio file.');
+                                if (kind === 'document' && inferred !== 'document')
+                                    throw new Error('Choose a supported document.');
+                                var limit = (inferred === 'document' || inferred === 'audio') ? 25 * 1024 * 1024 : 100 * 1024 * 1024;
+                                if (file.size > limit)
+                                    throw new Error("".concat(inferred === 'document' ? 'Documents' : inferred === 'audio' ? 'Audio files' : 'Media', " must be ").concat(limit / (1024 * 1024), " MB or smaller."));
+                                if (pending.length >= 10)
+                                    throw new Error('You can attach up to 10 items to one comment.');
+                                pending.push({ type: inferred, file: file });
+                            }
+                            catch (error) {
+                                toast(error.message);
+                            }
+                        }
+                    }
+                    catch (e_3_1) { e_3 = { error: e_3_1 }; }
+                    finally {
                         try {
-                            var inferred = classifyFile(file);
-                            if (kind === 'gif' && inferred !== 'gif')
-                                throw new Error('Choose a GIF file.');
-                            if (kind === 'image' && inferred !== 'image')
-                                throw new Error('Choose an image file.');
-                            if (kind === 'video' && inferred !== 'video')
-                                throw new Error('Choose a video file.');
-                            if (kind === 'audio' && inferred !== 'audio')
-                                throw new Error('Choose an audio file.');
-                            if (kind === 'document' && inferred !== 'document')
-                                throw new Error('Choose a supported document.');
-                            var limit = (inferred === 'document' || inferred === 'audio') ? 25 * 1024 * 1024 : 100 * 1024 * 1024;
-                            if (file.size > limit)
-                                throw new Error("".concat(inferred === 'document' ? 'Documents' : inferred === 'audio' ? 'Audio files' : 'Media', " must be ").concat(limit / (1024 * 1024), " MB or smaller."));
-                            if (pending.length >= 10)
-                                throw new Error('You can attach up to 10 items to one comment.');
-                            pending.push({ type: inferred, file: file });
+                            if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
                         }
-                        catch (error) {
-                            toast(error.message);
-                        }
+                        finally { if (e_3) throw e_3.error; }
                     }
                     fileInput.value = '';
                     updatePending();
@@ -1566,7 +1569,6 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     rootLoading = false;
                     renderList({ scrollToBottom: config.scrollToLatest !== false });
                     hydrateProfiles(rows.map(function (row) { return row.user_id; })).catch(function () { });
-                    hydrateActorPages(rows).catch(function () { });
                     hydrateMentionProfiles(rows).catch(function () { });
                     // If a cache becomes stale during this visit, refresh it in the background.
                     window.setTimeout(function () { if (!disposed && Date.now() - cached.at >= DISCUSSION_CACHE_TTL) {

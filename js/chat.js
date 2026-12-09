@@ -530,7 +530,7 @@
         window.FrnxupComments.openModal({ type: 'group', contextId: cid, title: 'Group chat comments' });
       });
       $('#group-add-member')?.addEventListener('click', async () => {
-        const username = prompt('Enter the exact username of your Frnxup friend to add');
+        const username = await window.FrnxupPrompts.prompt('Enter the exact username of your Frnxup friend to add');
         if (!username) return;
         try {
           const { data: profile, error: profileError } = await FX.client.from('profiles').select('id').ilike('username', username.replace(/^@/, '')).maybeSingle();
@@ -543,7 +543,7 @@
       });
       $('#group-members')?.addEventListener('click', async event => {
         const button = event.target.closest('[data-group-remove]');
-        if (!button || !confirm('Remove this member from the group?')) return;
+        if (!button || !await window.FrnxupPrompts.confirm('Remove this member from the group?')) return;
         const { error } = await FX.client.rpc('manage_group_member', { p_conversation_id: cid, p_user_id: button.dataset.groupRemove, p_action: 'remove' });
         if (error) FX.toast(error.message);
         else { FX.toast('Group member removed.'); loadChat(); }
@@ -559,14 +559,14 @@
             $('#message-input').focus();
           }
           if (button.dataset.edit) {
-            const next = prompt('Edit your message');
+            const next = await window.FrnxupPrompts.prompt('Edit your message');
             if (next === null || !next.trim()) return;
             const { error } = await FX.client.from('messages').update({ body: next.trim(), edited_at: new Date().toISOString() }).eq('id', button.dataset.edit).eq('sender_id', FX.user.id);
             if (error) throw error;
             loadMessages();
           }
           if (button.dataset.delete) {
-            if (!confirm('Delete this message?')) return;
+            if (!await window.FrnxupPrompts.confirm('Delete this message?')) return;
             const { error } = await FX.client.from('messages').update({ body: 'Message deleted', deleted_at: new Date().toISOString() }).eq('id', button.dataset.delete).eq('sender_id', FX.user.id);
             if (error) throw error;
             loadMessages();

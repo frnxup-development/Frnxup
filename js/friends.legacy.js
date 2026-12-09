@@ -531,7 +531,7 @@ var __read = (this && this.__read) || function (o, n) {
                                         return [2 /*return*/];
                                     _a.label = 1;
                                 case 1:
-                                    _a.trys.push([1, 20, , 21]);
+                                    _a.trys.push([1, 21, , 22]);
                                     if (!button.dataset.add) return [3 /*break*/, 3];
                                     return [4 /*yield*/, addFriend(button.dataset.add, button)];
                                 case 2:
@@ -544,69 +544,71 @@ var __read = (this && this.__read) || function (o, n) {
                                     _a.sent();
                                     _a.label = 5;
                                 case 5:
-                                    if (!button.dataset.removeFriend) return [3 /*break*/, 8];
-                                    if (!confirm('Remove this friend?'))
+                                    if (!button.dataset.removeFriend) return [3 /*break*/, 9];
+                                    return [4 /*yield*/, window.FrnxupPrompts.confirm('Remove this friend?')];
+                                case 6:
+                                    if (!(_a.sent()))
                                         return [2 /*return*/];
                                     pair = [FX.user.id, button.dataset.removeFriend].sort();
                                     return [4 /*yield*/, FX.client.from('friendships').delete().eq('user_a', pair[0]).eq('user_b', pair[1])];
-                                case 6:
+                                case 7:
                                     error = (_a.sent()).error;
                                     if (error)
                                         throw error;
                                     FX.toast('Friend removed.');
                                     return [4 /*yield*/, renderMyFriends()];
-                                case 7:
-                                    _a.sent();
-                                    _a.label = 8;
                                 case 8:
-                                    if (!(button.dataset.accept || button.dataset.decline)) return [3 /*break*/, 13];
+                                    _a.sent();
+                                    _a.label = 9;
+                                case 9:
+                                    if (!(button.dataset.accept || button.dataset.decline)) return [3 /*break*/, 14];
                                     requestId = button.dataset.accept || button.dataset.decline;
                                     accepted = !!button.dataset.accept;
                                     return [4 /*yield*/, FX.client.rpc('respond_friend_request', { p_request_id: requestId, p_accept: accepted })];
-                                case 9:
+                                case 10:
                                     error = (_a.sent()).error;
                                     if (error)
                                         throw error;
                                     FX.toast(accepted ? 'Friend request accepted.' : 'Request declined.');
-                                    if (!(view === 'suggestions')) return [3 /*break*/, 11];
+                                    if (!(view === 'suggestions')) return [3 /*break*/, 12];
                                     return [4 /*yield*/, renderSuggestions()];
-                                case 10:
+                                case 11:
                                     _a.sent();
-                                    return [3 /*break*/, 13];
-                                case 11: return [4 /*yield*/, renderRequests()];
-                                case 12:
-                                    _a.sent();
-                                    _a.label = 13;
+                                    return [3 /*break*/, 14];
+                                case 12: return [4 /*yield*/, renderRequests()];
                                 case 13:
-                                    if (!button.dataset.cancel) return [3 /*break*/, 16];
-                                    return [4 /*yield*/, FX.client.from('friend_requests').delete().eq('id', button.dataset.cancel).eq('sender_id', FX.user.id)];
+                                    _a.sent();
+                                    _a.label = 14;
                                 case 14:
+                                    if (!button.dataset.cancel) return [3 /*break*/, 17];
+                                    return [4 /*yield*/, FX.client.from('friend_requests').delete().eq('id', button.dataset.cancel).eq('sender_id', FX.user.id)];
+                                case 15:
                                     error = (_a.sent()).error;
                                     if (error)
                                         throw error;
                                     FX.toast('Friend request cancelled.');
                                     return [4 /*yield*/, renderSentRequests()];
-                                case 15:
-                                    _a.sent();
-                                    _a.label = 16;
                                 case 16:
-                                    if (!button.dataset.unblock) return [3 /*break*/, 19];
-                                    return [4 /*yield*/, FX.client.from('user_blocks').delete().eq('blocker_id', FX.user.id).eq('blocked_id', button.dataset.unblock)];
+                                    _a.sent();
+                                    _a.label = 17;
                                 case 17:
+                                    if (!button.dataset.unblock) return [3 /*break*/, 20];
+                                    return [4 /*yield*/, FX.client.from('user_blocks').delete().eq('blocker_id', FX.user.id).eq('blocked_id', button.dataset.unblock)];
+                                case 18:
                                     error = (_a.sent()).error;
                                     if (error)
                                         throw error;
                                     FX.toast('Member unblocked.');
                                     return [4 /*yield*/, renderBlocked()];
-                                case 18:
+                                case 19:
                                     _a.sent();
-                                    _a.label = 19;
-                                case 19: return [3 /*break*/, 21];
-                                case 20:
+                                    _a.label = 20;
+                                case 20: return [3 /*break*/, 22];
+                                case 21:
                                     error_3 = _a.sent();
                                     FX.toast(error_3.message || 'That action could not be completed.');
-                                    return [3 /*break*/, 21];
-                                case 21: return [2 /*return*/];
+                                    return [3 /*break*/, 22];
+                                case 22: return [2 /*return*/];
                             }
                         });
                     }); });

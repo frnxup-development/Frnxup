@@ -214,7 +214,7 @@
   }
 
   async function recoverPassword() {
-    if (!confirm('Generate a new EDU-AFRIKA password for the Frnxup account that is currently signed in? Your old EDU password will stop working.')) return;
+    if (!await window.FrnxupPrompts.confirm('Generate a new EDU-AFRIKA password for the Frnxup account that is currently signed in? Your old EDU password will stop working.')) return;
     const button = $('edu-recover-button');
     setBusy(button, true, 'Generating password…');
     message('');
@@ -983,7 +983,7 @@
     const unanswered = state.questions.filter(q => !String(q.answer || '').trim()).length;
     const flagged = state.flaggedQuestions.size;
     const submitMessage = `Submit this examination now?\n\n${unanswered} unanswered question(s)${flagged ? `\n${flagged} question(s) marked for review` : ''}. You will not be able to change your answers after submission.`;
-    if (!auto && !confirm(submitMessage)) return;
+    if (!auto && !await window.FrnxupPrompts.confirm(submitMessage)) return;
     state.submitting = true;
     const button = $('edu-submit-exam');
     if (button) setBusy(button,true,'Submitting…');
@@ -1073,12 +1073,12 @@
     try {
       if (navigator.share) await navigator.share({ title:'My EDU-AFRIKA practice score', text, url:'https://frnxup.com/Edu-Afrika/index.html' });
       else if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); toast('Score copied. You can now share it.'); }
-      else { window.prompt('Copy your score message:', text); }
+      else { await window.FrnxupPrompts.prompt('Copy your score message:', text); }
     } catch (error) { if (error?.name !== 'AbortError') toast('Sharing could not be opened on this device.'); }
   }
 
   async function resetFromWorkspace() {
-    if (!confirm('Generate a new EDU-AFRIKA password? Your current password will stop working immediately.')) return;
+    if (!await window.FrnxupPrompts.confirm('Generate a new EDU-AFRIKA password? Your current password will stop working immediately.')) return;
     const button = $('edu-reset-password');
     setBusy(button,true,'Generating…');
     try {

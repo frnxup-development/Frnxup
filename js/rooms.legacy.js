@@ -87,9 +87,6 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     var roomId = new URLSearchParams(location.search).get('id');
     var pageIsRoomList = Boolean($('#rooms-list'));
     var pageIsRoomView = Boolean($('#room-title'));
-    var roomComposer = $('#room-post-modal');
-    if (roomComposer && roomId)
-        roomComposer.setAttribute('data-fx-room-id', roomId);
     var currentRoom = null;
     var currentMembership = null;
     var realtimeChannel = null;
@@ -321,7 +318,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                         }
                                         wasNearBottom = host.scrollHeight - host.scrollTop - host.clientHeight < 90;
                                         return [4 /*yield*/, FX.client.from('room_messages')
-                                                .select('id,body,status,created_at,user_id,location_label,location_lat,location_lon,profiles(username,display_name)')
+                                                .select('id,body,status,created_at,user_id,profiles(username,display_name)')
                                                 .eq('room_id', roomId)
                                                 .eq('status', 'published')
                                                 .order('created_at', { ascending: false })
@@ -336,7 +333,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                         linkedMessageId = new URLSearchParams(location.search).get('message');
                                         if (!(linkedMessageId && !messages.some(function (message) { return message.id === linkedMessageId; }))) return [3 /*break*/, 3];
                                         return [4 /*yield*/, FX.client.from('room_messages')
-                                                .select('id,body,status,created_at,user_id,location_label,location_lat,location_lon,profiles(username,display_name)')
+                                                .select('id,body,status,created_at,user_id,profiles(username,display_name)')
                                                 .eq('id', linkedMessageId).eq('room_id', roomId).eq('status', 'published').maybeSingle()];
                                     case 2:
                                         linkedMessage = (_h.sent()).data;
@@ -383,9 +380,9 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                         return [3 /*break*/, 9];
                                     case 7: return [4 /*yield*/, Promise.all(messages.map(function (message) { return __awaiter(_this, void 0, void 0, function () {
                                             var profile, author, created, time, mediaRows, mediaUrls, mediaItems, mediaBlock, item, roomActions, visibleRoomActions;
-                                            var _a, _b, _c;
-                                            return __generator(this, function (_d) {
-                                                switch (_d.label) {
+                                            var _a;
+                                            return __generator(this, function (_b) {
+                                                switch (_b.label) {
                                                     case 0:
                                                         profile = message.profiles || {};
                                                         author = profile.display_name || profile.username || 'Member';
@@ -394,14 +391,14 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                                         mediaRows = mediaByMessage.get(message.id) || [];
                                                         return [4 /*yield*/, Promise.all(mediaRows.map(function (row) { return FX.mediaUrl(row.media_path); }))];
                                                     case 1:
-                                                        mediaUrls = _d.sent();
+                                                        mediaUrls = _b.sent();
                                                         mediaItems = mediaRows.map(function (row, index) { return ({ id: row.id, path: row.media_path, media_path: row.media_path, url: mediaUrls[index], type: row.media_type, name: "room-".concat(message.id, "-").concat(row.sort_order, ".").concat((row.media_path.split('.').pop() || (row.media_type === 'video' ? 'mp4' : 'jpg')).toLowerCase()) }); });
                                                         mediaBlock = '';
                                                         if (!(mediaItems.length > 1 && window.FXPostMediaInteractions)) return [3 /*break*/, 3];
                                                         return [4 /*yield*/, window.FXPostMediaInteractions.render(mediaItems, { scope: 'room', roomId: roomId, messageId: message.id, title: 'Room photos and videos', hideTileActions: true })];
                                                     case 2:
-                                                        mediaBlock = _d.sent();
-                                                        _d.label = 3;
+                                                        mediaBlock = _b.sent();
+                                                        _b.label = 3;
                                                     case 3:
                                                         if (!mediaBlock && mediaItems.length > 1 && window.FXMediaTools) {
                                                             mediaBlock = window.FXMediaTools.collage(mediaItems, 'room-' + message.id, 'Room photos and videos');
@@ -412,7 +409,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                                         }
                                                         roomActions = ((_a = window.FXPostReactions) === null || _a === void 0 ? void 0 : _a.roomMarkup(message.id, roomId, roomCounts.get(message.id) || {})) || '';
                                                         visibleRoomActions = mediaItems.length > 1 && mediaBlock ? '' : roomActions;
-                                                        return [2 /*return*/, "\n            <article class=\"fx-room-message\" id=\"room-message-".concat(esc(message.id), "\" data-room-post=\"").concat(esc(message.id), "\">\n              <b class=\"fx-room-message-author\">").concat(esc(author), "</b>\n              <div class=\"fx-room-message-body\">").concat(((_b = window.FXSocialText) === null || _b === void 0 ? void 0 : _b.render) ? window.FXSocialText.render(message.body) : esc(message.body), "</div>\n              ").concat(((_c = window.FXSocialText) === null || _c === void 0 ? void 0 : _c.locationMarkup) ? window.FXSocialText.locationMarkup(message.location_label, message.location_lat, message.location_lon) : '', "\n              ").concat(mediaBlock, "\n              <div class=\"fx-room-message-tools\">\n                <time datetime=\"").concat(esc(message.created_at), "\" title=\"").concat(esc(time), "\">").concat(esc(FX.relative(message.created_at)), "</time>\n              </div>\n              ").concat(visibleRoomActions, "\n            </article>")];
+                                                        return [2 /*return*/, "\n            <article class=\"fx-room-message\" id=\"room-message-".concat(esc(message.id), "\" data-room-post=\"").concat(esc(message.id), "\">\n              <b class=\"fx-room-message-author\">").concat(esc(author), "</b>\n              <div class=\"fx-room-message-body\">").concat(esc(message.body), "</div>\n              ").concat(mediaBlock, "\n              <div class=\"fx-room-message-tools\">\n                <time datetime=\"").concat(esc(message.created_at), "\" title=\"").concat(esc(time), "\">").concat(esc(FX.relative(message.created_at)), "</time>\n              </div>\n              ").concat(visibleRoomActions, "\n            </article>")];
                                                 }
                                             });
                                         }); }))];
@@ -886,7 +883,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function sendRoomMessage(event) {
         return __awaiter(this, void 0, void 0, function () {
-            var input, roomEditor, body, composerTools, selectedFriends, roomLocation, musicTrackId, mediaInput, files, button, topButton, uploaded, messageId, files_1, files_1_1, file, path, e_2_1, _a, message, error, musicError, rows, mediaError, roomLocationInput, messageText, error_3, _3, _4, composerTrigger;
+            var input, body, roomLocation, musicTrackId, mediaInput, files, button, topButton, uploaded, messageId, files_1, files_1_1, file, path, e_2_1, _a, message, error, musicError, rows, mediaError, roomLocationInput, roomEditor, messageText, error_3, _3, _4, composerTrigger;
             var e_2, _b;
             var _c, _d, _e, _f, _g;
             return __generator(this, function (_h) {
@@ -896,15 +893,13 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         if (sendingMessage || (currentMembership === null || currentMembership === void 0 ? void 0 : currentMembership.status) !== 'active' || !((_c = FX.user) === null || _c === void 0 ? void 0 : _c.id))
                             return [2 /*return*/];
                         input = $('#room-message');
-                        roomEditor = $('#room-post-modal');
                         body = input.value.trim();
-                        composerTools = window.FXComposerTools;
-                        selectedFriends = (composerTools === null || composerTools === void 0 ? void 0 : composerTools.selectedFriends(roomEditor)) || [];
-                        roomLocation = (composerTools === null || composerTools === void 0 ? void 0 : composerTools.selectedLocation(roomEditor)) || { label: safeSearchTerm(((_d = roomEditor === null || roomEditor === void 0 ? void 0 : roomEditor.querySelector('[data-fx-location-input]')) === null || _d === void 0 ? void 0 : _d.value) || ''), lat: null, lon: null };
-                        musicTrackId = ((_e = window.FXMusicLibrary) === null || _e === void 0 ? void 0 : _e.selectedId(roomEditor)) || '';
+                        roomLocation = safeSearchTerm(((_d = $('#room-post-modal [data-fx-location-input]')) === null || _d === void 0 ? void 0 : _d.value) || '');
+                        musicTrackId = ((_e = window.FXMusicLibrary) === null || _e === void 0 ? void 0 : _e.selectedId($('#room-post-modal'))) || '';
+                        if (roomLocation)
+                            body = (body ? body + '\n' : '') + '⌖ ' + roomLocation;
                         mediaInput = $('#room-message-media');
                         files = __spreadArray([], __read(((mediaInput === null || mediaInput === void 0 ? void 0 : mediaInput.files) || [])), false);
-                        body = (composerTools === null || composerTools === void 0 ? void 0 : composerTools.taggedText(body || (files.length ? 'Shared photos and videos' : musicTrackId ? 'Shared a soundtrack' : ''), selectedFriends)) || (body || (files.length ? 'Shared photos and videos' : musicTrackId ? 'Shared a soundtrack' : ''));
                         if (!body && !files.length && !musicTrackId)
                             return [2 /*return*/];
                         if (body.length > 3000) {
@@ -925,7 +920,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         messageId = null;
                         _h.label = 1;
                     case 1:
-                        _h.trys.push([1, 18, 27, 28]);
+                        _h.trys.push([1, 16, 25, 26]);
                         _h.label = 2;
                     case 2:
                         _h.trys.push([2, 7, 8, 9]);
@@ -954,7 +949,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         finally { if (e_2) throw e_2.error; }
                         return [7 /*endfinally*/];
                     case 9: return [4 /*yield*/, FX.client.from('room_messages')
-                            .insert({ room_id: roomId, user_id: FX.user.id, body: body, location_label: roomLocation.label || null, location_lat: roomLocation.lat, location_lon: roomLocation.lon })
+                            .insert({ room_id: roomId, user_id: FX.user.id, body: body || (files.length ? 'Shared photos and videos' : 'Shared a soundtrack') })
                             .select('id').single()];
                     case 10:
                         _a = _h.sent(), message = _a.data, error = _a.error;
@@ -978,12 +973,6 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             throw mediaError;
                         _h.label = 14;
                     case 14:
-                        if (!selectedFriends.length) return [3 /*break*/, 16];
-                        return [4 /*yield*/, composerTools.saveRoomTags(messageId, selectedFriends)];
-                    case 15:
-                        _h.sent();
-                        _h.label = 16;
-                    case 16:
                         input.value = '';
                         roomLocationInput = $('#room-post-modal [data-fx-location-input]');
                         if (roomLocationInput)
@@ -993,8 +982,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         (_f = window.FXMusicLibrary) === null || _f === void 0 ? void 0 : _f.clear($('#room-post-modal'));
                         if ($('#room-media-preview'))
                             $('#room-media-preview').innerHTML = '';
+                        roomEditor = $('#room-post-modal');
                         if (roomEditor) {
-                            composerTools === null || composerTools === void 0 ? void 0 : composerTools.reset(roomEditor);
                             roomEditor.querySelectorAll('[data-fx-composer-panel]').forEach(function (panel) { panel.hidden = true; });
                             (_g = roomEditor.querySelector('[data-fx-composer-details]')) === null || _g === void 0 ? void 0 : _g.setAttribute('hidden', '');
                             roomEditor.querySelectorAll('[data-fx-tag-list]').forEach(function (host) { host.innerHTML = ''; });
@@ -1009,38 +998,38 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         }
                         document.body.classList.remove('fx-create-post-open');
                         return [4 /*yield*/, loadRoomMessages()];
-                    case 17:
+                    case 15:
                         _h.sent();
-                        return [3 /*break*/, 28];
-                    case 18:
+                        return [3 /*break*/, 26];
+                    case 16:
                         error_3 = _h.sent();
-                        if (!messageId) return [3 /*break*/, 22];
-                        _h.label = 19;
-                    case 19:
-                        _h.trys.push([19, 21, , 22]);
+                        if (!messageId) return [3 /*break*/, 20];
+                        _h.label = 17;
+                    case 17:
+                        _h.trys.push([17, 19, , 20]);
                         return [4 /*yield*/, FX.client.from('room_messages').delete().eq('id', messageId)];
-                    case 20:
+                    case 18:
                         _h.sent();
-                        return [3 /*break*/, 22];
-                    case 21:
+                        return [3 /*break*/, 20];
+                    case 19:
                         _3 = _h.sent();
-                        return [3 /*break*/, 22];
-                    case 22:
-                        if (!uploaded.length) return [3 /*break*/, 26];
-                        _h.label = 23;
-                    case 23:
-                        _h.trys.push([23, 25, , 26]);
+                        return [3 /*break*/, 20];
+                    case 20:
+                        if (!uploaded.length) return [3 /*break*/, 24];
+                        _h.label = 21;
+                    case 21:
+                        _h.trys.push([21, 23, , 24]);
                         return [4 /*yield*/, FX.client.storage.from('frnxup-media').remove(uploaded.map(function (item) { return item.media_path; }))];
-                    case 24:
+                    case 22:
                         _h.sent();
+                        return [3 /*break*/, 24];
+                    case 23:
+                        _4 = _h.sent();
+                        return [3 /*break*/, 24];
+                    case 24:
+                        FX.toast(error_3.message || 'Your message could not be sent.');
                         return [3 /*break*/, 26];
                     case 25:
-                        _4 = _h.sent();
-                        return [3 /*break*/, 26];
-                    case 26:
-                        FX.toast(error_3.message || 'Your message could not be sent.');
-                        return [3 /*break*/, 28];
-                    case 27:
                         sendingMessage = false;
                         button.disabled = (currentMembership === null || currentMembership === void 0 ? void 0 : currentMembership.status) !== 'active';
                         if (topButton)
@@ -1049,7 +1038,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         if (composerTrigger && !composerTrigger.disabled)
                             composerTrigger.focus();
                         return [7 /*endfinally*/];
-                    case 28: return [2 /*return*/];
+                    case 26: return [2 /*return*/];
                 }
             });
         });
@@ -1063,40 +1052,42 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     case 0:
                         if (!((_b = FX.user) === null || _b === void 0 ? void 0 : _b.id) || !currentMembership || !['owner', 'moderator'].includes(currentMembership.role) && !['owner', 'admin'].includes((_c = FX.profile) === null || _c === void 0 ? void 0 : _c.role))
                             return [2 /*return*/];
-                        username = prompt('Enter the exact Frnxup username to invite');
+                        return [4 /*yield*/, window.FrnxupPrompts.prompt('Enter the exact Frnxup username to invite')];
+                    case 1:
+                        username = _d.sent();
                         if (!username)
                             return [2 /*return*/];
                         cleanUsername = username.trim().replace(/^@/, '');
                         if (!cleanUsername)
                             return [2 /*return*/];
-                        _d.label = 1;
-                    case 1:
-                        _d.trys.push([1, 5, , 6]);
+                        _d.label = 2;
+                    case 2:
+                        _d.trys.push([2, 6, , 7]);
                         return [4 /*yield*/, FX.client.from('profiles')
                                 .select('id')
                                 .ilike('username', cleanUsername)
                                 .maybeSingle()];
-                    case 2:
+                    case 3:
                         _a = _d.sent(), profile = _a.data, profileError = _a.error;
                         if (profileError)
                             throw profileError;
                         if (!(profile === null || profile === void 0 ? void 0 : profile.id))
                             throw new Error('Member not found or profile is not accessible.');
                         return [4 /*yield*/, FX.client.rpc('invite_room_member', { p_room_id: roomId, p_user_id: profile.id })];
-                    case 3:
+                    case 4:
                         error = (_d.sent()).error;
                         if (error)
                             throw error;
                         FX.toast('Member invited to the Room.');
                         return [4 /*yield*/, loadRoom()];
-                    case 4:
-                        _d.sent();
-                        return [3 /*break*/, 6];
                     case 5:
+                        _d.sent();
+                        return [3 /*break*/, 7];
+                    case 6:
                         error_4 = _d.sent();
                         FX.toast(error_4.message || 'Could not invite this member.');
-                        return [3 /*break*/, 6];
-                    case 6: return [2 /*return*/];
+                        return [3 /*break*/, 7];
+                    case 7: return [2 /*return*/];
                 }
             });
         });
@@ -1119,7 +1110,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             return [2 /*return*/];
                         _a.label = 1;
                     case 1:
-                        _a.trys.push([1, 9, , 10]);
+                        _a.trys.push([1, 10, , 11]);
                         button.disabled = true;
                         if (!approveId) return [3 /*break*/, 3];
                         return [4 /*yield*/, FX.client.from('room_members').update({ status: 'active' }).eq('room_id', roomId).eq('user_id', approveId)];
@@ -1128,7 +1119,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         if (error)
                             throw error;
                         FX.toast('Member approved.');
-                        return [3 /*break*/, 7];
+                        return [3 /*break*/, 8];
                     case 3:
                         if (!declineId) return [3 /*break*/, 5];
                         return [4 /*yield*/, FX.client.from('room_members').delete().eq('room_id', roomId).eq('user_id', declineId)];
@@ -1137,11 +1128,13 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         if (error)
                             throw error;
                         FX.toast('Join request declined.');
-                        return [3 /*break*/, 7];
+                        return [3 /*break*/, 8];
                     case 5:
-                        if (!(banId || removeId)) return [3 /*break*/, 7];
+                        if (!(banId || removeId)) return [3 /*break*/, 8];
                         isBan = Boolean(banId);
-                        if (!confirm(isBan ? 'Ban this member from the Room?' : 'Remove this member from the Room?')) {
+                        return [4 /*yield*/, window.FrnxupPrompts.confirm(isBan ? 'Ban this member from the Room?' : 'Remove this member from the Room?')];
+                    case 6:
+                        if (!(_a.sent())) {
                             button.disabled = false;
                             return [2 /*return*/];
                         }
@@ -1149,22 +1142,22 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                 .update({ status: isBan ? 'banned' : 'removed' })
                                 .eq('room_id', roomId)
                                 .eq('user_id', targetId)];
-                    case 6:
+                    case 7:
                         error = (_a.sent()).error;
                         if (error)
                             throw error;
                         FX.toast(isBan ? 'Member banned.' : 'Member removed.');
-                        _a.label = 7;
-                    case 7: return [4 /*yield*/, loadRoom()];
-                    case 8:
-                        _a.sent();
-                        return [3 /*break*/, 10];
+                        _a.label = 8;
+                    case 8: return [4 /*yield*/, loadRoom()];
                     case 9:
+                        _a.sent();
+                        return [3 /*break*/, 11];
+                    case 10:
                         error_5 = _a.sent();
                         button.disabled = false;
                         FX.toast(error_5.message || 'Room moderation could not be completed.');
-                        return [3 /*break*/, 10];
-                    case 10: return [2 /*return*/];
+                        return [3 /*break*/, 11];
+                    case 11: return [2 /*return*/];
                 }
             });
         });
@@ -1180,29 +1173,31 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             location.href = "/Auth/index.html?next=".concat(encodeURIComponent(location.pathname + location.search));
                             return [2 /*return*/];
                         }
-                        reason = prompt('Why are you reporting this Room?');
+                        return [4 /*yield*/, window.FrnxupPrompts.prompt('Why are you reporting this Room?')];
+                    case 1:
+                        reason = _b.sent();
                         if (!(reason === null || reason === void 0 ? void 0 : reason.trim()))
                             return [2 /*return*/];
-                        _b.label = 1;
-                    case 1:
-                        _b.trys.push([1, 3, , 4]);
+                        _b.label = 2;
+                    case 2:
+                        _b.trys.push([2, 4, , 5]);
                         return [4 /*yield*/, FX.client.from('reports').insert({
                                 reporter_id: FX.user.id,
                                 target_type: 'room',
                                 target_id: roomId,
                                 reason: reason.trim().slice(0, 1000)
                             })];
-                    case 2:
+                    case 3:
                         error = (_b.sent()).error;
                         if (error)
                             throw error;
                         FX.toast('Room report submitted.');
-                        return [3 /*break*/, 4];
-                    case 3:
+                        return [3 /*break*/, 5];
+                    case 4:
                         error_6 = _b.sent();
                         FX.toast(error_6.message || 'Your report could not be submitted.');
-                        return [3 /*break*/, 4];
-                    case 4: return [2 /*return*/];
+                        return [3 /*break*/, 5];
+                    case 5: return [2 /*return*/];
                 }
             });
         });

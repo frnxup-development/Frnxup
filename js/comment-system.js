@@ -18,7 +18,6 @@
   const discussionCache = new Map();
   const signedMediaCache = new Map();
   const profileCache = new Map();
-  const actorPageCache = new Map();
   // Username-to-profile resolution is shared by current and previously saved
   // comments. A short negative-cache TTL avoids repeated lookups for invalid handles.
   const mentionProfileCache = new Map();
@@ -218,37 +217,17 @@
     function prepareRows(data) {
       return (data || []).map(row => ({
         ...row,
-        actor_page: row.actor_page_id ? (actorPageCache.get(String(row.actor_page_id)) || null) : null,
         _attachments: Array.isArray(row.attachments) ? row.attachments.map(item => ({ ...item })) : []
       }));
     }
     function cloneRows(data) {
-      return (data || []).map(row => ({ ...row, profiles: row.profiles ? { ...row.profiles } : null, actor_page: row.actor_page ? { ...row.actor_page } : null, attachments: Array.isArray(row.attachments) ? row.attachments.map(item => ({ ...item })) : [], _attachments: Array.isArray(row._attachments) ? row._attachments.map(item => ({ ...item })) : [] }));
-    }
-    async function hydrateActorPages(commentRows = rows) {
-      if (!FX.client) return;
-      const ids = [...new Set((commentRows || []).map(row => row.actor_page_id).filter(Boolean).map(String))];
-      const missing = ids.filter(id => !actorPageCache.has(id));
-      if (missing.length) {
-        const { data, error } = await FX.client.from('frnxup_pages').select('id,name,slug,avatar_path').in('id', missing);
-        if (error) { console.warn('Frnxup comment Page identity hydration failed:', error.message); return; }
-        (data || []).forEach(page => actorPageCache.set(String(page.id), page));
-        missing.forEach(id => { if (!actorPageCache.has(id)) actorPageCache.set(id, null); });
-      }
-      let changed = false;
-      (commentRows || []).forEach(row => {
-        const page = row.actor_page_id ? (actorPageCache.get(String(row.actor_page_id)) || null) : null;
-        if (row.actor_page !== page) { row.actor_page = page; changed = true; }
-      });
-      if (changed && !disposed) { renderList({ preserveScroll: true }); cacheDiscussion(); }
+      return (data || []).map(row => ({ ...row, profiles: row.profiles ? { ...row.profiles } : null, attachments: Array.isArray(row.attachments) ? row.attachments.map(item => ({ ...item })) : [], _attachments: Array.isArray(row._attachments) ? row._attachments.map(item => ({ ...item })) : [] }));
     }
     function renderComment(comment) {
       const mine = !!FX.user && comment.user_id === FX.user.id;
       const profile = comment.profiles || {};
-      const actorPage = comment.actor_page || null;
-      const name = actorPage?.name || profile.display_name || profile.username || 'Frnxup member';
-      const avatarPath = actorPage?.avatar_path || profile.avatar_path || '';
-      const actorHref = actorPage ? `/Pages/page.html?id=${encodeURIComponent(actorPage.id)}` : '';
+      const name = profile.display_name || profile.username || 'Frnxup member';
+      const avatarPath = profile.avatar_path || '';
       const deleted = comment.status === 'deleted';
       const reactionRows = reactions.get(comment.id) || [];
       const ownReaction = reactionRows.find(r => r.user_reaction)?.reaction || null;
@@ -267,7 +246,7 @@
       const avatarMarkup = avatarPath ? `<img data-fx-lazy-type="image" data-fx-lazy-path="${esc(avatarPath)}" loading="lazy" alt="">` : esc(name.slice(0,1).toUpperCase());
       return `<article class="fx-unified-comment" id="fx-comment-${comment.id}" data-fx-comment="${comment.id}">
         <div class="fx-unified-comment-main"><div class="fx-unified-avatar">${avatarMarkup}</div>
-          <div class="fx-unified-comment-content"><div class="fx-unified-comment-bubble"><div class="fx-unified-comment-byline"><b>${actorPage ? `<a class="fx-unified-page-actor-link" href="${actorHref}">${esc(name)}</a>` : esc(name)}</b>${actorPage?'<small class="fx-unified-page-actor-badge">PAGE</small>':''}<time datetime="${esc(comment.created_at)}">${esc(FX.relative(comment.created_at))}</time>${mine?'<small>You</small>':''}</div><div class="fx-unified-comment-text ${deleted?'deleted':''}">${deleted?'This comment was deleted.':bodyMarkup(comment.body, comment.mentions)}</div>${attachments ? `<div class="fx-unified-attachments">${attachments}</div>` : ''}</div>
+          <div class="fx-unified-comment-content"><div class="fx-unified-comment-bubble"><div class="fx-unified-comment-byline"><b>${esc(name)}</b><time datetime="${esc(comment.created_at)}">${esc(FX.relative(comment.created_at))}</time>${mine?'<small>You</small>':''}</div><div class="fx-unified-comment-text ${deleted?'deleted':''}">${deleted?'This comment was deleted.':bodyMarkup(comment.body, comment.mentions)}</div>${attachments ? `<div class="fx-unified-attachments">${attachments}</div>` : ''}</div>
             ${actions}${replyControl}${reactionTray}
           </div></div>
         ${children.length ? `<div class="fx-unified-children">${children.map(renderComment).join('')}</div>` : ''}
@@ -426,7 +405,7 @@
 
     async function fetchRootPage(offset) {
       const {data,error} = await FX.client.from('post_comments')
-        .select('id,post_id,context_type,context_id,user_id,actor_page_id,parent_id,body,attachments,mentions,status,created_at')
+        .select('id,post_id,context_type,context_id,user_id,parent_id,body,attachments,mentions,status,created_at')
         .eq('context_type',context.type).eq('context_id',context.id).is('parent_id',null)
         .in('status',['published','deleted']).order('created_at',{ascending:false}).order('id',{ascending:false})
         .range(offset,offset + ROOT_PAGE_SIZE - 1);
@@ -468,7 +447,7 @@
         rows = cloneRows(cached.rows); rootOffset = cached.rootOffset; rootHasMore = cached.rootHasMore;
         replyCounts = new Map(cached.replyCounts || []); replyPages = new Map(cached.replyPages || []); reactions = new Map(cached.reactions || []);
         rootLoading = false; renderList({scrollToBottom:config.scrollToLatest !== false});
-        hydrateProfiles(rows.map(row=>row.user_id)).catch(()=>{}); hydrateActorPages(rows).catch(()=>{}); hydrateMentionProfiles(rows).catch(()=>{});
+        hydrateProfiles(rows.map(row=>row.user_id)).catch(()=>{}); hydrateMentionProfiles(rows).catch(()=>{});
         // A valid in-memory first-page cache appears immediately; refresh quietly once it expires.
         return;
       }
@@ -478,7 +457,7 @@
         rootOffset = rows.length; rootHasMore = rows.length === ROOT_PAGE_SIZE; rootLoading = false;
         renderList({scrollToBottom:config.scrollToLatest !== false}); cacheDiscussion();
         const ids = rows.map(row=>row.id);
-        hydrateProfiles(rows.map(row=>row.user_id)).catch(()=>{}); hydrateActorPages(rows).catch(()=>{}); hydrateMentionProfiles(rows).catch(()=>{});
+        hydrateProfiles(rows.map(row=>row.user_id)).catch(()=>{}); hydrateMentionProfiles(rows).catch(()=>{});
         fetchReplyCounts(ids).catch(()=>{});
         fetchReactions(ids).catch(()=>{});
       } catch (error) {
@@ -502,7 +481,7 @@
         rootLoading = false; renderList();
         list.scrollTop = previousTop + (list.scrollHeight - previousHeight);
         cacheDiscussion();
-        const ids = older.map(row=>row.id); hydrateProfiles(older.map(row=>row.user_id)).catch(()=>{}); hydrateActorPages(older).catch(()=>{}); hydrateMentionProfiles(older).catch(()=>{}); fetchReplyCounts(ids).catch(()=>{}); fetchReactions(ids).catch(()=>{});
+        const ids = older.map(row=>row.id); hydrateProfiles(older.map(row=>row.user_id)).catch(()=>{}); hydrateMentionProfiles(older).catch(()=>{}); fetchReplyCounts(ids).catch(()=>{}); fetchReactions(ids).catch(()=>{});
       } catch (error) { rootLoading=false; renderList(); toast(error.message || 'Earlier comments could not be loaded.'); }
     }
     async function loadReplies(parentId) {
@@ -511,7 +490,7 @@
       state.loading = true; replyPages.set(parentId,state); renderList({preserveScroll:true});
       try {
         const {data,error} = await FX.client.from('post_comments')
-          .select('id,post_id,context_type,context_id,user_id,actor_page_id,parent_id,body,attachments,mentions,status,created_at')
+          .select('id,post_id,context_type,context_id,user_id,parent_id,body,attachments,mentions,status,created_at')
           .eq('context_type',context.type).eq('context_id',context.id).eq('parent_id',parentId)
           .in('status',['published','deleted']).order('created_at',{ascending:false}).order('id',{ascending:false})
           .range(state.offset,state.offset + REPLY_PAGE_SIZE - 1);
@@ -523,7 +502,7 @@
         state.offset += (data || []).length; state.loaded += fresh.length; state.hasMore = (data || []).length === REPLY_PAGE_SIZE; state.loading=false;
         replyPages.set(parentId,state);
         renderList({preserveScroll:true}); cacheDiscussion();
-        const ids = fresh.map(row=>row.id); hydrateProfiles(fresh.map(row=>row.user_id)).catch(()=>{}); hydrateActorPages(fresh).catch(()=>{}); hydrateMentionProfiles(fresh).catch(()=>{}); fetchReplyCounts(ids).catch(()=>{}); fetchReactions(ids).catch(()=>{});
+        const ids = fresh.map(row=>row.id); hydrateProfiles(fresh.map(row=>row.user_id)).catch(()=>{}); hydrateMentionProfiles(fresh).catch(()=>{}); fetchReplyCounts(ids).catch(()=>{}); fetchReactions(ids).catch(()=>{});
       } catch (error) { state.loading=false; replyPages.set(parentId,state); renderList({preserveScroll:true}); toast(error.message || 'Replies could not be loaded.'); }
     }
     function invalidateCache() { discussionCache.delete(cacheKey); }
@@ -690,15 +669,11 @@
         // Only active Frnxup profiles receive a saved ID and clickable profile link.
         await hydrateMentionProfiles([{body,mentions}], false);
         const resolvedMentions=mentionMetadataForBody(body,mentions);
-        const payload={post_id:(context.type==='post'||context.type==='reel')?context.id:null,context_type:context.type,context_id:context.id,user_id:FX.user.id,actor_page_id:FX.activePageId?.() || null,parent_id:replyTarget,body,attachments,mentions:resolvedMentions};
-        const {data,error}=await FX.client.from('post_comments').insert(payload).select('id,post_id,context_type,context_id,user_id,actor_page_id,parent_id,body,attachments,mentions,status,created_at').single();
+        const payload={post_id:(context.type==='post'||context.type==='reel')?context.id:null,context_type:context.type,context_id:context.id,user_id:FX.user.id,parent_id:replyTarget,body,attachments,mentions:resolvedMentions};
+        const {data,error}=await FX.client.from('post_comments').insert(payload).select('id,post_id,context_type,context_id,user_id,parent_id,body,attachments,mentions,status,created_at').single();
         if(error) throw error;
         const posted = prepareRows([data])[0];
         posted.profiles = profileCache.get(FX.user.id) || null;
-        if (posted.actor_page_id && window.FXCreatorPage && String(window.FXCreatorPage.id) === String(posted.actor_page_id)) {
-          posted.actor_page = window.FXCreatorPage;
-          actorPageCache.set(String(posted.actor_page_id), window.FXCreatorPage);
-        }
         const targetParent = replyTarget;
         if (targetParent) {
           rows.push(posted);
@@ -711,7 +686,7 @@
         input.value='';pending=[];mentions=[];replyTarget=null;replyContext.hidden=true;replyContext.innerHTML='';input.placeholder='Write a comment… use @ to mention someone';updatePending();
         invalidateCache(); renderList({scrollToBottom:true}); cacheDiscussion();
         window.dispatchEvent(new CustomEvent('frnxup:comment-added', {detail:{type:context.type, id:context.id}}));
-        hydrateProfiles([posted.user_id]).catch(()=>{}); hydrateActorPages([posted]).catch(()=>{}); hydrateMentionProfiles([posted]).catch(()=>{}); fetchReplyCounts([posted.id]).catch(()=>{}); fetchReactions([posted.id]).catch(()=>{});
+        hydrateProfiles([posted.user_id]).catch(()=>{}); hydrateMentionProfiles([posted]).catch(()=>{}); fetchReplyCounts([posted.id]).catch(()=>{}); fetchReactions([posted.id]).catch(()=>{});
       }catch(error){toast(error.message || 'Your comment could not be posted.');}
       finally{send.disabled=false;send.textContent='➤';}
     }
@@ -719,7 +694,7 @@
       if(!FX.user) return toast('Sign in to react to comments.');
       const current=(reactions.get(id)||[]).find(r=>r.user_reaction);
       if(current?.reaction===key){const {error}=await FX.client.from('comment_reactions').delete().eq('comment_id',id).eq('user_id',FX.user.id);if(error)throw error;}
-      else {const {error}=await FX.client.from('comment_reactions').upsert({comment_id:id,user_id:FX.user.id,actor_page_id:FX.activePageId?.() || null,reaction:key},{onConflict:'comment_id,user_id'});if(error)throw error;}
+      else {const {error}=await FX.client.from('comment_reactions').upsert({comment_id:id,user_id:FX.user.id,reaction:key},{onConflict:'comment_id,user_id'});if(error)throw error;}
       invalidateCache(); await fetchReactions([id]); cacheDiscussion();
     }
     async function handleAction(button) {
@@ -728,14 +703,14 @@
       if(button.hasAttribute('data-fx-reply')) return setReply(row);
       if(button.hasAttribute('data-fx-edit')){
         if(!FX.user||row.user_id!==FX.user.id)return toast('You can only edit your own comments.');
-        const next=prompt('Edit your comment',row.body||'');if(next===null)return;if(!next.trim() && !(row.attachments||[]).length)return toast('A comment needs text or an attachment.');
+        const next=await window.FrnxupPrompts.prompt('Edit your comment',row.body||'');if(next===null)return;if(!next.trim() && !(row.attachments||[]).length)return toast('A comment needs text or an attachment.');
         await hydrateMentionProfiles([{body:next.trim(),mentions:row.mentions||[]}], false);
         const resolvedMentions=mentionMetadataForBody(next.trim(),row.mentions||[]);
         const {error}=await FX.client.from('post_comments').update({body:next.trim(),mentions:resolvedMentions}).eq('id',id).eq('user_id',FX.user.id);if(error)throw error;row.body=next.trim();row.mentions=resolvedMentions;invalidateCache();renderList({preserveScroll:true});cacheDiscussion();hydrateMentionProfiles([row]).catch(()=>{});return;
       }
       if(button.hasAttribute('data-fx-delete')){
         if(!FX.user||row.user_id!==FX.user.id)return toast('You can only delete your own comments.');
-        if(!confirm('Delete this comment? Replies will remain in the thread.'))return;
+        if(!await window.FrnxupPrompts.confirm('Delete this comment? Replies will remain in the thread.'))return;
         const {error}=await FX.client.from('post_comments').update({body:'This comment was deleted.',status:'deleted'}).eq('id',id).eq('user_id',FX.user.id);if(error)throw error;row.body='This comment was deleted.';row.status='deleted';invalidateCache();renderList({preserveScroll:true});cacheDiscussion();return;
       }
       if(button.hasAttribute('data-fx-share')){
@@ -744,7 +719,7 @@
         await navigator.clipboard.writeText(url);toast('Comment link copied.');return;
       }
       if(button.hasAttribute('data-fx-report')){
-        if(!FX.user)return;const reason=prompt('Why are you reporting this comment?');if(!reason?.trim())return;
+        if(!FX.user)return;const reason=await window.FrnxupPrompts.prompt('Why are you reporting this comment?');if(!reason?.trim())return;
         const {error}=await FX.client.from('reports').insert({reporter_id:FX.user.id,target_type:'comment',target_id:id,reason:reason.trim()});if(error)throw error;toast('Comment reported.');
       }
     }
@@ -819,7 +794,7 @@
       rows=cloneRows(cached.rows);rootOffset=cached.rootOffset;rootHasMore=cached.rootHasMore;
       replyCounts=new Map(cached.replyCounts||[]);replyPages=new Map(cached.replyPages||[]);reactions=new Map(cached.reactions||[]);
       rootLoading=false;renderList({scrollToBottom:config.scrollToLatest !== false});
-      hydrateProfiles(rows.map(row=>row.user_id)).catch(()=>{}); hydrateActorPages(rows).catch(()=>{}); hydrateMentionProfiles(rows).catch(()=>{});
+      hydrateProfiles(rows.map(row=>row.user_id)).catch(()=>{}); hydrateMentionProfiles(rows).catch(()=>{});
       // If a cache becomes stale during this visit, refresh it in the background.
       window.setTimeout(()=>{if(!disposed && Date.now()-cached.at>=DISCUSSION_CACHE_TTL){invalidateCache();loadInitial().catch(()=>{});}},DISCUSSION_CACHE_TTL);
     } else {

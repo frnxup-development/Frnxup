@@ -285,25 +285,26 @@ var __values = (this && this.__values) || function(o) {
                         if ($('#delete-account'))
                             $('#delete-account').onclick = function () { return __awaiter(_this, void 0, void 0, function () { var err_2; return __generator(this, function (_a) {
                                 switch (_a.label) {
-                                    case 0:
-                                        if (!confirm('Permanently delete your Frnxup account and associated profile content? This cannot be undone. Sign in again first if your session is older than 30 minutes.'))
-                                            return [2 /*return*/];
-                                        _a.label = 1;
+                                    case 0: return [4 /*yield*/, window.FrnxupPrompts.confirm('Permanently delete your Frnxup account and associated profile content? This cannot be undone. Sign in again first if your session is older than 30 minutes.')];
                                     case 1:
-                                        _a.trys.push([1, 4, , 5]);
-                                        return [4 /*yield*/, FX.invoke('delete-account', {})];
+                                        if (!(_a.sent()))
+                                            return [2 /*return*/];
+                                        _a.label = 2;
                                     case 2:
-                                        _a.sent();
-                                        return [4 /*yield*/, FX.client.auth.signOut({ scope: 'global' })];
+                                        _a.trys.push([2, 5, , 6]);
+                                        return [4 /*yield*/, FX.invoke('delete-account', {})];
                                     case 3:
                                         _a.sent();
-                                        location.href = '/index.html';
-                                        return [3 /*break*/, 5];
+                                        return [4 /*yield*/, FX.client.auth.signOut({ scope: 'global' })];
                                     case 4:
+                                        _a.sent();
+                                        location.href = '/index.html';
+                                        return [3 /*break*/, 6];
+                                    case 5:
                                         err_2 = _a.sent();
                                         FX.setMessage('#security-msg', err_2.message);
-                                        return [3 /*break*/, 5];
-                                    case 5: return [2 /*return*/];
+                                        return [3 /*break*/, 6];
+                                    case 6: return [2 /*return*/];
                                 }
                             }); }); };
                         if (!$('#public-profile')) return [3 /*break*/, 12];
@@ -548,11 +549,12 @@ var __values = (this && this.__values) || function(o) {
                         }); }); };
                         $('#profile-block').onclick = function () { return __awaiter(_this, void 0, void 0, function () { var error; return __generator(this, function (_a) {
                             switch (_a.label) {
-                                case 0:
-                                    if (!confirm('Block this member? They will no longer be able to contact you or see your protected content.'))
+                                case 0: return [4 /*yield*/, window.FrnxupPrompts.confirm('Block this member? They will no longer be able to contact you or see your protected content.')];
+                                case 1:
+                                    if (!(_a.sent()))
                                         return [2 /*return*/];
                                     return [4 /*yield*/, FX.client.from('user_blocks').insert({ blocker_id: FX.user.id, blocked_id: id })];
-                                case 1:
+                                case 2:
                                     error = (_a.sent()).error;
                                     FX.toast(error ? error.message : 'Member blocked.');
                                     return [2 /*return*/];

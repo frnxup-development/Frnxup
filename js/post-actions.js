@@ -106,7 +106,7 @@
           FX.toast(nextEnabled ? 'Comments are now enabled on this post.' : 'Comments have been turned off for this post.');
         }
         if (action.dataset.postAction === 'delete') {
-          if (!confirm('Delete this post permanently?')) return;
+          if (!await window.FrnxupPrompts.confirm('Delete this post permanently?')) return;
           const { error } = await FX.client.from('posts').delete().eq('id', postId).eq('user_id', FX.user.id);
           if (error) throw error;
           FX.toast('Post deleted.');
@@ -117,7 +117,7 @@
           const { data: post, error: readError } = await FX.client.from('posts').select('body').eq('id', postId).eq('user_id', FX.user.id).maybeSingle();
           if (readError) throw readError;
           if (!post) throw new Error('You can only edit your own post.');
-          const body = prompt('Edit your post', post.body || '');
+          const body = await window.FrnxupPrompts.prompt('Edit your post', post.body || '');
           if (body === null) return;
           const { error } = await FX.client.from('posts').update({ body: body.trim(), updated_at: new Date().toISOString() }).eq('id', postId).eq('user_id', FX.user.id);
           if (error) throw error;
@@ -152,7 +152,7 @@
           if (location.pathname.endsWith('/index.html') || location.pathname === '/') location.reload();
         }
         if (action.dataset.postAction === 'report') {
-          const reason = prompt('Why are you reporting this post?');
+          const reason = await window.FrnxupPrompts.prompt('Why are you reporting this post?');
           if (!reason?.trim()) return;
           const { error } = await FX.client.from('reports').insert({ reporter_id: FX.user.id, target_type: 'post', target_id: postId, reason: reason.trim() });
           if (error) throw error;
