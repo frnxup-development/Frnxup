@@ -1,0 +1,7 @@
+/* Administrator campaign placement controls */
+.fx-ad-approval-controls{display:flex;flex-direction:column;gap:8px;min-width:220px;margin:4px 0 8px;padding:10px;border:1px solid #e6ddf7;border-radius:10px;background:#fbf9ff}
+.fx-ad-approval-controls label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:#494052}
+.fx-ad-approval-controls select,.fx-ad-approval-controls input{width:100%;min-height:36px;padding:7px 9px;border:1px solid #d8cbed;border-radius:7px;background:#fff;color:#26212c;font:inherit;box-sizing:border-box}
+.fx-ad-date-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fx-ad-approval-controls button{align-self:flex-start;white-space:normal}
+@media(max-width:700px){.fx-ad-approval-controls{min-width:190px}.fx-ad-date-grid{grid-template-columns:1fr}}
