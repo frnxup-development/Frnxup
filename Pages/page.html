@@ -15,8 +15,8 @@
   <title>Frnxup Page</title>
   <link rel="stylesheet" href="/Css/app.legacy.css?v=20261204-page-experience-v1">
   <link rel="stylesheet" href="/Css/post-composer.legacy.css?v=20261208-music-library-v1"><link rel="stylesheet" href="/Css/music-library.legacy.css?v=20261208-music-library-v1">
-  <link rel="stylesheet" href="/Css/camera-capture.legacy.css?v=20261204-support-purple-v1">
-  <link rel="stylesheet" href="/Css/comments.legacy.css?v=20261209-page-actor-identity-v1">
+  <link rel="stylesheet" href="/Css/camera-capture.legacy.css?v=20261204-support-purple-v1"><link rel="stylesheet" href="/Css/story-creator.legacy.css?v=20261209-story-creator-v1">
+  <link rel="stylesheet" href="/Css/comments.legacy.css?v=20261208-inline-comment-composer-v1">
   <link rel="stylesheet" href="/Css/photo-carousel-reactions.legacy.css?v=20261204-page-experience-v1">
   <link rel="stylesheet" href="/Css/post-media-interactions.legacy.css?v=20261208-music-library-v1">
   <link rel="stylesheet" href="/Pages/css/page-experience.legacy.css?v=20261207-ads-page-promotion-v1">
@@ -270,7 +270,12 @@
         <div class="fx-page-composer" data-owner-only hidden>
           <div class="fx-page-composer-avatar" id="page-composer-avatar">F</div>
           <button type="button" id="page-composer-open">What's on your mind?</button>
+          <button type="button" id="page-add-story-button" class="fx-page-add-story">＋ Add Story</button>
         </div>
+        <section class="fx-page-story-rail" id="page-story-rail" hidden aria-label="Page stories">
+          <div class="fx-page-story-rail-heading"><div><b>Stories</b><small>Page updates · 24 hours</small></div><span>● LIVE</span></div>
+          <div class="fx-page-story-items" id="page-story-items" aria-live="polite"></div>
+        </section>
         <div class="fx-page-feed-heading">
           <div><h2 id="page-feed-title">Posts</h2><p id="page-feed-subtitle">Updates shared by this Page</p></div>
           <span class="fx-page-feed-indicator">●</span>
@@ -375,13 +380,13 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
   <script src="/js/config.legacy.js?v=20261204-page-experience-v1"></script>
   <script src="/js/core.legacy.js?v=20261204-page-experience-v1"></script>
-  <script src="/js/layout.legacy.js?v=20261209-full-frnxup-menu-v1"></script>
+  <script src="/js/layout.legacy.js?v=20261204-language-60-v1"></script>
   <script src="/js/media-tools.legacy.js?v=20261208-music-library-v1"></script>
-  <script src="/js/post-reactions.legacy.js?v=20261209-page-actor-identity-v1"></script>
+  <script src="/js/post-reactions.legacy.js?v=20261207-option2-compact-v2"></script>
   <script src="/js/post-media-interactions.legacy.js?v=20261208-music-library-v1"></script>
-  <script src="/js/comment-system.legacy.js?v=20261209-page-actor-identity-v1"></script>
+  <script src="/js/comment-system.legacy.js?v=20261208-inline-comment-composer-v1"></script>
   <script src="/js/camera-capture.legacy.js?v=20261204-support-purple-v1"></script>
-  <script src="/js/music-library.legacy.js?v=20261208-music-library-v1"></script><script src="/js/post-composer-tools.legacy.js?v=20261208-music-library-v1"></script>
-  <script src="/Pages/js/frnxup-page.legacy.js?v=20261209-page-analytics-view-tracking-v2"></script>
+  <script src="/js/music-library.legacy.js?v=20261209-story-creator-v1"></script><script src="/js/story-creator.legacy.js?v=20261209-story-creator-v1"></script><script src="/js/post-composer-tools.legacy.js?v=20261208-music-library-v1"></script>
+  <script src="/Pages/js/frnxup-page.legacy.js?v=20261209-story-creator-v1"></script>
 </body>
 </html>
