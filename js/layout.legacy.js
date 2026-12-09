@@ -111,7 +111,7 @@ var _this = this;
         var styleLink = document.createElement('link');
         styleLink.id = 'fx-unified-sidebar-css';
         styleLink.rel = 'stylesheet';
-        styleLink.href = "".concat(appHref('/Css/unified-sidebar.css'), "?v=20261209-full-frnxup-menu-v1");
+        styleLink.href = "".concat(appHref('/Css/unified-sidebar.css'), "?v=20261209-full-frnxup-menu-v3");
         document.head.appendChild(styleLink);
     }
     var icons = {
@@ -744,7 +744,7 @@ var _this = this;
                     _b.label = 7;
                 case 7:
                     activeId = (_a = FX.activePageId) === null || _a === void 0 ? void 0 : _a.call(FX);
-                    if (!FX.user || !activeId || !shell || document.body.dataset.fxCreatorsFeed === '1' || document.body.dataset.fxCreatorAnalytics === '1')
+                    if (!FX.user || !activeId || !shell || document.body.dataset.fxCreatorsFeed === '1' || document.body.dataset.fxCreatorAnalytics === '1' || location.pathname === routePath('/index.html') || location.pathname.replace(/\/+$/, '') === appRoot.pathname.replace(/\/+$/, ''))
                         return [2 /*return*/];
                     return [4 /*yield*/, FX.client.from('frnxup_pages').select('id,name').eq('id', activeId).eq('owner_user_id', FX.user.id).eq('status', 'active').maybeSingle()];
                 case 8:
