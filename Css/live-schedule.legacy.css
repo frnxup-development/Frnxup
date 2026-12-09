@@ -162,3 +162,24 @@
 .fx-upcoming-live-cover-empty{aspect-ratio:16/9;min-height:140px}
 .fx-owned-event-cover{height:auto;aspect-ratio:auto;min-height:0}
 .fx-owned-event-cover img{position:relative;inset:auto;display:block;width:100%;height:auto;min-height:0;object-fit:contain}
+
+
+/* Scheduled-event persistence and owner history layout. */
+.fx-owned-events-list{display:block}
+.fx-owned-events-group{margin:0 0 20px}
+.fx-owned-events-group:last-child{margin-bottom:0}
+.fx-owned-events-group-heading{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+.fx-owned-events-group-heading h3{margin:0;color:var(--text,#211b27);font-size:14px;font-weight:900}
+.fx-owned-events-group-heading span{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:20px;background:#f0e3fa;color:#7132a9;font-size:10px;font-weight:900}
+.fx-owned-events-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fx-owned-event-cover-fallback{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:13px;font-weight:950;letter-spacing:.14em;background:radial-gradient(circle at 72% 20%,#e1c4f5,#7843a8 70%)}
+.fx-owned-event-state.history{background:#66536f}
+.fx-owned-event-history-note{display:block;margin-top:7px;color:#82758d;font-size:10px;line-height:1.45}
+.fx-owned-event-card.is-history{opacity:.94}
+.fx-owned-events-history{padding-top:14px;border-top:1px solid #eee5f4}
+.fx-upcoming-live-empty a{color:#7132a9;font-weight:850;text-decoration:underline}
+.dark .fx-owned-events-group-heading h3{color:#f6effb}
+.dark .fx-owned-events-group-heading span{background:#382447;color:#e5c7f8}
+.dark .fx-owned-event-history-note{color:#b7a7c2}
+.dark .fx-owned-events-history{border-color:#3b2d45}
+@media(max-width:700px){.fx-owned-events-grid{grid-template-columns:1fr}}
