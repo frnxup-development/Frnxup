@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script src="/js/frnxup-legacy-compat.js?v=20261207-legacy-compat-v1"></script>
+  <script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
+  <script src="/js/theme.legacy.js?v=20261204-support-purple-v1"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#F9F6FB">
+  <title>Account Management · Frnxup</title>
+  <link rel="icon" href="/Asset/frnxup-mark.svg">
+  <link rel="stylesheet" href="/Css/app.legacy.css?v=20261204-support-purple-v1">
+  <link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
+  <link rel="stylesheet" href="/Account/css/account-management.legacy.css?v=20261209-account-management-v1">
+</head>
+<body class="fx-account-management-page">
+  <div data-frnxup-shell></div>
+  <main class="fx-am-wrap" id="fx-am-root">
+    <a class="fx-am-back" href="/index.html">‹ <span>Back to Frnxup</span></a>
+    <header class="fx-am-heading">
+      <span class="fx-am-eyebrow">FRNXUP IDENTITY</span>
+      <h1>Account Management</h1>
+      <p>Choose whether you are using your personal account or one of your Frnxup Pages.</p>
+    </header>
+
+    <section class="fx-am-panel" aria-labelledby="fx-am-account-title">
+      <div class="fx-am-panel-head">
+        <span class="fx-am-panel-icon" aria-hidden="true">⇄</span>
+        <div><h2 id="fx-am-account-title">Switch account</h2><p>Your personal Frnxup account stays connected to every Page you own.</p></div>
+      </div>
+      <div id="fx-am-account-card" class="fx-am-loading" aria-live="polite">Loading your Frnxup account…</div>
+      <div class="fx-am-account-note"><b>Using another Frnxup login?</b><span>Sign out securely, then sign in with the other account. Accounts are never switched by sharing login credentials.</span><button type="button" id="fx-am-other-account" class="fx-am-button secondary">Sign in to another account</button></div>
+    </section>
+
+    <section class="fx-am-panel" aria-labelledby="fx-am-pages-title">
+      <div class="fx-am-panel-head fx-am-pages-head">
+        <span class="fx-am-panel-icon" aria-hidden="true">▣</span>
+        <div><h2 id="fx-am-pages-title">Switch Page</h2><p>Select a Page to open its own Frnxup Creators Feeds.</p></div>
+        <a class="fx-am-button primary" href="/Pages/create.html">＋ Create a Page</a>
+      </div>
+      <div id="fx-am-pages-list" class="fx-am-pages-list" aria-live="polite"><div class="fx-am-loading">Loading your Pages…</div></div>
+      <p class="fx-am-footnote">A Frnxup Page cannot sign in independently. Every Page is owned and managed through its personal Frnxup account.</p>
+    </section>
+
+    <div id="fx-am-message" class="fx-am-message" role="status" aria-live="polite"></div>
+  </main>
+  <div id="fx-toast" class="toast"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+  <script src="/js/config.legacy.js?v=20261204-support-purple-v1"></script>
+  <script src="/js/core.legacy.js?v=20261204-support-purple-v1"></script>
+  <script src="/js/layout.legacy.js?v=20261209-account-management-v1"></script>
+  <script src="/Account/js/account-management.legacy.js?v=20261209-account-management-v1"></script>
+</body>
+</html>
