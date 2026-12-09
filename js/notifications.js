@@ -59,8 +59,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   const notificationAction = item => {
     const type = String(item.type || '').toLowerCase();
     const body = String(item.body || '').trim();
-    if (/post_tag/.test(type)) return 'tagged you in a post.';
-    if (/room_tag/.test(type)) return 'tagged you in a Room post.';
     if (/post_reaction/.test(type)) return 'reacted to your post.';
     if (/post_comment/.test(type)) return body && !/^someone commented/i.test(body) ? `commented on your post: “${body}”` : 'commented on your post.';
     if (/comment_mention/.test(type)) return body ? `mentioned you in a comment: “${body}”` : 'mentioned you in a comment.';
@@ -119,6 +117,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     const items = data || [];
+    const actorPageIds = [...new Set(items.map(item => item.actor_page_id).filter(Boolean).map(String))];
+    const actorPages = new Map();
+    if (actorPageIds.length) {
+      try {
+        const { data: pages, error: pagesError } = await FX.client.from('frnxup_pages').select('id,name,avatar_path').in('id', actorPageIds);
+        if (!pagesError) (pages || []).forEach(page => actorPages.set(String(page.id), page));
+      } catch (_) {}
+    }
+    items.forEach(item => { item.actor_page = item.actor_page_id ? (actorPages.get(String(item.actor_page_id)) || null) : null; });
     if (!items.length) {
       if (markAll) markAll.disabled = true;
       FXStates.empty(host, { title: 'You are all caught up', message: 'There are no new notifications to show right now.' });
@@ -128,7 +135,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const mediaByPost = await loadMediaForNotifications(items);
     const imagePaths = [...new Set([
-      ...items.map(item => item.profiles?.avatar_path).filter(Boolean),
+      ...items.map(item => item.actor_page?.avatar_path || item.profiles?.avatar_path).filter(Boolean),
       ...items.map(item => item.target_type === 'post' ? mediaByPost.get(item.target_id) : null).filter(Boolean)
     ])];
     const signedUrls = new Map();
@@ -140,8 +147,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     }));
 
     host.innerHTML = items.map(item => {
-      const actor = item.profiles?.display_name || item.profiles?.username || 'Frnxup';
-      const avatarPath = item.profiles?.avatar_path || '';
+      const actor = item.actor_page?.name || item.profiles?.display_name || item.profiles?.username || 'Frnxup';
+      const avatarPath = item.actor_page?.avatar_path || item.profiles?.avatar_path || '';
       const avatarUrl = signedUrls.get(avatarPath) || '';
       const avatarMarkup = avatarUrl
         ? `<img src="${FX.esc(avatarUrl)}" alt="${FX.esc(actor)}" loading="lazy">`

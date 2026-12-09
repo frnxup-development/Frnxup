@@ -14,7 +14,7 @@
   }
   if (!document.getElementById('fx-frnxup-preferences-css')) {
     const prefCss = document.createElement('link'); prefCss.id='fx-frnxup-preferences-css'; prefCss.rel='stylesheet';
-    prefCss.href=new URL('Css/frnxup-preferences.css?v=20261207-celebrations-v1',appRootUrl).href; document.head.appendChild(prefCss);
+    prefCss.href=new URL('Css/frnxup-preferences.css?v=20261209-page-identity-creators-v2',appRootUrl).href; document.head.appendChild(prefCss);
   }
   if (!document.getElementById('fx-second-header-layout-css')) {
     const headerCss = document.createElement('link');
@@ -25,10 +25,11 @@
   }
   const loadSharedScript = (marker,file) => {
     if (document.querySelector(`script[data-${marker}]`) || [...document.scripts].some(el=>el.src.includes(file))) return;
-    const node=document.createElement('script'); node.src=new URL(`js/${file}?v=20261207-celebrations-v1`,appRootUrl).href; node.async=false; node.dataset[marker.replace(/-([a-z])/g,(_,c)=>c.toUpperCase())]=''; document.body.appendChild(node);
+    const node=document.createElement('script'); node.src=new URL(`js/${file}?v=20261209-page-identity-creators-v2`,appRootUrl).href; node.async=false; node.dataset[marker.replace(/-([a-z])/g,(_,c)=>c.toUpperCase())]=''; document.body.appendChild(node);
   };
   loadSharedScript('frnxupPreferencesLayer','frnxup-preferences.js');
   loadSharedScript('frnxupCelebrationsLayer','frnxup-global-celebrations.js');
+  loadSharedScript('frnxupPageIdentityLayer','page-identity-switcher.legacy.js');
   if (!shell) return;
 
   // Resolve shared navigation routes from this app's own folder. This keeps
@@ -59,6 +60,7 @@
     notifications: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
     reel: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3zM7 5l3-3M14 5l3-3M7 19l3 3M14 19l3 3"/>',
     market: '<path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2M9 12h.01M15 12h.01"/>',
+    analytics: '<path d="M4 19V5M4 19h17"/><path d="m7 15 4-4 3 2 6-7"/><path d="M17 6h3v3"/>',
     ads: '<path d="M3 11v2a2 2 0 0 0 2 2h2l3 5h2l-2-5h2l8 3V6l-8 3H5a2 2 0 0 0-2 2Z"/><path d="M19 10a3 3 0 0 1 0 4"/>',
     profile: '<circle cx="12" cy="8" r="3.5"/><path d="M4 21a8 8 0 0 1 16 0"/>',
     edit: '<path d="m15 5 4 4M4 20l4.2-.9L19 8.3a2.1 2.1 0 0 0-3-3L5.2 16.1 4 20Z"/>',
@@ -80,17 +82,19 @@
   // The home feed uses the compact six-destination shortcut row. The dashboard
   // has its own search/action bar, so its legacy header is not injected (this
   // also prevents duplicate hamburger IDs and duplicate menu buttons).
+  const creatorHeaderMode = document.body.dataset.fxCreatorsFeed === '1' || document.body.dataset.fxCreatorAnalytics === '1';
+  const homeDestination = creatorHeaderMode ? '/Pages/creators-feed.html' : '/index.html';
   const headerLinks = [
-    ['Home', '/index.html', 'home'],
+    ['Home', homeDestination, 'home'],
     ['Friends', '/Friends/index.html', 'friends'],
     ['Messages', '/Messages/index.html', 'messages'],
     ['Reels', '/Reels/index.html', 'reel'],
     ['Notifications', '/Notifications/index.html', 'notifications'],
-    ['Frnxup Market', '/Market/index.html', 'market']
+    creatorHeaderMode ? ['Frnxup Creators Analytics', '/Pages/creators-analytics.html', 'analytics'] : ['Frnxup Market', '/Market/index.html', 'market']
   ];
   const current = location.pathname;
   const activeFor = (key) => {
-    if (key === 'home') return current === appRoot.pathname || current === routePath('/index.html');
+    if (key === 'home') return creatorHeaderMode ? current === routePath('/Pages/creators-feed.html') : (current === appRoot.pathname || current === routePath('/index.html'));
     if (key === 'friends') return current.startsWith(routePath('/Friends/'));
     if (key === 'messages') return current.startsWith(routePath('/Messages/'));
     if (key === 'rooms') return current.startsWith(routePath('/Rooms/'));
@@ -98,6 +102,7 @@
     if (key === 'reel') return current.startsWith(routePath('/Reels/'));
     if (key === 'pages') return current.startsWith(routePath('/Pages/'));
     if (key === 'market') return current.startsWith(routePath('/Market/'));
+    if (key === 'analytics') return current.startsWith(routePath('/Pages/creators-analytics.html'));
     if (key === 'ads') return current.startsWith(routePath('/Ads/'));
     return false;
   };
@@ -107,7 +112,7 @@
   } else {
     shell.innerHTML = `
       <header class="brand-header">
-        <a class="brand" href="${appHref('/index.html')}"><img src="${appHref('/Asset/frnxup-mark.svg')}" alt=""><span>Frnxup</span></a>
+        <a class="brand" href="${appHref(homeDestination)}"><img src="${appHref('/Asset/frnxup-mark.svg')}" alt=""><span>Frnxup</span></a>
         <button class="menu-button fx-menu-trigger" id="fx-global-menu-trigger" data-fx-sidebar-trigger type="button" aria-label="Open navigation" aria-controls="fx-unified-sidebar" aria-expanded="false"><span aria-hidden="true">☰</span></button>
       </header>
       <header class="action-header">
@@ -125,7 +130,7 @@
   sidebar.inert = true;
   sidebar.innerHTML = `
     <div class="fx-sidebar-head">
-      <a class="fx-sidebar-brand" href="${appHref('/index.html')}"><img src="${appHref('/Asset/frnxup-mark.svg')}" alt=""><span>Frnxup</span></a>
+      <a class="fx-sidebar-brand" href="${appHref(homeDestination)}"><img src="${appHref('/Asset/frnxup-mark.svg')}" alt=""><span>Frnxup</span></a>
       <button class="fx-sidebar-close" type="button" aria-label="Close navigation">×</button>
     </div>
     <a class="fx-sidebar-account" id="fx-sidebar-account" href="${appHref('/Dashboard/profile.html')}" hidden>
@@ -136,7 +141,7 @@
     <nav class="fx-sidebar-scroll" aria-label="Sidebar links">
       <div class="fx-sidebar-group">
         <span class="fx-sidebar-label">Main menu</span>
-        <a class="fx-sidebar-link" data-sidebar-route="home" href="${appHref('/index.html')}">${icon('home')}<span>Home</span></a>
+        <a class="fx-sidebar-link" data-sidebar-route="home" href="${appHref(homeDestination)}">${icon('home')}<span>Home</span></a>
         <a class="fx-sidebar-link" data-sidebar-route="friends" href="${appHref('/Friends/index.html')}">${icon('friends')}<span>Friends</span><span class="fx-sidebar-badge" id="fx-sidebar-friends-badge" hidden></span></a>
         <a class="fx-sidebar-link" data-sidebar-route="messages" href="${appHref('/Messages/index.html')}">${icon('messages')}<span>Messages</span><span class="fx-sidebar-badge" id="fx-sidebar-messages-badge" hidden></span></a>
         <a class="fx-sidebar-link" data-sidebar-route="rooms" href="${appHref('/Rooms/index.html')}">${icon('rooms')}<span>Rooms</span></a>
@@ -452,7 +457,7 @@
       }
 
       const activeId = FX.activePageId?.();
-      if (!FX.user || !activeId || !shell) return;
+      if (!FX.user || !activeId || !shell || document.body.dataset.fxCreatorsFeed === '1' || document.body.dataset.fxCreatorAnalytics === '1') return;
       const { data: activePage } = await FX.client.from('frnxup_pages').select('id,name').eq('id', activeId).eq('owner_user_id', FX.user.id).eq('status', 'active').maybeSingle();
       if (!activePage) { FX.setActivePage(null); return; }
       const banner = document.createElement('div');

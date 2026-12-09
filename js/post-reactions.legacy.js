@@ -34,22 +34,6 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
         if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
     }
 };
-var __read = (this && this.__read) || function (o, n) {
-    var m = typeof Symbol === "function" && o[Symbol.iterator];
-    if (!m) return o;
-    var i = m.call(o), r, ar = [], e;
-    try {
-        while ((n === void 0 || n-- > 0) && !(r = i.next()).done) ar.push(r.value);
-    }
-    catch (error) { e = { error: error }; }
-    finally {
-        try {
-            if (r && !r.done && (m = i["return"])) m.call(i);
-        }
-        finally { if (e) throw e.error; }
-    }
-    return ar;
-};
 var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     if (pack || arguments.length === 2) for (var i = 0, l = from.length, ar; i < l; i++) {
         if (ar || !(i in from)) {
@@ -59,6 +43,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     return to.concat(ar || Array.prototype.slice.call(from));
 };
+var _this = this;
 /* Frnxup's connected four-action post bar: Like, Comment, Save and Share. */
 (function () {
     'use strict';
@@ -96,7 +81,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             return __generator(this, function (_c) {
                 switch (_c.label) {
                     case 0:
-                        ids = __spreadArray([], __read(new Set((postIds || []).filter(Boolean))), false);
+                        ids = __spreadArray([], new Set((postIds || []).filter(Boolean)), true);
                         if (!ids.length || !((_b = window.FX) === null || _b === void 0 ? void 0 : _b.client))
                             return [2 /*return*/, new Map()];
                         _c.label = 1;
@@ -124,7 +109,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             return __generator(this, function (_d) {
                 switch (_d.label) {
                     case 0:
-                        ids = __spreadArray([], __read(new Set((messageIds || []).filter(Boolean))), false);
+                        ids = __spreadArray([], new Set((messageIds || []).filter(Boolean)), true);
                         if (!ids.length || !((_b = window.FX) === null || _b === void 0 ? void 0 : _b.client) || !((_c = window.FX) === null || _c === void 0 ? void 0 : _c.user))
                             return [2 /*return*/, new Map()];
                         _d.label = 1;
@@ -240,11 +225,11 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     function setReaction(postId_1) {
         return __awaiter(this, arguments, void 0, function (postId, key, card) {
             var FX, own, desired, button, error, error, stats, error_3;
-            var _a;
+            var _a, _b;
             if (key === void 0) { key = 'like'; }
             if (card === void 0) { card = null; }
-            return __generator(this, function (_b) {
-                switch (_b.label) {
+            return __generator(this, function (_c) {
+                switch (_c.label) {
                     case 0:
                         FX = window.FX;
                         if (!(FX === null || FX === void 0 ? void 0 : FX.user)) {
@@ -258,35 +243,35 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         button = card === null || card === void 0 ? void 0 : card.querySelector('[data-fx-post-reaction-button]');
                         if (button)
                             button.disabled = true;
-                        _b.label = 1;
+                        _c.label = 1;
                     case 1:
-                        _b.trys.push([1, 7, 8, 9]);
+                        _c.trys.push([1, 7, 8, 9]);
                         if (!own) return [3 /*break*/, 3];
                         return [4 /*yield*/, FX.client.from('post_reactions').delete().eq('post_id', postId).eq('user_id', FX.user.id)];
                     case 2:
-                        error = (_b.sent()).error;
+                        error = (_c.sent()).error;
                         if (error)
                             throw error;
-                        _b.label = 3;
+                        _c.label = 3;
                     case 3:
                         if (!desired) return [3 /*break*/, 5];
-                        return [4 /*yield*/, FX.client.from('post_reactions').insert({ post_id: postId, user_id: FX.user.id, reaction: desired })];
+                        return [4 /*yield*/, FX.client.from('post_reactions').insert({ post_id: postId, user_id: FX.user.id, actor_page_id: ((_b = FX.activePageId) === null || _b === void 0 ? void 0 : _b.call(FX)) || null, reaction: desired })];
                     case 4:
-                        error = (_b.sent()).error;
+                        error = (_c.sent()).error;
                         if (error)
                             throw error;
-                        _b.label = 5;
+                        _c.label = 5;
                     case 5:
                         if (card)
                             card.dataset.myReaction = desired;
                         return [4 /*yield*/, refreshCard(postId)];
                     case 6:
-                        stats = _b.sent();
+                        stats = _c.sent();
                         if (button)
                             button.classList.toggle('active', !!desired);
                         return [2 /*return*/, stats];
                     case 7:
-                        error_3 = _b.sent();
+                        error_3 = _c.sent();
                         FX.toast((error_3 === null || error_3 === void 0 ? void 0 : error_3.message) || 'Your reaction could not be saved.');
                         return [3 /*break*/, 9];
                     case 8:
@@ -534,7 +519,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             });
         });
     }
-    document.addEventListener('click', function (event) { return __awaiter(void 0, void 0, void 0, function () {
+    document.addEventListener('click', function (event) { return __awaiter(_this, void 0, void 0, function () {
         var like, card, save, share, roomLike, roomSave, roomShare;
         var _a;
         return __generator(this, function (_b) {
@@ -598,7 +583,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             }
         });
     }); });
-    window.addEventListener('frnxup:comment-added', function (event) { return __awaiter(void 0, void 0, void 0, function () {
+    window.addEventListener('frnxup:comment-added', function (event) { return __awaiter(_this, void 0, void 0, function () {
         var detail;
         return __generator(this, function (_a) {
             switch (_a.label) {

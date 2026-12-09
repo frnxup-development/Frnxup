@@ -34,22 +34,6 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
         if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
     }
 };
-var __read = (this && this.__read) || function (o, n) {
-    var m = typeof Symbol === "function" && o[Symbol.iterator];
-    if (!m) return o;
-    var i = m.call(o), r, ar = [], e;
-    try {
-        while ((n === void 0 || n-- > 0) && !(r = i.next()).done) ar.push(r.value);
-    }
-    catch (error) { e = { error: error }; }
-    finally {
-        try {
-            if (r && !r.done && (m = i["return"])) m.call(i);
-        }
-        finally { if (e) throw e.error; }
-    }
-    return ar;
-};
 var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     if (pack || arguments.length === 2) for (var i = 0, l = from.length, ar; i < l; i++) {
         if (ar || !(i in from)) {
@@ -59,14 +43,15 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     return to.concat(ar || Array.prototype.slice.call(from));
 };
-document.addEventListener('DOMContentLoaded', function () { return __awaiter(void 0, void 0, void 0, function () {
+var _this = this;
+document.addEventListener('DOMContentLoaded', function () { return __awaiter(_this, void 0, void 0, function () {
     function loadMediaForNotifications(items) {
         return __awaiter(this, void 0, void 0, function () {
             var postIds, mediaByPost, posts, _1, missingIds, media, _2;
             return __generator(this, function (_a) {
                 switch (_a.label) {
                     case 0:
-                        postIds = __spreadArray([], __read(new Set(items.filter(function (item) { return item.target_type === 'post' && item.target_id; }).map(function (item) { return item.target_id; }))), false);
+                        postIds = __spreadArray([], new Set(items.filter(function (item) { return item.target_type === 'post' && item.target_id; }).map(function (item) { return item.target_id; })), true);
                         mediaByPost = new Map();
                         if (!postIds.length)
                             return [2 /*return*/, mediaByPost];
@@ -106,10 +91,10 @@ document.addEventListener('DOMContentLoaded', function () { return __awaiter(voi
     }
     function load() {
         return __awaiter(this, void 0, void 0, function () {
-            var _a, data, error, items, mediaByPost, imagePaths, signedUrls;
+            var _a, data, error, items, actorPageIds, actorPages, _b, pages, pagesError, _3, mediaByPost, imagePaths, signedUrls;
             var _this = this;
-            return __generator(this, function (_b) {
-                switch (_b.label) {
+            return __generator(this, function (_c) {
+                switch (_c.label) {
                     case 0:
                         if (host.dataset.fxHasContent !== 'true') {
                             FXStates.loading(host, { title: 'Loading notifications', message: 'Checking your latest Frnxup alerts.' });
@@ -120,12 +105,29 @@ document.addEventListener('DOMContentLoaded', function () { return __awaiter(voi
                                 .order('created_at', { ascending: false })
                                 .limit(100)];
                     case 1:
-                        _a = _b.sent(), data = _a.data, error = _a.error;
+                        _a = _c.sent(), data = _a.data, error = _a.error;
                         if (error) {
                             FXStates.fail(host, error, { retry: load });
                             return [2 /*return*/];
                         }
                         items = data || [];
+                        actorPageIds = __spreadArray([], new Set(items.map(function (item) { return item.actor_page_id; }).filter(Boolean).map(String)), true);
+                        actorPages = new Map();
+                        if (!actorPageIds.length) return [3 /*break*/, 5];
+                        _c.label = 2;
+                    case 2:
+                        _c.trys.push([2, 4, , 5]);
+                        return [4 /*yield*/, FX.client.from('frnxup_pages').select('id,name,avatar_path').in('id', actorPageIds)];
+                    case 3:
+                        _b = _c.sent(), pages = _b.data, pagesError = _b.error;
+                        if (!pagesError)
+                            (pages || []).forEach(function (page) { return actorPages.set(String(page.id), page); });
+                        return [3 /*break*/, 5];
+                    case 4:
+                        _3 = _c.sent();
+                        return [3 /*break*/, 5];
+                    case 5:
+                        items.forEach(function (item) { item.actor_page = item.actor_page_id ? (actorPages.get(String(item.actor_page_id)) || null) : null; });
                         if (!items.length) {
                             if (markAll)
                                 markAll.disabled = true;
@@ -134,12 +136,12 @@ document.addEventListener('DOMContentLoaded', function () { return __awaiter(voi
                             return [2 /*return*/];
                         }
                         return [4 /*yield*/, loadMediaForNotifications(items)];
-                    case 2:
-                        mediaByPost = _b.sent();
-                        imagePaths = __spreadArray([], __read(new Set(__spreadArray(__spreadArray([], __read(items.map(function (item) { var _a; return (_a = item.profiles) === null || _a === void 0 ? void 0 : _a.avatar_path; }).filter(Boolean)), false), __read(items.map(function (item) { return item.target_type === 'post' ? mediaByPost.get(item.target_id) : null; }).filter(Boolean)), false))), false);
+                    case 6:
+                        mediaByPost = _c.sent();
+                        imagePaths = __spreadArray([], new Set(__spreadArray(__spreadArray([], items.map(function (item) { var _a, _b; return ((_a = item.actor_page) === null || _a === void 0 ? void 0 : _a.avatar_path) || ((_b = item.profiles) === null || _b === void 0 ? void 0 : _b.avatar_path); }).filter(Boolean), true), items.map(function (item) { return item.target_type === 'post' ? mediaByPost.get(item.target_id) : null; }).filter(Boolean), true)), true);
                         signedUrls = new Map();
                         return [4 /*yield*/, Promise.all(imagePaths.map(function (path) { return __awaiter(_this, void 0, void 0, function () {
-                                var url, _3;
+                                var url, _4;
                                 return __generator(this, function (_a) {
                                     switch (_a.label) {
                                         case 0:
@@ -151,18 +153,18 @@ document.addEventListener('DOMContentLoaded', function () { return __awaiter(voi
                                                 signedUrls.set(path, url);
                                             return [3 /*break*/, 3];
                                         case 2:
-                                            _3 = _a.sent();
+                                            _4 = _a.sent();
                                             return [3 /*break*/, 3];
                                         case 3: return [2 /*return*/];
                                     }
                                 });
                             }); }))];
-                    case 3:
-                        _b.sent();
+                    case 7:
+                        _c.sent();
                         host.innerHTML = items.map(function (item) {
-                            var _a, _b, _c;
-                            var actor = ((_a = item.profiles) === null || _a === void 0 ? void 0 : _a.display_name) || ((_b = item.profiles) === null || _b === void 0 ? void 0 : _b.username) || 'Frnxup';
-                            var avatarPath = ((_c = item.profiles) === null || _c === void 0 ? void 0 : _c.avatar_path) || '';
+                            var _a, _b, _c, _d, _e;
+                            var actor = ((_a = item.actor_page) === null || _a === void 0 ? void 0 : _a.name) || ((_b = item.profiles) === null || _b === void 0 ? void 0 : _b.display_name) || ((_c = item.profiles) === null || _c === void 0 ? void 0 : _c.username) || 'Frnxup';
+                            var avatarPath = ((_d = item.actor_page) === null || _d === void 0 ? void 0 : _d.avatar_path) || ((_e = item.profiles) === null || _e === void 0 ? void 0 : _e.avatar_path) || '';
                             var avatarUrl = signedUrls.get(avatarPath) || '';
                             var avatarMarkup = avatarUrl
                                 ? "<img src=\"".concat(FX.esc(avatarUrl), "\" alt=\"").concat(FX.esc(actor), "\" loading=\"lazy\">")
@@ -215,6 +217,7 @@ document.addEventListener('DOMContentLoaded', function () { return __awaiter(voi
         });
     }
     var host, markAll, error_1, typePresentation, notificationHref, notificationAction, initials, notificationRefreshTimer, scheduleNotificationRefresh;
+    var _this = this;
     return __generator(this, function (_a) {
         switch (_a.label) {
             case 0:
@@ -304,10 +307,6 @@ document.addEventListener('DOMContentLoaded', function () { return __awaiter(voi
                 notificationAction = function (item) {
                     var type = String(item.type || '').toLowerCase();
                     var body = String(item.body || '').trim();
-                    if (/post_tag/.test(type))
-                        return 'tagged you in a post.';
-                    if (/room_tag/.test(type))
-                        return 'tagged you in a Room post.';
                     if (/post_reaction/.test(type))
                         return 'reacted to your post.';
                     if (/post_comment/.test(type))
@@ -355,7 +354,7 @@ document.addEventListener('DOMContentLoaded', function () { return __awaiter(voi
                 }
                 catch (_) { }
                 if (markAll)
-                    markAll.onclick = function () { return __awaiter(void 0, void 0, void 0, function () {
+                    markAll.onclick = function () { return __awaiter(_this, void 0, void 0, function () {
                         var error;
                         return __generator(this, function (_a) {
                             switch (_a.label) {

@@ -140,7 +140,7 @@
         if (error) throw error;
       }
       if (desired) {
-        const { error } = await FX.client.from('post_reactions').insert({ post_id: postId, user_id: FX.user.id, reaction: desired });
+        const { error } = await FX.client.from('post_reactions').insert({ post_id: postId, user_id: FX.user.id, actor_page_id: FX.activePageId?.() || null, reaction: desired });
         if (error) throw error;
       }
       if (card) card.dataset.myReaction = desired;

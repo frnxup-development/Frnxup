@@ -45,22 +45,6 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
         if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
     }
 };
-var __read = (this && this.__read) || function (o, n) {
-    var m = typeof Symbol === "function" && o[Symbol.iterator];
-    if (!m) return o;
-    var i = m.call(o), r, ar = [], e;
-    try {
-        while ((n === void 0 || n-- > 0) && !(r = i.next()).done) ar.push(r.value);
-    }
-    catch (error) { e = { error: error }; }
-    finally {
-        try {
-            if (r && !r.done && (m = i["return"])) m.call(i);
-        }
-        finally { if (e) throw e.error; }
-    }
-    return ar;
-};
 var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     if (pack || arguments.length === 2) for (var i = 0, l = from.length, ar; i < l; i++) {
         if (ar || !(i in from)) {
@@ -70,6 +54,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     return to.concat(ar || Array.prototype.slice.call(from));
 };
+var _this = this;
 (function () {
     var _a, _b, _c;
     var shell = document.querySelector('[data-frnxup-shell]');
@@ -79,7 +64,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     var appRootUrl = new URL('../', layoutScriptUrl);
     if (!document.querySelector('script[data-frnxup-language-layer]')) {
         var languageScript = document.createElement('script');
-        languageScript.src = new URL('language.legacy.js?v=20261204-language-60-v1', layoutScriptUrl).href;
+        languageScript.src = new URL('language.js?v=20261204-language-60-v1', layoutScriptUrl).href;
         languageScript.async = false;
         languageScript.dataset.frnxupLanguageLayer = '';
         document.head.appendChild(languageScript);
@@ -88,7 +73,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         var prefCss = document.createElement('link');
         prefCss.id = 'fx-frnxup-preferences-css';
         prefCss.rel = 'stylesheet';
-        prefCss.href = new URL('Css/frnxup-preferences.legacy.css?v=20261207-celebrations-v1', appRootUrl).href;
+        prefCss.href = new URL('Css/frnxup-preferences.css?v=20261209-page-identity-creators-v2', appRootUrl).href;
         document.head.appendChild(prefCss);
     }
     if (!document.getElementById('fx-second-header-layout-css')) {
@@ -99,16 +84,17 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         document.head.appendChild(headerCss);
     }
     var loadSharedScript = function (marker, file) {
-        if (document.querySelector("script[data-".concat(marker, "]")) || __spreadArray([], __read(document.scripts), false).some(function (el) { return el.src.includes(file); }))
+        if (document.querySelector("script[data-".concat(marker, "]")) || __spreadArray([], document.scripts, true).some(function (el) { return el.src.includes(file); }))
             return;
         var node = document.createElement('script');
-        node.src = new URL("js/".concat(file.replace(/\.js$/, ".legacy.js"), "?v=20261207-celebrations-v1"), appRootUrl).href;
+        node.src = new URL("js/".concat(file, "?v=20261209-page-identity-creators-v2"), appRootUrl).href;
         node.async = false;
         node.dataset[marker.replace(/-([a-z])/g, function (_, c) { return c.toUpperCase(); })] = '';
         document.body.appendChild(node);
     };
     loadSharedScript('frnxupPreferencesLayer', 'frnxup-preferences.js');
     loadSharedScript('frnxupCelebrationsLayer', 'frnxup-global-celebrations.js');
+    loadSharedScript('frnxupPageIdentityLayer', 'page-identity-switcher.legacy.js');
     if (!shell)
         return;
     // Resolve shared navigation routes from this app's own folder. This keeps
@@ -126,7 +112,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         var styleLink = document.createElement('link');
         styleLink.id = 'fx-unified-sidebar-css';
         styleLink.rel = 'stylesheet';
-        styleLink.href = "".concat(appHref('/Css/unified-sidebar.legacy.css'), "?v=20261209-live-events-page-v2");
+        styleLink.href = "".concat(appHref('/Css/unified-sidebar.css'), "?v=20261206-sidebar-theme-sync-v1");
         document.head.appendChild(styleLink);
     }
     var icons = {
@@ -135,9 +121,9 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         messages: '<path d="M12 3.2c-5 0-9 3.5-9 8.2 0 2.6 1.3 4.9 3.5 6.4V21l3.2-1.7c.7.2 1.5.3 2.3.3 5 0 9-3.5 9-8.2s-4-8.2-9-8.2Z"/><path d="m7.3 13.6 3.4-3.6 2.4 2.2 3.6-2.3-3.4 3.6-2.4-2.2-3.6 2.3Z"/>',
         rooms: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 9h8M8 13h5M8 17h3"/>',
         notifications: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
-        liveEvents: '<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 9h18M10 13l5 3-5 3z"/>',
         reel: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3zM7 5l3-3M14 5l3-3M7 19l3 3M14 19l3 3"/>',
         market: '<path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2M9 12h.01M15 12h.01"/>',
+        analytics: '<path d="M4 19V5M4 19h17"/><path d="m7 15 4-4 3 2 6-7"/><path d="M17 6h3v3"/>',
         ads: '<path d="M3 11v2a2 2 0 0 0 2 2h2l3 5h2l-2-5h2l8 3V6l-8 3H5a2 2 0 0 0-2 2Z"/><path d="M19 10a3 3 0 0 1 0 4"/>',
         profile: '<circle cx="12" cy="8" r="3.5"/><path d="M4 21a8 8 0 0 1 16 0"/>',
         edit: '<path d="m15 5 4 4M4 20l4.2-.9L19 8.3a2.1 2.1 0 0 0-3-3L5.2 16.1 4 20Z"/>',
@@ -158,18 +144,20 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     // The home feed uses the compact six-destination shortcut row. The dashboard
     // has its own search/action bar, so its legacy header is not injected (this
     // also prevents duplicate hamburger IDs and duplicate menu buttons).
+    var creatorHeaderMode = document.body.dataset.fxCreatorsFeed === '1' || document.body.dataset.fxCreatorAnalytics === '1';
+    var homeDestination = creatorHeaderMode ? '/Pages/creators-feed.html' : '/index.html';
     var headerLinks = [
-        ['Home', '/index.html', 'home'],
+        ['Home', homeDestination, 'home'],
         ['Friends', '/Friends/index.html', 'friends'],
         ['Messages', '/Messages/index.html', 'messages'],
         ['Reels', '/Reels/index.html', 'reel'],
         ['Notifications', '/Notifications/index.html', 'notifications'],
-        ['Frnxup Market', '/Market/index.html', 'market']
+        creatorHeaderMode ? ['Frnxup Creators Analytics', '/Pages/creators-analytics.html', 'analytics'] : ['Frnxup Market', '/Market/index.html', 'market']
     ];
     var current = location.pathname;
     var activeFor = function (key) {
         if (key === 'home')
-            return current === appRoot.pathname || current === routePath('/index.html');
+            return creatorHeaderMode ? current === routePath('/Pages/creators-feed.html') : (current === appRoot.pathname || current === routePath('/index.html'));
         if (key === 'friends')
             return current.startsWith(routePath('/Friends/'));
         if (key === 'messages')
@@ -184,6 +172,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             return current.startsWith(routePath('/Pages/'));
         if (key === 'market')
             return current.startsWith(routePath('/Market/'));
+        if (key === 'analytics')
+            return current.startsWith(routePath('/Pages/creators-analytics.html'));
         if (key === 'ads')
             return current.startsWith(routePath('/Ads/'));
         return false;
@@ -192,8 +182,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         shell.replaceChildren();
     }
     else {
-        shell.innerHTML = "\n      <header class=\"brand-header\">\n        <a class=\"brand\" href=\"".concat(appHref('/index.html'), "\"><img src=\"").concat(appHref('/Asset/frnxup-mark.svg'), "\" alt=\"\"><span>Frnxup</span></a>\n        <button class=\"menu-button fx-menu-trigger\" id=\"fx-global-menu-trigger\" data-fx-sidebar-trigger type=\"button\" aria-label=\"Open navigation\" aria-controls=\"fx-unified-sidebar\" aria-expanded=\"false\"><span aria-hidden=\"true\">\u2630</span></button>\n      </header>\n      <header class=\"action-header\">\n        <nav class=\"action-nav\" aria-label=\"Main shortcuts\">\n          ").concat(headerLinks.map(function (_a) {
-            var _b = __read(_a, 3), label = _b[0], url = _b[1], key = _b[2];
+        shell.innerHTML = "\n      <header class=\"brand-header\">\n        <a class=\"brand\" href=\"".concat(appHref(homeDestination), "\"><img src=\"").concat(appHref('/Asset/frnxup-mark.svg'), "\" alt=\"\"><span>Frnxup</span></a>\n        <button class=\"menu-button fx-menu-trigger\" id=\"fx-global-menu-trigger\" data-fx-sidebar-trigger type=\"button\" aria-label=\"Open navigation\" aria-controls=\"fx-unified-sidebar\" aria-expanded=\"false\"><span aria-hidden=\"true\">\u2630</span></button>\n      </header>\n      <header class=\"action-header\">\n        <nav class=\"action-nav\" aria-label=\"Main shortcuts\">\n          ").concat(headerLinks.map(function (_a) {
+            var label = _a[0], url = _a[1], key = _a[2];
             return "<a class=\"action-link ".concat(activeFor(key) ? 'selected' : '', "\" href=\"").concat(appHref(url), "\" title=\"").concat(label, "\" aria-label=\"").concat(label, "\" ").concat(activeFor(key) ? 'aria-current="page"' : '', ">").concat(icon(key)).concat(key === 'friends' ? '<span class="fx-nav-badge" id="fx-nav-friends-badge" hidden></span>' : key === 'messages' ? '<span class="fx-nav-badge" id="fx-nav-messages-badge" hidden></span>' : key === 'notifications' ? '<span class="fx-nav-badge" id="fx-nav-notifications-badge" hidden></span>' : '', "</a>");
         }).join(''), "\n        </nav>\n      </header>");
     }
@@ -203,7 +193,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     sidebar.setAttribute('aria-label', 'Frnxup navigation');
     sidebar.setAttribute('aria-hidden', 'true');
     sidebar.inert = true;
-    sidebar.innerHTML = "\n    <div class=\"fx-sidebar-head\">\n      <a class=\"fx-sidebar-brand\" href=\"".concat(appHref('/index.html'), "\"><img src=\"").concat(appHref('/Asset/frnxup-mark.svg'), "\" alt=\"\"><span>Frnxup</span></a>\n      <button class=\"fx-sidebar-close\" type=\"button\" aria-label=\"Close navigation\">\u00D7</button>\n    </div>\n    <a class=\"fx-sidebar-account\" id=\"fx-sidebar-account\" href=\"").concat(appHref('/Dashboard/profile.html'), "\" hidden>\n      <span class=\"fx-sidebar-avatar\" id=\"fx-sidebar-avatar\">F</span>\n      <span class=\"fx-sidebar-account-copy\"><b id=\"fx-sidebar-name\">Frnxup member</b><small id=\"fx-sidebar-handle\">View your profile</small></span>\n      ").concat(icon('profile'), "\n    </a>\n    <nav class=\"fx-sidebar-scroll\" aria-label=\"Sidebar links\">\n      <div class=\"fx-sidebar-group\">\n        <span class=\"fx-sidebar-label\">Main menu</span>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"home\" href=\"").concat(appHref('/index.html'), "\">").concat(icon('home'), "<span>Home</span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"friends\" href=\"").concat(appHref('/Friends/index.html'), "\">").concat(icon('friends'), "<span>Friends</span><span class=\"fx-sidebar-badge\" id=\"fx-sidebar-friends-badge\" hidden></span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"messages\" href=\"").concat(appHref('/Messages/index.html'), "\">").concat(icon('messages'), "<span>Messages</span><span class=\"fx-sidebar-badge\" id=\"fx-sidebar-messages-badge\" hidden></span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"rooms\" href=\"").concat(appHref('/Rooms/index.html'), "\">").concat(icon('rooms'), "<span>Rooms</span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"notifications\" href=\"").concat(appHref('/Notifications/index.html'), "\">").concat(icon('notifications'), "<span>Notifications</span><span class=\"fx-sidebar-badge\" id=\"fx-sidebar-notifications-badge\" hidden></span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"live-events\" href=\"").concat(appHref('/Live/frnxup-live-events.html'), "\">").concat(icon('liveEvents'), "<span>Frnxup Live Events</span><span class=\"fx-sidebar-new-badge\">NEW</span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"reels\" href=\"").concat(appHref('/Reels/index.html'), "\">").concat(icon('reel'), "<span>Reels</span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"market\" href=\"").concat(appHref('/Market/index.html'), "\">").concat(icon('market'), "<span>Frnxup Market</span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"ads\" href=\"").concat(appHref('/Ads/index.html'), "\">").concat(icon('ads'), "<span>Advertise on Frnxup</span></a>\n      </div>\n      <div class=\"fx-sidebar-group\">\n        <span class=\"fx-sidebar-label\">Your Frnxup</span>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"dashboard\" href=\"").concat(appHref('/Dashboard/index.html'), "\">").concat(icon('profile'), "<span>Dashboard</span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"profile\" href=\"").concat(appHref('/Dashboard/profile.html'), "\">").concat(icon('profile'), "<span>Your profile</span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"profile-settings\" href=\"").concat(appHref('/Dashboard/profile-settings.html'), "\">").concat(icon('edit'), "<span>Edit profile</span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"pages\" href=\"").concat(appHref('/Pages/index.html'), "\">").concat(icon('pages'), "<span>Your Pages</span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"memories\" href=\"").concat(appHref('/Dashboard/memories.html'), "\">").concat(icon('memory'), "<span>Your memories</span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"page-settings\" href=\"").concat(appHref('/Dashboard/page-settings.html'), "\">").concat(icon('settings'), "<span>Page Settings</span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"celebrations\" href=\"").concat(appHref('/Dashboard/celebrations.html'), "\">").concat(icon('celebrations'), "<span>Celebrations</span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"close-friends\" href=\"").concat(appHref('/Dashboard/close-friends.html'), "\">").concat(icon('friendsHeart'), "<span>Close Friends</span></a>\n      </div>\n      <div class=\"fx-sidebar-group\">\n        <span class=\"fx-sidebar-label\">Learning &amp; support</span>\n        <a class=\"fx-sidebar-link fx-sidebar-edu\" data-sidebar-route=\"education\" href=\"").concat(appHref('/Edu-Afrika/index.html'), "\">").concat(icon('education'), "<span>EDU-AFRIKA</span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"privacy\" href=\"").concat(appHref('/Dashboard/privacy.html'), "\">").concat(icon('privacy'), "<span>Privacy &amp; security</span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"help\" href=\"").concat(appHref('/help.html'), "\">").concat(icon('help'), "<span>Help &amp; support</span></a>\n      </div>\n    </nav>\n    <div class=\"fx-sidebar-footer\">\n      <button class=\"fx-sidebar-theme\" type=\"button\" data-theme-toggle aria-pressed=\"false\">").concat(icon('theme'), "<span>Switch appearance</span></button>\n      <a class=\"fx-sidebar-link fx-sidebar-auth\" id=\"fx-sidebar-login\" href=\"").concat(appHref('/Auth/index.html'), "\">").concat(icon('login'), "<span>Log in / Sign up</span></a>\n      <button class=\"fx-sidebar-logout\" id=\"fx-sidebar-logout\" type=\"button\" hidden>").concat(icon('logout'), "<span>Sign out</span></button>\n    </div>");
+    sidebar.innerHTML = "\n    <div class=\"fx-sidebar-head\">\n      <a class=\"fx-sidebar-brand\" href=\"".concat(appHref(homeDestination), "\"><img src=\"").concat(appHref('/Asset/frnxup-mark.svg'), "\" alt=\"\"><span>Frnxup</span></a>\n      <button class=\"fx-sidebar-close\" type=\"button\" aria-label=\"Close navigation\">\u00D7</button>\n    </div>\n    <a class=\"fx-sidebar-account\" id=\"fx-sidebar-account\" href=\"").concat(appHref('/Dashboard/profile.html'), "\" hidden>\n      <span class=\"fx-sidebar-avatar\" id=\"fx-sidebar-avatar\">F</span>\n      <span class=\"fx-sidebar-account-copy\"><b id=\"fx-sidebar-name\">Frnxup member</b><small id=\"fx-sidebar-handle\">View your profile</small></span>\n      ").concat(icon('profile'), "\n    </a>\n    <nav class=\"fx-sidebar-scroll\" aria-label=\"Sidebar links\">\n      <div class=\"fx-sidebar-group\">\n        <span class=\"fx-sidebar-label\">Main menu</span>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"home\" href=\"").concat(appHref(homeDestination), "\">").concat(icon('home'), "<span>Home</span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"friends\" href=\"").concat(appHref('/Friends/index.html'), "\">").concat(icon('friends'), "<span>Friends</span><span class=\"fx-sidebar-badge\" id=\"fx-sidebar-friends-badge\" hidden></span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"messages\" href=\"").concat(appHref('/Messages/index.html'), "\">").concat(icon('messages'), "<span>Messages</span><span class=\"fx-sidebar-badge\" id=\"fx-sidebar-messages-badge\" hidden></span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"rooms\" href=\"").concat(appHref('/Rooms/index.html'), "\">").concat(icon('rooms'), "<span>Rooms</span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"notifications\" href=\"").concat(appHref('/Notifications/index.html'), "\">").concat(icon('notifications'), "<span>Notifications</span><span class=\"fx-sidebar-badge\" id=\"fx-sidebar-notifications-badge\" hidden></span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"reels\" href=\"").concat(appHref('/Reels/index.html'), "\">").concat(icon('reel'), "<span>Reels</span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"market\" href=\"").concat(appHref('/Market/index.html'), "\">").concat(icon('market'), "<span>Frnxup Market</span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"ads\" href=\"").concat(appHref('/Ads/index.html'), "\">").concat(icon('ads'), "<span>Advertise on Frnxup</span></a>\n      </div>\n      <div class=\"fx-sidebar-group\">\n        <span class=\"fx-sidebar-label\">Your Frnxup</span>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"dashboard\" href=\"").concat(appHref('/Dashboard/index.html'), "\">").concat(icon('profile'), "<span>Dashboard</span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"profile\" href=\"").concat(appHref('/Dashboard/profile.html'), "\">").concat(icon('profile'), "<span>Your profile</span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"profile-settings\" href=\"").concat(appHref('/Dashboard/profile-settings.html'), "\">").concat(icon('edit'), "<span>Edit profile</span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"pages\" href=\"").concat(appHref('/Pages/index.html'), "\">").concat(icon('pages'), "<span>Your Pages</span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"memories\" href=\"").concat(appHref('/Dashboard/memories.html'), "\">").concat(icon('memory'), "<span>Your memories</span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"page-settings\" href=\"").concat(appHref('/Dashboard/page-settings.html'), "\">").concat(icon('settings'), "<span>Page Settings</span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"celebrations\" href=\"").concat(appHref('/Dashboard/celebrations.html'), "\">").concat(icon('celebrations'), "<span>Celebrations</span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"close-friends\" href=\"").concat(appHref('/Dashboard/close-friends.html'), "\">").concat(icon('friendsHeart'), "<span>Close Friends</span></a>\n      </div>\n      <div class=\"fx-sidebar-group\">\n        <span class=\"fx-sidebar-label\">Learning &amp; support</span>\n        <a class=\"fx-sidebar-link fx-sidebar-edu\" data-sidebar-route=\"education\" href=\"").concat(appHref('/Edu-Afrika/index.html'), "\">").concat(icon('education'), "<span>EDU-AFRIKA</span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"privacy\" href=\"").concat(appHref('/Dashboard/privacy.html'), "\">").concat(icon('privacy'), "<span>Privacy &amp; security</span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"help\" href=\"").concat(appHref('/help.html'), "\">").concat(icon('help'), "<span>Help &amp; support</span></a>\n      </div>\n    </nav>\n    <div class=\"fx-sidebar-footer\">\n      <button class=\"fx-sidebar-theme\" type=\"button\" data-theme-toggle aria-pressed=\"false\">").concat(icon('theme'), "<span>Switch appearance</span></button>\n      <a class=\"fx-sidebar-link fx-sidebar-auth\" id=\"fx-sidebar-login\" href=\"").concat(appHref('/Auth/index.html'), "\">").concat(icon('login'), "<span>Log in / Sign up</span></a>\n      <button class=\"fx-sidebar-logout\" id=\"fx-sidebar-logout\" type=\"button\" hidden>").concat(icon('logout'), "<span>Sign out</span></button>\n    </div>");
     var backdrop = document.createElement('div');
     backdrop.className = 'fx-sidebar-backdrop';
     backdrop.id = 'fx-sidebar-backdrop';
@@ -217,7 +207,6 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         messages: function () { return current.startsWith(routePath('/Messages/')); },
         rooms: function () { return current.startsWith(routePath('/Rooms/')); },
         notifications: function () { return current.startsWith(routePath('/Notifications/')); },
-        'live-events': function () { return current.startsWith(routePath('/Live/frnxup-live-events.html')) || current.startsWith(routePath('/Live/schedule.html')); },
         reels: function () { return current.startsWith(routePath('/Reels/')); },
         market: function () { return current.startsWith(routePath('/Market/')); },
         dashboard: function () { return current === routePath('/Dashboard/index.html'); },
@@ -240,7 +229,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             link.setAttribute('aria-current', 'page');
         }
     });
-    var triggers = __spreadArray([], __read(document.querySelectorAll('[data-fx-sidebar-trigger]')), false);
+    var triggers = __spreadArray([], document.querySelectorAll('[data-fx-sidebar-trigger]'), true);
     // The member dashboard owns its search bar and visible hamburger. Attach it
     // to this same drawer; do not add another header/menu button to that page.
     if (isDashboard) {
@@ -385,7 +374,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function refreshSidebarIdentity() {
         return __awaiter(this, void 0, void 0, function () {
-            var profile, account, nameNode, handleNode, avatarNode_1, name, initial_1, avatarUrl, image, _1, _2;
+            var profile, account, nameNode, handleNode, avatarNode_1, name_1, initial_1, avatarUrl, image, _1, _2;
             var _a, _b, _c;
             return __generator(this, function (_d) {
                 switch (_d.label) {
@@ -402,14 +391,14 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         nameNode = document.getElementById('fx-sidebar-name');
                         handleNode = document.getElementById('fx-sidebar-handle');
                         avatarNode_1 = document.getElementById('fx-sidebar-avatar');
-                        name = profile.display_name || profile.username || FX.user.email || 'Frnxup member';
+                        name_1 = profile.display_name || profile.username || FX.user.email || 'Frnxup member';
                         if (nameNode)
-                            nameNode.textContent = name;
+                            nameNode.textContent = name_1;
                         if (handleNode)
                             handleNode.textContent = profile.username ? "@".concat(profile.username) : 'View your profile';
                         if (!avatarNode_1) return [3 /*break*/, 6];
                         avatarNode_1.replaceChildren();
-                        initial_1 = String(name).trim().charAt(0).toUpperCase() || 'F';
+                        initial_1 = String(name_1).trim().charAt(0).toUpperCase() || 'F';
                         avatarNode_1.textContent = initial_1;
                         if (!(profile.avatar_path && FX.mediaUrl)) return [3 /*break*/, 6];
                         _d.label = 3;
@@ -449,7 +438,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         if (logout)
             logout.hidden = !isSignedIn;
     }
-    (_c = document.getElementById('fx-sidebar-logout')) === null || _c === void 0 ? void 0 : _c.addEventListener('click', function (event) { return __awaiter(void 0, void 0, void 0, function () {
+    (_c = document.getElementById('fx-sidebar-logout')) === null || _c === void 0 ? void 0 : _c.addEventListener('click', function (event) { return __awaiter(_this, void 0, void 0, function () {
         var button, _3, error, error_1;
         var _a, _b, _c;
         return __generator(this, function (_d) {
@@ -528,7 +517,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                 FX.client.from('message_receipts').select('id', { count: 'exact', head: true }).eq('user_id', uid).is('read_at', null)
                             ])];
                     case 5:
-                        _a = __read.apply(void 0, [_c.sent(), 3]), friendCount = _a[0], notificationCount = _a[1], messageCount = _a[2];
+                        _a = _c.sent(), friendCount = _a[0], notificationCount = _a[1], messageCount = _a[2];
                         if (!friendCount.error) {
                             setBadge('fx-nav-friends-badge', friendCount.count, 'friend requests');
                             setBadge('fx-sidebar-friends-badge', friendCount.count, 'friend requests');
@@ -555,7 +544,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         badgeStyle.textContent = '.action-link{position:relative}.action-link .fx-nav-badge{display:grid!important;place-items:center;position:absolute;top:5px;right:2px;min-width:18px;height:18px;padding:0 4px;border:2px solid #252426;border-radius:999px;background:#ed334c;color:#fff;font:800 10px/1 Manrope,Arial,sans-serif;box-sizing:border-box;z-index:2}.action-link .fx-nav-badge[hidden]{display:none!important}@media(max-width:700px){.action-link .fx-nav-badge{top:4px;right:0;min-width:17px;height:17px;font-size:9px}}';
         document.head.appendChild(badgeStyle);
     }
-    document.addEventListener('DOMContentLoaded', function () { return __awaiter(void 0, void 0, void 0, function () {
+    document.addEventListener('DOMContentLoaded', function () { return __awaiter(_this, void 0, void 0, function () {
         var _5, activeId, activePage, banner, _6;
         var _a;
         return __generator(this, function (_b) {
@@ -593,7 +582,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     _b.label = 7;
                 case 7:
                     activeId = (_a = FX.activePageId) === null || _a === void 0 ? void 0 : _a.call(FX);
-                    if (!FX.user || !activeId || !shell)
+                    if (!FX.user || !activeId || !shell || document.body.dataset.fxCreatorsFeed === '1' || document.body.dataset.fxCreatorAnalytics === '1')
                         return [2 /*return*/];
                     return [4 /*yield*/, FX.client.from('frnxup_pages').select('id,name').eq('id', activeId).eq('owner_user_id', FX.user.id).eq('status', 'active').maybeSingle()];
                 case 8:
