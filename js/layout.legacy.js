@@ -111,7 +111,7 @@ var _this = this;
         var styleLink = document.createElement('link');
         styleLink.id = 'fx-unified-sidebar-css';
         styleLink.rel = 'stylesheet';
-        styleLink.href = "".concat(appHref('/Css/unified-sidebar.css'), "?v=20261206-sidebar-theme-sync-v1");
+        styleLink.href = "".concat(appHref('/Css/unified-sidebar.css'), "?v=20261209-full-frnxup-menu-v1");
         document.head.appendChild(styleLink);
     }
     var icons = {
@@ -137,7 +137,20 @@ var _this = this;
         theme: '<path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z"/>',
         logout: '<path d="M10 17l5-5-5-5M15 12H3M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/>',
         login: '<path d="M14 17l5-5-5-5M19 12H7M12 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6"/>',
-        close: '<path d="m6 6 12 12M18 6 6 18"/>'
+        close: '<path d="m6 6 12 12M18 6 6 18"/>',
+        menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+        switch: '<path d="M4 7h13l-3-3M20 17H7l3 3"/><path d="M17 4l3 3-3 3M7 14l-3 3 3 3"/>',
+        invite: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c.4-3.4 2.4-5.2 6-5.2s5.6 1.8 6 5.2M18 8v7M14.5 11.5h7"/>',
+        saved: '<path d="M6 3.8h12v16.4l-6-3.8-6 3.8z"/>',
+        birthday: '<path d="M4 11h16v9H4zM3 20h18M8 11V8a2 2 0 0 1 4 0v3M14 11V8a2 2 0 0 1 4 0v3"/><path d="M12 4c-1.5-1.8 1.6-2.5 0-4"/>',
+        calendar: '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M8 3v4M16 3v4M3 10h18M8 14h3M8 17h3M15 14h2"/>',
+        liveEvents: '<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 9h18M10 13l5 3-5 3z"/>',
+        feed: '<path d="M4 5h16M4 10h16M4 15h11M4 20h8"/><circle cx="19" cy="17" r="3"/>',
+        create: '<path d="M4 17.5V20h2.5L19 7.5 16.5 5 4 17.5Z"/><path d="m14.8 6.7 2.5 2.5M4 4h7"/>',
+        manage: '<rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M8 9h8M8 13h8M8 17h5"/>',
+        money: '<circle cx="12" cy="12" r="9"/><path d="M15 8.5c-.7-.7-1.7-1-3-1-1.8 0-3 .8-3 2s1.2 1.8 3 2.2 3 1 3 2.3-1.2 2.2-3 2.2c-1.3 0-2.4-.4-3.2-1.2M12 5.5v13"/>',
+        add: '<path d="M12 5v14M5 12h14"/>',
+        sparkle: '<path d="m12 2 2.1 6.1L20 10l-5.9 2.1L12 18l-2.1-5.9L4 10l5.9-1.9L12 2Z"/><path d="m19 15 1.1 2.9L23 19l-2.9 1.1L19 23l-1.1-2.9L15 19l2.9-1.1L19 15Z"/>'
     };
     var icon = function (name) { return "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\">".concat(icons[name] || '', "</svg>"); };
     // The home feed uses the compact six-destination shortcut row. The dashboard
@@ -181,10 +194,19 @@ var _this = this;
         shell.replaceChildren();
     }
     else {
-        shell.innerHTML = "\n      <header class=\"brand-header\">\n        <a class=\"brand\" href=\"".concat(appHref(homeDestination), "\"><img src=\"").concat(appHref('/Asset/frnxup-mark.svg'), "\" alt=\"\"><span>Frnxup</span></a>\n        <button class=\"menu-button fx-menu-trigger\" id=\"fx-global-menu-trigger\" data-fx-sidebar-trigger type=\"button\" aria-label=\"Open navigation\" aria-controls=\"fx-unified-sidebar\" aria-expanded=\"false\"><span aria-hidden=\"true\">\u2630</span></button>\n      </header>\n      <header class=\"action-header\">\n        <nav class=\"action-nav\" aria-label=\"Main shortcuts\">\n          ").concat(headerLinks.map(function (_a) {
-            var label = _a[0], url = _a[1], key = _a[2];
-            return "<a class=\"action-link ".concat(activeFor(key) ? 'selected' : '', "\" href=\"").concat(appHref(url), "\" title=\"").concat(label, "\" aria-label=\"").concat(label, "\" ").concat(activeFor(key) ? 'aria-current="page"' : '', ">").concat(icon(key)).concat(key === 'friends' ? '<span class="fx-nav-badge" id="fx-nav-friends-badge" hidden></span>' : key === 'messages' ? '<span class="fx-nav-badge" id="fx-nav-messages-badge" hidden></span>' : key === 'notifications' ? '<span class="fx-nav-badge" id="fx-nav-notifications-badge" hidden></span>' : '', "</a>");
-        }).join(''), "\n        </nav>\n      </header>");
+        shell.innerHTML = [
+            '<header class="brand-header">',
+            '<a class="brand" href="' + appHref(homeDestination) + '"><img src="' + appHref('/Asset/frnxup-mark.svg') + '" alt=""><span>Frnxup</span></a>',
+            '<button class="menu-button fx-menu-trigger" id="fx-global-menu-trigger" data-fx-sidebar-trigger type="button" aria-label="Open Frnxup menu" aria-controls="fx-unified-sidebar" aria-expanded="false">' + icon('menu') + '</button>',
+            '</header>',
+            '<header class="action-header"><nav class="action-nav" aria-label="Main shortcuts">',
+            headerLinks.map(function (item) {
+                var label = item[0], url = item[1], key = item[2];
+                var badge = key === 'friends' ? '<span class="fx-nav-badge" id="fx-nav-friends-badge" hidden></span>' : key === 'messages' ? '<span class="fx-nav-badge" id="fx-nav-messages-badge" hidden></span>' : key === 'notifications' ? '<span class="fx-nav-badge" id="fx-nav-notifications-badge" hidden></span>' : '';
+                return '<a class="action-link ' + (activeFor(key) ? 'selected' : '') + '" href="' + appHref(url) + '" title="' + label + '" aria-label="' + label + '" ' + (activeFor(key) ? 'aria-current="page"' : '') + '>' + icon(key) + badge + '</a>';
+            }).join(''),
+            '</nav></header>'
+        ].join('');
     }
     var sidebar = document.createElement('aside');
     sidebar.id = 'fx-unified-sidebar';
@@ -192,7 +214,76 @@ var _this = this;
     sidebar.setAttribute('aria-label', 'Frnxup navigation');
     sidebar.setAttribute('aria-hidden', 'true');
     sidebar.inert = true;
-    sidebar.innerHTML = "\n    <div class=\"fx-sidebar-head\">\n      <a class=\"fx-sidebar-brand\" href=\"".concat(appHref(homeDestination), "\"><img src=\"").concat(appHref('/Asset/frnxup-mark.svg'), "\" alt=\"\"><span>Frnxup</span></a>\n      <button class=\"fx-sidebar-close\" type=\"button\" aria-label=\"Close navigation\">\u00D7</button>\n    </div>\n    <a class=\"fx-sidebar-account\" id=\"fx-sidebar-account\" href=\"").concat(appHref('/Dashboard/profile.html'), "\" hidden>\n      <span class=\"fx-sidebar-avatar\" id=\"fx-sidebar-avatar\">F</span>\n      <span class=\"fx-sidebar-account-copy\"><b id=\"fx-sidebar-name\">Frnxup member</b><small id=\"fx-sidebar-handle\">View your profile</small></span>\n      ").concat(icon('profile'), "\n    </a>\n    <nav class=\"fx-sidebar-scroll\" aria-label=\"Sidebar links\">\n      <div class=\"fx-sidebar-group\">\n        <span class=\"fx-sidebar-label\">Main menu</span>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"home\" href=\"").concat(appHref(homeDestination), "\">").concat(icon('home'), "<span>Home</span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"friends\" href=\"").concat(appHref('/Friends/index.html'), "\">").concat(icon('friends'), "<span>Friends</span><span class=\"fx-sidebar-badge\" id=\"fx-sidebar-friends-badge\" hidden></span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"messages\" href=\"").concat(appHref('/Messages/index.html'), "\">").concat(icon('messages'), "<span>Messages</span><span class=\"fx-sidebar-badge\" id=\"fx-sidebar-messages-badge\" hidden></span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"rooms\" href=\"").concat(appHref('/Rooms/index.html'), "\">").concat(icon('rooms'), "<span>Rooms</span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"notifications\" href=\"").concat(appHref('/Notifications/index.html'), "\">").concat(icon('notifications'), "<span>Notifications</span><span class=\"fx-sidebar-badge\" id=\"fx-sidebar-notifications-badge\" hidden></span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"reels\" href=\"").concat(appHref('/Reels/index.html'), "\">").concat(icon('reel'), "<span>Reels</span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"market\" href=\"").concat(appHref('/Market/index.html'), "\">").concat(icon('market'), "<span>Frnxup Market</span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"ads\" href=\"").concat(appHref('/Ads/index.html'), "\">").concat(icon('ads'), "<span>Advertise on Frnxup</span></a>\n      </div>\n      <div class=\"fx-sidebar-group\">\n        <span class=\"fx-sidebar-label\">Your Frnxup</span>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"dashboard\" href=\"").concat(appHref('/Dashboard/index.html'), "\">").concat(icon('profile'), "<span>Dashboard</span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"profile\" href=\"").concat(appHref('/Dashboard/profile.html'), "\">").concat(icon('profile'), "<span>Your profile</span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"profile-settings\" href=\"").concat(appHref('/Dashboard/profile-settings.html'), "\">").concat(icon('edit'), "<span>Edit profile</span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"account-management\" href=\"").concat(appHref('/Account/account-management.html'), "\">").concat(icon('profile'), "<span>Account management</span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"memories\" href=\"").concat(appHref('/Dashboard/memories.html'), "\">").concat(icon('memory'), "<span>Your memories</span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"page-settings\" href=\"").concat(appHref('/Dashboard/page-settings.html'), "\">").concat(icon('settings'), "<span>Page Settings</span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"celebrations\" href=\"").concat(appHref('/Dashboard/celebrations.html'), "\">").concat(icon('celebrations'), "<span>Celebrations</span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"close-friends\" href=\"").concat(appHref('/Dashboard/close-friends.html'), "\">").concat(icon('friendsHeart'), "<span>Close Friends</span></a>\n      </div>\n      <div class=\"fx-sidebar-group\">\n        <span class=\"fx-sidebar-label\">Learning &amp; support</span>\n        <a class=\"fx-sidebar-link fx-sidebar-edu\" data-sidebar-route=\"education\" href=\"").concat(appHref('/Edu-Afrika/index.html'), "\">").concat(icon('education'), "<span>EDU-AFRIKA</span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"privacy\" href=\"").concat(appHref('/Dashboard/privacy.html'), "\">").concat(icon('privacy'), "<span>Privacy &amp; security</span></a>\n        <a class=\"fx-sidebar-link\" data-sidebar-route=\"help\" href=\"").concat(appHref('/help.html'), "\">").concat(icon('help'), "<span>Help &amp; support</span></a>\n      </div>\n    </nav>\n    <div class=\"fx-sidebar-footer\">\n      <button class=\"fx-sidebar-theme\" type=\"button\" data-theme-toggle aria-pressed=\"false\">").concat(icon('theme'), "<span>Switch appearance</span></button>\n      <a class=\"fx-sidebar-link fx-sidebar-auth\" id=\"fx-sidebar-login\" href=\"").concat(appHref('/Auth/index.html'), "\">").concat(icon('login'), "<span>Log in / Sign up</span></a>\n      <button class=\"fx-sidebar-logout\" id=\"fx-sidebar-logout\" type=\"button\" hidden>").concat(icon('logout'), "<span>Sign out</span></button>\n    </div>");
+    var menuTile = function (route, href, iconName, label, modeAttr) {
+        var badgeId = route === 'friends' ? 'fx-sidebar-friends-badge' : route === 'messages' ? 'fx-sidebar-messages-badge' : route === 'notifications' ? 'fx-sidebar-notifications-badge' : '';
+        var badge = badgeId ? '<span class="fx-sidebar-badge" id="' + badgeId + '" hidden></span>' : '';
+        return '<a class="fx-sidebar-link fx-menu-tile" data-sidebar-route="' + route + '" ' + (modeAttr || '') + ' href="' + appHref(href) + '"><span class="fx-menu-tile-icon">' + icon(iconName) + '</span><span class="fx-menu-tile-label">' + label + '</span>' + badge + '</a>';
+    };
+    sidebar.innerHTML = [
+        '<div class="fx-menu-inner">',
+        '<div class="fx-sidebar-head">',
+        '<a class="fx-sidebar-brand" href="' + appHref(homeDestination) + '"><img src="' + appHref('/Asset/frnxup-mark.svg') + '" alt=""><span>Frnxup</span></a>',
+        '<h1 class="fx-menu-title" id="fx-menu-title">Menu</h1>',
+        '<button class="fx-sidebar-close" type="button" aria-label="Close menu">' + icon('close') + '</button>',
+        '</div>',
+        '<a class="fx-sidebar-account" id="fx-sidebar-account" href="' + appHref('/Dashboard/profile.html') + '" hidden>',
+        '<span class="fx-sidebar-avatar" id="fx-sidebar-avatar">F</span>',
+        '<span class="fx-sidebar-account-copy"><b id="fx-sidebar-name">Frnxup member</b><small id="fx-sidebar-handle">View your profile</small></span>',
+        '<span class="fx-menu-account-chevron">⌄</span></a>',
+        '<a class="fx-menu-switch-row" id="fx-menu-switch-account" href="' + appHref('/Account/account-management.html') + '">' + icon('switch') + '<span><b>Switch account</b><small>Personal account and your Pages</small></span><span class="fx-menu-row-arrow">›</span></a>',
+        '<a class="fx-menu-invite-row" href="' + appHref('/Friends/index.html') + '">' + icon('invite') + '<span>Invite friends</span><span class="fx-menu-row-arrow">›</span></a>',
+        '<nav class="fx-sidebar-scroll" aria-label="Frnxup menu">',
+        '<div class="fx-menu-section-title" data-menu-personal-label>Explore Frnxup</div>',
+        '<div class="fx-menu-grid">',
+        menuTile('dashboard', '/Dashboard/index.html', 'profile', 'Your Dashboard', 'data-fx-menu-personal-only'),
+        menuTile('rooms', '/Rooms/index.html', 'rooms', 'Rooms'),
+        menuTile('messages', '/Messages/index.html', 'messages', 'Messages'),
+        menuTile('friends', '/Friends/index.html', 'friends', 'Friends'),
+        menuTile('notifications', '/Notifications/index.html', 'notifications', 'Notifications'),
+        menuTile('reels', '/Reels/index.html', 'reel', 'Reels'),
+        menuTile('market', '/Market/index.html', 'market', 'Frnxup Market'),
+        menuTile('pages', '/Pages/index.html', 'pages', 'Pages'),
+        menuTile('saved', '/Posts/saved.html', 'saved', 'Saved'),
+        menuTile('memories', '/Dashboard/memories.html', 'memory', 'Memories'),
+        menuTile('birthdays', '/Dashboard/celebrations.html', 'birthday', 'Birthdays'),
+        menuTile('events', '/Live/frnxup-live-events.html?menu=events', 'calendar', 'Events'),
+        menuTile('live-events', '/Live/frnxup-live-events.html', 'liveEvents', 'Frnxup Live Events'),
+        menuTile('feeds', '/Pages/creators-feed.html', 'feed', 'Creators Feeds', 'data-fx-menu-page-only hidden'),
+        menuTile('ads', '/Ads/index.html', 'ads', 'Advertise on Frnxup'),
+        '</div>',
+        '<section class="fx-menu-page-tools" data-fx-menu-page-only hidden aria-label="Page creator tools">',
+        '<div class="fx-menu-section-title">Creator tools</div>',
+        '<a class="fx-menu-analytics-card" data-sidebar-route="creators-analytics" href="' + appHref('/Pages/creators-analytics.html') + '">' + icon('analytics') + '<span><b>Creators Analytics Dashboard</b><small>Track your Page performance</small></span><span class="fx-menu-row-arrow">›</span></a>',
+        '<div class="fx-menu-grid fx-menu-grid-compact">',
+        menuTile('page-create-post', '/Pages/create-post.html', 'create', 'Create Post', 'data-fx-menu-page-only hidden'),
+        menuTile('page-manage-posts', '/Pages/review-posts.html', 'manage', 'Manage Posts', 'data-fx-menu-page-only hidden'),
+        menuTile('page-settings', '/Pages/settings.html', 'settings', 'Page Settings', 'data-fx-menu-page-only hidden'),
+        menuTile('page-monetisation', '/Ads/index.html', 'money', 'Monetisation', 'data-fx-menu-page-only hidden'),
+        '</div></section>',
+        '<div class="fx-menu-accordions">',
+        '<details class="fx-menu-accordion"><summary>' + icon('settings') + '<span>Settings &amp; privacy</span><span class="fx-menu-accordion-chevron"></span></summary><div class="fx-menu-accordion-content">',
+        '<a href="' + appHref('/Dashboard/profile-settings.html') + '">' + icon('edit') + '<span>Edit profile</span></a>',
+        '<a href="' + appHref('/Dashboard/privacy.html') + '">' + icon('privacy') + '<span>Privacy &amp; security</span></a>',
+        '<a href="' + appHref('/Dashboard/security.html') + '">' + icon('settings') + '<span>Security settings</span></a>',
+        '<a href="' + appHref('/Account/account-management.html') + '">' + icon('profile') + '<span>Account management</span></a>',
+        '<button type="button" class="fx-menu-theme-button" data-theme-toggle aria-pressed="false">' + icon('theme') + '<span>Switch appearance</span></button>',
+        '</div></details>',
+        '<details class="fx-menu-accordion"><summary>' + icon('help') + '<span>Help &amp; support</span><span class="fx-menu-accordion-chevron"></span></summary><div class="fx-menu-accordion-content">',
+        '<a href="' + appHref('/help.html') + '">' + icon('help') + '<span>Help Centre</span></a>',
+        '<a href="' + appHref('/help.html#contact') + '">' + icon('messages') + '<span>Contact Frnxup Support</span></a>',
+        '</div></details>',
+        '<details class="fx-menu-accordion"><summary>' + icon('sparkle') + '<span>Also from Frnxup</span><span class="fx-menu-accordion-chevron"></span></summary><div class="fx-menu-accordion-content">',
+        '<a href="' + appHref('/Edu-Afrika/index.html') + '">' + icon('education') + '<span>EDU-AFRIKA</span></a>',
+        '</div></details>',
+        '</div>',
+        '</nav>',
+        '<div class="fx-sidebar-footer">',
+        '<a class="fx-menu-footer-action" id="fx-menu-add-account" href="' + appHref('/Account/account-management.html') + '">' + icon('add') + '<span>Add account</span></a>',
+        '<a class="fx-sidebar-link fx-sidebar-auth" id="fx-sidebar-login" href="' + appHref('/Auth/index.html') + '">' + icon('login') + '<span>Log in / Sign up</span></a>',
+        '<button class="fx-sidebar-logout" id="fx-sidebar-logout" type="button" hidden>' + icon('logout') + '<span>Log out</span></button>',
+        '</div>',
+        '</div>'
+    ].join('');
     var backdrop = document.createElement('div');
     backdrop.className = 'fx-sidebar-backdrop';
     backdrop.id = 'fx-sidebar-backdrop';
@@ -212,9 +303,18 @@ var _this = this;
         profile: function () { return current === routePath('/Dashboard/profile.html'); },
         'profile-settings': function () { return current === routePath('/Dashboard/profile-settings.html'); },
         'account-management': function () { return current === routePath('/Account/account-management.html'); },
+        'creators-analytics': function () { return current === routePath('/Pages/creators-analytics.html'); },
+        'page-create-post': function () { return current === routePath('/Pages/create-post.html'); },
+        'page-manage-posts': function () { return current === routePath('/Pages/review-posts.html'); },
+        'page-settings': function () { return current === routePath('/Pages/settings.html') || current === routePath('/Dashboard/page-settings.html'); },
+        'page-monetisation': function () { return current.startsWith(routePath('/Ads/')); },
+        saved: function () { return current === routePath('/Posts/saved.html'); },
+        birthdays: function () { return current === routePath('/Dashboard/celebrations.html'); },
+        events: function () { return current.startsWith(routePath('/Live/')) && location.search.includes('menu=events'); },
+        'live-events': function () { return current.startsWith(routePath('/Live/')) && !location.search.includes('menu=events'); },
+        feeds: function () { return current === routePath('/Pages/creators-feed.html'); },
         pages: function () { return current.startsWith(routePath('/Pages/')); },
         memories: function () { return current === routePath('/Dashboard/memories.html'); },
-        'page-settings': function () { return current === routePath('/Dashboard/page-settings.html'); },
         celebrations: function () { return current === routePath('/Dashboard/celebrations.html'); },
         'close-friends': function () { return current === routePath('/Dashboard/close-friends.html'); },
         education: function () { return current.startsWith(routePath('/Edu-Afrika/')); },
@@ -430,13 +530,74 @@ var _this = this;
             });
         });
     }
+    function applyMenuMode(page, profile) {
+        var menu = document.getElementById('fx-unified-sidebar');
+        if (!menu) return;
+        var account = document.getElementById('fx-sidebar-account');
+        var nameNode = document.getElementById('fx-sidebar-name');
+        var handleNode = document.getElementById('fx-sidebar-handle');
+        var avatarNode = document.getElementById('fx-sidebar-avatar');
+        var title = document.getElementById('fx-menu-title');
+        var isPage = !!page;
+        menu.classList.toggle('fx-menu-page-mode', isPage);
+        menu.classList.toggle('fx-menu-personal-mode', !isPage);
+        document.body.dataset.fxMenuMode = isPage ? 'page' : 'personal';
+        if (title) title.textContent = isPage ? 'Frnxup Page Menu' : 'Menu';
+        menu.querySelectorAll('[data-fx-menu-page-only]').forEach(function (node) { node.hidden = !isPage; });
+        menu.querySelectorAll('[data-fx-menu-personal-only]').forEach(function (node) { node.hidden = isPage; });
+        var switchRow = document.getElementById('fx-menu-switch-account');
+        if (switchRow) {
+            var switchCopy = switchRow.querySelector('small');
+            if (switchCopy) switchCopy.textContent = isPage ? 'Switch to your personal account or another Page' : 'Personal account and your Pages';
+        }
+        if (!isPage) {
+            if (account) account.href = appHref('/Dashboard/profile.html');
+            return;
+        }
+        if (account) account.href = appHref('/Pages/creators-feed.html');
+        if (nameNode) nameNode.textContent = page.name || 'Your Frnxup Page';
+        if (handleNode) handleNode.textContent = 'Frnxup Page · View your Page';
+        if (avatarNode) {
+            avatarNode.replaceChildren();
+            avatarNode.textContent = String(page.name || 'F').trim().charAt(0).toUpperCase() || 'F';
+            if (page.avatar_path && window.FX && FX.mediaUrl) {
+                FX.mediaUrl(page.avatar_path).then(function (url) {
+                    if (!url || !avatarNode.isConnected || document.body.dataset.fxMenuMode !== 'page') return;
+                    var img = document.createElement('img'); img.src = url; img.alt = '';
+                    avatarNode.replaceChildren(img);
+                }).catch(function () {});
+            }
+        }
+    }
+    function refreshMenuMode() {
+        if (!window.FX || !FX.client || !FX.user) {
+            applyMenuMode(null, null);
+            return;
+        }
+        var activeId = FX.activePageId ? FX.activePageId() : null;
+        if (!activeId) {
+            applyMenuMode(null, FX.profile || {});
+            return;
+        }
+        FX.client.from('frnxup_pages').select('id,name,avatar_path,owner_user_id,status').eq('id', activeId).eq('owner_user_id', FX.user.id).eq('status', 'active').maybeSingle().then(function (result) {
+            if (result.error || !result.data) {
+                try { FX.setActivePage(null); } catch (_) {}
+                applyMenuMode(null, FX.profile || {});
+                return;
+            }
+            applyMenuMode(result.data, FX.profile || {});
+        }).catch(function () { applyMenuMode(null, FX.profile || {}); });
+    }
     function updateSidebarAuthState(isSignedIn) {
         var login = document.getElementById('fx-sidebar-login');
         var logout = document.getElementById('fx-sidebar-logout');
+        var addAccount = document.getElementById('fx-menu-add-account');
         if (login)
             login.hidden = !!isSignedIn;
         if (logout)
             logout.hidden = !isSignedIn;
+        if (addAccount)
+            addAccount.hidden = !isSignedIn;
     }
     (_c = document.getElementById('fx-sidebar-logout')) === null || _c === void 0 ? void 0 : _c.addEventListener('click', function (event) { return __awaiter(_this, void 0, void 0, function () {
         var button, _3, error, error_1;
@@ -532,7 +693,7 @@ var _this = this;
                             setBadge('fx-sidebar-messages-badge', messageCount.count, 'messages');
                             setTopCount('fx-top-messages', messageCount.count);
                         }
-                        refreshSidebarIdentity();
+                        refreshSidebarIdentity().then(function () { refreshMenuMode(); }).catch(function () { refreshMenuMode(); });
                         return [2 /*return*/];
                 }
             });
@@ -554,6 +715,7 @@ var _this = this;
                     return [4 /*yield*/, FX.loadUser()];
                 case 1:
                     _b.sent();
+                    refreshMenuMode();
                     if (!(FX.user && FX.client)) return [3 /*break*/, 6];
                     _b.label = 2;
                 case 2:
