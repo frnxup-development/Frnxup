@@ -84,3 +84,23 @@
  .market-search-main{grid-column:auto}
  .market-upload-preview{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+
+/* Stable Marketplace layout on narrow and wide screens. */
+.market-page{width:100%;max-width:1240px;margin-left:auto;margin-right:auto;min-width:0;overflow-x:hidden}
+.market-page main,.market-results-section,.market-search-panel,.market-header,.market-shortcuts{min-width:0;max-width:100%}
+.market-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;gap:15px}
+.market-card{min-width:0;display:flex;flex-direction:column;height:100%}
+.market-card-image{display:block;width:100%;aspect-ratio:4/3;flex:0 0 auto}
+.market-card-image img{display:block;width:100%;height:100%;object-fit:cover}
+.market-card-copy{display:flex;flex:1 1 auto;flex-direction:column;min-width:0}
+.market-card-title,.market-card-price,.market-card-meta,.market-card-meta span{min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:break-word}
+.market-card-title{min-height:2.7em}
+.market-card-actions{margin-top:auto;display:flex;flex-wrap:wrap}
+.market-card-actions .market-btn{min-width:0;flex:1 1 auto}
+.market-filters>*{min-width:0;max-width:100%}
+.market-search-main input{width:100%;min-width:0}
+.market-section-heading select{max-width:100%;min-width:0}
+@media(max-width:1050px){.market-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:720px){.market-page{padding:17px 12px 45px}.market-header{align-items:flex-start;flex-direction:column}.market-head-actions{display:grid;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.market-head-actions .market-btn{min-width:0;padding:9px 8px;font-size:13px}.market-head-actions .market-btn:last-child{grid-column:1/-1}.market-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.market-search-main{grid-column:1/-1}.market-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.market-card{height:100%}.market-card-copy{padding:9px}.market-card-title{font-size:14px;min-height:2.7em}.market-card-price{font-size:18px}.market-card-meta{font-size:11px}.market-card-actions .market-btn{padding:7px 8px;font-size:11px}.market-section-heading{align-items:flex-start;flex-wrap:wrap}.market-item-detail{grid-template-columns:minmax(0,1fr);gap:13px}.market-item-card{padding:16px}.market-upload-preview{grid-template-columns:repeat(3,minmax(0,1fr))}.market-publish-card{align-items:stretch;flex-direction:column;gap:8px}.market-publish-btn{width:100%}}
+@media(max-width:380px){.market-grid{grid-template-columns:minmax(0,1fr);gap:12px}.market-card-image{aspect-ratio:16/9}.market-head-actions{grid-template-columns:minmax(0,1fr)}.market-head-actions .market-btn:last-child{grid-column:auto}.market-filters{grid-template-columns:minmax(0,1fr)}.market-search-main{grid-column:auto}.market-upload-preview{grid-template-columns:repeat(2,minmax(0,1fr))}}
