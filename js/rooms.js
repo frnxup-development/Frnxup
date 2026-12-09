@@ -228,17 +228,24 @@
           .eq('id', linkedMessageId).eq('room_id', roomId).eq('status', 'published').maybeSingle();
         if (linkedMessage) { messages.push(linkedMessage); messages.sort((a, b) => new Date(a.created_at) - new Date(b.created_at)); }
       }
-      const roomActionCounts = window.FXPostReactions?.loadRoomCounts(messages.map(message => message.id)) || new Map();
-      const roomCounts = await roomActionCounts;
+      let roomCounts = new Map();
+      try {
+        roomCounts = await (window.FXPostReactions?.loadRoomCounts(messages.map(message => message.id)) || new Map());
+      } catch (reactionError) {
+        console.warn('Room reaction counts are temporarily unavailable.', reactionError);
+      }
       let mediaByMessage = new Map();
       if (messages.length) {
         const mediaResult = await FX.client.from('room_message_media')
           .select('id,room_message_id,media_path,media_type,sort_order')
           .in('room_message_id', messages.map(message => message.id)).order('sort_order', {ascending:true});
-        if (mediaResult.error) { FXStates.fail(host, mediaResult.error, {retry:loadRoomMessages,title:'Room photos and videos could not be loaded'}); return; }
-        for (const row of mediaResult.data || []) {
-          if (!mediaByMessage.has(row.room_message_id)) mediaByMessage.set(row.room_message_id, []);
-          mediaByMessage.get(row.room_message_id).push(row);
+        if (mediaResult.error) {
+          console.warn('Room media is unavailable; displaying text messages without attachments.', mediaResult.error);
+        } else {
+          for (const row of mediaResult.data || []) {
+            if (!mediaByMessage.has(row.room_message_id)) mediaByMessage.set(row.room_message_id, []);
+            mediaByMessage.get(row.room_message_id).push(row);
+          }
         }
       }
       if (!messages.length) {
@@ -250,7 +257,7 @@
           const created = new Date(message.created_at);
           const time = Number.isNaN(created.getTime()) ? '' : created.toLocaleString();
           const mediaRows = mediaByMessage.get(message.id) || [];
-          const mediaUrls = await Promise.all(mediaRows.map(row => FX.mediaUrl(row.media_path)));
+          const mediaUrls = await Promise.all(mediaRows.map(async row => { try { return await FX.mediaUrl(row.media_path); } catch (mediaUrlError) { console.warn('A Room attachment could not be signed; keeping the message visible.', mediaUrlError); return ''; } }));
           const mediaItems = mediaRows.map((row,index)=>({id:row.id,path:row.media_path,media_path:row.media_path,url:mediaUrls[index],type:row.media_type,name:`room-${message.id}-${row.sort_order}.${(row.media_path.split('.').pop()|| (row.media_type==='video'?'mp4':'jpg')).toLowerCase()}`}));
           let mediaBlock = '';
           if (mediaItems.length > 1 && window.FXPostMediaInteractions) {
@@ -419,7 +426,14 @@
         FXStates.loading(memberHost, { title: 'Loading Room members', message: 'Checking your Room access.' });
       }
 
-      const { data: previewRows, error } = await FX.client.rpc('frnxup_room_preview', { p_room_id: roomId });
+      let previewResult = await FX.client.rpc('frnxup_room_preview', { p_room_id: roomId });
+      if (previewResult.error) {
+        console.warn('Room preview RPC unavailable; trying the member-visible Room record.', previewResult.error);
+        previewResult = await FX.client.from('rooms')
+          .select('id,name,description,category,visibility,status,created_by,member_count,created_at')
+          .eq('id', roomId).eq('status', 'active').maybeSingle();
+      }
+      const { data: previewRows, error } = previewResult;
       if (error) {
         FXStates.fail(messageHost, error, { retry: loadRoom, title: 'Room details could not be loaded' });
         return;

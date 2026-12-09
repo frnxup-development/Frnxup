@@ -1,5 +1,5 @@
 (() => {
-const $=FX.qs; let activeFilter='latest', activeContentFilter='all', feedMediaObserver=null;
+const $=FX.qs; const isCreatorFeed=document.body?.dataset?.fxCreatorsFeed==='1'; let activeFilter='latest', activeContentFilter='all', feedMediaObserver=null;
 function homeSuggestionCard(profile, photoUrl){
  const name=profile.display_name||profile.username||'Frnxup member';
  const mutual=Number(profile.mutual_friends||0),shared=Number(profile.shared_interests||0);
@@ -232,8 +232,9 @@ async function loadFeed(){
  const host=$('#feed-list');if(!host)return;if(!FX.client){FXStates.render(host,'configuration');return;}if(!FX.user){FXStates.empty(host,{title:'Sign in to see your feed',message:'Posts from friends and communities will appear here.'});return;}
  if(host.dataset.fxHasContent!=='true')FXStates.loading(host,{title:'Loading your feed',message:'Fetching the latest posts from your Frnxup community.'});
  let q=FX.client.from('posts').select('id,user_id,page_id,body,media_path,media_type,content_type,visibility,created_at,profiles!posts_user_id_fkey(username,display_name,avatar_path),post_reactions(user_id,reaction),repost_of').eq('status','published').order('created_at',{ascending:false}).limit(40);
+ if(isCreatorFeed){const creatorPageId=window.FXCreatorPage?.id||FX.activePageId();if(!creatorPageId){FXStates.render(host,'unavailable',{title:'Choose your Frnxup Page',message:'Switch to one of your Pages to view its Creator feed.'});return;}q=q.eq('page_id',creatorPageId);}
  if(activeContentFilter!=='all')q=q.eq('content_type',activeContentFilter);
- if(activeFilter==='friends'){
+ if(!isCreatorFeed&&activeFilter==='friends'){
    const {data:fs,error:friendshipError}=await FX.client.from('friendships').select('user_a,user_b').or(`user_a.eq.${FX.user.id},user_b.eq.${FX.user.id}`);
    if(friendshipError){FXStates.fail(host,friendshipError,{retry:loadFeed});return;}
    const ids=(fs||[]).map(x=>x.user_a===FX.user.id?x.user_b:x.user_a);
@@ -334,7 +335,8 @@ async function createPost(){
  try{
    for(const file of files){const path=await FX.upload(file,'posts');uploaded.push({media_path:path,media_type:file.type.startsWith('video/')?'video':'image',sort_order:uploaded.length+1});}
    const first=uploaded[0]||null;
-   const activePageId=FX.activePageId();
+   const activePageId=isCreatorFeed?(window.FXCreatorPage?.id||FX.activePageId()):FX.activePageId();
+   if(isCreatorFeed&&!activePageId)throw new Error('Switch to your Frnxup Page before publishing to its Creator feed.');
    const {data:post,error}=await FX.client.from('posts').insert({user_id:FX.user.id,page_id:activePageId,body:body||question||(musicTrackId?'Shared a soundtrack':''),media_path:first?.media_path||null,media_type:first?.media_type||null,content_type:!uploaded.length?'text':first?.media_type==='video'?'video':'image',visibility,location_label:$('#post-location-label').value.trim()||null}).select('id').single();
    if(error)throw error;postId=post.id;
    // Insert records one at a time so the database limit trigger validates the

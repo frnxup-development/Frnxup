@@ -111,7 +111,7 @@ var _this = this;
         var styleLink = document.createElement('link');
         styleLink.id = 'fx-unified-sidebar-css';
         styleLink.rel = 'stylesheet';
-        styleLink.href = "".concat(appHref('/Css/unified-sidebar.css'), "?v=20261209-full-frnxup-menu-v3");
+        styleLink.href = "".concat(appHref('/Css/unified-sidebar.css'), "?v=20261209-full-frnxup-menu-v4");
         document.head.appendChild(styleLink);
     }
     var icons = {

@@ -83,6 +83,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
 };
 (function () {
     var $ = FX.qs;
+    var isCreatorFeed = !!(document.body && document.body.dataset.fxCreatorsFeed === '1');
     var activeFilter = 'latest', activeContentFilter = 'all', feedMediaObserver = null;
     function homeSuggestionCard(profile, photoUrl) {
         var name = profile.display_name || profile.username || 'Frnxup member';
@@ -699,7 +700,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function loadFeed() {
         return __awaiter(this, void 0, void 0, function () {
-            var host, q, _a, fs, friendshipError, ids_1, _b, data, error, ids, authorIds, _c, authorPagesData, authorPagesError, authorPages, pageById, pageByOwner, memberFollowIds, pageFollowIds, followingMembers, followingPages, result, result, ids2, repostIds, repostAuthors, originals, _d, mediaRowsResult, pollResult, voteResult, commentsResult, actionCounts, mediaByPost, _loop_2, data_1, data_1_1, post, allMedia, pathsToSign, signedUrlMap, authorAvatars, pageAvatars, pageAvatarMap, urlMap, polls, votes, commentCounts, resultRows, _e, r, pollResultsError, pollMap, _f;
+            var host, q, creatorPageId, _a, fs, friendshipError, ids_1, _b, data, error, ids, authorIds, _c, authorPagesData, authorPagesError, authorPages, pageById, pageByOwner, memberFollowIds, pageFollowIds, followingMembers, followingPages, result, result, ids2, repostIds, repostAuthors, originals, _d, mediaRowsResult, pollResult, voteResult, commentsResult, actionCounts, mediaByPost, _loop_2, data_1, data_1_1, post, allMedia, pathsToSign, signedUrlMap, authorAvatars, pageAvatars, pageAvatarMap, urlMap, polls, votes, commentCounts, resultRows, _e, r, pollResultsError, pollMap, _f;
             var e_2, _g;
             var _this = this;
             var _h;
@@ -720,9 +721,17 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         if (host.dataset.fxHasContent !== 'true')
                             FXStates.loading(host, { title: 'Loading your feed', message: 'Fetching the latest posts from your Frnxup community.' });
                         q = FX.client.from('posts').select('id,user_id,page_id,body,media_path,media_type,content_type,visibility,created_at,profiles!posts_user_id_fkey(username,display_name,avatar_path),post_reactions(user_id,reaction),repost_of').eq('status', 'published').order('created_at', { ascending: false }).limit(40);
+                        if (isCreatorFeed) {
+                            creatorPageId = (window.FXCreatorPage && window.FXCreatorPage.id) || (FX.activePageId && FX.activePageId());
+                            if (!creatorPageId) {
+                                FXStates.render(host, 'unavailable', { title: 'Choose your Frnxup Page', message: 'Switch to one of your Pages to view its Creator feed.' });
+                                return [2 /*return*/];
+                            }
+                            q = q.eq('page_id', creatorPageId);
+                        }
                         if (activeContentFilter !== 'all')
                             q = q.eq('content_type', activeContentFilter);
-                        if (!(activeFilter === 'friends')) return [3 /*break*/, 2];
+                        if (!(isCreatorFeed || activeFilter !== 'friends')) return [3 /*break*/, 2];
                         return [4 /*yield*/, FX.client.from('friendships').select('user_a,user_b').or("user_a.eq.".concat(FX.user.id, ",user_b.eq.").concat(FX.user.id))];
                     case 1:
                         _a = _j.sent(), fs = _a.data, friendshipError = _a.error;
@@ -995,7 +1004,9 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         return [7 /*endfinally*/];
                     case 9:
                         first = uploaded[0] || null;
-                        activePageId = FX.activePageId();
+                        activePageId = isCreatorFeed ? ((window.FXCreatorPage && window.FXCreatorPage.id) || (FX.activePageId && FX.activePageId())) : FX.activePageId();
+                        if (isCreatorFeed && !activePageId)
+                            throw new Error('Switch to your Frnxup Page before publishing to its Creator feed.');
                         return [4 /*yield*/, FX.client.from('posts').insert({ user_id: FX.user.id, page_id: activePageId, body: body || question || (musicTrackId ? 'Shared a soundtrack' : ''), media_path: (first === null || first === void 0 ? void 0 : first.media_path) || null, media_type: (first === null || first === void 0 ? void 0 : first.media_type) || null, content_type: !uploaded.length ? 'text' : (first === null || first === void 0 ? void 0 : first.media_type) === 'video' ? 'video' : 'image', visibility: visibility, location_label: $('#post-location-label').value.trim() || null }).select('id').single()];
                     case 10:
                         _a = _h.sent(), post = _a.data, error = _a.error;

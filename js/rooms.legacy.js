@@ -343,7 +343,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                         }
                                         _h.label = 3;
                                     case 3:
-                                        roomActionCounts = ((_e = window.FXPostReactions) === null || _e === void 0 ? void 0 : _e.loadRoomCounts(messages.map(function (message) { return message.id; }))) || new Map();
+                                        roomActionCounts = Promise.resolve().then(function () { return (((_e = window.FXPostReactions) === null || _e === void 0 ? void 0 : _e.loadRoomCounts(messages.map(function (message) { return message.id; }))) || new Map()); }).catch(function (reactionError) { console.warn('Room reaction counts are temporarily unavailable.', reactionError); return new Map(); });
                                         return [4 /*yield*/, roomActionCounts];
                                     case 4:
                                         roomCounts = _h.sent();
@@ -355,8 +355,9 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                     case 5:
                                         mediaResult = _h.sent();
                                         if (mediaResult.error) {
-                                            FXStates.fail(host, mediaResult.error, { retry: loadRoomMessages, title: 'Room photos and videos could not be loaded' });
-                                            return [2 /*return*/];
+                                            console.warn('Room media is unavailable; displaying text messages without attachments.', mediaResult.error);
+                                            _h.label = 6;
+                                            return [3 /*break*/, 6];
                                         }
                                         try {
                                             for (_b = __values(mediaResult.data || []), _c = _b.next(); !_c.done; _c = _b.next()) {
@@ -389,7 +390,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                                         created = new Date(message.created_at);
                                                         time = Number.isNaN(created.getTime()) ? '' : created.toLocaleString();
                                                         mediaRows = mediaByMessage.get(message.id) || [];
-                                                        return [4 /*yield*/, Promise.all(mediaRows.map(function (row) { return FX.mediaUrl(row.media_path); }))];
+                                                        return [4 /*yield*/, Promise.all(mediaRows.map(function (row) { return Promise.resolve(FX.mediaUrl(row.media_path)).catch(function (mediaUrlError) { console.warn('A Room attachment could not be signed; keeping the message visible.', mediaUrlError); return ''; }); }))];
                                                     case 1:
                                                         mediaUrls = _b.sent();
                                                         mediaItems = mediaRows.map(function (row, index) { return ({ id: row.id, path: row.media_path, media_path: row.media_path, url: mediaUrls[index], type: row.media_type, name: "room-".concat(message.id, "-").concat(row.sort_order, ".").concat((row.media_path.split('.').pop() || (row.media_type === 'video' ? 'mp4' : 'jpg')).toLowerCase()) }); });
@@ -639,7 +640,12 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                         if ((memberHost === null || memberHost === void 0 ? void 0 : memberHost.dataset.fxHasContent) !== 'true') {
                                             FXStates.loading(memberHost, { title: 'Loading Room members', message: 'Checking your Room access.' });
                                         }
-                                        return [4 /*yield*/, FX.client.rpc('frnxup_room_preview', { p_room_id: roomId })];
+                                        return [4 /*yield*/, FX.client.rpc('frnxup_room_preview', { p_room_id: roomId }).then(function (result) {
+                                                if (!result.error)
+                                                    return result;
+                                                console.warn('Room preview RPC unavailable; trying the member-visible Room record.', result.error);
+                                                return FX.client.from('rooms').select('id,name,description,category,visibility,status,created_by,member_count,created_at').eq('id', roomId).eq('status', 'active').maybeSingle();
+                                            })];
                                     case 1:
                                         _a = _e.sent(), previewRows = _a.data, error = _a.error;
                                         if (error) {
