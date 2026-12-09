@@ -747,10 +747,21 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
     }
     function renderSocialText(value) {
         var text = String(value == null ? '' : value);
-        var escaped = esc(text).replace(/(^|[\s])#([A-Za-z0-9_]{1,64})/g, function (match, prefix, tag) {
-            return prefix + '<a class="fx-hashtag-link" href="/index.html?hashtag=' + encodeURIComponent(tag) + '">#' + tag + '</a>';
-        });
-        return escaped.replace(/\r?\n/g, '<br>');
+        var escaped = esc(text);
+        // Linkify only explicit HTTP(S) URLs. Work on text fragments so URLs
+        // are not accidentally interpreted as hashtags or HTML attributes.
+        var parts = escaped.split(/(https?:\/\/[^\s<]+)/gi);
+        var rendered = parts.map(function (part) {
+            if (/^https?:\/\//i.test(part)) {
+                var trailing = (part.match(/[),.!?;:]+$/) || [''])[0];
+                var href = trailing ? part.slice(0, -trailing.length) : part;
+                return '<a class="fx-hashtag-link fx-post-link" href="' + href + '" target="_blank" rel="noopener noreferrer">' + href + '</a>' + trailing;
+            }
+            return part.replace(/(^|[\s])#([A-Za-z0-9_]{1,64})/g, function (match, prefix, tag) {
+                return prefix + '<a class="fx-hashtag-link" href="/index.html?hashtag=' + encodeURIComponent(tag) + '">#' + tag + '</a>';
+            });
+        }).join('');
+        return rendered.replace(/\r?\n/g, '<br>');
     }
     function locationMarkup(label, lat, lon) {
         if (!label)
