@@ -105,25 +105,50 @@
     var days = Math.floor(hours / 24);
     return 'Starts in ' + days + (days === 1 ? ' day' : ' days');
   }
+  function isEventExpired(row) {
+    var now = Date.now(), stamp = 0;
+    if (row.status === 'ended') {
+      stamp = new Date(row.ended_at || row.updated_at || row.created_at || 0).getTime();
+      return Number.isFinite(stamp) && stamp > 0 && now - stamp >= 24 * 60 * 60 * 1000;
+    }
+    if (row.status === 'cancelled') {
+      stamp = new Date(row.cancelled_at || row.updated_at || row.created_at || 0).getTime();
+      return Number.isFinite(stamp) && stamp > 0 && now - stamp >= 2 * 60 * 60 * 1000;
+    }
+    return false;
+  }
+  function eventStatusLabel(row) {
+    if (row.status === 'live') return 'LIVE NOW';
+    if (row.status === 'ended') return 'ENDED';
+    if (row.status === 'cancelled') return 'CANCELLED';
+    return 'SCHEDULED';
+  }
   function eventState(row) {
-    if (row.status === 'live' && row.stream_id) return 'LIVE NOW';
-    return new Date(row.scheduled_for).getTime() <= Date.now() ? 'STARTING SOON' : 'UPCOMING';
+    if (row.status === 'live') return row.stream_id ? 'The host is broadcasting now' : 'The host is preparing the live room';
+    if (row.status === 'ended') return 'This livestream has ended';
+    if (row.status === 'cancelled') return 'This event was cancelled';
+    return countdown(row.scheduled_for);
   }
   function eventCard(row, image, compact) {
-    var isLive = row.status === 'live' && row.stream_id;
+    var isLive = row.status === 'live';
+    var canJoin = isLive && !!row.stream_id;
+    var isEnded = row.status === 'ended';
     var eventLink = shareUrl(row.id);
-    var state = '<span class="fx-event-card-state' + (isLive ? ' is-live' : '') + '">' + (isLive ? '● LIVE NOW' : 'UPCOMING') + '</span>';
+    var stateClass = isLive ? ' is-live' : isEnded ? ' is-ended' : row.status === 'cancelled' ? ' is-cancelled' : '';
+    var state = '<span class="fx-event-card-state' + stateClass + '">' + esc(eventStatusLabel(row)) + '</span>';
     var cover = image ? '<img src="' + esc(image) + '" alt="' + esc(row.title) + ' event picture" loading="lazy" decoding="async">' : '<div class="fx-event-cover-fallback">FRNXUP LIVE</div>';
     var host = row.host_display_name || 'Frnxup member';
-    var actions = isLive ? '<a class="fx-event-action is-primary" href="' + esc(liveUrl(row.stream_id)) + '">▶ Join Live</a>' : '<a class="fx-event-action is-primary" href="' + esc(eventLink) + '">View event</a>';
-    actions += '<button type="button" class="fx-event-action" data-share-to-feed="' + esc(row.id) + '">Share to Live Feed</button>';
-    actions += '<button type="button" class="fx-event-action is-quiet" data-add-calendar="' + esc(row.id) + '">Add to calendar</button>';
-    return '<article class="fx-event-discovery-card' + (compact ? ' is-compact' : '') + '">' +
-      '<a class="fx-event-discovery-cover" href="' + esc(eventLink) + '" aria-label="View ' + esc(row.title) + '">' + state + cover + '</a>' +
-      '<div class="fx-event-discovery-body"><h3>' + esc(row.title) + '</h3><p class="fx-event-host">Hosted by ' + esc(host) + '</p>' +
-      '<time datetime="' + esc(row.scheduled_for) + '">' + esc(localDate(row.scheduled_for, true)) + '</time>' +
-      '<p class="fx-event-countdown">' + esc(isLive ? 'The host is broadcasting now' : countdown(row.scheduled_for)) + '</p>' +
-      '<div class="fx-event-discovery-actions">' + actions + '</div></div></article>';
+    var primary = canJoin ? '<a class="fx-event-action is-primary" href="' + esc(liveUrl(row.stream_id)) + '">▶ Join Live</a>' : '<a class="fx-event-action is-primary" href="' + esc(eventLink) + '">View details</a>';
+    var actions = primary;
+    if (row.status !== 'cancelled') actions += '<button type="button" class="fx-event-action" data-share-to-feed="' + esc(row.id) + '">Share</button>';
+    if (row.status === 'scheduled') actions += '<button type="button" class="fx-event-action is-quiet" data-add-calendar="' + esc(row.id) + '">Reminder</button>';
+    return '<article class="fx-event-discovery-card' + (compact ? ' is-compact' : '') + (isEnded ? ' is-ended' : '') + '">' +
+      '<a class="fx-event-discovery-open" href="' + esc(eventLink) + '" aria-label="Open details for ' + esc(row.title) + '">' +
+        '<div class="fx-event-discovery-cover">' + state + cover + '</div>' +
+        '<div class="fx-event-discovery-body"><h3>' + esc(row.title) + '</h3><p class="fx-event-host">Hosted by ' + esc(host) + '</p>' +
+        '<time datetime="' + esc(row.scheduled_for) + '">' + esc(localDate(row.scheduled_for, true)) + '</time>' +
+        '<p class="fx-event-countdown">' + esc(eventState(row)) + '</p></div>' +
+      '</a><div class="fx-event-discovery-actions">' + actions + '</div></article>';
   }
   function eventDateMatches(row) {
     var date = new Date(row.scheduled_for), now = new Date();
@@ -133,6 +158,7 @@
     var end;
     if (activeFilter === 'tomorrow') { start.setDate(start.getDate() + 1); end = new Date(start); end.setDate(end.getDate() + 1); }
     else if (activeFilter === 'week') { end = new Date(start); end.setDate(end.getDate() + 7); }
+    else if (activeFilter === 'nextweek') { start.setDate(start.getDate() + 7); end = new Date(start); end.setDate(end.getDate() + 7); }
     else if (activeFilter === 'weekend') {
       var day = start.getDay(), daysUntilSaturday = (6 - day + 7) % 7;
       if (daysUntilSaturday === 0 && now.getHours() >= 20) daysUntilSaturday = 7;
@@ -141,45 +167,57 @@
     }
     return date >= start && date < end;
   }
+  function renderDirectoryEvents() {
+    var query = clean($('fx-live-events-search') && $('fx-live-events-search').value, 80).toLowerCase();
+    var available = directoryEvents.filter(function (row) { return !isEventExpired(row); });
+    var matches = available.filter(function (row) {
+      var text = (String(row.title || '') + ' ' + String(row.host_display_name || '')).toLowerCase();
+      return (!query || text.indexOf(query) >= 0);
+    });
+    var upcoming = matches.filter(function (row) { return row.status === 'scheduled' || row.status === 'live'; }).filter(eventDateMatches);
+    upcoming.sort(function (a, b) {
+      if (a.status !== b.status) return a.status === 'live' ? -1 : 1;
+      return new Date(a.scheduled_for).getTime() - new Date(b.scheduled_for).getTime();
+    });
+    var ended = matches.filter(function (row) { return row.status === 'ended'; });
+    ended.sort(function (a, b) { return new Date(b.ended_at || b.updated_at || b.scheduled_for).getTime() - new Date(a.ended_at || a.updated_at || a.scheduled_for).getTime(); });
+    var suggested = upcoming.filter(function (row) { return !FX.user || row.host_user_id !== FX.user.id; }).slice(0, 8);
+    if (!suggested.length) suggested = upcoming.slice(0, 5);
+    var daily = upcoming.slice().sort(function (a, b) { return new Date(b.created_at || b.scheduled_for).getTime() - new Date(a.created_at || a.scheduled_for).getTime(); }).slice(0, 8);
+    return Promise.all([
+      renderEventCards($('fx-live-events-upcoming'), upcoming, false),
+      renderEventCards($('fx-live-events-ended'), ended, true),
+      renderEventCards($('fx-live-events-suggested'), suggested, true),
+      renderEventCards($('fx-live-events-daily'), daily, true)
+    ]).then(function () {
+      var endedSection = $('fx-live-events-ended-section'), suggestedSection = $('fx-live-events-suggested-section'), dailySection = $('fx-live-events-daily-section');
+      if (endedSection) endedSection.hidden = !ended.length;
+      if (suggestedSection) suggestedSection.hidden = !suggested.length;
+      if (dailySection) dailySection.hidden = !daily.length;
+    });
+  }
   function renderEventCards(host, rows, compact) {
     if (!host) return Promise.resolve();
     if (!rows.length) {
-      host.innerHTML = compact ? '<div class="fx-events-empty-compact">No additional events to recommend yet.</div>' : '<div class="fx-events-empty"><b>You don\'t have any upcoming events.</b><span>When a Frnxup member schedules a livestream, it will appear here. You can be the first to create one.</span><button type="button" class="fx-schedule-primary" data-live-events-tab="create">＋ Create a live event</button></div>';
+      host.innerHTML = compact ? '<div class="fx-events-empty-compact">No events to show here yet.</div>' : '<div class="fx-events-empty"><b>You don\'t have any upcoming events.</b><span>When a Frnxup member schedules a livestream, it will appear here. You can be the first to create one.</span><button type="button" class="fx-schedule-primary" data-live-events-tab="create">＋ Create a live event</button></div>';
       return Promise.resolve();
     }
     return Promise.all(rows.map(function (row) {
       return FX.mediaUrl(row.cover_path).catch(function () { return ''; }).then(function (image) { return eventCard(row, image, compact); });
     })).then(function (cards) { host.innerHTML = cards.join(''); });
   }
-  function renderDirectoryEvents() {
-    var query = clean($('fx-live-events-search') && $('fx-live-events-search').value, 80).toLowerCase();
-    var filtered = directoryEvents.filter(function (row) {
-      var text = (String(row.title || '') + ' ' + String(row.host_display_name || '')).toLowerCase();
-      return (!query || text.indexOf(query) >= 0) && eventDateMatches(row);
-    });
-    filtered.sort(function (a, b) {
-      if (a.status !== b.status) return a.status === 'live' ? -1 : 1;
-      return new Date(a.scheduled_for).getTime() - new Date(b.scheduled_for).getTime();
-    });
-    var suggested = filtered.filter(function (row) { return !FX.user || row.host_user_id !== FX.user.id; }).slice(0, 8);
-    if (!suggested.length) suggested = filtered.slice(0, 4);
-    return Promise.all([renderEventCards($('fx-live-events-upcoming'), filtered, false), renderEventCards($('fx-live-events-suggested'), suggested, true)]).then(function () {
-      var section = $('fx-live-events-suggested-section');
-      if (section) section.hidden = !suggested.length;
-    });
-  }
   function loadDirectoryEvents() {
     var host = $('fx-live-events-upcoming');
     if (!host || !FX.client) return Promise.resolve();
     if (!directoryEvents.length) host.innerHTML = '<div class="fx-events-loading">Loading upcoming Frnxup Live events…</div>';
     return FX.client.from('frnxup_live_events')
-      .select('id,host_user_id,host_display_name,title,cover_path,scheduled_for,timezone,status,stream_id,created_at')
-      .in('status', ['scheduled', 'live'])
+      .select('id,host_user_id,host_display_name,title,cover_path,scheduled_for,timezone,status,stream_id,created_at,updated_at,actual_started_at,ended_at,cancelled_at')
+      .in('status', ['scheduled', 'live', 'ended'])
       .order('scheduled_for', { ascending: true })
-      .limit(80)
+      .limit(120)
       .then(function (result) {
         if (result.error) throw result.error;
-        directoryEvents = result.data || [];
+        directoryEvents = (result.data || []).filter(function (row) { return !isEventExpired(row); });
         return renderDirectoryEvents();
       })
       .catch(function (error) {
@@ -216,14 +254,15 @@
     var isLive = event.status === 'live' && event.stream_id;
     var coverPromise = event.cover_path ? FX.mediaUrl(event.cover_path).catch(function () { return ''; }) : Promise.resolve('');
     return coverPromise.then(function (cover) {
-      var stateLabel = isLive ? '● LIVE NOW' : event.status === 'ended' ? 'ENDED' : event.status === 'cancelled' ? 'CANCELLED' : eventState(event);
+      var stateLabel = event.status === 'live' ? '● LIVE NOW' : event.status === 'ended' ? 'ENDED' : event.status === 'cancelled' ? 'CANCELLED' : 'SCHEDULED';
       var action = isLive ? '<a class="fx-schedule-primary" href="' + esc(liveUrl(event.stream_id)) + '">▶ Join Live now</a>' : (isOwner && event.status === 'scheduled' ? '<a class="fx-schedule-primary" href="/Live/index.html?start=1&amp;event=' + encodeURIComponent(event.id) + '">Start this Live</a>' : '');
-      var waitMessage = isLive ? 'The host is broadcasting now. Tap Join Live to enter the stream.' : event.status === 'scheduled' ? (new Date(event.scheduled_for).getTime() <= Date.now() ? 'The scheduled time has arrived. The Join Live button will appear as soon as the host starts broadcasting.' : 'This event is listed in Frnxup Live Events. Share it to the Live Feed to invite more people.') : event.status === 'ended' ? 'This livestream has ended. A replay is not available yet.' : 'The host cancelled this scheduled event.';
-      var html = '<span class="fx-schedule-status-pill ' + (isLive ? 'is-live' : '') + '">' + esc(stateLabel) + '</span>';
+      var waitMessage = isLive ? 'The host is broadcasting now. Tap Join Live to enter the stream.' : event.status === 'live' ? 'The host is preparing the live room. Refresh this event in a moment.' : event.status === 'scheduled' ? (new Date(event.scheduled_for).getTime() <= Date.now() ? 'The scheduled time has arrived. Join Live will appear as soon as the host starts broadcasting.' : 'This event is scheduled. Share it with your Frnxup community.') : event.status === 'ended' ? 'This livestream has ended. Event details will remain available for 24 hours after it ended.' : 'The host cancelled this scheduled event. It will be automatically removed after 2 hours.';
+      var pillClass = event.status === 'live' ? 'is-live' : event.status === 'ended' ? 'is-ended' : event.status === 'cancelled' ? 'is-cancelled' : 'is-scheduled';
+      var html = '<span class="fx-schedule-status-pill ' + pillClass + '">' + esc(stateLabel) + '</span>';
       if (cover) html += '<img class="fx-schedule-detail-cover" src="' + esc(cover) + '" alt="' + esc(event.title) + ' cover">';
       else html += '<div class="fx-schedule-detail-cover-fallback">FRNXUP LIVE</div>';
       html += '<div><h2 class="fx-schedule-title">' + esc(event.title) + '</h2><div class="fx-schedule-detail-meta"><span>By ' + esc(event.host_display_name || 'Frnxup member') + '</span><span>' + esc(localDate(event.scheduled_for)) + '</span><span>' + esc(event.timezone || 'Local time') + '</span></div></div>';
-      html += '<p class="fx-schedule-detail-copy">' + esc(waitMessage) + '</p><div class="fx-schedule-detail-actions">' + action + (event.status !== 'cancelled' ? '<button type="button" class="fx-schedule-primary" data-share-to-feed="' + esc(event.id) + '">Share to Live Feed</button>' : '') + '<button type="button" class="fx-schedule-secondary" data-add-calendar="' + esc(event.id) + '">Add to calendar</button>' + (isOwner && event.status === 'scheduled' ? '<button type="button" class="fx-schedule-secondary" id="fx-schedule-edit-inline">Edit / reschedule</button><button type="button" class="fx-schedule-secondary" id="fx-schedule-cancel-inline">Cancel event</button>' : '') + '<a class="fx-schedule-secondary" href="/Live/frnxup-live-events.html">Frnxup Live Events</a></div>';
+      html += '<p class="fx-schedule-detail-copy">' + esc(waitMessage) + '</p><div class="fx-schedule-detail-actions">' + action + (event.status !== 'cancelled' ? '<button type="button" class="fx-schedule-primary" data-share-to-feed="' + esc(event.id) + '">Share to Live Feed</button>' : '') + (event.status === 'scheduled' ? '<button type="button" class="fx-schedule-secondary" data-add-calendar="' + esc(event.id) + '">Add to calendar</button>' : '') + (isOwner && event.status === 'scheduled' ? '<button type="button" class="fx-schedule-secondary" id="fx-schedule-edit-inline">Edit / reschedule</button><button type="button" class="fx-schedule-secondary" id="fx-schedule-cancel-inline">Cancel event</button>' : '') + (isOwner && event.status !== 'live' ? '<button type="button" class="fx-schedule-danger" data-event-delete="' + esc(event.id) + '">Delete event</button>' : '') + '<a class="fx-schedule-secondary" href="/Live/frnxup-live-events.html">Frnxup Live Events</a></div>';
       $('fx-schedule-detail-content').innerHTML = html;
       if ($('fx-schedule-share-box')) $('fx-schedule-share-box').hidden = false;
       openShareBox(shareUrl(event.id));
@@ -234,7 +273,7 @@
   function loadEvent(id) {
     return FX.client.from('frnxup_live_events').select('*').eq('id', id).maybeSingle().then(function (result) {
       if (result.error) throw result.error;
-      if (!result.data) throw new Error('This Frnxup event could not be found. It may have been removed.');
+      if (!result.data || isEventExpired(result.data)) throw new Error('This Frnxup event is no longer available because its retention period has ended.');
       return renderEvent(result.data);
     }).catch(function (error) {
       $('fx-schedule-detail-content').innerHTML = '<p class="fx-schedule-detail-copy">' + esc(error && error.message || 'Could not load this event.') + '</p><a class="fx-schedule-secondary" href="/Live/frnxup-live-events.html">Back to Frnxup Live Events</a>';
@@ -253,14 +292,15 @@
     return Promise.all(rows.map(function (row) { return FX.mediaUrl(row.cover_path).catch(function () { return ''; }).then(function (image) { return { row: row, image: image }; }); })).then(function (items) {
       var byId = {}; items.forEach(function (item) { byId[item.row.id] = item; });
       function card(row, isHistory) {
-        var item = byId[row.id] || { image: '' }, live = row.status === 'live' && row.stream_id;
-        var statusLabel = live ? 'LIVE NOW' : row.status === 'ended' ? 'ENDED' : row.status === 'cancelled' ? 'CANCELLED' : 'UPCOMING';
+        var item = byId[row.id] || { image: '' }, live = row.status === 'live' && row.stream_id, liveStatus = row.status === 'live';
+        var statusLabel = liveStatus ? 'LIVE NOW' : row.status === 'ended' ? 'ENDED' : row.status === 'cancelled' ? 'CANCELLED' : 'SCHEDULED';
         var image = item.image ? '<img src="' + esc(item.image) + '" alt="' + esc(row.title) + ' event picture" loading="lazy">' : '<span class="fx-owned-event-cover-fallback">FRNXUP LIVE</span>';
-        var actions = live ? '<a href="' + esc(liveUrl(row.stream_id)) + '">Open live</a>' : '';
+        var actions = live ? '<a href="' + esc(liveUrl(row.stream_id)) + '">Open live</a>' : liveStatus ? '<span class="fx-owned-event-live-wait">Live room preparing</span>' : '';
         if (row.status === 'scheduled') actions += '<button type="button" data-event-edit="' + esc(row.id) + '">Edit / reschedule</button><button type="button" class="danger" data-event-cancel="' + esc(row.id) + '">Cancel event</button>';
         if (row.status !== 'cancelled') actions += '<button type="button" data-share-to-feed="' + esc(row.id) + '">Share to Live Feed</button>';
         actions += '<a href="' + esc(shareUrl(row.id)) + '">View details</a>';
-        var extra = isHistory ? '<span class="fx-owned-event-history-note">' + (row.status === 'ended' ? 'This livestream has ended. Event details are saved.' : 'This event was cancelled. Event details are saved.') + '</span>' : '';
+        if (!liveStatus) actions += '<button type="button" class="danger" data-event-delete="' + esc(row.id) + '">Delete event</button>';  
+        var extra = isHistory ? '<span class="fx-owned-event-history-note">' + (row.status === 'ended' ? 'Automatically removed 24 hours after ending.' : 'Automatically removed 2 hours after cancellation.') + '</span>' : ''; 
         return '<article class="fx-owned-event-card' + (isHistory ? ' is-history' : '') + '"><div class="fx-owned-event-cover">' + image + '<span class="fx-owned-event-state ' + (live ? 'live' : isHistory ? 'history' : '') + '">' + statusLabel + '</span></div><div class="fx-owned-event-body"><h3 class="fx-owned-event-title">' + esc(row.title) + '</h3><time class="fx-owned-event-date">' + esc(localDate(row.scheduled_for)) + '</time>' + extra + '<div class="fx-owned-event-actions">' + actions + '</div></div></article>';
       }
       var activeHtml = upcomingRows.length ? upcomingRows.map(function (row) { return card(row, false); }).join('') : '<div class="fx-owned-events-empty">No upcoming or live events. Create a new event whenever you are ready.</div>';
@@ -272,9 +312,9 @@
     var host = $('fx-schedule-owned-events');
     if (!host || !FX.user) return Promise.resolve();
     host.innerHTML = '<div class="fx-schedule-loading">Loading your saved events…</div>';
-    return FX.client.from('frnxup_live_events').select('id,host_user_id,host_display_name,title,cover_path,scheduled_for,timezone,status,stream_id,created_at,updated_at,actual_started_at,ended_at').eq('host_user_id', FX.user.id).order('created_at', { ascending: false }).limit(80).then(function (result) {
+    return FX.client.from('frnxup_live_events').select('id,host_user_id,host_display_name,title,cover_path,scheduled_for,timezone,status,stream_id,created_at,updated_at,actual_started_at,ended_at,cancelled_at').eq('host_user_id', FX.user.id).order('created_at', { ascending: false }).limit(120).then(function (result) {
       if (result.error) throw result.error;
-      return renderOwnedEvents(result.data || []);
+      return renderOwnedEvents((result.data || []).filter(function (row) { return !isEventExpired(row); }));
     }).catch(function (error) { host.innerHTML = '<div class="fx-owned-events-empty">Your saved events could not be loaded. ' + esc(error && error.message || 'Check your connection and Supabase event-table setup.') + '</div>'; });
   }
   function startEditEvent(id) {
@@ -299,13 +339,43 @@
     }).catch(function (error) { FX.toast(error && error.message || 'This event could not be opened for editing.'); });
   }
   function cancelManagedEvent(id) {
-    if (!id || !window.confirm('Cancel this scheduled Frnxup Live event? It will no longer appear among upcoming events, but it will remain in your saved history.')) return;
-    FX.client.from('frnxup_live_events').update({ status: 'cancelled' }).eq('id', id).eq('host_user_id', FX.user.id).eq('status', 'scheduled').select('id').maybeSingle().then(function (result) {
+    if (!id || !window.confirm('Cancel this scheduled Frnxup Live event? It will remain in Your events for 2 hours, then be automatically deleted.')) return;
+    FX.client.from('frnxup_live_events').update({ status: 'cancelled' }).eq('id', id).eq('host_user_id', FX.user.id).eq('status', 'scheduled').select('*').maybeSingle().then(function (result) {
       if (result.error) throw result.error;
       if (!result.data) throw new Error('This event was not updated. Refresh your events and try again.');
-      FX.toast('Your event has been cancelled. It remains in Saved event history.');
+      if (currentEvent && currentEvent.id === id) renderEvent(result.data);
+      FX.toast('Your event has been cancelled. It will be automatically deleted after 2 hours.');
       return Promise.all([loadOwnedEvents(), loadDirectoryEvents()]);
     }).catch(function (error) { FX.toast(error && error.message || 'The event could not be cancelled.'); });
+  }
+  function deleteManagedEvent(id, button) {
+    if (!id || !FX.user || !FX.client) return;
+    if (!window.confirm('Delete this Frnxup event permanently? This cannot be undone.')) return;
+    if (button) { button.disabled = true; button.textContent = 'Deleting…'; }
+    var cached = directoryEvents.filter(function (row) { return row.id === id; })[0] || (currentEvent && currentEvent.id === id ? currentEvent : null);
+    var fetchRow = cached ? Promise.resolve(cached) : FX.client.from('frnxup_live_events').select('id,host_user_id,status,cover_path').eq('id', id).eq('host_user_id', FX.user.id).maybeSingle().then(function (result) { if (result.error) throw result.error; return result.data; });
+    fetchRow.then(function (row) {
+      if (!row) throw new Error('This event is already deleted or is no longer available.');
+      if (row.host_user_id !== FX.user.id) throw new Error('You can only delete your own events.');
+      if (row.status === 'live') throw new Error('End the live broadcast before deleting its event.');
+      return FX.client.from('frnxup_live_events').delete().eq('id', id).eq('host_user_id', FX.user.id).neq('status', 'live').select('id,cover_path').maybeSingle().then(function (result) {
+        if (result.error) throw result.error;
+        if (!result.data) throw new Error('The event was not deleted. Refresh your events and try again.');
+        var cover = result.data.cover_path || row.cover_path;
+        if (cover) FX.client.storage.from('frnxup-media').remove([cover]).catch(function () {});
+        directoryEvents = directoryEvents.filter(function (item) { return item.id !== id; });
+        if (currentEvent && currentEvent.id === id) {
+          currentEvent = null;
+          history.replaceState({}, document.title, '/Live/frnxup-live-events.html?mine=1');
+          setTab('mine', false);
+        }
+        FX.toast('The event has been deleted.');
+        return Promise.all([loadDirectoryEvents(), loadOwnedEvents()]);
+      });
+    }).catch(function (error) {
+      if (button) { button.disabled = false; button.textContent = 'Delete event'; }
+      FX.toast(error && error.message || 'The event could not be deleted.');
+    });
   }
   function setupDateInput() {
     var input = $('fx-schedule-date');
@@ -368,6 +438,8 @@
         Array.prototype.forEach.call(document.querySelectorAll('[data-live-events-filter]'), function (item) { item.classList.toggle('is-active', item === filter); });
         renderDirectoryEvents(); return;
       }
+      var removeEvent = event.target.closest ? event.target.closest('[data-event-delete]') : null;
+      if (removeEvent) { deleteManagedEvent(removeEvent.getAttribute('data-event-delete'), removeEvent); return; }
       var share = event.target.closest ? event.target.closest('[data-share-to-feed]') : null;
       if (share) { shareToFeed(share.getAttribute('data-share-to-feed'), share); return; }
       var calendar = event.target.closest ? event.target.closest('[data-add-calendar]') : null;
