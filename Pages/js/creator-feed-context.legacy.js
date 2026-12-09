@@ -69,6 +69,10 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                             location.replace('/Pages/index.html?choose=1');
                             throw new Error('This Page is not attached to your account. Choose one of your own Pages.');
                         }
+                        // Keep the current Page as the active posting identity for every
+                        // composer opened from this Creator feed.
+                        if (FX.setActivePage)
+                            FX.setActivePage(result.data.id);
                         window.FXCreatorPage = result.data;
                         window.FXCreatorAvatarUrl = '';
                         if (!result.data.avatar_path) return [3 /*break*/, 6];
