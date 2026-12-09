@@ -420,3 +420,18 @@ html.fx-no-flex-gap .fx-sidebar-auth > * + *{margin-left:12px !important;margin-
 /* Sidebar badge for the dedicated Frnxup Live Events destination. */
 .fx-sidebar-new-badge{margin-left:auto;padding:3px 6px;border-radius:20px;background:#efe0fb;color:#7132a9;font-size:8px;font-weight:950;letter-spacing:.05em}
 .dark .fx-sidebar-new-badge{background:#382447;color:#e5c7f8}
+
+
+/* Featured Frnxup Live Events destination: keep it prominent at the top of the drawer. */
+.fx-sidebar-featured-group{margin:8px 0 12px;padding:7px;border:1px solid #e5d5f2;border-radius:15px;background:linear-gradient(135deg,#fbf7ff 0%,#f1e7fb 100%);gap:5px}
+.fx-sidebar-featured-group > small{display:block;padding:0 8px 3px 41px;color:#786587;font-size:10px;line-height:1.35;font-weight:650}
+.fx-sidebar-link.fx-sidebar-live-events-link{min-height:46px;padding:9px 10px;border-radius:10px;background:rgba(255,255,255,.8);border-color:#e5d5f2;color:#4f2b70 !important;font-weight:850}
+.fx-sidebar-link.fx-sidebar-live-events-link > svg{stroke:#8750b5;width:21px;height:21px}
+.fx-sidebar-link.fx-sidebar-live-events-link > span:nth-of-type(1){flex:1 1 auto}
+.fx-sidebar-link.fx-sidebar-live-events-link > .fx-sidebar-new-badge{flex:0 0 auto;margin-left:auto}
+.fx-sidebar-link.fx-sidebar-live-events-link:hover,.fx-sidebar-link.fx-sidebar-live-events-link:focus-visible,.fx-sidebar-link.fx-sidebar-live-events-link.is-active{background:#eadcf7;border-color:#cdb2e8;color:#452064 !important}
+.dark .fx-sidebar-featured-group{background:linear-gradient(135deg,#292033 0%,#33223f 100%);border-color:#554064}
+.dark .fx-sidebar-featured-group > small{color:#c1afd1}
+.dark .fx-sidebar-link.fx-sidebar-live-events-link{background:#241b2d;border-color:#554064;color:#eadcf8 !important}
+.dark .fx-sidebar-link.fx-sidebar-live-events-link > svg{stroke:#c39ae5}
+.dark .fx-sidebar-link.fx-sidebar-live-events-link:hover,.dark .fx-sidebar-link.fx-sidebar-live-events-link:focus-visible,.dark .fx-sidebar-link.fx-sidebar-live-events-link.is-active{background:#3c2a4b;border-color:#75558e;color:#fff !important}
