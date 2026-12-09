@@ -130,7 +130,9 @@
     $('#page-avatar-fallback').hidden = !!avatarUrl;
     $('#page-avatar-fallback').textContent = (page.name || 'F').slice(0, 1).toUpperCase();
     avatar.onerror = () => { avatar.hidden = true; $('#page-avatar-fallback').hidden = false; };
-    $('#page-composer-avatar').textContent = (page.name || 'F').slice(0, 1).toUpperCase();
+    const pageAvatarMarkup = avatarUrl ? `<img src="${FX.esc(avatarUrl)}" alt="${FX.esc(page.name || 'Page')} profile picture" loading="eager">` : (page.name || 'F').slice(0, 1).toUpperCase();
+    const composerAvatar = $('#page-composer-avatar');
+    if (composerAvatar) composerAvatar.innerHTML = pageAvatarMarkup;
   }
 
   function renderPageDetails() {

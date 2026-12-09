@@ -256,7 +256,7 @@ var __values = (this && this.__values) || function(o) {
     }
     function loadPageImages() {
         return __awaiter(this, void 0, void 0, function () {
-            var _a, coverUrl, avatarUrl, cover, coverPlaceholder, avatar;
+            var _a, coverUrl, avatarUrl, cover, coverPlaceholder, avatar, pageAvatarMarkup, composerAvatar, modalAvatar;
             return __generator(this, function (_b) {
                 switch (_b.label) {
                     case 0: return [4 /*yield*/, Promise.all([
@@ -278,9 +278,13 @@ var __values = (this && this.__values) || function(o) {
                         $('#page-avatar-fallback').hidden = !!avatarUrl;
                         $('#page-avatar-fallback').textContent = (page.name || 'F').slice(0, 1).toUpperCase();
                         avatar.onerror = function () { avatar.hidden = true; $('#page-avatar-fallback').hidden = false; };
-                        $('#page-composer-avatar').textContent = (page.name || 'F').slice(0, 1).toUpperCase();
-                        if ($('#page-post-modal-avatar'))
-                            $('#page-post-modal-avatar').textContent = (page.name || 'F').slice(0, 1).toUpperCase();
+                        pageAvatarMarkup = avatarUrl ? "<img src=\"".concat(FX.esc(avatarUrl), "\" alt=\"").concat(FX.esc(page.name || 'Page'), " profile picture\" loading=\"eager\">") : (page.name || 'F').slice(0, 1).toUpperCase();
+                        composerAvatar = $('#page-composer-avatar');
+                        if (composerAvatar)
+                            composerAvatar.innerHTML = pageAvatarMarkup;
+                        modalAvatar = $('#page-post-modal-avatar');
+                        if (modalAvatar)
+                            modalAvatar.innerHTML = pageAvatarMarkup;
                         if ($('#page-post-author-name'))
                             $('#page-post-author-name').textContent = page.name || 'Your Page';
                         return [2 /*return*/];
@@ -656,9 +660,9 @@ var __values = (this && this.__values) || function(o) {
                         postCache = new Map(filtered.map(function (post) { return [post.id, post]; }));
                         return [4 /*yield*/, Promise.all(filtered.map(function (post) { return __awaiter(_this, void 0, void 0, function () {
                                 var items, mention, mentionProfile, authorName, avatarUrl, _a, avatar, fallback, mediaFlow, _b, gallery, badgeDestination, authorBadge, meta, ownPost, reactions, ownReaction, engagement, visibleEngagement;
-                                var _c, _d, _e, _f, _g;
-                                return __generator(this, function (_h) {
-                                    switch (_h.label) {
+                                var _c, _d, _e, _f;
+                                return __generator(this, function (_g) {
+                                    switch (_g.label) {
                                         case 0:
                                             items = post.media.filter(function (item) {
                                                 if (filter === 'photos')
@@ -680,11 +684,11 @@ var __values = (this && this.__values) || function(o) {
                                             if (!(mention && mentionProfile.avatar_path)) return [3 /*break*/, 2];
                                             return [4 /*yield*/, FX.mediaUrl(mentionProfile.avatar_path)];
                                         case 1:
-                                            _a = _h.sent();
+                                            _a = _g.sent();
                                             return [3 /*break*/, 3];
                                         case 2:
                                             _a = (mention ? '' : pageAvatarUrl);
-                                            _h.label = 3;
+                                            _g.label = 3;
                                         case 3:
                                             avatarUrl = _a;
                                             avatar = avatarUrl
@@ -696,11 +700,11 @@ var __values = (this && this.__values) || function(o) {
                                             if (!(items.length > 1 && window.FXPostMediaInteractions)) return [3 /*break*/, 5];
                                             return [4 /*yield*/, window.FXPostMediaInteractions.render(items, { scope: 'post', parentId: post.id, title: 'Page photos and videos', hideTileActions: true })];
                                         case 4:
-                                            _b = _h.sent();
+                                            _b = _g.sent();
                                             return [3 /*break*/, 6];
                                         case 5:
                                             _b = '';
-                                            _h.label = 6;
+                                            _g.label = 6;
                                         case 6:
                                             mediaFlow = _b;
                                             gallery = mediaFlow || ((_c = window.FXMediaTools) === null || _c === void 0 ? void 0 : _c.collage(items, "frnxup-page-post-".concat(post.id), 'Page media')) || fallback;
@@ -1662,64 +1666,6 @@ var __values = (this && this.__values) || function(o) {
             }
         });
     }
-    function loadPageStories() {
-        return __awaiter(this, void 0, void 0, function () {
-            var host, result, stories, urls, cards, index, openViewer;
-            var _this = this;
-            return __generator(this, function (_a) {
-                switch (_a.label) {
-                    case 0:
-                        host = $('#page-story-items');
-                        if (!host || !FX.client || !page) return [2 /*return*/];
-                        return [4 /*yield*/, FX.client.from('frnxup_page_stories').select('id,caption,media_path,media_type,background_color,background_photo,music_track_id,created_at,expires_at,visibility').eq('page_id', page.id).gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(20)];
-                    case 1:
-                        result = _a.sent();
-                        if (result.error) { host.innerHTML = '<small class="fx-page-story-empty">Page stories are temporarily unavailable.</small>'; return [2 /*return*/]; }
-                        stories = result.data || [];
-                        host.innerHTML = '';
-                        if (!stories.length) { $('#page-story-rail').hidden = true; return [2 /*return*/]; }
-                        return [4 /*yield*/, Promise.all(stories.map(function (story) { return story.media_path ? FX.mediaUrl(story.media_path) : Promise.resolve(''); }))];
-                    case 2:
-                        urls = _a.sent();
-                        cards = stories.map(function (story, storyIndex) {
-                            var bg = story.background_color && /^(#([0-9a-f]{3,8})|linear-gradient\(.+\))$/i.test(story.background_color) ? story.background_color : '#8D65B5';
-                            var style = urls[storyIndex] && story.media_type === 'image' ? 'background-image:linear-gradient(0deg,#160D20CC,transparent 65%),url("' + urls[storyIndex].replace(/"/g, '%22') + '")' : 'background:' + bg;
-                            var preview = story.media_type === 'video' ? '<span class="fx-page-story-play">▶</span>' : (story.caption ? '<span class="fx-page-story-caption">' + esc(story.caption) + '</span>' : '<span class="fx-page-story-caption">Page story</span>');
-                            return '<button type="button" class="fx-page-story-card" data-page-story-index="' + storyIndex + '" style="' + style + '">' + preview + '<small>' + esc(FX.relative(story.created_at)) + '</small></button>';
-                        });
-                        host.innerHTML = cards.join('');
-                        $('#page-story-rail').hidden = false;
-                        index = 0;
-                        openViewer = function () { return __awaiter(_this, void 0, void 0, function () {
-                            var story, url, modal, bg, media, body, music, photoBackground, contentStyle;
-                            return __generator(this, function (_b) {
-                                switch (_b.label) {
-                                    case 0:
-                                        story = stories[index]; url = urls[index] || '';
-                                        modal = document.querySelector('.fx-story-viewer');
-                                        if (!modal) { modal = document.createElement('div'); modal.className = 'fx-story-viewer'; document.body.append(modal); }
-                                        bg = story.background_color && /^(#([0-9a-f]{3,8})|linear-gradient\(.+\))$/i.test(story.background_color) ? story.background_color : '#24172F';
-                                        photoBackground = !!(story.background_photo && url && story.media_type === 'image'),
-                                            contentStyle = photoBackground ? 'background:' + esc(bg) + ';background-image:linear-gradient(180deg,#10091A44,#10091A66),url("' + esc(url).replace(/"/g,'%22') + '");background-size:cover;background-position:center;min-height:min(68vh,620px)' : 'background:' + esc(bg);
-                                        media = url && !photoBackground ? (story.media_type === 'video' ? '<video src="' + esc(url) + '" controls autoplay playsinline></video>' : '<img src="' + esc(url) + '" alt="Page story">') : '';
-                                        body = story.caption ? '<p>' + esc(story.caption) + '</p>' : '';
-                                        music = story.music_track_id ? '<div class="fx-story-attached-music"><button type="button" data-fx-track-play="' + esc(story.music_track_id) + '">🔊</button><span>Frnxup Music Library</span></div>' : '';
-                                        modal.innerHTML = '<section class="fx-story-panel"><header><b>' + esc(page.name || 'Frnxup Page') + '</b><small>' + esc(FX.relative(story.created_at)) + '</small><button class="fx-story-close" type="button">×</button></header><div class="fx-story-content" style="' + contentStyle + '">' + body + media + music + '</div><footer><span>' + (index + 1) + ' / ' + stories.length + '</span>' + (url ? '<button type="button" class="fx-story-save">↓ Save to device</button>' : '') + '<button type="button" class="fx-story-prev" ' + (index === 0 ? 'disabled' : '') + '>Previous</button><button type="button" class="fx-story-next" ' + (index >= stories.length - 1 ? 'disabled' : '') + '>Next</button></footer><small class="fx-story-expiry">Expires ' + esc(FX.time(story.expires_at)) + '</small></section>';
-                                        modal.classList.add('open');
-                                        modal.querySelector('.fx-story-close').onclick = function () { modal.classList.remove('open'); };
-                                        modal.querySelector('.fx-story-prev').onclick = function () { if (index > 0) { index--; openViewer(); } };
-                                        modal.querySelector('.fx-story-next').onclick = function () { if (index < stories.length - 1) { index++; openViewer(); } };
-                                        if (modal.querySelector('.fx-story-save')) modal.querySelector('.fx-story-save').onclick = function () { if (window.FXMediaTools) FXMediaTools.save(url, 'frnxup-page-story-' + story.id); };
-                                        return [2 /*return*/];
-                                }
-                            });
-                        }); };
-                        host.onclick = function (event) { var card = event.target.closest('[data-page-story-index]'); if (!card) return; index = Number(card.getAttribute('data-page-story-index')) || 0; openViewer(); };
-                        return [2 /*return*/];
-                }
-            });
-        });
-    }
     function bindActions() {
         var _this = this;
         var _a;
@@ -1727,8 +1673,6 @@ var __values = (this && this.__values) || function(o) {
         $('#page-share-button').addEventListener('click', sharePage);
         $('#page-create-post-button').addEventListener('click', openPostModal);
         $('#page-composer-open').addEventListener('click', openPostModal);
-        var pageStoryButton = $('#page-add-story-button');
-        if (pageStoryButton) pageStoryButton.addEventListener('click', function () { if (window.FXStoryCreator) FXStoryCreator.openPage({ id: page.id, name: page.name }); else showToast('Story creator is still loading. Refresh and try again.'); });
         (_a = $('#add-poll-option')) === null || _a === void 0 ? void 0 : _a.addEventListener('click', function () { var fields = document.querySelectorAll('#page-post-form .poll-option'); if (fields.length >= 6)
             return showToast('A poll can have up to six options.'); var input = document.createElement('input'); input.className = 'poll-option'; input.maxLength = 80; input.placeholder = "Option ".concat(fields.length + 1); $('#poll-options').append(input); });
         $('#page-edit-button').addEventListener('click', openEditPage);
@@ -1850,7 +1794,6 @@ var __values = (this && this.__values) || function(o) {
                         updatePrimaryControls();
                         bindActions();
                         bindTabs();
-                        loadPageStories().catch(function () { });
                         supportTask = loadSupportState().catch(function (error) {
                             showToast(error.message || 'Your Page support status could not be checked.');
                             updateSupportButton();

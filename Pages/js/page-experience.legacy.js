@@ -252,7 +252,7 @@ var __values = (this && this.__values) || function(o) {
     }
     function loadPageImages() {
         return __awaiter(this, void 0, void 0, function () {
-            var _a, coverUrl, avatarUrl, cover, coverPlaceholder, avatar;
+            var _a, coverUrl, avatarUrl, cover, coverPlaceholder, avatar, pageAvatarMarkup, composerAvatar;
             return __generator(this, function (_b) {
                 switch (_b.label) {
                     case 0: return [4 /*yield*/, Promise.all([
@@ -274,7 +274,10 @@ var __values = (this && this.__values) || function(o) {
                         $('#page-avatar-fallback').hidden = !!avatarUrl;
                         $('#page-avatar-fallback').textContent = (page.name || 'F').slice(0, 1).toUpperCase();
                         avatar.onerror = function () { avatar.hidden = true; $('#page-avatar-fallback').hidden = false; };
-                        $('#page-composer-avatar').textContent = (page.name || 'F').slice(0, 1).toUpperCase();
+                        pageAvatarMarkup = avatarUrl ? "<img src=\"".concat(FX.esc(avatarUrl), "\" alt=\"").concat(FX.esc(page.name || 'Page'), " profile picture\" loading=\"eager\">") : (page.name || 'F').slice(0, 1).toUpperCase();
+                        composerAvatar = $('#page-composer-avatar');
+                        if (composerAvatar)
+                            composerAvatar.innerHTML = pageAvatarMarkup;
                         return [2 /*return*/];
                 }
             });
