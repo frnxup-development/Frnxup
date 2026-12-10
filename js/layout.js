@@ -66,6 +66,7 @@
     pages: '<path d="M4 10h16v10H4z"/><path d="m3 10 1.5-6h15L21 10"/><path d="M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M9 20v-5h6v5"/>',
     memory: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 3.1-.2-.1a1.7 1.7 0 0 0-1.8.2l-.2.1h-3.6l-.1-.2a1.7 1.7 0 0 0-1.5-1l-.2-.1-1.8-3.1.1-.2a1.7 1.7 0 0 0 .1-1.8l-.1-.2v-3.6l.2-.1a1.7 1.7 0 0 0 1-1.5l.1-.2 3.1-1.8.2.1a1.7 1.7 0 0 0 1.8.1l.2-.1h3.6l.1.2a1.7 1.7 0 0 0 1.5 1l.2.1 1.8 3.1-.1.2a1.7 1.7 0 0 0-.1 1.8l.1.2z"/>',
+    birthday: '<path d="M4 11h16v9H4zM3 20h18M8 11V8a2 2 0 0 1 4 0v3M14 11V8a2 2 0 0 1 4 0v3"/><path d="M12 4c-1.5-1.8 1.6-2.5 0-4"/>',
     celebrations: '<path d="M12 3v3M12 18v3M4.5 4.5l2.1 2.1m10.8 10.8 2.1 2.1M3 12h3m12 0h3M4.5 19.5l2.1-2.1M17.4 6.6l2.1-2.1"/><path d="M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9Z"/>',
     friendsHeart: '<path d="M12 20s-7-4.3-7-9.1A4 4 0 0 1 12 8a4 4 0 0 1 7 2.9C19 15.7 12 20 12 20Z"/><path d="M4 4h4M6 2v4M18 3h3M19.5 1.5v3"/>',
     education: '<path d="m3 9 9-5 9 5-9 5-9-5Z"/><path d="M7 11v5c3.2 2.5 6.8 2.5 10 0v-5M21 9v6"/>',
@@ -157,7 +158,8 @@
         <a class="fx-sidebar-link" data-sidebar-route="account-management" href="${appHref('/Account/account-management.html')}">${icon('profile')}<span>Account management</span></a>
         <a class="fx-sidebar-link" data-sidebar-route="memories" href="${appHref('/Dashboard/memories.html')}">${icon('memory')}<span>Your memories</span></a>
         <a class="fx-sidebar-link" data-sidebar-route="page-settings" href="${appHref('/Dashboard/page-settings.html')}">${icon('settings')}<span>Page Settings</span></a>
-        <a class="fx-sidebar-link" data-sidebar-route="celebrations" href="${appHref('/Dashboard/celebrations.html')}">${icon('celebrations')}<span>Celebrations</span></a>
+        <a class="fx-sidebar-link" data-sidebar-route="birthdays" href="${appHref('/Dashboard/frnxup-birthday-page.html')}">${icon('birthday')}<span>Birthdays</span></a>
+        <a class="fx-sidebar-link" data-sidebar-route="celebrations" href="${appHref('/Dashboard/celebrations.html')}">${icon('celebrations')}<span>Celebration</span></a>
         <a class="fx-sidebar-link" data-sidebar-route="close-friends" href="${appHref('/Dashboard/close-friends.html')}">${icon('friendsHeart')}<span>Close Friends</span></a>
       </div>
       <div class="fx-sidebar-group">
@@ -196,6 +198,7 @@
     pages: () => current.startsWith(routePath('/Pages/')),
     memories: () => current === routePath('/Dashboard/memories.html'),
     'page-settings': () => current === routePath('/Dashboard/page-settings.html'),
+    birthdays: () => current === routePath('/Dashboard/frnxup-birthday-page.html'),
     celebrations: () => current === routePath('/Dashboard/celebrations.html'),
     'close-friends': () => current === routePath('/Dashboard/close-friends.html'),
     education: () => current.startsWith(routePath('/Edu-Afrika/')),
