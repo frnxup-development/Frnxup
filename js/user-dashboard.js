@@ -149,7 +149,7 @@
       FXStates.clearUpload(stateHost);
       FX.toast(kind === 'cover' ? 'Cover photo updated.' : 'Profile photo updated.');
     } catch (error) {
-      FXStates.failUpload(stateHost,error,{retry:()=>updateProfileImage(kind,file)});
+      FXStates.failUpload(stateHost,error,{showDetail:true,retry:()=>updateProfileImage(kind,file)});
     }
   }
 

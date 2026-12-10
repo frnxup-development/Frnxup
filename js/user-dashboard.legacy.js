@@ -392,7 +392,7 @@ var __values = (this && this.__values) || function(o) {
                         return [3 /*break*/, 12];
                     case 11:
                         error_1 = _b.sent();
-                        FXStates.failUpload(stateHost, error_1, { retry: function () { return updateProfileImage(kind, file); } });
+                        FXStates.failUpload(stateHost, error_1, { showDetail: true, retry: function () { return updateProfileImage(kind, file); } });
                         return [3 /*break*/, 12];
                     case 12: return [2 /*return*/];
                 }
