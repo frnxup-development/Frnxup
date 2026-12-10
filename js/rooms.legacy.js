@@ -162,7 +162,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         }
                         term = safeSearchTerm((_b = $('#room-search')) === null || _b === void 0 ? void 0 : _b.value);
                         request = FX.client.from('rooms')
-                            .select('id,name,description,category,visibility,member_count,created_at,created_by')
+                            .select('id,name,description,category,visibility,member_count,created_at,created_by,cover_path')
                             .eq('status', 'active')
                             .order('member_count', { ascending: false })
                             .order('created_at', { ascending: false });
@@ -186,8 +186,9 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             var visibility = room.visibility === 'private' ? 'Private' : 'Public';
                             var category = room.category || 'General';
                             var count = Number(room.member_count || 0);
-                            return "\n        <article class=\"card fx-room-card\">\n          <div class=\"fx-room-card-top\">\n            <div class=\"fx-room-symbol\" aria-hidden=\"true\">#</div>\n            <div class=\"fx-room-card-title\">\n              <h2>".concat(esc(room.name), "</h2>\n              <small>").concat(esc(category), " \u00B7 ").concat(count.toLocaleString(), " ").concat(count === 1 ? 'member' : 'members', "</small>\n            </div>\n          </div>\n          <p class=\"fx-room-card-description\">").concat(esc(room.description || 'A Frnxup community Room.'), "</p>\n          <div class=\"fx-room-card-tags\">\n            <span class=\"tag\">").concat(esc(category), "</span>\n            <span class=\"tag\">").concat(visibility, "</span>\n          </div>\n          <a class=\"button primary\" href=\"view.html?id=").concat(encodeURIComponent(room.id), "\">Open Room</a>\n        </article>");
+                            return "\n        <article class=\"card fx-room-card\">\n          <a class=\"fx-room-card-cover\" href=\"view.html?id=".concat(encodeURIComponent(room.id), "\" data-room-cover-path=\"", esc(room.cover_path || ''), "\"><span class=\"fx-room-cover-placeholder\"><b>FRNXUP ROOM</b><small>Connect · Share · Belong</small></span></a>\n          <div class=\"fx-room-card-top\">\n            <div class=\"fx-room-symbol\" aria-hidden=\"true\">#</div>\n            <div class=\"fx-room-card-title\">\n              <h2>").concat(esc(room.name), "</h2>\n              <small>").concat(esc(category), " \u00B7 ").concat(count.toLocaleString(), " ").concat(count === 1 ? 'member' : 'members', "</small>\n            </div>\n          </div>\n          <p class=\"fx-room-card-description\">").concat(esc(room.description || 'A Frnxup community Room.'), "</p>\n          <div class=\"fx-room-card-tags\">\n            <span class=\"tag\">").concat(esc(category), "</span>\n            <span class=\"tag\">").concat(visibility, "</span>\n          </div>\n          <a class=\"button primary\" href=\"view.html?id=").concat(encodeURIComponent(room.id), "\">Open Room</a>\n        </article>");
                         }).join('');
+                        (data || []).forEach(function (room) { if (!room.cover_path) return; FX.mediaUrl(room.cover_path).then(function (url) { var anchor = host.querySelector('[data-room-cover-path="' + room.cover_path.replace(/\"/g, '') + '"]'); if (anchor && url) { anchor.innerHTML = '<img src="' + esc(url) + '" alt="' + esc(room.name) + ' cover" loading="lazy">'; } }).catch(function () {}); });
                         FXStates.loaded(host);
                         return [2 /*return*/];
                 }
@@ -322,7 +323,11 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                                 .eq('room_id', roomId)
                                                 .eq('status', 'published')
                                                 .order('created_at', { ascending: false })
-                                                .limit(150)];
+                                                .limit(150).then(function (result) {
+                                                    if (!result.error) return result;
+                                                    console.warn('Room message profile join failed; retrying the message query without embedded profiles.', result.error);
+                                                    return FX.client.from('room_messages').select('id,body,status,created_at,user_id').eq('room_id', roomId).eq('status', 'published').order('created_at', { ascending: false }).limit(150).then(function (fallback) { return fallback.error ? result : fallback; });
+                                                })];
                                     case 1:
                                         _a = _h.sent(), data = _a.data, error = _a.error;
                                         if (error) {
@@ -355,8 +360,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                     case 5:
                                         mediaResult = _h.sent();
                                         if (mediaResult.error) {
-                                            FXStates.fail(host, mediaResult.error, { retry: loadRoomMessages, title: 'Room photos and videos could not be loaded' });
-                                            return [2 /*return*/];
+                                            console.warn('Room media lookup failed; displaying text messages without attachments.', mediaResult.error);
+                                            mediaResult.data = [];
                                         }
                                         try {
                                             for (_b = __values(mediaResult.data || []), _c = _b.next(); !_c.done; _c = _b.next()) {
@@ -389,13 +394,13 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                                         created = new Date(message.created_at);
                                                         time = Number.isNaN(created.getTime()) ? '' : created.toLocaleString();
                                                         mediaRows = mediaByMessage.get(message.id) || [];
-                                                        return [4 /*yield*/, Promise.all(mediaRows.map(function (row) { return FX.mediaUrl(row.media_path); }))];
+                                                        return [4 /*yield*/, Promise.all(mediaRows.map(function (row) { return FX.mediaUrl(row.media_path).catch(function (mediaUrlError) { console.warn('A Room attachment could not be signed; keeping the message visible.', mediaUrlError); return ''; }); }))];
                                                     case 1:
                                                         mediaUrls = _b.sent();
                                                         mediaItems = mediaRows.map(function (row, index) { return ({ id: row.id, path: row.media_path, media_path: row.media_path, url: mediaUrls[index], type: row.media_type, name: "room-".concat(message.id, "-").concat(row.sort_order, ".").concat((row.media_path.split('.').pop() || (row.media_type === 'video' ? 'mp4' : 'jpg')).toLowerCase()) }); });
                                                         mediaBlock = '';
                                                         if (!(mediaItems.length > 1 && window.FXPostMediaInteractions)) return [3 /*break*/, 3];
-                                                        return [4 /*yield*/, window.FXPostMediaInteractions.render(mediaItems, { scope: 'room', roomId: roomId, messageId: message.id, title: 'Room photos and videos', hideTileActions: true })];
+                                                        return [4 /*yield*/, Promise.resolve().then(function () { return window.FXPostMediaInteractions.render(mediaItems, { scope: 'room', roomId: roomId, messageId: message.id, title: 'Room photos and videos', hideTileActions: true }); }).catch(function (galleryError) { console.warn('Room gallery could not render; keeping the message visible.', galleryError); return ''; })];
                                                     case 2:
                                                         mediaBlock = _b.sent();
                                                         _b.label = 3;
@@ -615,6 +620,36 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             });
         });
     }
+    function updateRoomCoverDisplay(path) {
+        var hero = $('#room-cover-hero'), image = $('#room-cover-image');
+        if (!hero || !image) return Promise.resolve();
+        if (!path) { image.hidden = true; image.removeAttribute('src'); hero.classList.add('has-no-cover'); return Promise.resolve(); }
+        return FX.mediaUrl(path).then(function (url) {
+            if (url) { image.src = url; image.hidden = false; hero.classList.remove('has-no-cover'); }
+            else { image.hidden = true; hero.classList.add('has-no-cover'); }
+        }).catch(function (error) { console.warn('Room cover could not be signed.', error); image.hidden = true; hero.classList.add('has-no-cover'); });
+    }
+    function changeRoomCover(event) {
+        var input = event && event.target ? event.target : $('#room-cover-input'), file = input && input.files && input.files[0];
+        if (!file) return;
+        var isOwner = currentRoom && FX.user && currentRoom.created_by === FX.user.id;
+        var isAdmin = FX.profile && ['admin', 'owner'].indexOf(FX.profile.role) >= 0;
+        if (!isOwner && !isAdmin) { FX.toast('Only the Room owner or a Frnxup administrator can change this cover.'); input.value = ''; return; }
+        input.disabled = true;
+        var uploadedPath = '';
+        FX.upload(file, 'covers').then(function (path) {
+            uploadedPath = path;
+            return FX.client.from('rooms').update({ cover_path: path }).eq('id', roomId).select('id,cover_path').maybeSingle();
+        }).then(function (result) {
+            if (result.error) throw result.error;
+            if (!result.data) throw new Error('The Room cover was not updated. Check your Room permissions.');
+            currentRoom.cover_path = uploadedPath;
+            return updateRoomCoverDisplay(uploadedPath);
+        }).then(function () { FX.toast('Room cover photo updated.'); }).catch(function (error) {
+            if (uploadedPath) FX.client.storage.from('frnxup-media').remove([uploadedPath]).catch(function () {});
+            FX.toast(error.message || 'Room cover could not be updated.');
+        }).then(function () { input.disabled = false; input.value = ''; }, function () { input.disabled = false; input.value = ''; });
+    }
     function loadRoom() {
         return __awaiter(this, void 0, void 0, function () {
             var _this = this;
@@ -639,7 +674,11 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                         if ((memberHost === null || memberHost === void 0 ? void 0 : memberHost.dataset.fxHasContent) !== 'true') {
                                             FXStates.loading(memberHost, { title: 'Loading Room members', message: 'Checking your Room access.' });
                                         }
-                                        return [4 /*yield*/, FX.client.rpc('frnxup_room_preview', { p_room_id: roomId })];
+                                        return [4 /*yield*/, FX.client.rpc('frnxup_room_preview', { p_room_id: roomId }).then(function (result) {
+                                            if (!result.error) return result;
+                                            console.warn('Room preview RPC unavailable; trying the Room record directly.', result.error);
+                                            return FX.client.from('rooms').select('id,name,description,category,visibility,status,created_by,member_count,created_at,cover_path').eq('id', roomId).eq('status', 'active').maybeSingle();
+                                        })];
                                     case 1:
                                         _a = _e.sent(), previewRows = _a.data, error = _a.error;
                                         if (error) {
@@ -675,6 +714,10 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                         _e.label = 3;
                                     case 3:
                                         currentMembership = membership;
+                                        var roomCoverEdit = $('#room-cover-edit');
+                                        if (roomCoverEdit) roomCoverEdit.hidden = !(room.created_by === (FX.user && FX.user.id) || (FX.profile && ['admin', 'owner'].indexOf(FX.profile.role) >= 0));
+                                        if (room.cover_path) updateRoomCoverDisplay(room.cover_path);
+                                        else FX.client.from('rooms').select('cover_path').eq('id', roomId).maybeSingle().then(function (coverResult) { if (!coverResult.error && coverResult.data) { currentRoom.cover_path = coverResult.data.cover_path || null; updateRoomCoverDisplay(currentRoom.cover_path); } });
                                         joinButton = $('#join-room');
                                         isActive = (membership === null || membership === void 0 ? void 0 : membership.status) === 'active';
                                         if (joinButton) {
@@ -1249,6 +1292,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     function bindRoomView() {
         var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
         (_a = $('#join-room')) === null || _a === void 0 ? void 0 : _a.addEventListener('click', joinRoom);
+        var roomCoverInput = $('#room-cover-input'); if (roomCoverInput) roomCoverInput.addEventListener('change', changeRoomCover);
         (_b = $('#room-composer-open')) === null || _b === void 0 ? void 0 : _b.addEventListener('click', function () {
             var _a, _b;
             if ((currentMembership === null || currentMembership === void 0 ? void 0 : currentMembership.status) !== 'active') {

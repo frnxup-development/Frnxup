@@ -69,7 +69,7 @@
 
     const term = safeSearchTerm($('#room-search')?.value);
     let request = FX.client.from('rooms')
-      .select('id,name,description,category,visibility,member_count,created_at,created_by')
+      .select('id,name,description,category,visibility,member_count,created_at,created_by,cover_path')
       .eq('status', 'active')
       .order('member_count', { ascending: false })
       .order('created_at', { ascending: false });
@@ -89,12 +89,14 @@
       return;
     }
 
-    host.innerHTML = data.map(room => {
+    host.innerHTML = (await Promise.all(data.map(async room => {
       const visibility = room.visibility === 'private' ? 'Private' : 'Public';
       const category = room.category || 'General';
       const count = Number(room.member_count || 0);
+      let coverUrl=''; if(room.cover_path){try{coverUrl=await FX.mediaUrl(room.cover_path)||'';}catch(_){coverUrl='';}}
       return `
         <article class="card fx-room-card">
+          <a class="fx-room-card-cover" href="view.html?id=${encodeURIComponent(room.id)}" aria-label="Open ${esc(room.name)}">${coverUrl?`<img src="${esc(coverUrl)}" alt="${esc(room.name)} cover" loading="lazy">`:'<span class="fx-room-cover-placeholder"><b>FRNXUP ROOM</b><small>Connect · Share · Belong</small></span>'}</a>
           <div class="fx-room-card-top">
             <div class="fx-room-symbol" aria-hidden="true">#</div>
             <div class="fx-room-card-title">
@@ -109,7 +111,7 @@
           </div>
           <a class="button primary" href="view.html?id=${encodeURIComponent(room.id)}">Open Room</a>
         </article>`;
-    }).join('');
+    }))).join('');
     FXStates.loaded(host);
   }
 
@@ -208,13 +210,20 @@
         FXStates.loading(host, { title: 'Loading Room conversation', message: 'Fetching the latest messages.' });
       }
       const wasNearBottom = host.scrollHeight - host.scrollTop - host.clientHeight < 90;
-      const { data, error } = await FX.client.from('room_messages')
+      let messageResult = await FX.client.from('room_messages')
         .select('id,body,status,created_at,user_id,profiles(username,display_name)')
         .eq('room_id', roomId)
         .eq('status', 'published')
         .order('created_at', { ascending: false })
         .limit(150);
-
+      if (messageResult.error) {
+        console.warn('Room message profile join failed; retrying without embedded profiles.', messageResult.error);
+        messageResult = await FX.client.from('room_messages')
+          .select('id,body,status,created_at,user_id')
+          .eq('room_id', roomId).eq('status', 'published')
+          .order('created_at', { ascending: false }).limit(150);
+      }
+      const { data, error } = messageResult;
       if (error) {
         FXStates.fail(host, error, { retry: loadRoomMessages, title: 'Room messages could not be loaded' });
         return;
@@ -261,7 +270,8 @@
           const mediaItems = mediaRows.map((row,index)=>({id:row.id,path:row.media_path,media_path:row.media_path,url:mediaUrls[index],type:row.media_type,name:`room-${message.id}-${row.sort_order}.${(row.media_path.split('.').pop()|| (row.media_type==='video'?'mp4':'jpg')).toLowerCase()}`}));
           let mediaBlock = '';
           if (mediaItems.length > 1 && window.FXPostMediaInteractions) {
-            mediaBlock = await window.FXPostMediaInteractions.render(mediaItems,{scope:'room',roomId,messageId:message.id,title:'Room photos and videos',hideTileActions:true});
+            try { mediaBlock = await window.FXPostMediaInteractions.render(mediaItems,{scope:'room',roomId,messageId:message.id,title:'Room photos and videos',hideTileActions:true}); }
+            catch (galleryError) { console.warn('Room gallery could not render; keeping the message visible.',galleryError); }
           }
           if (!mediaBlock && mediaItems.length > 1 && window.FXMediaTools) {
             mediaBlock = window.FXMediaTools.collage(mediaItems, 'room-' + message.id, 'Room photos and videos');
@@ -412,6 +422,34 @@
     if (!realtimeChannel && !realtimeRetryTimer) await connectRoomRealtime();
   }
 
+  async function updateRoomCoverDisplay(path) {
+    const host=$('#room-cover-hero'), image=$('#room-cover-image');
+    if(!host||!image)return;
+    if(!path){image.hidden=true;image.removeAttribute('src');host.classList.add('has-no-cover');return;}
+    try{const url=await FX.mediaUrl(path);if(url){image.src=url;image.hidden=false;host.classList.remove('has-no-cover');}else{image.hidden=true;image.removeAttribute('src');host.classList.add('has-no-cover');}}
+    catch(error){console.warn('Room cover could not be signed.',error);image.hidden=true;host.classList.add('has-no-cover');}
+  }
+
+  async function changeRoomCover(event) {
+    const input=event?.target||$('#room-cover-input'), file=input?.files?.[0];
+    if(!file)return;
+    const isOwner=currentRoom?.created_by===FX.user?.id;
+    const isSiteAdmin=['admin','owner'].includes(FX.profile?.role);
+    if(!isOwner&&!isSiteAdmin){FX.toast('Only the Room owner or a Frnxup administrator can change this cover.');input.value='';return;}
+    input.disabled=true;
+    let path='';
+    try{
+      path=await FX.upload(file,'covers');
+      const result=await FX.client.from('rooms').update({cover_path:path}).eq('id',roomId).select('id,cover_path').maybeSingle();
+      if(result.error)throw result.error;
+      if(!result.data)throw new Error('The Room cover was not updated. Please check your Room permissions.');
+      currentRoom.cover_path=path;
+      await updateRoomCoverDisplay(path);
+      FX.toast('Room cover photo updated.');
+    }catch(error){if(path){try{await FX.client.storage.from('frnxup-media').remove([path]);}catch(_){}}FX.toast(error.message||'Room cover could not be updated.');}
+    finally{input.disabled=false;input.value='';}
+  }
+
   async function loadRoom() {
     if (!roomId || !FX.client) return;
     if (roomLoadPromise) return roomLoadPromise;
@@ -430,7 +468,7 @@
       if (previewResult.error) {
         console.warn('Room preview RPC unavailable; trying the member-visible Room record.', previewResult.error);
         previewResult = await FX.client.from('rooms')
-          .select('id,name,description,category,visibility,status,created_by,member_count,created_at')
+          .select('id,name,description,category,visibility,status,created_by,member_count,created_at,cover_path')
           .eq('id', roomId).eq('status', 'active').maybeSingle();
       }
       const { data: previewRows, error } = previewResult;
@@ -466,6 +504,13 @@
         membership = data || null;
       }
       currentMembership = membership;
+      if (!room.cover_path) {
+        const coverResult=await FX.client.from('rooms').select('cover_path').eq('id',roomId).maybeSingle();
+        if(!coverResult.error&&coverResult.data)room.cover_path=coverResult.data.cover_path||null;
+      }
+      await updateRoomCoverDisplay(room.cover_path||'');
+      const coverEdit=$('#room-cover-edit');
+      if(coverEdit)coverEdit.hidden=!(room.created_by===FX.user?.id||['admin','owner'].includes(FX.profile?.role));
 
       const joinButton = $('#join-room');
       const isActive = membership?.status === 'active';
@@ -561,9 +606,12 @@
     button.disabled = true;
     button.textContent = 'Creating…';
     message.textContent = 'Creating your Room…';
+    let coverPath='';
     try {
+      const coverFile=$('#room-cover-file')?.files?.[0];
+      if(coverFile)coverPath=await FX.upload(coverFile,'covers');
       const { data, error } = await FX.client.from('rooms').insert({
-        name, description, category, visibility, created_by: FX.user.id
+        name, description, category, visibility, created_by: FX.user.id, cover_path: coverPath||null
       }).select('id').single();
       if (error) throw error;
       if (!data?.id) throw new Error('Room creation was not confirmed. Refresh the Room list before trying again.');
@@ -574,6 +622,7 @@
       FX.toast('Room created. Opening your Room…');
       location.assign(`view.html?id=${encodeURIComponent(data.id)}`);
     } catch (error) {
+      if(coverPath){try{await FX.client.storage.from('frnxup-media').remove([coverPath]);}catch(_){}}
       message.textContent = error.message || 'Your Room could not be created.';
       FX.toast(error.message || 'Your Room could not be created.');
     } finally {
@@ -767,6 +816,8 @@
   function bindRoomList() {
     $('#create-room')?.addEventListener('click', openCreateRoomModal);
     $('#room-form')?.addEventListener('submit', createRoom);
+    $('#room-cover-input')?.addEventListener('change',changeRoomCover);
+    $('#room-cover-file')?.addEventListener('change',event=>{const file=event.target.files?.[0];const label=$('#room-cover-file-name');if(label)label.textContent=file?file.name:'No cover selected';});
     $('#search-rooms')?.addEventListener('click', loadRooms);
     $('#room-search')?.addEventListener('keydown', event => {
       if (event.key === 'Enter') { event.preventDefault(); loadRooms(); }
