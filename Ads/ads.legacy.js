@@ -172,7 +172,7 @@ var __values = (this && this.__values) || function(o) {
                         if (error)
                             throw error;
                         v = data || {};
-                        $('#ads-stats').innerHTML = "<article><small>Campaigns</small><b>".concat(Number(v.campaign_count || 0).toLocaleString(), "</b></article><article><small>Paid impressions</small><b>").concat(Number(v.impressions || 0).toLocaleString(), "</b></article><article><small>Paid clicks</small><b>").concat(Number(v.clicks || 0).toLocaleString(), "</b></article><article><small>Recorded ad spend</small><b>").concat(money(v.spend_kobo || 0), "</b></article>");
+                        $('#ads-stats').innerHTML = "<article><small>Campaigns</small><b>".concat(Number(v.campaign_count || 0).toLocaleString(), "</b></article><article><small>Paid impressions</small><b>").concat(Number(v.impressions || 0).toLocaleString(), "</b></article><article><small>Paid clicks</small><b>").concat(Number(v.clicks || 0).toLocaleString(), "</b></article><article><small>Recorded ad spend</small><b>").concat(money(v.spend_kobo || 0), "</b></article><article><small>Ad likes</small><b>").concat(Number(v.likes || 0).toLocaleString(), "</b></article><article><small>Ad comments</small><b>").concat(Number(v.comments || 0).toLocaleString(), "</b></article><article><small>Ad saves</small><b>").concat(Number(v.saves || 0).toLocaleString(), "</b></article><article><small>Ad shares</small><b>").concat(Number(v.shares || 0).toLocaleString(), "</b></article>");
                         return [2 /*return*/];
                 }
             });

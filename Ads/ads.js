@@ -57,7 +57,7 @@
     const {data,error} = await FX.client.rpc('frnxup_ads_business_summary');
     if (error) throw error;
     const v = data || {};
-    $('#ads-stats').innerHTML = `<article><small>Campaigns</small><b>${Number(v.campaign_count || 0).toLocaleString()}</b></article><article><small>Paid impressions</small><b>${Number(v.impressions || 0).toLocaleString()}</b></article><article><small>Paid clicks</small><b>${Number(v.clicks || 0).toLocaleString()}</b></article><article><small>Recorded ad spend</small><b>${money(v.spend_kobo || 0)}</b></article>`;
+    $('#ads-stats').innerHTML = `<article><small>Campaigns</small><b>${Number(v.campaign_count || 0).toLocaleString()}</b></article><article><small>Paid impressions</small><b>${Number(v.impressions || 0).toLocaleString()}</b></article><article><small>Paid clicks</small><b>${Number(v.clicks || 0).toLocaleString()}</b></article><article><small>Recorded ad spend</small><b>${money(v.spend_kobo || 0)}</b></article><article><small>Ad likes</small><b>${Number(v.likes || 0).toLocaleString()}</b></article><article><small>Ad comments</small><b>${Number(v.comments || 0).toLocaleString()}</b></article><article><small>Ad saves</small><b>${Number(v.saves || 0).toLocaleString()}</b></article><article><small>Ad shares</small><b>${Number(v.shares || 0).toLocaleString()}</b></article>`;
   }
   async function loadCampaigns() {
     const host = $('#campaign-list');
