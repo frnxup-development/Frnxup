@@ -600,3 +600,43 @@ html.fx-no-flex-gap .fx-unified-inline-reactions > * + *{margin-left:3px !import
 html.fx-no-flex-gap .fx-unified-comments .fx-unified-compose-top>*+*{margin-left:10px!important;margin-top:0!important;}
 html.fx-no-flex-gap .fx-unified-comments .fx-unified-compose-tools>*{margin:0!important;}
 html.fx-no-flex-gap .fx-unified-comments .fx-unified-compose-tools{margin:0!important;}
+
+
+/* Frnxup searchable comment emoji library and custom emoji upload. */
+.fx-unified-comments .fx-unified-compose-box{position:relative;overflow:visible;z-index:4;}
+.fx-unified-comments .fx-unified-compose-tools{grid-template-columns:repeat(8,minmax(0,1fr));overflow:visible;}
+.fx-unified-comments .fx-comment-emoji-button{font-family:inherit;font-size:23px!important;line-height:1;}
+.fx-comment-emoji-picker{position:fixed;left:8px;right:auto;top:auto;bottom:8px;z-index:2147481000;display:flex;flex-direction:column;gap:9px;max-height:min(440px,58vh);padding:12px;border:1px solid #E4D8F0;border-radius:17px;background:#FFFDFF;color:#292330;box-shadow:0 12px 36px rgba(46,27,64,.2);}
+.fx-comment-emoji-picker[hidden]{display:none!important;}
+.fx-comment-emoji-head{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.fx-comment-emoji-head strong{font-size:14px;font-weight:850;color:#4B315F;}
+.fx-comment-emoji-head button{width:30px;height:30px;border:0;border-radius:50%;background:#F0E8F7;color:#68458B;font-size:21px;line-height:1;}
+.fx-comment-emoji-search-wrap{display:flex;align-items:center;gap:8px;min-height:39px;padding:0 11px;border:1px solid #E6D9F1;border-radius:11px;background:#F8F4FB;color:#795AA0;}
+.fx-comment-emoji-search-wrap span{font-size:20px;line-height:1;}
+.fx-comment-emoji-search-wrap input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#292330;font:inherit;font-size:13px;}
+.fx-comment-emoji-categories{display:flex;gap:6px;overflow-x:auto;padding:1px 0 4px;scrollbar-width:thin;}
+.fx-comment-emoji-categories button{flex:0 0 auto;min-height:30px;padding:5px 10px;border:1px solid #E7DDF0;border-radius:20px;background:#FBF9FD;color:#655275;font:inherit;font-size:11px;font-weight:750;}
+.fx-comment-emoji-categories button.is-active{border-color:#C6A9DF;background:#EEE4F7;color:#5B347F;}
+.fx-comment-emoji-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;min-height:70px;max-height:190px;overflow:auto;overscroll-behavior:contain;padding:2px;}
+.fx-comment-emoji-choice{display:grid;place-items:center;min-width:0;aspect-ratio:1;border:0;border-radius:9px;background:transparent;font-family:inherit;font-size:clamp(21px,5vw,27px);line-height:1;cursor:pointer;}
+.fx-comment-emoji-choice:hover,.fx-comment-emoji-choice:focus-visible{outline:0;background:#EEE4F7;}
+.fx-comment-emoji-empty{grid-column:1/-1;padding:18px 8px;color:#7D7188;text-align:center;font-size:12px;}
+.fx-comment-emoji-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:7px;border-top:1px solid #EEE7F4;color:#7D7188;font-size:10px;}
+.fx-comment-emoji-footer button{flex:0 0 auto;min-height:34px;padding:6px 11px;border:1px solid #DCC9EC;border-radius:10px;background:#F0E6F8;color:#623B88;font:inherit;font-size:11px;font-weight:800;}
+.dark .fx-comment-emoji-picker{border-color:#51405F;background:#211B28;color:#F6F1FA;box-shadow:0 12px 36px rgba(0,0,0,.48);}
+.dark .fx-comment-emoji-head strong{color:#E4D2F4;}
+.dark .fx-comment-emoji-head button{background:#34283F;color:#D9C0EE;}
+.dark .fx-comment-emoji-search-wrap{border-color:#4A3B56;background:#2B2233;color:#D9C0EE;}
+.dark .fx-comment-emoji-search-wrap input{color:#F6F1FA;}
+.dark .fx-comment-emoji-categories button{border-color:#4A3B56;background:#29212F;color:#D6C9E0;}
+.dark .fx-comment-emoji-categories button.is-active{border-color:#9272B3;background:#433151;color:#F5EAFE;}
+.dark .fx-comment-emoji-choice:hover,.dark .fx-comment-emoji-choice:focus-visible{background:#3C2D49;}
+.dark .fx-comment-emoji-footer{border-color:#40364B;color:#BDB0C8;}
+.dark .fx-comment-emoji-footer button{border-color:#735A8D;background:#3B2C49;color:#E5D2F5;}
+@media(max-width:420px){
+ .fx-comment-emoji-picker{left:-6px;right:-6px;padding:10px;max-height:55vh;}
+ .fx-comment-emoji-grid{grid-template-columns:repeat(7,minmax(0,1fr));max-height:170px;}
+ .fx-comment-emoji-footer{align-items:flex-start;flex-direction:column;}
+ .fx-comment-emoji-footer button{width:100%;}
+ .fx-unified-comments .fx-unified-compose-tools{grid-template-columns:repeat(8,minmax(0,1fr));}
+}
