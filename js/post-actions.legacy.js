@@ -1,314 +1,221 @@
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-var __generator = (this && this.__generator) || function (thisArg, body) {
-    var _ = { label: 0, sent: function() { if (t[0] & 1) throw t[1]; return t[1]; }, trys: [], ops: [] }, f, y, t, g = Object.create((typeof Iterator === "function" ? Iterator : Object).prototype);
-    return g.next = verb(0), g["throw"] = verb(1), g["return"] = verb(2), typeof Symbol === "function" && (g[Symbol.iterator] = function() { return this; }), g;
-    function verb(n) { return function (v) { return step([n, v]); }; }
-    function step(op) {
-        if (f) throw new TypeError("Generator is already executing.");
-        while (g && (g = 0, op[0] && (_ = 0)), _) try {
-            if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
-            if (y = 0, t) op = [op[0] & 2, t.value];
-            switch (op[0]) {
-                case 0: case 1: t = op; break;
-                case 4: _.label++; return { value: op[1], done: false };
-                case 5: _.label++; y = op[1]; op = [0]; continue;
-                case 7: op = _.ops.pop(); _.trys.pop(); continue;
-                default:
-                    if (!(t = _.trys, t = t.length > 0 && t[t.length - 1]) && (op[0] === 6 || op[0] === 2)) { _ = 0; continue; }
-                    if (op[0] === 3 && (!t || (op[1] > t[0] && op[1] < t[3]))) { _.label = op[1]; break; }
-                    if (op[0] === 6 && _.label < t[1]) { _.label = t[1]; t = op; break; }
-                    if (t && _.label < t[2]) { _.label = t[2]; _.ops.push(op); break; }
-                    if (t[2]) _.ops.pop();
-                    _.trys.pop(); continue;
-            }
-            op = body.call(thisArg, _);
-        } catch (e) { op = [6, e]; y = 0; } finally { f = t = 0; }
-        if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
-    }
-};
+/* Frnxup post actions with the unified full-width lavender action sheet. */
 (function () {
-    var closeMenus = function () { return document.querySelectorAll('.post-menu').forEach(function (menu) { return menu.remove(); }); };
-    var sharePost = function (postId) { return __awaiter(void 0, void 0, void 0, function () {
-        var target, url, completed, error_1, field, copied, error;
-        var _a, _b;
-        return __generator(this, function (_c) {
-            switch (_c.label) {
-                case 0:
-                    target = new URL('/Posts/view.html', location.origin);
-                    target.searchParams.set('id', postId);
-                    url = target.toString();
-                    completed = false;
-                    if (!navigator.share) return [3 /*break*/, 4];
-                    _c.label = 1;
-                case 1:
-                    _c.trys.push([1, 3, , 4]);
-                    return [4 /*yield*/, navigator.share({ title: 'Frnxup post', text: 'See this post on Frnxup', url: url })];
-                case 2:
-                    _c.sent();
-                    completed = true;
-                    return [3 /*break*/, 4];
-                case 3:
-                    error_1 = _c.sent();
-                    if ((error_1 === null || error_1 === void 0 ? void 0 : error_1.name) === 'AbortError')
-                        return [2 /*return*/];
-                    return [3 /*break*/, 4];
-                case 4:
-                    if (!!completed) return [3 /*break*/, 8];
-                    if (!((_a = navigator.clipboard) === null || _a === void 0 ? void 0 : _a.writeText)) return [3 /*break*/, 6];
-                    return [4 /*yield*/, navigator.clipboard.writeText(url)];
-                case 5:
-                    _c.sent();
-                    return [3 /*break*/, 7];
-                case 6:
-                    field = document.createElement('textarea');
-                    field.value = url;
-                    field.style.position = 'fixed';
-                    field.style.opacity = '0';
-                    document.body.append(field);
-                    field.select();
-                    copied = document.execCommand('copy');
-                    field.remove();
-                    if (!copied)
-                        throw new Error('Copy is unavailable in this browser.');
-                    _c.label = 7;
-                case 7:
-                    FX.toast('Post link copied.');
-                    _c.label = 8;
-                case 8: return [4 /*yield*/, FX.client.from('post_share_events').insert({ post_id: postId, user_id: FX.user.id })];
-                case 9:
-                    error = (_c.sent()).error;
-                    if (error)
-                        throw error;
-                    return [4 /*yield*/, ((_b = window.FXPostReactions) === null || _b === void 0 ? void 0 : _b.refreshCard(postId))];
-                case 10:
-                    _c.sent();
-                    return [2 /*return*/];
-            }
-        });
-    }); };
-    var menuMarkup = function (own, commentsEnabled) {
-        if (commentsEnabled === void 0) { commentsEnabled = true; }
-        return "\n    <div class=\"post-menu\" role=\"menu\">\n      ".concat(own ? "<button type=\"button\" role=\"menuitem\" data-post-action=\"toggle-comments\" data-comments-enabled=\"".concat(commentsEnabled ? '1' : '0', "\">").concat(commentsEnabled ? '◌ <span>Turn off comments</span>' : '◉ <span>Turn on comments</span>', "</button><button type=\"button\" role=\"menuitem\" data-post-action=\"delete\" class=\"menu-danger\">\u2672 <span>Delete</span></button><button type=\"button\" role=\"menuitem\" data-post-action=\"edit\">\u270E <span>Edit</span></button>") : '', "\n      <button type=\"button\" role=\"menuitem\" data-post-action=\"save\">\u25A3 <span>Save</span></button>\n      <button type=\"button\" role=\"menuitem\" data-post-action=\"share\">\u2197 <span>Share</span></button>\n      <button type=\"button\" role=\"menuitem\" data-post-action=\"repost\">\u27F3 <span>Repost</span></button>\n      ").concat(own ? '' : '<button type="button" role="menuitem" data-post-action="report">⚑ <span>Report</span></button>', "\n    </div>");
+  'use strict';
+  if (window.__fxPostActionSheetBound) return;
+  window.__fxPostActionSheetBound = true;
+
+  function toast(message) {
+    if (window.FX && typeof FX.toast === 'function') FX.toast(message);
+  }
+  function closeMenus() {
+    var overlays = document.querySelectorAll('.fx-post-action-overlay');
+    Array.prototype.forEach.call(overlays, function (node) { if (node.parentNode) node.parentNode.removeChild(node); });
+    document.body.classList.remove('fx-post-sheet-open');
+  }
+  function icon(name) {
+    var paths = {
+      comments: '<path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-5.5A7.5 7.5 0 0 1 10.5 8H12"/><path d="M18 3v6M15 6h6"/>',
+      commentsOff: '<path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-5.5A7.5 7.5 0 0 1 10.5 8H12"/><path d="m4 4 16 16"/>',
+      trash: '<path d="M4 7h16M10 11v7M14 11v7M6 7l1 14h10l1-14M9 7V4h6v3"/>',
+      edit: '<path d="m4 16.5-.8 4.3 4.3-.8L20 7.5 16.5 4 4 16.5Z"/><path d="m14.8 5.7 3.5 3.5"/>',
+      save: '<path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4V4.5Z"/>',
+      share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.6 6.6-4.2M8.7 13.4l6.6 4.2"/>',
+      repost: '<path d="M17 2l4 4-4 4"/><path d="M3 11V8a2 2 0 0 1 2-2h16M7 22l-4-4 4-4"/><path d="M21 13v3a2 2 0 0 1-2 2H3"/>',
+      report: '<path d="M5 21V4m0 0c5-4 9 4 15 0v11c-6 4-10-4-15 0"/>'
     };
-    document.addEventListener('click', function (event) { return __awaiter(void 0, void 0, void 0, function () {
-        var opener, postCard, current, postId, postOwner, ownerId, commentsEnabled, _a, data, error, action, menu, card, trigger, postId, commentsEnabled, nextEnabled, _b, data, error, commentButton, countNode, error, _c, post, readError, body, error, error, _d, original, readError, originalId, error, reason, error, error_2;
-        var _e, _f;
-        return __generator(this, function (_g) {
-            switch (_g.label) {
-                case 0:
-                    opener = event.target.closest('[data-post-menu]');
-                    if (!opener) return [3 /*break*/, 3];
-                    event.preventDefault();
-                    event.stopPropagation();
-                    postCard = opener.closest('[data-post]') || document.querySelector('#post-detail .post-card');
-                    if (!postCard || !FX.user)
-                        return [2 /*return*/];
-                    current = postCard.querySelector('.post-menu');
-                    closeMenus();
-                    if (current)
-                        return [2 /*return*/];
-                    postId = opener.dataset.postMenu;
-                    postOwner = postCard.dataset.owner || ((_e = postCard.querySelector('[data-post-owner]')) === null || _e === void 0 ? void 0 : _e.dataset.postOwner);
-                    ownerId = postOwner;
-                    commentsEnabled = postCard.dataset.commentsEnabled === '0' ? false : true;
-                    if (!(!ownerId || postCard.dataset.commentsEnabled == null)) return [3 /*break*/, 2];
-                    return [4 /*yield*/, FX.client.from('posts').select('user_id,comments_enabled').eq('id', postId).maybeSingle()];
-                case 1:
-                    _a = _g.sent(), data = _a.data, error = _a.error;
-                    if (error) {
-                        FX.toast(error.message || 'Post options could not be loaded.');
-                        return [2 /*return*/];
-                    }
-                    ownerId = ownerId || (data === null || data === void 0 ? void 0 : data.user_id);
-                    commentsEnabled = (data === null || data === void 0 ? void 0 : data.comments_enabled) !== false;
-                    _g.label = 2;
-                case 2:
-                    postCard.insertAdjacentHTML('beforeend', menuMarkup(ownerId === FX.user.id, commentsEnabled));
-                    return [2 /*return*/];
-                case 3:
-                    action = event.target.closest('[data-post-action]');
-                    if (!action) return [3 /*break*/, 27];
-                    event.preventDefault();
-                    menu = action.closest('.post-menu');
-                    card = action.closest('[data-post]') || document.querySelector('#post-detail .post-card');
-                    trigger = card === null || card === void 0 ? void 0 : card.querySelector('[data-post-menu]');
-                    postId = (trigger === null || trigger === void 0 ? void 0 : trigger.dataset.postMenu) || new URLSearchParams(location.search).get('id');
-                    if (!postId || !FX.user)
-                        return [2 /*return*/];
-                    closeMenus();
-                    _g.label = 4;
-                case 4:
-                    _g.trys.push([4, 25, , 26]);
-                    if (!(action.dataset.postAction === 'toggle-comments')) return [3 /*break*/, 6];
-                    commentsEnabled = action.dataset.commentsEnabled !== '0';
-                    nextEnabled = !commentsEnabled;
-                    return [4 /*yield*/, FX.client.from('posts')
-                            .update({ comments_enabled: nextEnabled })
-                            .eq('id', postId)
-                            .eq('user_id', FX.user.id)
-                            .select('id,comments_enabled')
-                            .maybeSingle()];
-                case 5:
-                    _b = _g.sent(), data = _b.data, error = _b.error;
-                    if (error)
-                        throw error;
-                    if (!data)
-                        throw new Error('Only the post owner can change this post’s comment settings.');
-                    if (card) {
-                        card.dataset.commentsEnabled = nextEnabled ? '1' : '0';
-                        commentButton = card.querySelector('.fx-post-action-comment, [data-comment]');
-                        if (commentButton) {
-                            countNode = commentButton.querySelector('[data-fx-action-count="comment"], b');
-                            if (!nextEnabled) {
-                                if (countNode && !commentButton.dataset.previousCommentCount)
-                                    commentButton.dataset.previousCommentCount = countNode.textContent;
-                                if (countNode)
-                                    countNode.textContent = 'Off';
-                                commentButton.disabled = true;
-                                commentButton.classList.add('is-disabled');
-                                commentButton.removeAttribute('data-comment');
-                                commentButton.setAttribute('aria-disabled', 'true');
-                                commentButton.setAttribute('aria-label', 'Comments are turned off');
-                                commentButton.title = 'Comments are off';
-                            }
-                            else {
-                                if (countNode)
-                                    countNode.textContent = commentButton.dataset.previousCommentCount || '0';
-                                delete commentButton.dataset.previousCommentCount;
-                                commentButton.disabled = false;
-                                commentButton.classList.remove('is-disabled');
-                                commentButton.dataset.comment = postId;
-                                commentButton.setAttribute('aria-disabled', 'false');
-                                commentButton.setAttribute('aria-label', 'Comments');
-                                commentButton.title = 'Comments';
-                            }
-                        }
-                    }
-                    FX.toast(nextEnabled ? 'Comments are now enabled on this post.' : 'Comments have been turned off for this post.');
-                    _g.label = 6;
-                case 6:
-                    if (!(action.dataset.postAction === 'delete')) return [3 /*break*/, 9];
-                    return [4 /*yield*/, window.FrnxupPrompts.confirm('Delete this post permanently?')];
-                case 7:
-                    if (!(_g.sent()))
-                        return [2 /*return*/];
-                    return [4 /*yield*/, FX.client.from('posts').delete().eq('id', postId).eq('user_id', FX.user.id)];
-                case 8:
-                    error = (_g.sent()).error;
-                    if (error)
-                        throw error;
-                    FX.toast('Post deleted.');
-                    if (location.pathname.includes('/Posts/view.html'))
-                        location.href = '/index.html';
-                    else
-                        card === null || card === void 0 ? void 0 : card.remove();
-                    _g.label = 9;
-                case 9:
-                    if (!(action.dataset.postAction === 'edit')) return [3 /*break*/, 13];
-                    return [4 /*yield*/, FX.client.from('posts').select('body').eq('id', postId).eq('user_id', FX.user.id).maybeSingle()];
-                case 10:
-                    _c = _g.sent(), post = _c.data, readError = _c.error;
-                    if (readError)
-                        throw readError;
-                    if (!post)
-                        throw new Error('You can only edit your own post.');
-                    return [4 /*yield*/, window.FrnxupPrompts.prompt('Edit your post', post.body || '')];
-                case 11:
-                    body = _g.sent();
-                    if (body === null)
-                        return [2 /*return*/];
-                    return [4 /*yield*/, FX.client.from('posts').update({ body: body.trim(), updated_at: new Date().toISOString() }).eq('id', postId).eq('user_id', FX.user.id)];
-                case 12:
-                    error = (_g.sent()).error;
-                    if (error)
-                        throw error;
-                    FX.toast('Post updated.');
-                    location.reload();
-                    _g.label = 13;
-                case 13:
-                    if (!(action.dataset.postAction === 'save')) return [3 /*break*/, 16];
-                    return [4 /*yield*/, FX.client.from('bookmarks').insert({ user_id: FX.user.id, post_id: postId })];
-                case 14:
-                    error = (_g.sent()).error;
-                    if (error && error.code !== '23505')
-                        throw error;
-                    FX.toast((error === null || error === void 0 ? void 0 : error.code) === '23505' ? 'This post is already saved.' : 'Post saved.');
-                    return [4 /*yield*/, ((_f = window.FXPostReactions) === null || _f === void 0 ? void 0 : _f.refreshCard(postId))];
-                case 15:
-                    _g.sent();
-                    _g.label = 16;
-                case 16:
-                    if (!(action.dataset.postAction === 'share')) return [3 /*break*/, 18];
-                    return [4 /*yield*/, sharePost(postId)];
-                case 17:
-                    _g.sent();
-                    _g.label = 18;
-                case 18:
-                    if (!(action.dataset.postAction === 'repost')) return [3 /*break*/, 21];
-                    return [4 /*yield*/, FX.client.from('posts')
-                            .select('id,user_id,body,media_path,media_type,visibility,location_label,status,repost_of')
-                            .eq('id', postId).eq('status', 'published').maybeSingle()];
-                case 19:
-                    _d = _g.sent(), original = _d.data, readError = _d.error;
-                    if (readError)
-                        throw readError;
-                    if (!original)
-                        throw new Error('This post is no longer available to repost.');
-                    originalId = original.repost_of || original.id;
-                    return [4 /*yield*/, FX.client.from('posts').insert({
-                            user_id: FX.user.id,
-                            body: original.body || 'Reposted a post',
-                            media_path: original.media_path,
-                            media_type: original.media_type,
-                            visibility: original.visibility === 'only_me' ? 'friends' : original.visibility,
-                            location_label: original.location_label,
-                            repost_of: originalId
-                        })];
-                case 20:
-                    error = (_g.sent()).error;
-                    if (error)
-                        throw error;
-                    FX.toast('Post reposted to your feed.');
-                    if (location.pathname.endsWith('/index.html') || location.pathname === '/')
-                        location.reload();
-                    _g.label = 21;
-                case 21:
-                    if (!(action.dataset.postAction === 'report')) return [3 /*break*/, 24];
-                    return [4 /*yield*/, window.FrnxupPrompts.prompt('Why are you reporting this post?')];
-                case 22:
-                    reason = _g.sent();
-                    if (!(reason === null || reason === void 0 ? void 0 : reason.trim()))
-                        return [2 /*return*/];
-                    return [4 /*yield*/, FX.client.from('reports').insert({ reporter_id: FX.user.id, target_type: 'post', target_id: postId, reason: reason.trim() })];
-                case 23:
-                    error = (_g.sent()).error;
-                    if (error)
-                        throw error;
-                    FX.toast('Report sent to the moderation team.');
-                    _g.label = 24;
-                case 24: return [3 /*break*/, 26];
-                case 25:
-                    error_2 = _g.sent();
-                    FX.toast(error_2.message || 'That action could not be completed.');
-                    return [3 /*break*/, 26];
-                case 26: return [2 /*return*/];
-                case 27:
-                    if (!event.target.closest('.post-menu'))
-                        closeMenus();
-                    return [2 /*return*/];
-            }
-        });
-    }); });
-    document.addEventListener('keydown', function (event) {
-        if (event.key === 'Escape')
-            closeMenus();
+    return '<span class="fx-post-sheet-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false">' + (paths[name] || paths.save) + '</svg></span>';
+  }
+  function menuItem(action, label, iconName, dangerous, extra) {
+    return '<button type="button" role="menuitem" data-post-action="' + action + '"' + (dangerous ? ' class="menu-danger"' : '') + (extra || '') + '>' + icon(iconName) + '<span>' + label + '</span></button>';
+  }
+  function menuMarkup(own, commentsEnabled, postId) {
+    var items = '';
+    if (own) {
+      items += menuItem('toggle-comments', commentsEnabled ? 'Turn off comments' : 'Turn on comments', commentsEnabled ? 'commentsOff' : 'comments', false, ' data-comments-enabled="' + (commentsEnabled ? '1' : '0') + '"');
+      items += menuItem('delete', 'Delete', 'trash', true);
+      items += menuItem('edit', 'Edit', 'edit', false);
+    }
+    items += menuItem('save', 'Save', 'save', false);
+    items += menuItem('share', 'Share', 'share', false);
+    items += menuItem('repost', 'Repost', 'repost', false);
+    if (!own) items += menuItem('report', 'Report', 'report', false);
+    return '<div class="fx-post-action-overlay" data-post-sheet-overlay>' +
+      '<button type="button" class="fx-post-action-close" data-post-sheet-close aria-label="Close post options"></button>' +
+      '<section class="post-menu fx-post-action-sheet" role="dialog" aria-label="Post options" aria-modal="true" data-sheet-post-id="' + postId + '">' +
+      '<div class="fx-post-sheet-handle" aria-hidden="true"></div><div class="fx-post-sheet-items" role="menu">' + items + '</div></section></div>';
+  }
+  function findCard(postId) {
+    var cards = document.querySelectorAll('[data-post]');
+    var i;
+    for (i = 0; i < cards.length; i += 1) if (cards[i].getAttribute('data-post') === postId) return cards[i];
+    return document.querySelector('#post-detail .post-card');
+  }
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
+    var field = document.createElement('textarea');
+    field.value = text; field.setAttribute('readonly', 'readonly');
+    field.style.position = 'fixed'; field.style.opacity = '0';
+    document.body.appendChild(field); field.select();
+    var copied = false;
+    try { copied = document.execCommand('copy'); } catch (error) { copied = false; }
+    document.body.removeChild(field);
+    return copied ? Promise.resolve() : Promise.reject(new Error('Copy is unavailable in this browser.'));
+  }
+  function sharePost(postId) {
+    var target = new URL('/Posts/view.html', location.origin);
+    target.searchParams.set('id', postId);
+    var url = target.toString();
+    if (navigator.share) {
+      return navigator.share({ title: 'Frnxup post', text: 'See this post on Frnxup', url: url }).then(function () {
+        return FX.client.from('post_share_events').insert({ post_id: postId, user_id: FX.user.id });
+      }).then(function (result) {
+        if (result.error) throw result.error;
+        if (window.FXPostReactions && FXPostReactions.refreshCard) return FXPostReactions.refreshCard(postId);
+      }).catch(function (error) {
+        if (error && error.name === 'AbortError') return;
+        return copyText(url).then(function () { toast('Post link copied.'); });
+      });
+    }
+    return copyText(url).then(function () {
+      toast('Post link copied.');
+      return FX.client.from('post_share_events').insert({ post_id: postId, user_id: FX.user.id });
+    }).then(function (result) {
+      if (result && result.error) throw result.error;
+      if (window.FXPostReactions && FXPostReactions.refreshCard) return FXPostReactions.refreshCard(postId);
     });
+  }
+  function runAction(action, postId, card) {
+    var actionName = action.getAttribute('data-post-action');
+    if (actionName === 'toggle-comments') {
+      var currentEnabled = action.getAttribute('data-comments-enabled') !== '0';
+      var nextEnabled = !currentEnabled;
+      return FX.client.from('posts').update({ comments_enabled: nextEnabled }).eq('id', postId).eq('user_id', FX.user.id).select('id,comments_enabled').maybeSingle().then(function (result) {
+        if (result.error) throw result.error;
+        if (!result.data) throw new Error('Only the post owner can change this post’s comment settings.');
+        if (card) {
+          card.setAttribute('data-comments-enabled', nextEnabled ? '1' : '0');
+          var commentButton = card.querySelector('.fx-post-action-comment, [data-comment]');
+          if (commentButton) {
+            var countNode = commentButton.querySelector('[data-fx-action-count="comment"], b');
+            if (!nextEnabled) {
+              if (countNode && !commentButton.getAttribute('data-previous-comment-count')) commentButton.setAttribute('data-previous-comment-count', countNode.textContent);
+              if (countNode) countNode.textContent = 'Off';
+              commentButton.disabled = true; commentButton.classList.add('is-disabled');
+              commentButton.removeAttribute('data-comment'); commentButton.setAttribute('aria-disabled', 'true');
+              commentButton.setAttribute('aria-label', 'Comments are turned off'); commentButton.title = 'Comments are off';
+            } else {
+              if (countNode) countNode.textContent = commentButton.getAttribute('data-previous-comment-count') || '0';
+              commentButton.removeAttribute('data-previous-comment-count'); commentButton.disabled = false;
+              commentButton.classList.remove('is-disabled'); commentButton.setAttribute('data-comment', postId);
+              commentButton.setAttribute('aria-disabled', 'false'); commentButton.setAttribute('aria-label', 'Comments'); commentButton.title = 'Comments';
+            }
+          }
+        }
+        toast(nextEnabled ? 'Comments are now enabled on this post.' : 'Comments have been turned off for this post.');
+      });
+    }
+    if (actionName === 'delete') {
+      return Promise.resolve(window.FrnxupPrompts.confirm('Delete this post permanently?')).then(function (confirmed) {
+        if (!confirmed) return;
+        return FX.client.from('posts').delete().eq('id', postId).eq('user_id', FX.user.id).then(function (result) {
+          if (result.error) throw result.error;
+          toast('Post deleted.');
+          if (location.pathname.indexOf('/Posts/view.html') !== -1) location.href = '/index.html';
+          else if (card && card.parentNode) card.parentNode.removeChild(card);
+        });
+      });
+    }
+    if (actionName === 'edit') {
+      return FX.client.from('posts').select('body').eq('id', postId).eq('user_id', FX.user.id).maybeSingle().then(function (result) {
+        if (result.error) throw result.error;
+        if (!result.data) throw new Error('You can only edit your own post.');
+        return Promise.resolve(window.FrnxupPrompts.prompt('Edit your post', result.data.body || ''));
+      }).then(function (body) {
+        if (body === null || body === undefined) return;
+        return FX.client.from('posts').update({ body: body.trim(), updated_at: new Date().toISOString() }).eq('id', postId).eq('user_id', FX.user.id).then(function (result) {
+          if (result.error) throw result.error;
+          toast('Post updated.'); location.reload();
+        });
+      });
+    }
+    if (actionName === 'save') {
+      return FX.client.from('bookmarks').insert({ user_id: FX.user.id, post_id: postId }).then(function (result) {
+        if (result.error && result.error.code !== '23505') throw result.error;
+        toast(result.error && result.error.code === '23505' ? 'This post is already saved.' : 'Post saved.');
+        if (window.FXPostReactions && FXPostReactions.refreshCard) return FXPostReactions.refreshCard(postId);
+      });
+    }
+    if (actionName === 'share') return sharePost(postId);
+    if (actionName === 'repost') {
+      return FX.client.from('posts').select('id,user_id,body,media_path,media_type,visibility,location_label,status,repost_of').eq('id', postId).eq('status', 'published').maybeSingle().then(function (result) {
+        if (result.error) throw result.error;
+        if (!result.data) throw new Error('This post is no longer available to repost.');
+        var original = result.data;
+        return FX.client.from('posts').insert({
+          user_id: FX.user.id, body: original.body || 'Reposted a post', media_path: original.media_path,
+          media_type: original.media_type, visibility: original.visibility === 'only_me' ? 'friends' : original.visibility,
+          location_label: original.location_label, repost_of: original.repost_of || original.id
+        });
+      }).then(function (result) {
+        if (result.error) throw result.error;
+        toast('Post reposted to your feed.');
+        if (location.pathname === '/' || /\/index\.html$/.test(location.pathname)) location.reload();
+      });
+    }
+    if (actionName === 'report') {
+      return Promise.resolve(window.FrnxupPrompts.prompt('Why are you reporting this post?')).then(function (reason) {
+        if (!reason || !reason.trim()) return;
+        return FX.client.from('reports').insert({ reporter_id: FX.user.id, target_type: 'post', target_id: postId, reason: reason.trim() });
+      }).then(function (result) {
+        if (result && result.error) throw result.error;
+        toast('Report sent to the moderation team.');
+      });
+    }
+    return Promise.resolve();
+  }
+
+  document.addEventListener('click', function (event) {
+    var opener = event.target.closest ? event.target.closest('[data-post-menu]') : null;
+    if (opener) {
+      event.preventDefault(); event.stopPropagation();
+      var postCard = opener.closest('[data-post]') || document.querySelector('#post-detail .post-card');
+      if (!postCard || !window.FX || !FX.user) return;
+      var postId = opener.getAttribute('data-post-menu');
+      var alreadyOpen = !!document.querySelector('.fx-post-action-overlay');
+      closeMenus();
+      if (alreadyOpen) return;
+      var ownerId = postCard.getAttribute('data-owner') || (postCard.querySelector('[data-post-owner]') && postCard.querySelector('[data-post-owner]').getAttribute('data-post-owner'));
+      var commentsValue = postCard.getAttribute('data-comments-enabled');
+      function showSheet(owner, commentsEnabled) {
+        document.body.insertAdjacentHTML('beforeend', menuMarkup(owner === FX.user.id, commentsEnabled, postId));
+        document.body.classList.add('fx-post-sheet-open');
+        var firstAction = document.querySelector('.fx-post-action-sheet [data-post-action]');
+        if (firstAction) firstAction.focus();
+      }
+      if (!ownerId || commentsValue === null) {
+        FX.client.from('posts').select('user_id,comments_enabled').eq('id', postId).maybeSingle().then(function (result) {
+          if (result.error) throw result.error;
+          showSheet(ownerId || (result.data && result.data.user_id), result.data ? result.data.comments_enabled !== false : true);
+        }).catch(function (error) { toast(error.message || 'Post options could not be loaded.'); });
+      } else showSheet(ownerId, commentsValue !== '0');
+      return;
+    }
+    var closeButton = event.target.closest ? event.target.closest('[data-post-sheet-close]') : null;
+    if (closeButton) { closeMenus(); return; }
+    var action = event.target.closest ? event.target.closest('[data-post-action]') : null;
+    if (action) {
+      event.preventDefault();
+      var sheet = action.closest('.fx-post-action-sheet');
+      var id = sheet ? sheet.getAttribute('data-sheet-post-id') : null;
+      var card = id ? findCard(id) : null;
+      closeMenus();
+      if (!id || !window.FX || !FX.user) return;
+      runAction(action, id, card).catch(function (error) { toast(error && error.message ? error.message : 'That action could not be completed.'); });
+      return;
+    }
+    if (event.target.classList && event.target.classList.contains('fx-post-action-overlay')) closeMenus();
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') closeMenus();
+  });
 })();
