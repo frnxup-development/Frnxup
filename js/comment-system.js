@@ -127,6 +127,7 @@
         <div class="fx-unified-compose-top">
           <div class="fx-unified-compose-box">
             <textarea data-fx-comment-input maxlength="2000" rows="2" placeholder="Write a comment… use @ to mention someone" aria-label="Write a comment"></textarea>
+            <button class="fx-unified-send" type="submit" aria-label="Post comment" title="Post comment"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 4 17 8-17 8 3-8z"/><path d="M7 12h14"/></svg></button>
             <div class="fx-unified-compose-tools" role="group" aria-label="Add to comment">
               <button class="fx-comment-tool" type="button" data-fx-pick="image" aria-label="Add photo" title="Photo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg></button>
               <button class="fx-comment-tool fx-comment-tool-gif" type="button" data-fx-pick="gif" aria-label="Add GIF" title="GIF"><span aria-hidden="true">GIF</span></button>
@@ -137,7 +138,6 @@
               <button class="fx-comment-tool" type="button" data-fx-contact aria-label="Share contact" title="Share contact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M19 8v6m-3-3h6"/></svg></button>
             </div>
           </div>
-          <button class="fx-unified-send" type="submit" aria-label="Post comment" title="Post comment"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 4 17 8-17 8 3-8z"/><path d="M7 12h14"/></svg></button>
         </div>
         <div class="fx-unified-voice-status" data-fx-voice-status hidden aria-live="polite"><span class="fx-unified-record-dot"></span><span data-fx-voice-time>Ready to record</span><button type="button" data-fx-cancel-record hidden>Cancel</button></div>
         <input type="file" data-fx-input="image" accept="image/*" multiple hidden>
@@ -266,7 +266,7 @@
         : (relevance(b) - relevance(a)) || (new Date(b.created_at).getTime() - new Date(a.created_at).getTime()));
       const pager = rootHasMore ? `<button type="button" class="fx-unified-load-earlier" data-fx-load-earlier ${rootLoading?'disabled':''}>${rootLoading?'Loading earlier comments…':'Load earlier comments'}</button>` : '';
       list.setAttribute('aria-busy', String(rootLoading));
-      list.innerHTML = `${pager}${tree.length ? tree.map(renderComment).join('') : (rootLoading ? '<div class="fx-unified-empty">Loading comments…</div>' : '<div class="fx-unified-empty">No comments yet. Start the conversation.</div>')}`;
+      list.innerHTML = `${pager}${tree.length ? tree.map(renderComment).join('') : (rootLoading ? '<div class="fx-unified-empty">Loading comments…</div>' : '<div class="fx-unified-empty fx-unified-empty--start"><img src="/Asset/frnxup-comments-empty-state.webp" alt="" aria-hidden="true" loading="lazy" decoding="async"><p>No comments yet. Start the conversation.</p></div>')}`;
       const loaded = rows.length;
       countNode.textContent = `${loaded.toLocaleString()} loaded · ${rootHasMore ? 'more available' : 'up to date'}`;
       if (config.onCountChange) config.onCountChange(loaded);
