@@ -145,9 +145,10 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                 '<option value="general_live" ' + (selected === 'general_live' ? 'selected' : '') + '>General Live Feed only</option>' +
                                 '<option value="creator_feeds" ' + (selected === 'creator_feeds' ? 'selected' : '') + '>Creator Feeds only</option>' +
                                 '<option value="both" ' + (selected === 'both' ? 'selected' : '') + '>Both feeds</option></select></label>' +
+                                '<small>Approving this campaign also approves its pending advertisement creative(s).</small>' +
                                 '<div class="fx-ad-date-grid"><label>Start date<input type="date" data-campaign-start value="' + dateInputValue(c.starts_at) + '" required></label>' +
                                 '<label>End date<input type="date" data-campaign-end value="' + dateInputValue(c.ends_at) + '" required></label></div>' +
-                                '<button class="admin-action action-green" data-ad-action="campaign:approve" data-id="' + c.id + '">' + (c.status === 'approved' ? 'Update distribution' : 'Approve & publish') + '</button></div>' : '';
+                                '<button class="admin-action action-green" data-ad-action="campaign:approve" data-id="' + c.id + '">' + (c.status === 'approved' ? 'Update distribution' : 'Approve campaign & publish') + '</button></div>' : '';
                             var placement = destinations.length === 2 ? 'Both feeds' : destinations[0] === 'creator_feeds' ? 'Creator Feeds only' : destinations[0] === 'general_live' ? 'General Live Feed only' : 'Not selected';
                             var schedule = c.starts_at && c.ends_at ? new Date(c.starts_at).toLocaleDateString() + ' – ' + new Date(c.ends_at).toLocaleDateString() : 'Dates not approved';
                             var advertiser = c.ad_business_accounts || {};
@@ -318,7 +319,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                 b.disabled = true;
                                 FX.client.rpc('frnxup_ads_admin_approve_campaign', { p_campaign_id: b.dataset.id, p_destination: destination, p_starts_at: startAt.toISOString(), p_ends_at: endAt.toISOString(), p_note: null })
                                     .then(function (result) { if (result.error) throw result.error; return refresh(); })
-                                    .then(function () { toast('Campaign approved for the selected feed destination(s).'); })
+                                    .then(function () { toast('Campaign and pending creative(s) approved for the selected feed destination(s).'); })
                                     .catch(function (err) { b.disabled = false; toast(err.message || 'Campaign approval failed.'); });
                                 return [2 /*return*/];
                             }
