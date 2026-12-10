@@ -97,7 +97,7 @@ var __values = (this && this.__values) || function(o) {
         { key: 'sad', emoji: '😢', label: 'Sad' }, { key: 'angry', emoji: '😡', label: 'Angry' },
         { key: 'support', emoji: '🤗', label: 'Support' }
     ];
-    var ALLOWED_CONTEXTS = new Set(['post', 'reel', 'room', 'group', 'media', 'room_media']);
+    var ALLOWED_CONTEXTS = new Set(['post', 'reel', 'room', 'group', 'media', 'room_media', 'ad']);
     var activeModal = null;
     var ROOT_PAGE_SIZE = 25;
     var REPLY_PAGE_SIZE = 20;
