@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#A98BCB">
+  <title>Create an event · Frnxup</title>
+  <script src="../js/theme.legacy.js?v=20261210-room-module-v2"></script>
+  <link rel="stylesheet" href="../Css/app.legacy.css?v=20261210-room-module-v2">
+  <link rel="stylesheet" href="../Css/rooms.legacy.css?v=20261210-room-module-v2">
+  <link rel="stylesheet" href="../Css/room-experience.legacy.css?v=20261210-room-module-v2">
+  <link rel="stylesheet" href="../Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
+</head>
+<body class="fx-room-detail-page-background" data-room-page="create-event">
+  <div data-frnxup-shell></div>
+  <main class="fx-room-page">
+    <header class="fx-room-page-head">
+      <a class="fx-room-back" id="room-module-back" href="view.html" aria-label="Back to Room">‹</a>
+      <div class="grow"><h1 id="room-module-title">Create an event</h1><p id="room-module-subtitle">Set up a date, time and place for your Room.</p></div>
+      <a class="fx-room-btn secondary" href="view.html" id="room-home-link">Room</a>
+    </header>
+    <section class="fx-room-page-body" id="room-page-content" aria-live="polite">
+      <div class="fx-room-empty">Loading Room tools…</div>
+    </section>
+  </main>
+  <div id="fx-toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+  <script src="../js/config.legacy.js?v=20261210-room-module-v2"></script>
+  <script src="../js/core.legacy.js?v=20261210-room-module-v2"></script>
+  <script src="../js/layout.legacy.js?v=20261210-room-module-v2"></script>
+  <script src="../js/room-feelings.js?v=20261210-room-module-v2"></script>
+  <script src="../js/room-pages.js?v=20261210-room-module-v2"></script>
+</body>
+</html>
