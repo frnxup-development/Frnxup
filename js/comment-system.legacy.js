@@ -97,7 +97,7 @@ var __values = (this && this.__values) || function(o) {
         { key: 'sad', emoji: '😢', label: 'Sad' }, { key: 'angry', emoji: '😡', label: 'Angry' },
         { key: 'support', emoji: '🤗', label: 'Support' }
     ];
-    var ALLOWED_CONTEXTS = new Set(['post', 'reel', 'room', 'group', 'media', 'room_media', 'ad']);
+    var ALLOWED_CONTEXTS = new Set(['post', 'reel', 'room', 'group', 'media', 'room_media']);
     var activeModal = null;
     var ROOT_PAGE_SIZE = 25;
     var REPLY_PAGE_SIZE = 20;
@@ -233,7 +233,7 @@ var __values = (this && this.__values) || function(o) {
         throw new Error('Choose an image, GIF, video, voice note or supported document.');
     }
     function shellMarkup(title) {
-        return "<section class=\"fx-unified-comments\" aria-label=\"".concat(esc(title), "\">\n      <header class=\"fx-unified-comments-head\"><div><h2>").concat(esc(title), "</h2><small data-fx-comment-count>Opening discussion\u2026</small></div></header>\n      <div class=\"fx-unified-sortbar\"><label for=\"fx-comment-sort\">Sort comments</label><select id=\"fx-comment-sort\" data-fx-comment-sort aria-label=\"Sort comments\"><option value=\"relevant\">Most relevant</option><option value=\"newest\">Newest</option></select></div>\n      <div class=\"fx-unified-thread\" data-fx-comment-list aria-live=\"polite\" aria-busy=\"true\">\n        <div class=\"fx-comment-skeleton\" aria-hidden=\"true\"><i></i><span><b></b><em></em></span></div>\n        <div class=\"fx-comment-skeleton\" aria-hidden=\"true\"><i></i><span><b></b><em></em></span></div>\n        <div class=\"fx-comment-skeleton\" aria-hidden=\"true\"><i></i><span><b></b><em></em></span></div>\n      </div>\n      <form class=\"fx-unified-composer\" data-fx-comment-form>\n        <div class=\"fx-unified-reply-context\" data-fx-reply-context hidden></div>\n        <div class=\"fx-unified-mention-suggestions\" data-fx-mention-suggestions hidden></div>\n        <div class=\"fx-unified-compose-top\">\n          <div class=\"fx-unified-compose-box\">\n            <textarea data-fx-comment-input maxlength=\"2000\" rows=\"2\" placeholder=\"Write a comment\u2026 use @ to mention someone\" aria-label=\"Write a comment\"></textarea>\n            <div class=\"fx-unified-compose-tools\" role=\"group\" aria-label=\"Add to comment\">\n              <button class=\"fx-comment-tool\" type=\"button\" data-fx-pick=\"image\" aria-label=\"Add photo\" title=\"Photo\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"8.5\" cy=\"9\" r=\"1.5\"/><path d=\"m21 15-5-5L5 20\"/></svg></button>\n              <button class=\"fx-comment-tool fx-comment-tool-gif\" type=\"button\" data-fx-pick=\"gif\" aria-label=\"Add GIF\" title=\"GIF\"><span aria-hidden=\"true\">GIF</span></button>\n              <button class=\"fx-comment-tool\" type=\"button\" data-fx-pick=\"video\" aria-label=\"Add video\" title=\"Video\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"3\"/><path d=\"m10 9 5 3-5 3z\"/></svg></button>\n              <button class=\"fx-comment-tool\" type=\"button\" data-fx-record-voice aria-label=\"Record voice note\" title=\"Voice note\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"9\" y=\"3\" width=\"6\" height=\"12\" rx=\"3\"/><path d=\"M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8\"/></svg></button>\n              <button class=\"fx-comment-tool\" type=\"button\" data-fx-pick=\"audio\" aria-label=\"Add audio\" title=\"Audio\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M9 18V5l12-2v13\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><circle cx=\"18\" cy=\"16\" r=\"3\"/></svg></button>\n              <button class=\"fx-comment-tool\" type=\"button\" data-fx-pick=\"document\" aria-label=\"Attach document\" title=\"Document\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z\"/><path d=\"M14 2v6h6M8 13h8M8 17h8\"/></svg></button>\n              <button class=\"fx-comment-tool\" type=\"button\" data-fx-contact aria-label=\"Share contact\" title=\"Share contact\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2\"/><circle cx=\"10\" cy=\"7\" r=\"4\"/><path d=\"M19 8v6m-3-3h6\"/></svg></button>\n            </div>\n          </div>\n          <button class=\"fx-unified-send\" type=\"submit\" aria-label=\"Post comment\" title=\"Post comment\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m4 4 17 8-17 8 3-8z\"/><path d=\"M7 12h14\"/></svg></button>\n        </div>\n        <div class=\"fx-unified-voice-status\" data-fx-voice-status hidden aria-live=\"polite\"><span class=\"fx-unified-record-dot\"></span><span data-fx-voice-time>Ready to record</span><button type=\"button\" data-fx-cancel-record hidden>Cancel</button></div>\n        <input type=\"file\" data-fx-input=\"image\" accept=\"image/*\" multiple hidden>\n        <input type=\"file\" data-fx-input=\"gif\" accept=\"image/gif\" multiple hidden>\n        <input type=\"file\" data-fx-input=\"video\" accept=\"video/*\" multiple hidden>\n        <input type=\"file\" data-fx-input=\"audio\" accept=\"audio/*\" multiple hidden>\n        <input type=\"file\" data-fx-input=\"document\" accept=\".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.odt,.ods,.odp,application/pdf,text/plain\" multiple hidden>\n        <div class=\"fx-unified-pending\" data-fx-pending hidden></div>\n        <div class=\"fx-unified-contact\" data-fx-contact-form hidden><p>Device contact selection is unavailable in this browser. Add a contact card manually instead.</p><label>Contact name<input data-fx-contact-name maxlength=\"100\" autocomplete=\"name\"></label><label>Phone number<input data-fx-contact-phone maxlength=\"40\" inputmode=\"tel\" autocomplete=\"tel\"></label><label>Email address<input data-fx-contact-email type=\"email\" maxlength=\"160\" autocomplete=\"email\"></label><div><button type=\"button\" data-fx-contact-cancel>Cancel</button><button type=\"button\" data-fx-contact-save>Add contact card</button></div></div>\n        <p class=\"fx-unified-composer-note\" data-fx-comment-note hidden></p>\n      </form>\n    </section>");
+        return "<section class=\"fx-unified-comments\" aria-label=\"".concat(esc(title), "\">\n      <header class=\"fx-unified-comments-head\"><div><h2>").concat(esc(title), "</h2><small data-fx-comment-count>Opening discussion\u2026</small></div></header>\n      <div class=\"fx-unified-sortbar\"><label for=\"fx-comment-sort\">Sort comments</label><select id=\"fx-comment-sort\" data-fx-comment-sort aria-label=\"Sort comments\"><option value=\"relevant\">Most relevant</option><option value=\"newest\">Newest</option></select></div>\n      <div class=\"fx-unified-thread\" data-fx-comment-list aria-live=\"polite\" aria-busy=\"true\">\n        <div class=\"fx-comment-skeleton\" aria-hidden=\"true\"><i></i><span><b></b><em></em></span></div>\n        <div class=\"fx-comment-skeleton\" aria-hidden=\"true\"><i></i><span><b></b><em></em></span></div>\n        <div class=\"fx-comment-skeleton\" aria-hidden=\"true\"><i></i><span><b></b><em></em></span></div>\n      </div>\n      <form class=\"fx-unified-composer\" data-fx-comment-form>\n        <div class=\"fx-unified-reply-context\" data-fx-reply-context hidden></div>\n        <div class=\"fx-unified-mention-suggestions\" data-fx-mention-suggestions hidden></div>\n        <div class=\"fx-unified-compose-top\">\n          <div class=\"fx-unified-compose-box\">\n            <textarea data-fx-comment-input maxlength=\"2000\" rows=\"2\" placeholder=\"Write a comment\u2026 use @ to mention someone\" aria-label=\"Write a comment\"></textarea>\n            <div class=\"fx-unified-compose-tools\" role=\"group\" aria-label=\"Add to comment\">\n              <button class=\"fx-comment-tool fx-comment-emoji-button\" type=\"button\" data-fx-emoji-toggle aria-label=\"Open emoji library\" title=\"Emoji\">😀</button>\n              <button class=\"fx-comment-tool\" type=\"button\" data-fx-pick=\"image\" aria-label=\"Add photo\" title=\"Photo\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"8.5\" cy=\"9\" r=\"1.5\"/><path d=\"m21 15-5-5L5 20\"/></svg></button>\n              <button class=\"fx-comment-tool fx-comment-tool-gif\" type=\"button\" data-fx-pick=\"gif\" aria-label=\"Add GIF\" title=\"GIF\"><span aria-hidden=\"true\">GIF</span></button>\n              <button class=\"fx-comment-tool\" type=\"button\" data-fx-pick=\"video\" aria-label=\"Add video\" title=\"Video\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"3\"/><path d=\"m10 9 5 3-5 3z\"/></svg></button>\n              <button class=\"fx-comment-tool\" type=\"button\" data-fx-record-voice aria-label=\"Record voice note\" title=\"Voice note\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"9\" y=\"3\" width=\"6\" height=\"12\" rx=\"3\"/><path d=\"M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8\"/></svg></button>\n              <button class=\"fx-comment-tool\" type=\"button\" data-fx-pick=\"audio\" aria-label=\"Add audio\" title=\"Audio\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M9 18V5l12-2v13\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><circle cx=\"18\" cy=\"16\" r=\"3\"/></svg></button>\n              <button class=\"fx-comment-tool\" type=\"button\" data-fx-pick=\"document\" aria-label=\"Attach document\" title=\"Document\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z\"/><path d=\"M14 2v6h6M8 13h8M8 17h8\"/></svg></button>\n              <button class=\"fx-comment-tool\" type=\"button\" data-fx-contact aria-label=\"Share contact\" title=\"Share contact\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2\"/><circle cx=\"10\" cy=\"7\" r=\"4\"/><path d=\"M19 8v6m-3-3h6\"/></svg></button>\n            </div>\n          </div>\n          <button class=\"fx-unified-send\" type=\"submit\" aria-label=\"Post comment\" title=\"Post comment\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m4 4 17 8-17 8 3-8z\"/><path d=\"M7 12h14\"/></svg></button>\n        </div>\n        <div class=\"fx-unified-voice-status\" data-fx-voice-status hidden aria-live=\"polite\"><span class=\"fx-unified-record-dot\"></span><span data-fx-voice-time>Ready to record</span><button type=\"button\" data-fx-cancel-record hidden>Cancel</button></div>\n        <input type=\"file\" data-fx-input=\"image\" accept=\"image/*\" multiple hidden>\n        <input type=\"file\" data-fx-input=\"gif\" accept=\"image/gif\" multiple hidden>\n        <input type=\"file\" data-fx-input=\"video\" accept=\"video/*\" multiple hidden>\n        <input type=\"file\" data-fx-input=\"audio\" accept=\"audio/*\" multiple hidden>\n        <input type=\"file\" data-fx-input=\"document\" accept=\".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.odt,.ods,.odp,application/pdf,text/plain\" multiple hidden>\n        <input type=\"file\" data-fx-input=\"emoji\" accept=\"image/png,image/jpeg,image/webp,image/gif\" multiple hidden>\n        <div class=\"fx-unified-pending\" data-fx-pending hidden></div>\n        <div class=\"fx-unified-contact\" data-fx-contact-form hidden><p>Device contact selection is unavailable in this browser. Add a contact card manually instead.</p><label>Contact name<input data-fx-contact-name maxlength=\"100\" autocomplete=\"name\"></label><label>Phone number<input data-fx-contact-phone maxlength=\"40\" inputmode=\"tel\" autocomplete=\"tel\"></label><label>Email address<input data-fx-contact-email type=\"email\" maxlength=\"160\" autocomplete=\"email\"></label><div><button type=\"button\" data-fx-contact-cancel>Cancel</button><button type=\"button\" data-fx-contact-save>Add contact card</button></div></div>\n        <p class=\"fx-unified-composer-note\" data-fx-comment-note hidden></p>\n      </form>\n    </section>");
     }
     function mount(root_1) {
         return __awaiter(this, arguments, void 0, function (root, config) {
@@ -808,7 +808,7 @@ var __values = (this && this.__values) || function(o) {
                     return;
                 }
                 pendingBox.hidden = false;
-                pendingBox.innerHTML = pending.map(function (item, index) { var _a, _b; return "<span>".concat(esc(((_a = item.contact) === null || _a === void 0 ? void 0 : _a.name) || ((_b = item.file) === null || _b === void 0 ? void 0 : _b.name) || item.type), " <button type=\"button\" data-fx-remove-pending=\"").concat(index, "\" aria-label=\"Remove attachment\">\u00D7</button></span>"); }).join('');
+                pendingBox.innerHTML = pending.map(function (item, index) { var _a, _b; return "<span>".concat(esc(((_a = item.contact) === null || _a === void 0 ? void 0 : _a.name) || item.label || ((_b = item.file) === null || _b === void 0 ? void 0 : _b.name) || item.type), " <button type=\"button\" data-fx-remove-pending=\"").concat(index, "\" aria-label=\"Remove attachment\">\u00D7</button></span>"); }).join('');
             }
             function uploadPending() {
                 return __awaiter(this, void 0, void 0, function () {
@@ -1528,12 +1528,14 @@ var __values = (this && this.__values) || function(o) {
                                     throw new Error('Choose an audio file.');
                                 if (kind === 'document' && inferred !== 'document')
                                     throw new Error('Choose a supported document.');
-                                var limit = (inferred === 'document' || inferred === 'audio') ? 25 * 1024 * 1024 : 100 * 1024 * 1024;
+                                if (kind === 'emoji' && inferred !== 'image' && inferred !== 'gif')
+                                    throw new Error('Choose an emoji image (PNG, JPG, WebP or GIF).');
+                                var limit = kind === 'emoji' ? 10 * 1024 * 1024 : ((inferred === 'document' || inferred === 'audio') ? 25 * 1024 * 1024 : 100 * 1024 * 1024);
                                 if (file.size > limit)
                                     throw new Error("".concat(inferred === 'document' ? 'Documents' : inferred === 'audio' ? 'Audio files' : 'Media', " must be ").concat(limit / (1024 * 1024), " MB or smaller."));
                                 if (pending.length >= 10)
                                     throw new Error('You can attach up to 10 items to one comment.');
-                                pending.push({ type: inferred, file: file });
+                                pending.push({ type: inferred, file: file, label: kind === 'emoji' ? 'Custom emoji: ' + file.name : '' });
                             }
                             catch (error) {
                                 toast(error.message);
@@ -1633,3 +1635,178 @@ var __values = (this && this.__values) || function(o) {
         return; document.removeEventListener('keydown', activeModal._closeOnEscape); (_a = activeModal._dispose) === null || _a === void 0 ? void 0 : _a.call(activeModal); activeModal.remove(); activeModal = null; document.body.classList.remove('fx-comments-open'); }
     window.FrnxupComments = { mount: mount, openModal: openModal, closeModal: closeModal };
 })();
+
+
+/* Frnxup searchable emoji library for the shared comments composer. */
+(function () {
+  'use strict';
+  if (window.__fxCommentEmojiLibraryBound) return;
+  window.__fxCommentEmojiLibraryBound = true;
+
+  var GROUPS = [
+    { id: 'smileys', label: 'Smileys', items: [
+      ['😀','grinning happy smile'],['😃','grinning big eyes happy'],['😄','smiling eyes happy'],['😁','beaming grin'],['😆','laughing closed eyes'],['😅','sweat smile relief'],['😂','tears joy laugh'],['🤣','rolling floor laughing'],['🙂','slight smile'],['🙃','upside down'],['😉','wink'],['😊','blush warm smile'],['😇','angel halo innocent'],['🥰','smiling hearts love'],['😍','heart eyes love'],['🤩','star struck excited'],['😘','blowing kiss'],['😗','kissing'],['😚','closed eyes kiss'],['😙','smiling kiss'],['🥲','smile tear grateful'],['😋','yum tasty'],['😛','tongue out'],['😜','winking tongue playful'],['🤪','zany goofy'],['😝','silly tongue'],['🤑','money face rich'],['🤗','hug'],['🤭','hand over mouth giggle'],['🫢','gasp surprise'],['🫣','peeking shy'],['🤫','shush quiet'],['🤔','thinking'],['🫡','salute respect'],['🤐','zip mouth'],['🤨','raised eyebrow'],['😐','neutral'],['😑','expressionless'],['😶','no mouth silent'],['🫥','dotted line face'],['😏','smirk'],['😒','unamused'],['🙄','eye roll'],['😬','grimace awkward'],['🤥','lying'],['😌','relieved calm'],['😔','pensive sad'],['😪','sleepy'],['🤤','drooling'],['😴','sleeping'],['😷','mask sick'],['🤒','thermometer ill'],['🤕','bandage hurt'],['🤢','nauseated'],['🤮','vomit'],['🤧','sneeze'],['🥵','hot'],['🥶','cold'],['🥴','woozy'],['😵','dizzy'],['🤯','mind blown'],['🥳','party celebrate'],['🥸','disguised'],['😎','cool sunglasses'],['🤓','nerd glasses'],['🧐','monocle curious'],['😕','confused'],['🫤','unsure'],['😟','worried'],['🙁','slightly frowning'],['☹️','frown'],['😮','open mouth'],['😯','hushed'],['😲','astonished'],['😳','flushed embarrassed'],['🥺','pleading puppy eyes'],['🥹','holding back tears'],['😦','frowning open mouth'],['😧','anguished'],['😨','fearful'],['😰','anxious sweat'],['😥','sad relieved'],['😢','cry'],['😭','loud cry'],['😱','scream'],['😖','confounded'],['😣','persevere'],['😞','disappointed'],['😓','downcast sweat'],['😩','weary'],['😫','tired'],['🥱','yawn'],['😤','triumph huff'],['😡','angry'],['😠','mad'],['🤬','swearing angry'],['😈','smiling devil'],['👿','angry devil'],['💀','skull'],['☠️','skull crossbones'],['💩','poop'],['🤡','clown'],['👻','ghost'],['👽','alien'],['👾','space invader'],['🤖','robot']
+    ]},
+    { id: 'people', label: 'People', items: [
+      ['👋','wave hello goodbye'],['🤚','raised back hand'],['🖐️','hand fingers splayed'],['✋','raised hand stop'],['🖖','vulcan salute'],['🫱','rightwards hand'],['🫲','leftwards hand'],['🫳','palm down hand'],['🫴','palm up hand'],['👌','ok hand'],['🤌','pinched fingers'],['🤏','pinching hand'],['✌️','peace victory'],['🤞','crossed fingers luck'],['🫰','finger heart'],['🤟','love you gesture'],['🤘','rock on'],['🤙','call me'],['👈','point left'],['👉','point right'],['👆','point up'],['🖕','middle finger'],['👇','point down'],['☝️','index up'],['👍','thumbs up like'],['👎','thumbs down dislike'],['✊','raised fist'],['👊','fist bump punch'],['🤛','left fist'],['🤜','right fist'],['👏','clap applause'],['🙌','raised hands celebrate'],['🫶','heart hands love'],['👐','open hands'],['🤲','palms up'],['🙏','pray thanks please'],['✍️','writing hand'],['💅','nail polish'],['🤳','selfie'],['💪','muscle strong'],['🦾','mechanical arm'],['🦿','mechanical leg'],['🦵','leg'],['🦶','foot'],['👂','ear'],['👃','nose'],['🧠','brain'],['🫀','anatomical heart'],['🫁','lungs'],['🦷','tooth'],['🦴','bone'],['👀','eyes look'],['👁️','eye'],['👅','tongue'],['👄','mouth'],['👶','baby'],['🧒','child'],['👦','boy'],['👧','girl'],['🧑','person'],['👨','man'],['👩','woman'],['🧔','bearded person'],['🧓','older person'],['👴','old man'],['👵','old woman'],['🙍','person frowning'],['🙎','person pouting'],['🙅','no gesture'],['🙆','ok gesture'],['💁','information desk'],['🙋','raising hand'],['🧏','deaf person'],['🙇','bow'],['🤦','facepalm'],['🤷','shrug'],['👮','police officer'],['🕵️','detective'],['💂','guard'],['🥷','ninja'],['👷','construction worker'],['🤴','prince'],['👸','princess'],['👳','turban'],['👲','skullcap'],['🧕','woman headscarf'],['🤵','person tuxedo'],['👰','person veil'],['🤰','pregnant'],['🫃','pregnant man'],['🫄','pregnant person'],['🤱','breastfeeding'],['👼','angel baby'],['🎅','santa'],['🤶','mrs claus'],['🦸','superhero'],['🦹','supervillain'],['🧙','mage wizard'],['🧚','fairy'],['🧛','vampire'],['🧜','mermaid'],['🧝','elf'],['🧞','genie'],['🧟','zombie']
+    ]},
+    { id: 'hearts', label: 'Hearts', items: [
+      ['❤️','red heart love'],['🧡','orange heart'],['💛','yellow heart'],['💚','green heart'],['💙','blue heart'],['💜','purple heart'],['🖤','black heart'],['🤍','white heart'],['🤎','brown heart'],['🩷','pink heart'],['🩵','light blue heart'],['🩶','grey heart'],['💔','broken heart heartbreak'],['❣️','heart exclamation'],['💕','two hearts'],['💞','revolving hearts'],['💓','beating heart'],['💗','growing heart'],['💖','sparkling heart'],['💘','heart arrow cupid'],['💝','heart ribbon gift'],['💟','heart decoration'],['♥️','heart suit'],['💌','love letter'],['💋','kiss mark'],['💑','couple heart'],['💏','kiss couple'],['💐','bouquet flowers']
+    ]},
+    { id: 'animals', label: 'Animals', items: [
+      ['🐶','dog'],['🐱','cat'],['🐭','mouse'],['🐹','hamster'],['🐰','rabbit bunny'],['🦊','fox'],['🐻','bear'],['🐼','panda'],['🐨','koala'],['🐯','tiger'],['🦁','lion'],['🐮','cow'],['🐷','pig'],['🐸','frog'],['🐵','monkey'],['🙈','see no evil monkey'],['🙉','hear no evil monkey'],['🙊','speak no evil monkey'],['🐔','chicken'],['🐧','penguin'],['🐦','bird'],['🐤','baby chick'],['🦆','duck'],['🦅','eagle'],['🦉','owl'],['🦇','bat'],['🐺','wolf'],['🐗','boar'],['🐴','horse'],['🦄','unicorn'],['🐝','bee'],['🪱','worm'],['🐛','bug'],['🦋','butterfly'],['🐌','snail'],['🐞','ladybug'],['🐜','ant'],['🪰','fly'],['🦟','mosquito'],['🪳','cockroach'],['🕷️','spider'],['🦂','scorpion'],['🐢','turtle'],['🐍','snake'],['🦎','lizard'],['🦖','t rex dinosaur'],['🦕','sauropod dinosaur'],['🐙','octopus'],['🦑','squid'],['🦐','shrimp'],['🦞','lobster'],['🦀','crab'],['🐡','blowfish'],['🐠','tropical fish'],['🐟','fish'],['🐬','dolphin'],['🐳','whale'],['🦈','shark'],['🐊','crocodile'],['🐅','tiger'],['🐆','leopard'],['🦓','zebra'],['🦍','gorilla'],['🦧','orangutan'],['🐘','elephant'],['🦛','hippo'],['🦏','rhino'],['🐪','camel'],['🦒','giraffe'],['🦘','kangaroo'],['🦬','bison'],['🐃','water buffalo'],['🐄','cow'],['🐎','racehorse'],['🐖','pig'],['🐏','ram'],['🐑','sheep'],['🦙','llama'],['🐐','goat'],['🦌','deer'],['🐕','dog'],['🦮','guide dog'],['🐩','poodle'],['🐈','cat'],['🦃','turkey'],['🦚','peacock'],['🦜','parrot'],['🦢','swan'],['🦩','flamingo'],['🕊️','dove peace'],['🐇','hare'],['🦔','hedgehog'],['🦦','otter'],['🦥','sloth'],['🐿️','chipmunk'],['🦨','skunk'],['🦡','badger'],['🦫','beaver'],['🦣','mammoth']
+    ]},
+    { id: 'nature', label: 'Nature', items: [
+      ['🌵','cactus'],['🎄','christmas tree'],['🌲','evergreen tree'],['🌳','deciduous tree'],['🌴','palm tree'],['🪵','wood'],['🌱','seedling growth'],['🌿','herb'],['☘️','shamrock'],['🍀','four leaf clover luck'],['🎍','pine decoration'],['🪴','potted plant'],['🎋','tanabata tree'],['🍃','leaf wind'],['🍂','fallen leaf autumn'],['🍁','maple leaf'],['🍄','mushroom'],['🌾','sheaf rice'],['💐','flowers bouquet'],['🌷','tulip'],['🌹','rose'],['🥀','wilted flower'],['🪻','hyacinth'],['🪷','lotus'],['🌺','hibiscus'],['🌸','cherry blossom'],['🌼','blossom'],['🌻','sunflower'],['🌞','sun face'],['🌝','full moon face'],['🌛','first quarter moon face'],['🌜','last quarter moon face'],['🌚','new moon face'],['🌕','full moon'],['🌙','crescent moon'],['⭐','star'],['🌟','glowing star'],['✨','sparkles magic'],['⚡','lightning'],['🔥','fire hot'],['🌈','rainbow'],['☀️','sun sunny'],['🌤️','sun behind small cloud'],['⛅','partly cloudy'],['🌧️','rain'],['⛈️','thunderstorm'],['❄️','snowflake'],['☃️','snowman'],['🌊','wave ocean'],['💧','water drop'],['🌪️','tornado'],['🌍','earth globe'],['🌎','earth americas'],['🌏','earth asia'],['🌋','volcano'],['🏔️','mountain snow'],['🌳','tree'],['🌺','flower']
+    ]},
+    { id: 'food', label: 'Food & drink', items: [
+      ['🍏','green apple'],['🍎','red apple'],['🍐','pear'],['🍊','orange'],['🍋','lemon'],['🍌','banana'],['🍉','watermelon'],['🍇','grapes'],['🍓','strawberry'],['🫐','blueberries'],['🍈','melon'],['🍒','cherries'],['🍑','peach'],['🥭','mango'],['🍍','pineapple'],['🥥','coconut'],['🥝','kiwi'],['🍅','tomato'],['🍆','eggplant'],['🥑','avocado'],['🥦','broccoli'],['🥬','leafy greens'],['🥒','cucumber'],['🌶️','hot pepper'],['🫑','bell pepper'],['🌽','corn'],['🥕','carrot'],['🫒','olive'],['🧄','garlic'],['🧅','onion'],['🥔','potato'],['🍠','sweet potato'],['🥐','croissant'],['🥯','bagel'],['🍞','bread'],['🥖','baguette'],['🥨','pretzel'],['🧀','cheese'],['🥚','egg'],['🍳','cooking egg'],['🧈','butter'],['🥞','pancakes'],['🧇','waffle'],['🥓','bacon'],['🥩','meat'],['🍗','poultry leg'],['🍖','meat bone'],['🌭','hot dog'],['🍔','hamburger'],['🍟','fries'],['🍕','pizza'],['🫓','flatbread'],['🥪','sandwich'],['🥙','stuffed flatbread'],['🧆','falafel'],['🌮','taco'],['🌯','burrito'],['🫔','tamale'],['🥗','salad'],['🥘','shallow pan food'],['🫕','fondue'],['🍝','spaghetti'],['🍜','noodles'],['🍲','pot of food'],['🍛','curry rice'],['🍣','sushi'],['🍱','bento'],['🥟','dumpling'],['🦪','oyster'],['🍤','shrimp'],['🍙','rice ball'],['🍚','cooked rice'],['🍘','rice cracker'],['🍥','fish cake'],['🥠','fortune cookie'],['🥮','moon cake'],['🍢','oden'],['🍡','dango'],['🍧','shaved ice'],['🍨','ice cream'],['🍦','soft serve'],['🥧','pie'],['🧁','cupcake'],['🍰','cake'],['🎂','birthday cake'],['🍮','custard'],['🍭','lollipop'],['🍬','candy'],['🍫','chocolate'],['🍿','popcorn'],['🍩','doughnut'],['🍪','cookie'],['🌰','chestnut'],['🥜','peanuts'],['🍯','honey'],['🥛','milk'],['🍼','baby bottle'],['☕','coffee'],['🫖','teapot'],['🍵','tea'],['🧃','juice box'],['🥤','cup straw'],['🧋','bubble tea'],['🍶','sake'],['🍺','beer'],['🍻','cheers'],['🥂','clinking glasses'],['🍷','wine'],['🥃','tumbler glass'],['🍸','cocktail'],['🍹','tropical drink'],['🧉','mate'],['🧊','ice']
+    ]},
+    { id: 'travel', label: 'Travel', items: [
+      ['🚗','car'],['🚕','taxi'],['🚙','suv'],['🚌','bus'],['🚎','trolleybus'],['🏎️','racing car'],['🚓','police car'],['🚑','ambulance'],['🚒','fire engine'],['🚐','minibus'],['🛻','pickup truck'],['🚚','delivery truck'],['🚛','articulated lorry'],['🚜','tractor'],['🛵','scooter'],['🏍️','motorcycle'],['🛺','auto rickshaw'],['🚲','bicycle'],['🛴','scooter'],['🛹','skateboard'],['🛼','roller skate'],['🚁','helicopter'],['🛸','ufo'],['✈️','airplane'],['🛫','departure airplane'],['🛬','arrival airplane'],['🪂','parachute'],['💺','seat'],['🚀','rocket'],['🛰️','satellite'],['🚢','ship'],['⛵','sailboat'],['🛶','canoe'],['🚤','speedboat'],['🛟','life preserver'],['⚓','anchor'],['⛽','fuel'],['🚧','construction'],['🚦','traffic light'],['🚥','horizontal traffic light'],['🗺️','world map'],['🗿','moai'],['🗽','statue liberty'],['🗼','tokyo tower'],['🏰','castle'],['🏯','japanese castle'],['🏟️','stadium'],['🎡','ferris wheel'],['🎢','roller coaster'],['🎠','carousel'],['🏖️','beach'],['🏝️','island'],['🏕️','camping'],['🏜️','desert'],['🌋','volcano'],['⛰️','mountain'],['🏔️','snow mountain'],['🏞️','national park'],['🌅','sunrise'],['🌄','sunrise mountain'],['🌇','sunset city'],['🌉','bridge night'],['🌃','night city'],['🏙️','cityscape'],['🏡','house garden'],['🏠','home']
+    ]},
+    { id: 'activities', label: 'Activities', items: [
+      ['⚽','soccer football'],['🏀','basketball'],['🏈','american football'],['⚾','baseball'],['🥎','softball'],['🎾','tennis'],['🏐','volleyball'],['🏉','rugby'],['🥏','flying disc'],['🎱','billiards'],['🪀','yo yo'],['🏓','ping pong'],['🏸','badminton'],['🏒','hockey'],['🏑','field hockey'],['🥍','lacrosse'],['🏏','cricket'],['🪃','boomerang'],['🥅','goal net'],['⛳','golf'],['🪁','kite'],['🏹','archery'],['🎣','fishing'],['🤿','diving mask'],['🥊','boxing glove'],['🥋','martial arts'],['🎽','running shirt'],['🛹','skateboard'],['⛸️','ice skate'],['🥌','curling stone'],['🎿','ski'],['⛷️','skier'],['🏂','snowboard'],['🪂','parachute'],['🏋️','weightlifting'],['🤼','wrestling'],['🤸','cartwheel'],['⛹️','basketball person'],['🤺','fencing'],['🏇','horse racing'],['🧘','meditation yoga'],['🏄','surfing'],['🏊','swimming'],['🤽','water polo'],['🚣','rowing'],['🧗','climbing'],['🚵','mountain biking'],['🚴','cycling'],['🏆','trophy'],['🥇','gold medal'],['🥈','silver medal'],['🥉','bronze medal'],['🏅','sports medal'],['🎖️','military medal'],['🎗️','reminder ribbon'],['🎫','ticket'],['🎟️','admission tickets'],['🎪','circus'],['🤹','juggling'],['🎭','performing arts'],['🩰','ballet'],['🎨','art palette'],['🎬','clapper board'],['🎤','microphone'],['🎧','headphones'],['🎼','musical score'],['🎹','piano'],['🥁','drum'],['🪘','long drum'],['🎷','saxophone'],['🎺','trumpet'],['🪗','accordion'],['🎸','guitar'],['🪕','banjo'],['🎻','violin'],['🎲','dice'],['♟️','chess pawn'],['🎯','bullseye target'],['🎳','bowling'],['🎮','video game'],['🕹️','joystick'],['🧩','puzzle piece']
+    ]},
+    { id: 'objects', label: 'Objects', items: [
+      ['📱','mobile phone'],['📲','phone arrow'],['💻','laptop'],['🖥️','desktop computer'],['🖨️','printer'],['⌨️','keyboard'],['🖱️','computer mouse'],['🖲️','trackball'],['💽','computer disk'],['💾','floppy disk save'],['💿','cd'],['📀','dvd'],['📷','camera'],['📸','camera flash'],['📹','video camera'],['🎥','movie camera'],['📽️','film projector'],['🎞️','film frames'],['📺','television'],['📻','radio'],['🎙️','studio microphone'],['🧭','compass'],['⏱️','stopwatch'],['⏰','alarm clock'],['⌚','watch'],['📡','satellite antenna'],['🔋','battery'],['🪫','low battery'],['🔌','electric plug'],['💡','light bulb idea'],['🔦','flashlight'],['🕯️','candle'],['🪔','diya lamp'],['🧯','fire extinguisher'],['🛢️','oil drum'],['💸','money flying'],['💵','dollar banknote'],['💴','yen banknote'],['💶','euro banknote'],['💷','pound banknote'],['💳','credit card'],['🪙','coin'],['💰','money bag'],['💎','gem diamond'],['⚖️','balance scale'],['🪜','ladder'],['🧰','toolbox'],['🔧','wrench'],['🔨','hammer'],['⚒️','hammer pick'],['🛠️','tools'],['⛏️','pick'],['🔩','nut bolt'],['⚙️','gear settings'],['🧲','magnet'],['🪛','screwdriver'],['🧪','test tube'],['🧫','petri dish'],['🧬','dna'],['🔬','microscope'],['🔭','telescope'],['📚','books'],['📖','open book'],['✏️','pencil'],['🖊️','pen'],['🖋️','fountain pen'],['📝','memo note'],['📎','paperclip'],['📌','pushpin'],['📍','round pushpin location'],['✂️','scissors'],['🗑️','wastebasket'],['🔒','locked'],['🔓','unlocked'],['🔑','key'],['🗝️','old key'],['🛡️','shield'],['🚪','door'],['🪑','chair'],['🛏️','bed'],['🛋️','couch'],['🚿','shower'],['🛁','bathtub'],['🧴','lotion bottle'],['🧹','broom'],['🧺','basket'],['🧻','toilet paper'],['🧼','soap'],['🪥','toothbrush'],['🧽','sponge'],['🧸','teddy bear'],['🪆','nesting dolls'],['🎁','wrapped gift'],['🎈','balloon'],['🎉','party popper'],['🎊','confetti ball'],['🎀','ribbon'],['🪄','magic wand'],['🎩','top hat'],['👑','crown'],['💍','ring'],['💄','lipstick'],['👓','glasses'],['🕶️','sunglasses'],['🥽','goggles'],['🧢','cap'],['👒','hat'],['🎒','backpack'],['👜','handbag'],['💼','briefcase'],['🧳','luggage']
+    ]},
+    { id: 'symbols', label: 'Symbols', items: [
+      ['❤️','red heart love'],['✅','check mark done'],['☑️','checked box'],['✔️','check'],['❌','cross mark no'],['⭕','red circle'],['🚫','prohibited'],['⛔','no entry'],['⚠️','warning'],['🚸','children crossing'],['♻️','recycle'],['🔰','beginner'],['💯','hundred points perfect'],['🔞','no under eighteen'],['📵','no mobile phones'],['🔕','bell slash'],['🔔','bell'],['🎵','music note'],['🎶','musical notes'],['➕','plus'],['➖','minus'],['✖️','multiply'],['➗','divide'],['♾️','infinity'],['‼️','double exclamation'],['⁉️','exclamation question'],['❓','question mark'],['❔','white question mark'],['❗','exclamation'],['❕','white exclamation'],['💱','currency exchange'],['💲','dollar sign'],['⚕️','medical symbol'],['♻️','recycle symbol'],['⚜️','fleur de lis'],['🔱','trident'],['📛','name badge'],['🔖','bookmark'],['🏷️','label tag'],['🔗','link'],['📣','megaphone'],['📢','loudspeaker'],['💬','speech balloon'],['🗨️','left speech bubble'],['🗯️','anger bubble'],['💭','thought balloon'],['🕉️','om'],['✝️','latin cross'],['☪️','star crescent'],['🕎','menorah'],['☯️','yin yang'],['✡️','star of david'],['🔯','six pointed star'],['🛐','place worship'],['♈','aries'],['♉','taurus'],['♊','gemini'],['♋','cancer'],['♌','leo'],['♍','virgo'],['♎','libra'],['♏','scorpio'],['♐','sagittarius'],['♑','capricorn'],['♒','aquarius'],['♓','pisces'],['⛎','ophiuchus'],['🔴','red circle'],['🟠','orange circle'],['🟡','yellow circle'],['🟢','green circle'],['🔵','blue circle'],['🟣','purple circle'],['⚫','black circle'],['⚪','white circle'],['🟤','brown circle'],['🟥','red square'],['🟧','orange square'],['🟨','yellow square'],['🟩','green square'],['🟦','blue square'],['🟪','purple square'],['⬛','black large square'],['⬜','white large square']
+    ]},
+    { id: 'flags', label: 'Flags', items: [
+      ['🇳🇬','Nigeria flag'],['🇬🇭','Ghana flag'],['🇰🇪','Kenya flag'],['🇿🇦','South Africa flag'],['🇺🇬','Uganda flag'],['🇹🇿','Tanzania flag'],['🇨🇲','Cameroon flag'],['🇸🇳','Senegal flag'],['🇨🇮','Ivory Coast flag'],['🇬🇲','Gambia flag'],['🇱🇷','Liberia flag'],['🇸🇱','Sierra Leone flag'],['🇺🇸','United States flag'],['🇬🇧','United Kingdom flag'],['🇨🇦','Canada flag'],['🇦🇺','Australia flag'],['🇳🇿','New Zealand flag'],['🇮🇳','India flag'],['🇨🇳','China flag'],['🇯🇵','Japan flag'],['🇰🇷','South Korea flag'],['🇧🇷','Brazil flag'],['🇫🇷','France flag'],['🇩🇪','Germany flag'],['🇮🇹','Italy flag'],['🇪🇸','Spain flag'],['🇵🇹','Portugal flag'],['🇲🇽','Mexico flag'],['🇸🇦','Saudi Arabia flag'],['🇦🇪','United Arab Emirates flag'],['🇶🇦','Qatar flag'],['🇪🇬','Egypt flag'],['🇲🇦','Morocco flag'],['🇪🇹','Ethiopia flag'],['🇷🇼','Rwanda flag'],['🇿🇼','Zimbabwe flag'],['🇿🇲','Zambia flag'],['🇧🇼','Botswana flag'],['🇳🇦','Namibia flag'],['🇲🇼','Malawi flag']
+    ]}
+  ];
+
+  var CATEGORY_LABELS = [{id:'all',label:'All' }].concat(GROUPS.map(function (group) { return {id:group.id,label:group.label}; }));
+
+  function escapeAttr(value) {
+    return String(value || '').replace(/[&<>"']/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]); });
+  }
+  function pickerMarkup() {
+    return '<section class="fx-comment-emoji-picker" data-fx-emoji-picker hidden aria-label="Emoji library">' +
+      '<header class="fx-comment-emoji-head"><strong>Emoji library</strong><button type="button" data-fx-emoji-close aria-label="Close emoji library">×</button></header>' +
+      '<label class="fx-comment-emoji-search-wrap"><span aria-hidden="true">⌕</span><input type="search" data-fx-emoji-search placeholder="Search emojis…" autocomplete="off" aria-label="Search emojis"></label>' +
+      '<nav class="fx-comment-emoji-categories" data-fx-emoji-categories aria-label="Emoji categories"></nav>' +
+      '<div class="fx-comment-emoji-grid" data-fx-emoji-grid role="listbox" aria-label="Available emojis"></div>' +
+      '<footer class="fx-comment-emoji-footer"><span>Choose an emoji to add it to your comment.</span><button type="button" data-fx-pick="emoji" title="Choose an emoji image from your device">＋ Upload from device</button></footer>' +
+      '</section>';
+  }
+  function renderCategories(picker, active) {
+    var nav = picker.querySelector('[data-fx-emoji-categories]');
+    nav.innerHTML = CATEGORY_LABELS.map(function (cat) {
+      return '<button type="button" data-fx-emoji-category="' + cat.id + '" class="' + (cat.id === active ? 'is-active' : '') + '">' + cat.label + '</button>';
+    }).join('');
+  }
+  function renderGrid(picker, active, term) {
+    var grid = picker.querySelector('[data-fx-emoji-grid]');
+    var groups = active === 'all' ? GROUPS : GROUPS.filter(function (g) { return g.id === active; });
+    var entries = [];
+    groups.forEach(function (g) {
+      g.items.forEach(function (item) {
+        if (!term || (item[1] + ' ' + item[0]).toLowerCase().indexOf(term) !== -1) entries.push({emoji:item[0], label:item[1], group:g.label});
+      });
+    });
+    if (!entries.length) {
+      grid.innerHTML = '<div class="fx-comment-emoji-empty">No matching emoji found. Try another word.</div>';
+      return;
+    }
+    grid.innerHTML = entries.map(function (item) {
+      return '<button type="button" role="option" class="fx-comment-emoji-choice" data-fx-emoji-choice="' + escapeAttr(item.emoji) + '" aria-label="' + escapeAttr(item.label) + '" title="' + escapeAttr(item.label) + '">' + item.emoji + '</button>';
+    }).join('');
+  }
+  function closeAll(except) {
+    var pickers = document.querySelectorAll('[data-fx-emoji-picker]');
+    Array.prototype.forEach.call(pickers, function (picker) { if (picker !== except) picker.hidden = true; });
+  }
+  function insertAtCaret(textarea, value) {
+    var start = typeof textarea.selectionStart === 'number' ? textarea.selectionStart : textarea.value.length;
+    var end = typeof textarea.selectionEnd === 'number' ? textarea.selectionEnd : start;
+    var before = textarea.value.slice(0, start), after = textarea.value.slice(end);
+    textarea.value = before + value + after;
+    var caret = start + value.length;
+    try { textarea.setSelectionRange(caret, caret); } catch (_) {}
+    textarea.focus();
+    var event;
+    try { event = new Event('input', {bubbles:true}); }
+    catch (_) { event = document.createEvent('HTMLEvents'); event.initEvent('input', true, false); }
+    textarea.dispatchEvent(event);
+  }
+  function ensurePicker(toggle) {
+    var composer = toggle.closest('.fx-unified-composer');
+    var tools = toggle.closest('.fx-unified-compose-tools');
+    if (!composer || !tools) return null;
+    var picker = composer.querySelector('[data-fx-emoji-picker]');
+    if (!picker) {
+      tools.insertAdjacentHTML('afterend', pickerMarkup());
+      picker = composer.querySelector('[data-fx-emoji-picker]');
+      picker._activeCategory = 'all';
+      renderCategories(picker, 'all');
+      renderGrid(picker, 'all', '');
+    }
+    /* Use a viewport-fixed panel so the picker is not clipped by the comments sheet. */
+    var anchor = toggle.getBoundingClientRect();
+    var viewportWidth = (window.visualViewport && window.visualViewport.width) || window.innerWidth || document.documentElement.clientWidth;
+    var viewportHeight = (window.visualViewport && window.visualViewport.height) || window.innerHeight || document.documentElement.clientHeight;
+    var width = Math.min(420, Math.max(260, viewportWidth - 16));
+    var left = Math.max(8, Math.min(anchor.left, viewportWidth - width - 8));
+    picker.style.position = 'fixed';
+    picker.style.width = width + 'px';
+    picker.style.left = left + 'px';
+    picker.style.right = 'auto';
+    picker.style.top = 'auto';
+    picker.style.bottom = Math.max(8, viewportHeight - anchor.top + 8) + 'px';
+    return picker;
+  }
+
+  document.addEventListener('click', function (event) {
+    var toggle = event.target.closest ? event.target.closest('[data-fx-emoji-toggle]') : null;
+    if (toggle) {
+      event.preventDefault();
+      var picker = ensurePicker(toggle);
+      if (!picker) return;
+      var shouldOpen = picker.hidden;
+      closeAll(picker);
+      picker.hidden = !shouldOpen;
+      if (shouldOpen) {
+        var search = picker.querySelector('[data-fx-emoji-search]');
+        if (search) { search.value = ''; renderGrid(picker, picker._activeCategory || 'all', ''); search.focus(); }
+      }
+      return;
+    }
+    var close = event.target.closest ? event.target.closest('[data-fx-emoji-close]') : null;
+    if (close) { var p = close.closest('[data-fx-emoji-picker]'); if (p) p.hidden = true; return; }
+    var category = event.target.closest ? event.target.closest('[data-fx-emoji-category]') : null;
+    if (category) {
+      var categoryPicker = category.closest('[data-fx-emoji-picker]');
+      if (categoryPicker) {
+        categoryPicker._activeCategory = category.getAttribute('data-fx-emoji-category') || 'all';
+        renderCategories(categoryPicker, categoryPicker._activeCategory);
+        var categorySearch = categoryPicker.querySelector('[data-fx-emoji-search]');
+        renderGrid(categoryPicker, categoryPicker._activeCategory, categorySearch ? categorySearch.value.toLowerCase().trim() : '');
+      }
+      return;
+    }
+    var choice = event.target.closest ? event.target.closest('[data-fx-emoji-choice]') : null;
+    if (choice) {
+      var choiceComposer = choice.closest('.fx-unified-composer');
+      var textarea = choiceComposer && choiceComposer.querySelector('[data-fx-comment-input]');
+      if (textarea) insertAtCaret(textarea, choice.getAttribute('data-fx-emoji-choice') || '');
+      return;
+    }
+    if (!event.target.closest || !event.target.closest('[data-fx-emoji-picker]')) closeAll(null);
+  });
+
+  document.addEventListener('input', function (event) {
+    var search = event.target && event.target.matches && event.target.matches('[data-fx-emoji-search]') ? event.target : null;
+    if (!search) return;
+    var picker = search.closest('[data-fx-emoji-picker]');
+    if (picker) renderGrid(picker, picker._activeCategory || 'all', search.value.toLowerCase().trim());
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') closeAll(null);
+  });
+})();
+
