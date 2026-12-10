@@ -1,0 +1,73 @@
+/* Frnxup unified post action sheet — shared by Live, Room, Page and Creator posts. */
+.fx-post-action-overlay{
+  position:fixed!important;top:0!important;right:0!important;bottom:0!important;left:0!important;z-index:2147482000!important;
+  display:flex!important;align-items:flex-end!important;justify-content:center!important;
+  padding:0!important;margin:0!important;background:rgba(8,5,12,.62)!important;
+  -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);
+  animation:fxPostSheetFade .16s ease-out both;
+}
+.fx-post-action-overlay[hidden]{display:none!important}
+.fx-post-action-sheet{
+  position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
+  width:100%!important;max-width:none!important;min-width:0!important;
+  max-height:76vh!important;min-height:48vh!important;
+  overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain!important;
+  padding:15px 18px 18px!important;padding-bottom:calc(18px + env(safe-area-inset-bottom))!important;
+  margin:0!important;border:1px solid rgba(185,157,216,.42)!important;border-bottom:0!important;
+  border-radius:28px 28px 0 0!important;
+  background:#FBF9FD!important;color:#211D25!important;
+  box-shadow:0 -14px 48px rgba(0,0,0,.28)!important;
+  transform:translateY(0);animation:fxPostSheetRise .22s cubic-bezier(.2,.8,.2,1) both;
+}
+.dark .fx-post-action-sheet{background:#1D1922!important;color:#F8F5FA!important;border-color:#51405F!important}
+.fx-post-action-sheet .fx-post-sheet-handle{
+  width:66px;height:6px;margin:0 auto 20px;border-radius:999px;
+  background:#B99DD8;box-shadow:0 0 0 5px rgba(185,157,216,.10)
+}
+.fx-post-action-sheet .fx-post-sheet-items{display:grid;gap:2px;width:100%;max-width:100%;margin:0 auto}
+.fx-post-action-sheet button[data-post-action],
+.fx-post-action-sheet button[data-room-action]{
+  display:grid!important;grid-template-columns:48px minmax(0,1fr);align-items:center!important;
+  gap:18px!important;width:100%!important;min-height:68px!important;padding:9px 8px!important;
+  margin:0!important;border:0!important;border-radius:13px!important;background:transparent!important;
+  color:#29232E!important;text-align:left!important;font-family:inherit!important;
+  font-size:clamp(17px,2.2vw,21px)!important;font-weight:550!important;line-height:1.25!important;
+  cursor:pointer!important;box-shadow:none!important
+}
+.dark .fx-post-action-sheet button[data-post-action],
+.dark .fx-post-action-sheet button[data-room-action]{color:#F8F5FA!important}
+.fx-post-action-sheet button[data-post-action]:hover,
+.fx-post-action-sheet button[data-room-action]:hover,
+.fx-post-action-sheet button[data-post-action]:focus-visible,
+.fx-post-action-sheet button[data-room-action]:focus-visible{background:rgba(185,157,216,.12)!important;outline:2px solid rgba(169,139,203,.46);outline-offset:-2px}
+.fx-post-action-sheet .fx-post-sheet-icon{
+  display:grid;place-items:center;width:44px;height:44px;border-radius:0;
+  color:#A98BCB;background:transparent
+}
+.dark .fx-post-action-sheet .fx-post-sheet-icon{color:#B99DD8;background:transparent}
+.fx-post-action-sheet .fx-post-sheet-icon svg{display:block;width:31px;height:31px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.fx-post-action-sheet button.menu-danger{color:#D95A87!important}
+.fx-post-action-sheet button.menu-danger .fx-post-sheet-icon{color:#D95A87;background:transparent}
+.dark .fx-post-action-sheet button.menu-danger .fx-post-sheet-icon{color:#F18AB1;background:transparent}
+.fx-post-action-close{position:absolute!important;top:0!important;right:0!important;bottom:0!important;left:0!important;width:100%!important;height:100%!important;padding:0!important;border:0!important;background:transparent!important;cursor:default!important}
+body.fx-post-sheet-open{overflow:hidden!important}
+.post-more{color:#A98BCB!important;border-radius:50%!important}
+.post-more:hover,.post-more:focus-visible{background:rgba(169,139,203,.16)!important;outline:2px solid rgba(169,139,203,.35)!important}
+.fx-page-post-more{flex:0 0 38px!important;margin-left:auto!important;align-self:flex-start!important}
+.fx-page-post-header{position:relative}
+.fx-room-message{position:relative}
+.fx-room-message-more{float:right;width:36px;height:36px;display:grid;place-items:center;margin:-5px -6px 0 8px;padding:0;border:0;border-radius:50%;background:transparent;color:#A98BCB;font-size:23px;letter-spacing:1px}
+.fx-room-message-more:hover,.fx-room-message-more:focus-visible{background:rgba(169,139,203,.16);outline:2px solid rgba(169,139,203,.35)}
+@keyframes fxPostSheetFade{from{opacity:0}to{opacity:1}}
+@keyframes fxPostSheetRise{from{transform:translateY(28px);opacity:.7}to{transform:translateY(0);opacity:1}}
+@media(min-width:900px){
+  .fx-post-action-sheet{padding-left:max(7vw,48px)!important;padding-right:max(7vw,48px)!important;min-height:42vh!important;max-height:58vh!important}
+  .fx-post-action-sheet .fx-post-sheet-items{max-width:1050px;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:30px}
+}
+@media(max-width:520px){
+  .fx-post-action-sheet{min-height:50vh!important;max-height:78vh!important;padding-top:13px!important}
+  .fx-post-action-sheet .fx-post-sheet-handle{margin-bottom:16px}
+  .fx-post-action-sheet button[data-post-action],.fx-post-action-sheet button[data-room-action]{min-height:64px!important;grid-template-columns:46px minmax(0,1fr);gap:14px!important;font-size:19px!important}
+  .fx-post-action-sheet .fx-post-sheet-icon{width:42px;height:42px}
+}
+@media(prefers-reduced-motion:reduce){.fx-post-action-overlay,.fx-post-action-sheet{animation:none!important}}
