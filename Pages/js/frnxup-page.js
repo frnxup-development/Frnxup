@@ -444,7 +444,7 @@
       const engagement = window.FXPostReactions?.markup(post.id, reactions, commentCounts.get(post.id) || 0, actionCounts.get(post.id) || {}) || `<div class="post-actions"><button type="button" data-comment="${esc(post.id)}">Comment</button><button type="button" data-share="${esc(post.id)}">Share</button></div>`;
       const visibleEngagement = items.length > 1 && gallery ? '' : engagement;
       return `<article class="fx-page-feed-card post-card" data-page-post="${esc(post.id)}" data-post="${esc(post.id)}" data-owner="${esc(post.user_id || '')}" data-my-reaction="${esc(ownReaction)}">
-        <div class="fx-page-post-header"><div class="fx-page-post-avatar">${avatar}</div><div class="fx-page-post-author"><div class="fx-page-post-author-line"><strong><a class="fx-page-author-link" href="${esc(mention ? profileUrl(post.user_id) : currentPageUrl())}">${esc(authorName)}</a></strong>${authorBadge}</div><small>${meta}</small></div></div>
+        <div class="fx-page-post-header"><div class="fx-page-post-avatar">${avatar}</div><div class="fx-page-post-author"><div class="fx-page-post-author-line"><strong><a class="fx-page-author-link" href="${esc(mention ? profileUrl(post.user_id) : currentPageUrl())}">${esc(authorName)}</a></strong>${authorBadge}</div><small>${meta}</small></div><button type="button" class="post-more fx-page-post-more" data-post-menu="${esc(post.id)}" aria-label="Post options" title="Post options">•••</button></div>
         ${post.body ? `<div class="fx-page-post-text">${esc(post.body)}</div>` : ''}
         ${gallery ? `<div class="fx-page-post-media">${gallery}</div>` : ''}
         ${visibleEngagement}
