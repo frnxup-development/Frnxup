@@ -1,55 +1,78 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <script src="/js/frnxup-legacy-compat.js?v=20261210-birthday-page-v1"></script>
-  <script src="/js/frnxup-legacy-compat.legacy.js?v=20261210-birthday-page-v1"></script>
-  <script src="../js/theme.legacy.js?v=20261210-birthday-page-v1"></script>
+  <script src="/js/frnxup-legacy-compat.js?v=20261210-birthday-mobile-v2"></script>
+  <script src="/js/frnxup-legacy-compat.legacy.js?v=20261210-birthday-mobile-v2"></script>
+  <script src="../js/theme.legacy.js?v=20261210-birthday-mobile-v2"></script>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#F7F3FC">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
   <title>Birthdays · Frnxup</title>
   <link rel="stylesheet" href="../Css/app.legacy.css">
   <link rel="stylesheet" href="../Css/frnxup-preferences.legacy.css">
-  <link rel="stylesheet" href="../Css/frnxup-birthday-page.css?v=20261210-birthday-page-v1">
+  <link rel="stylesheet" href="../Css/frnxup-birthday-page.css?v=20261210-birthday-mobile-v2">
   <link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
 </head>
-<body>
+<body class="fx-birthday-screen">
   <div data-frnxup-shell></div>
+  <header class="fx-birthday-toolbar">
+    <a class="fx-birthday-back" href="/index.html" aria-label="Back to Frnxup menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a>
+    <h1>Birthdays</h1>
+    <span class="fx-birthday-toolbar-spacer" aria-hidden="true"></span>
+  </header>
   <main class="fx-birthday-page" id="fx-birthday-page">
-    <header class="fx-birthday-page-head">
-      <div><span class="fx-birthday-eyebrow">FRNXUP COMMUNITY</span><h1>Birthdays</h1><p>Celebrate your friends and make their special day brighter.</p></div>
-      <a class="fx-birthday-calendar-link" href="/Dashboard/celebrations.html">Open Celebrations <span aria-hidden="true">↗</span></a>
-    </header>
-
-    <section class="fx-birthday-hero" aria-label="Birthday celebration banner">
+    <section class="fx-birthday-hero" aria-label="Birthday celebration animation">
       <img id="fx-birthday-hero-gif" src="/Asset/celebrations/birthday-design-01.gif" alt="A man presenting a birthday cake to a delighted woman" loading="eager">
-      <div class="fx-birthday-hero-copy"><span>FRNXUP BIRTHDAY CELEBRATIONS</span><h2>Happy Birthday!</h2><p>May every special day bring more joy, friendship and beautiful memories.</p></div>
     </section>
 
-    <section class="fx-birthday-section" id="fx-today-birthdays-section">
-      <div class="fx-birthday-section-head"><div><span class="fx-birthday-section-icon">🎂</span><div><h2>Today's Birthdays</h2><p>Send a warm wish to friends celebrating today.</p></div></div><span class="fx-birthday-count" id="fx-today-count">—</span></div>
-      <div id="fx-today-birthdays" class="fx-birthday-people"><div class="fx-birthday-empty">Loading today's birthdays…</div></div>
+    <section class="fx-birthday-wish-section" aria-labelledby="fx-birthday-wish-title">
+      <h2 id="fx-birthday-wish-title">Wish friends a happy birthday</h2>
+      <div id="fx-birthday-featured" class="fx-birthday-featured">
+        <div class="fx-birthday-loading">Loading your friends’ birthdays…</div>
+      </div>
+      <form id="fx-birthday-top-wish" class="fx-birthday-top-wish" hidden>
+        <label class="fx-birthday-recipient-picker" for="fx-birthday-recipient">
+          <span class="sr-only">Choose a friend to wish</span>
+          <select id="fx-birthday-recipient" name="recipient" aria-label="Choose a friend to wish"></select>
+        </label>
+        <div class="fx-birthday-compose-row">
+          <input id="fx-birthday-message" name="message" type="text" maxlength="1200" placeholder="Write a birthday wish…" aria-label="Birthday wish" required>
+          <button type="submit" id="fx-birthday-post-button">Post</button>
+        </div>
+        <p class="fx-birthday-compose-note">Your wish will appear on the Live Feed and your friend’s timeline.</p>
+      </form>
     </section>
 
-    <section class="fx-birthday-section">
-      <div class="fx-birthday-section-head"><div><span class="fx-birthday-section-icon">📅</span><div><h2>Upcoming Birthdays</h2><p>Plan ahead and let your friends know you're thinking of them.</p></div></div><span class="fx-birthday-count" id="fx-upcoming-count">—</span></div>
-      <div id="fx-upcoming-birthdays" class="fx-birthday-people"><div class="fx-birthday-empty">Loading upcoming birthdays…</div></div>
+    <div class="fx-birthday-rule" aria-hidden="true"></div>
+
+    <section class="fx-birthday-upcoming-section" aria-labelledby="fx-upcoming-title">
+      <div class="fx-birthday-section-heading">
+        <h2 id="fx-upcoming-title">Upcoming Birthdays</h2>
+        <span id="fx-upcoming-count" class="fx-birthday-count" aria-label="Upcoming birthday count">—</span>
+      </div>
+      <div id="fx-upcoming-birthdays" class="fx-birthday-people">
+        <div class="fx-birthday-loading">Loading upcoming birthdays…</div>
+      </div>
     </section>
 
-    <section class="fx-birthday-section fx-birthday-month-section">
-      <div class="fx-birthday-section-head"><div><span class="fx-birthday-section-icon">✦</span><div><h2>More Birthdays</h2><p>Explore friends celebrating in any month.</p></div></div></div>
-      <div class="fx-birthday-months" id="fx-birthday-months" role="group" aria-label="Filter birthdays by month"></div>
-      <h3 class="fx-birthday-month-heading" id="fx-month-birthdays-title">All visible birthdays</h3>
-      <div id="fx-month-birthdays" class="fx-birthday-people"><div class="fx-birthday-empty">Choose a month to view birthdays.</div></div>
+    <div class="fx-birthday-rule" aria-hidden="true"></div>
+
+    <section class="fx-birthday-month-section" aria-labelledby="fx-more-birthdays-title">
+      <h2 id="fx-more-birthdays-title">More birthdays</h2>
+      <div id="fx-month-birthdays" class="fx-birthday-month-results" hidden></div>
+      <div class="fx-birthday-month-nav-wrap">
+        <button class="fx-birthday-month-arrow" type="button" data-month-scroll="left" aria-label="Scroll months left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+        <div class="fx-birthday-months" id="fx-birthday-months" role="group" aria-label="Swipe left or right to choose a month"></div>
+        <button class="fx-birthday-month-arrow" type="button" data-month-scroll="right" aria-label="Scroll months right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+      </div>
     </section>
-    <p class="fx-birthday-privacy-note">Birthdays appear here only when a friend has chosen a visibility setting that allows you to see them. Frnxup never displays a friend's birth year or age on this page.</p>
   </main>
   <div id="fx-toast" class="toast"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
-  <script src="../js/config.legacy.js?v=20261210-birthday-page-v1"></script>
-  <script src="../js/core.legacy.js?v=20261210-birthday-page-v1"></script>
-  <script src="../js/layout.legacy.js?v=20261210-birthday-menu-v1"></script>
-  <script src="../js/frnxup-birthday-page.legacy.js?v=20261210-birthday-page-v1"></script>
+  <script src="../js/config.legacy.js?v=20261210-birthday-mobile-v2"></script>
+  <script src="../js/core.legacy.js?v=20261210-birthday-mobile-v2"></script>
+  <script src="../js/layout.legacy.js?v=20261210-birthday-menu-v2"></script>
+  <script src="../js/frnxup-birthday-page.legacy.js?v=20261210-birthday-mobile-v2"></script>
   <script src="/js/frnxup-prompts.legacy.js?v=20261209-branded-prompts-v1"></script>
 </body>
 </html>
