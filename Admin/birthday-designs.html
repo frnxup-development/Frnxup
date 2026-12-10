@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script src="/js/frnxup-legacy-compat.js?v=20261210-birthday-designs-v1"></script>
+  <script src="/js/frnxup-legacy-compat.legacy.js?v=20261210-birthday-designs-v1"></script>
+  <script src="../js/theme.legacy.js?v=20261210-birthday-designs-v1"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Birthday Banner Designs · Frnxup Admin</title>
+  <link rel="stylesheet" href="css/admin.legacy.css">
+  <link rel="stylesheet" href="../Css/frnxup-preferences.legacy.css">
+  <link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
+  <style>
+    .birthday-design-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+    .birthday-design-card{display:block;position:relative;border:2px solid #e8e0ef;border-radius:16px;padding:10px;background:#fff;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+    .birthday-design-card.is-selected{border-color:#8354bb;box-shadow:0 0 0 3px rgba(131,84,187,.13)}
+    .birthday-design-card input{position:absolute;top:17px;left:17px;width:19px;height:19px;accent-color:#7644b5;z-index:2}
+    .birthday-design-card img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:#f4eafd}
+    .birthday-design-card b{display:block;padding:10px 4px 2px;color:#352444}
+    .birthday-design-card small{display:block;padding:0 4px 3px;color:#756a7c}
+    .birthday-design-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px}
+    .birthday-design-note{background:#f8f4fc;border:1px solid #e9dff2;border-radius:12px;padding:13px;color:#675a70;font-size:13px;line-height:1.6}
+    @media(max-width:700px){.birthday-design-grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body data-view="birthday-designs">
+  <aside class="admin-side"><a class="brand" href="index.html"><img src="../Asset/frnxup-mark.svg"><span>Frnxup Admin</span></a><small>PLATFORM CONTROL CENTRE</small><nav><a href="index.html">▦ Overview</a><a href="events.html">🎉 Celebrations &amp; Events</a><a class="active" href="birthday-designs.html">🎂 Birthday banner designs</a><a href="control-room.html">⌘ Control Room</a><a href="../index.html">↩ Return to website</a></nav><div class="side-foot">FRNXUP ADMIN<br><span>Privileged actions are logged.</span></div></aside>
+  <main class="admin-main">
+    <header><div><small>FRNXUP / BIRTHDAYS</small><h1>Birthday banner designs</h1><p>Choose which animated birthday artwork appears at the top of the Frnxup Birthday page.</p></div><a class="admin-action" href="index.html">← Overview</a></header>
+    <section class="admin-panel">
+      <div class="panel-head"><div><h2>Choose one of six GIF designs</h2><p>Only the selected design is displayed to members. You can change it at any time.</p></div></div>
+      <div class="birthday-design-note">The six animated designs all show a birthday cake being presented in Frnxup's soft lavender celebration style. Your selection takes effect on the Birthday page after saving.</div>
+      <form id="birthday-design-form">
+        <div class="birthday-design-grid" id="birthday-design-grid">
+          <div class="sub">Loading banner previews…</div>
+        </div>
+        <div class="birthday-design-actions"><button type="submit" class="admin-action" id="birthday-design-save">Save selected design</button><span class="sub" id="birthday-design-status" aria-live="polite"></span></div>
+      </form>
+    </section>
+  </main>
+  <div id="admin-toast" class="toast"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+  <script src="../js/config.legacy.js"></script>
+  <script src="../js/core.legacy.js"></script>
+  <script src="js/birthday-designs-admin.legacy.js?v=20261210-birthday-designs-v1"></script>
+  <script src="/js/frnxup-prompts.legacy.js?v=20261209-branded-prompts-v1"></script>
+</body>
+</html>
