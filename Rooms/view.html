@@ -34,17 +34,23 @@
   <link rel="stylesheet" href="../Css/app.legacy.css?v=20261204-rooms-repair-v1"><link rel="stylesheet" href="../Css/post-composer.legacy.css?v=20261208-music-library-v1"><link rel="stylesheet" href="../Css/music-library.legacy.css?v=20261208-music-library-v1">
   <link rel="stylesheet" href="../Css/camera-capture.legacy.css?v=20261204-support-purple-v1">
   <link rel="stylesheet" href="../Css/comments.legacy.css?v=20261208-inline-comment-composer-v1">
-  <link rel="stylesheet" href="../Css/rooms.legacy.css?v=20261204-rooms-repair-v1">
+  <link rel="stylesheet" href="../Css/rooms.legacy.css?v=20261210-room-cover-feed-v1">
   <link rel="stylesheet" href="../Css/post-action-bar.legacy.css?v=20261207-option2-compact-v2"><link rel="stylesheet" href="/Css/post-action-sheet.legacy.css?v=20261210-post-menu-v2">
   <link rel="stylesheet" href="../Css/post-media-interactions.legacy.css?v=20261208-music-library-v1">
 <link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
 <link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
 <link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
 </head>
-<body>
+<body class="fx-room-detail-page-background">
   <div data-frnxup-shell></div>
   <main class="page fx-rooms-page">
     <a href="index.html" class="small fx-room-back">← All Rooms</a>
+    <section class="fx-room-cover-hero has-no-cover" id="room-cover-hero" aria-label="Room cover photo">
+      <img id="room-cover-image" alt="Room cover" hidden>
+      <div class="fx-room-cover-placeholder"><span class="fx-room-cover-kicker">FRNXUP COMMUNITY</span><b>Connect · Share · Belong</b><small>A place for your community to grow together.</small></div>
+      <label class="fx-room-cover-edit" id="room-cover-edit" for="room-cover-input" hidden>▧ Change cover photo</label>
+      <input id="room-cover-input" type="file" accept="image/*" hidden>
+    </section>
     <header class="page-heading fx-room-detail-heading">
       <div class="fx-room-title-wrap">
         <span class="eyebrow">FRNXUP COMMUNITY</span>
@@ -56,8 +62,9 @@
           <span class="fx-room-connection" id="room-connection-status" aria-live="polite">Connecting…</span>
         </div>
       </div>
-      <button class="button primary" id="join-room" type="button">Join Room</button>
+      <div class="fx-room-header-actions"><button class="button secondary" id="invite-member" type="button" hidden>＋ Invite</button><button class="button primary" id="join-room" type="button">Join Room</button></div>
     </header>
+    <nav class="fx-room-tabs" aria-label="Room sections"><a class="is-active" href="#room-messages">Posts</a><a href="#room-members">Members</a><a href="#room-about-panel">About</a></nav>
 
     <div class="two-col fx-room-layout">
       <section class="card fx-room-chat-card" aria-label="Room conversation">
@@ -86,7 +93,7 @@
         <p class="fx-room-compose-hint" id="room-compose-hint">Join this Room to participate in the conversation.</p>
       </section>
 
-      <aside class="aside-col card fx-room-members-card">
+      <aside class="aside-col card fx-room-members-card" id="room-about-panel">
         <div class="fx-room-members-heading">
           <b>Room members</b>
           <span id="room-members-count">—</span>
@@ -94,7 +101,6 @@
         <div id="room-members" class="list fx-room-members-list" aria-live="polite">
           <div class="empty">Members appear here.</div>
         </div>
-        <button class="button secondary full" id="invite-member" type="button" hidden>Invite member</button>
         <section id="room-moderation" class="fx-room-moderation" hidden>
           <div class="divider"></div>
           <b>Pending join requests</b>
@@ -116,6 +122,6 @@
   <script src="../js/comment-system.legacy.js?v=20261208-inline-comment-composer-v1"></script>
   <script src="../js/camera-capture.legacy.js?v=20261204-support-purple-v1"></script>
   <script src="../js/music-library.legacy.js?v=20261208-music-library-v1"></script><script src="../js/post-composer-tools.legacy.js?v=20261208-music-library-v1"></script>
-  <script src="../js/rooms.legacy.js?v=20261210-room-menu-controls-v2"></script>
+  <script src="../js/rooms.legacy.js?v=20261210-room-cover-feed-v1"></script>
 <script src="/js/frnxup-prompts.legacy.js?v=20261209-branded-prompts-v1"></script></body>
 </html>
