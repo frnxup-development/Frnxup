@@ -83,6 +83,15 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
 };
 (function () {
     'use strict';
+    function getRoomPreview(roomId) {
+        return FX.client.rpc('frnxup_room_preview', { p_room_id: roomId }).then(function (primary) {
+            if (!primary.error && primary.data) return primary;
+            return FX.client.from('rooms').select('*').eq('id', roomId).maybeSingle().then(function (fallback) {
+                if (fallback.error || !fallback.data) return { data: null, error: fallback.error || primary.error };
+                return { data: [fallback.data], error: null };
+            });
+        });
+    }
     var $ = function (selector) { return document.querySelector(selector); };
     var roomId = new URLSearchParams(location.search).get('id');
     var pageIsRoomList = Boolean($('#rooms-list'));
@@ -162,7 +171,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         }
                         term = safeSearchTerm((_b = $('#room-search')) === null || _b === void 0 ? void 0 : _b.value);
                         request = FX.client.from('rooms')
-                            .select('id,name,description,category,visibility,member_count,created_at,created_by,cover_path')
+                            .select('id,name,description,category,visibility,member_count,created_at,created_by')
                             .eq('status', 'active')
                             .order('member_count', { ascending: false })
                             .order('created_at', { ascending: false });
@@ -186,9 +195,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             var visibility = room.visibility === 'private' ? 'Private' : 'Public';
                             var category = room.category || 'General';
                             var count = Number(room.member_count || 0);
-                            return "\n        <article class=\"card fx-room-card\">\n          <a class=\"fx-room-card-cover\" href=\"view.html?id=".concat(encodeURIComponent(room.id), "\" data-room-cover-path=\"", esc(room.cover_path || ''), "\"><span class=\"fx-room-cover-placeholder\"><b>FRNXUP ROOM</b><small>Connect · Share · Belong</small></span></a>\n          <div class=\"fx-room-card-top\">\n            <div class=\"fx-room-symbol\" aria-hidden=\"true\">#</div>\n            <div class=\"fx-room-card-title\">\n              <h2>").concat(esc(room.name), "</h2>\n              <small>").concat(esc(category), " \u00B7 ").concat(count.toLocaleString(), " ").concat(count === 1 ? 'member' : 'members', "</small>\n            </div>\n          </div>\n          <p class=\"fx-room-card-description\">").concat(esc(room.description || 'A Frnxup community Room.'), "</p>\n          <div class=\"fx-room-card-tags\">\n            <span class=\"tag\">").concat(esc(category), "</span>\n            <span class=\"tag\">").concat(visibility, "</span>\n          </div>\n          <a class=\"button primary\" href=\"view.html?id=").concat(encodeURIComponent(room.id), "\">Open Room</a>\n        </article>");
+                            return "\n        <article class=\"card fx-room-card\">\n          <div class=\"fx-room-card-top\">\n            <div class=\"fx-room-symbol\" aria-hidden=\"true\">#</div>\n            <div class=\"fx-room-card-title\">\n              <h2>".concat(esc(room.name), "</h2>\n              <small>").concat(esc(category), " \u00B7 ").concat(count.toLocaleString(), " ").concat(count === 1 ? 'member' : 'members', "</small>\n            </div>\n          </div>\n          <p class=\"fx-room-card-description\">").concat(esc(room.description || 'A Frnxup community Room.'), "</p>\n          <div class=\"fx-room-card-tags\">\n            <span class=\"tag\">").concat(esc(category), "</span>\n            <span class=\"tag\">").concat(visibility, "</span>\n          </div>\n          <a class=\"button primary\" href=\"view.html?id=").concat(encodeURIComponent(room.id), "\">Open Room</a>\n        </article>");
                         }).join('');
-                        (data || []).forEach(function (room) { if (!room.cover_path) return; FX.mediaUrl(room.cover_path).then(function (url) { var anchor = host.querySelector('[data-room-cover-path="' + room.cover_path.replace(/\"/g, '') + '"]'); if (anchor && url) { anchor.innerHTML = '<img src="' + esc(url) + '" alt="' + esc(room.name) + ' cover" loading="lazy">'; } }).catch(function () {}); });
                         FXStates.loaded(host);
                         return [2 /*return*/];
                 }
@@ -323,11 +331,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                                 .eq('room_id', roomId)
                                                 .eq('status', 'published')
                                                 .order('created_at', { ascending: false })
-                                                .limit(150).then(function (result) {
-                                                    if (!result.error) return result;
-                                                    console.warn('Room message profile join failed; retrying the message query without embedded profiles.', result.error);
-                                                    return FX.client.from('room_messages').select('id,body,status,created_at,user_id').eq('room_id', roomId).eq('status', 'published').order('created_at', { ascending: false }).limit(150).then(function (fallback) { return fallback.error ? result : fallback; });
-                                                })];
+                                                .limit(150)];
                                     case 1:
                                         _a = _h.sent(), data = _a.data, error = _a.error;
                                         if (error) {
@@ -360,8 +364,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                     case 5:
                                         mediaResult = _h.sent();
                                         if (mediaResult.error) {
-                                            console.warn('Room media lookup failed; displaying text messages without attachments.', mediaResult.error);
-                                            mediaResult.data = [];
+                                            console.warn('Room media lookup failed; showing text posts without attachments.', mediaResult.error.message || mediaResult.error);
+                                            mediaResult = { data: [] };
                                         }
                                         try {
                                             for (_b = __values(mediaResult.data || []), _c = _b.next(); !_c.done; _c = _b.next()) {
@@ -394,13 +398,13 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                                         created = new Date(message.created_at);
                                                         time = Number.isNaN(created.getTime()) ? '' : created.toLocaleString();
                                                         mediaRows = mediaByMessage.get(message.id) || [];
-                                                        return [4 /*yield*/, Promise.all(mediaRows.map(function (row) { return FX.mediaUrl(row.media_path).catch(function (mediaUrlError) { console.warn('A Room attachment could not be signed; keeping the message visible.', mediaUrlError); return ''; }); }))];
+                                                        return [4 /*yield*/, Promise.all(mediaRows.map(function (row) { return FX.mediaUrl(row.media_path).catch(function () { return ''; }); }))];
                                                     case 1:
                                                         mediaUrls = _b.sent();
                                                         mediaItems = mediaRows.map(function (row, index) { return ({ id: row.id, path: row.media_path, media_path: row.media_path, url: mediaUrls[index], type: row.media_type, name: "room-".concat(message.id, "-").concat(row.sort_order, ".").concat((row.media_path.split('.').pop() || (row.media_type === 'video' ? 'mp4' : 'jpg')).toLowerCase()) }); });
                                                         mediaBlock = '';
                                                         if (!(mediaItems.length > 1 && window.FXPostMediaInteractions)) return [3 /*break*/, 3];
-                                                        return [4 /*yield*/, Promise.resolve().then(function () { return window.FXPostMediaInteractions.render(mediaItems, { scope: 'room', roomId: roomId, messageId: message.id, title: 'Room photos and videos', hideTileActions: true }); }).catch(function (galleryError) { console.warn('Room gallery could not render; keeping the message visible.', galleryError); return ''; })];
+                                                        return [4 /*yield*/, window.FXPostMediaInteractions.render(mediaItems, { scope: 'room', roomId: roomId, messageId: message.id, title: 'Room photos and videos', hideTileActions: true })];
                                                     case 2:
                                                         mediaBlock = _b.sent();
                                                         _b.label = 3;
@@ -414,7 +418,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                                         }
                                                         roomActions = ((_a = window.FXPostReactions) === null || _a === void 0 ? void 0 : _a.roomMarkup(message.id, roomId, roomCounts.get(message.id) || {})) || '';
                                                         visibleRoomActions = mediaItems.length > 1 && mediaBlock ? '' : roomActions;
-                                                        return [2 /*return*/, "\n            <article class=\"fx-room-message\" id=\"room-message-".concat(esc(message.id), "\" data-room-post=\"").concat(esc(message.id), "\" data-room-owner=\"").concat(esc(message.user_id || ''), "\">\n              <button type=\"button\" class=\"fx-room-message-more\" data-room-menu=\"").concat(esc(message.id), "\" aria-label=\"Room post options\" title=\"Room post options\">•••</button>\n              <b class=\"fx-room-message-author\">").concat(esc(author), "</b>\n              <div class=\"fx-room-message-body\">").concat(esc(message.body), "</div>\n              ").concat(mediaBlock, "\n              <div class=\"fx-room-message-tools\">\n                <time datetime=\"").concat(esc(message.created_at), "\" title=\"").concat(esc(time), "\">").concat(esc(FX.relative(message.created_at)), "</time>\n              </div>\n              ").concat(visibleRoomActions, "\n            </article>")];
+                                                        return [2 /*return*/, "\n            <article class=\"fx-room-message\" id=\"room-message-".concat(esc(message.id), "\" data-room-post=\"").concat(esc(message.id), "\">\n              <b class=\"fx-room-message-author\">").concat(esc(author), "</b>\n              <div class=\"fx-room-message-body\">").concat(esc(message.body), "</div>\n              ").concat(mediaBlock, "\n              <div class=\"fx-room-message-tools\">\n                <time datetime=\"").concat(esc(message.created_at), "\" title=\"").concat(esc(time), "\">").concat(esc(FX.relative(message.created_at)), "</time>\n              </div>\n              ").concat(visibleRoomActions, "\n            </article>")];
                                                 }
                                             });
                                         }); }))];
@@ -620,36 +624,6 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             });
         });
     }
-    function updateRoomCoverDisplay(path) {
-        var hero = $('#room-cover-hero'), image = $('#room-cover-image');
-        if (!hero || !image) return Promise.resolve();
-        if (!path) { image.hidden = true; image.removeAttribute('src'); hero.classList.add('has-no-cover'); return Promise.resolve(); }
-        return FX.mediaUrl(path).then(function (url) {
-            if (url) { image.src = url; image.hidden = false; hero.classList.remove('has-no-cover'); }
-            else { image.hidden = true; hero.classList.add('has-no-cover'); }
-        }).catch(function (error) { console.warn('Room cover could not be signed.', error); image.hidden = true; hero.classList.add('has-no-cover'); });
-    }
-    function changeRoomCover(event) {
-        var input = event && event.target ? event.target : $('#room-cover-input'), file = input && input.files && input.files[0];
-        if (!file) return;
-        var isOwner = currentRoom && FX.user && currentRoom.created_by === FX.user.id;
-        var isAdmin = FX.profile && ['admin', 'owner'].indexOf(FX.profile.role) >= 0;
-        if (!isOwner && !isAdmin) { FX.toast('Only the Room owner or a Frnxup administrator can change this cover.'); input.value = ''; return; }
-        input.disabled = true;
-        var uploadedPath = '';
-        FX.upload(file, 'covers').then(function (path) {
-            uploadedPath = path;
-            return FX.client.from('rooms').update({ cover_path: path }).eq('id', roomId).select('id,cover_path').maybeSingle();
-        }).then(function (result) {
-            if (result.error) throw result.error;
-            if (!result.data) throw new Error('The Room cover was not updated. Check your Room permissions.');
-            currentRoom.cover_path = uploadedPath;
-            return updateRoomCoverDisplay(uploadedPath);
-        }).then(function () { FX.toast('Room cover photo updated.'); }).catch(function (error) {
-            if (uploadedPath) FX.client.storage.from('frnxup-media').remove([uploadedPath]).catch(function () {});
-            FX.toast(error.message || 'Room cover could not be updated.');
-        }).then(function () { input.disabled = false; input.value = ''; }, function () { input.disabled = false; input.value = ''; });
-    }
     function loadRoom() {
         return __awaiter(this, void 0, void 0, function () {
             var _this = this;
@@ -674,11 +648,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                         if ((memberHost === null || memberHost === void 0 ? void 0 : memberHost.dataset.fxHasContent) !== 'true') {
                                             FXStates.loading(memberHost, { title: 'Loading Room members', message: 'Checking your Room access.' });
                                         }
-                                        return [4 /*yield*/, FX.client.rpc('frnxup_room_preview', { p_room_id: roomId }).then(function (result) {
-                                            if (!result.error) return result;
-                                            console.warn('Room preview RPC unavailable; trying the Room record directly.', result.error);
-                                            return FX.client.from('rooms').select('id,name,description,category,visibility,status,created_by,member_count,created_at,cover_path').eq('id', roomId).eq('status', 'active').maybeSingle();
-                                        })];
+                                        return [4 /*yield*/, getRoomPreview(roomId)];
                                     case 1:
                                         _a = _e.sent(), previewRows = _a.data, error = _a.error;
                                         if (error) {
@@ -714,10 +684,6 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                         _e.label = 3;
                                     case 3:
                                         currentMembership = membership;
-                                        var roomCoverEdit = $('#room-cover-edit');
-                                        if (roomCoverEdit) roomCoverEdit.hidden = !(room.created_by === (FX.user && FX.user.id) || (FX.profile && ['admin', 'owner'].indexOf(FX.profile.role) >= 0));
-                                        if (room.cover_path) updateRoomCoverDisplay(room.cover_path);
-                                        else FX.client.from('rooms').select('cover_path').eq('id', roomId).maybeSingle().then(function (coverResult) { if (!coverResult.error && coverResult.data) { currentRoom.cover_path = coverResult.data.cover_path || null; updateRoomCoverDisplay(currentRoom.cover_path); } });
                                         joinButton = $('#join-room');
                                         isActive = (membership === null || membership === void 0 ? void 0 : membership.status) === 'active';
                                         if (joinButton) {
@@ -1292,7 +1258,6 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     function bindRoomView() {
         var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
         (_a = $('#join-room')) === null || _a === void 0 ? void 0 : _a.addEventListener('click', joinRoom);
-        var roomCoverInput = $('#room-cover-input'); if (roomCoverInput) roomCoverInput.addEventListener('change', changeRoomCover);
         (_b = $('#room-composer-open')) === null || _b === void 0 ? void 0 : _b.addEventListener('click', function () {
             var _a, _b;
             if ((currentMembership === null || currentMembership === void 0 ? void 0 : currentMembership.status) !== 'active') {
@@ -1316,230 +1281,16 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         (_j = $('#room-moderation')) === null || _j === void 0 ? void 0 : _j.addEventListener('click', handleModeration);
         (_k = $('#report-room')) === null || _k === void 0 ? void 0 : _k.addEventListener('click', reportRoom);
         (_l = $('#room-messages')) === null || _l === void 0 ? void 0 : _l.addEventListener('click', function (event) {
-            var menuButton = event.target.closest('[data-room-menu]');
-            if (menuButton) {
-                event.preventDefault(); event.stopPropagation();
-                closeRoomPostSheet();
-                var card = menuButton.closest('[data-room-post]');
-                openRoomPostSheet(menuButton.getAttribute('data-room-menu'), card ? card.getAttribute('data-room-owner') : '');
-                return;
-            }
             var button = event.target.closest('[data-room-comment]');
-            if (!button) return;
+            if (!button)
+                return;
             if (!window.FrnxupComments) {
                 FX.toast('Room comments are unavailable. Refresh and try again.');
                 return;
             }
             window.FrnxupComments.openModal({ type: 'room', contextId: button.dataset.roomComment, title: 'Room comments' });
         });
-        document.addEventListener('click', function (event) {
-            var roomSetting = event.target.closest ? event.target.closest('[data-room-comment-setting]') : null;
-            if (roomSetting) {
-                event.preventDefault();
-                var settingSheet = roomSetting.closest('.fx-post-action-sheet');
-                var settingMessageId = settingSheet && settingSheet.getAttribute('data-room-message-id');
-                var nextComments = roomSetting.getAttribute('data-room-comment-setting') === 'members';
-                closeRoomPostSheet();
-                if (!settingMessageId || !FX.user) return;
-                FX.client.from('room_messages').update({ comments_enabled: nextComments }).eq('id', settingMessageId).eq('user_id', FX.user.id).select('id').maybeSingle().then(function (result) {
-                    if (result.error) throw result.error;
-                    if (!result.data) throw new Error('Only the Room post author can change its comment settings.');
-                    FX.toast(nextComments ? 'Room members can comment on this post.' : 'Comments are turned off for this Room post.');
-                }).catch(function (error) { FX.toast(error.message || 'The Room comment setting could not be saved.'); });
-                return;
-            }
-            var tagSave = event.target.closest ? event.target.closest('[data-room-tag-save]') : null;
-            if (tagSave) { event.preventDefault(); saveRoomPostTags(tagSave); return; }
-            var roomAction = event.target.closest ? event.target.closest('[data-room-action]') : null;
-            if (roomAction) {
-                event.preventDefault();
-                var actionName = roomAction.getAttribute('data-room-action');
-                var sheet = roomAction.closest('.fx-post-action-sheet');
-                var messageId = sheet && sheet.getAttribute('data-room-message-id');
-                var actionRoomId = sheet && sheet.getAttribute('data-room-id') || roomId;
-                var muted = roomAction.getAttribute('data-muted') === '1';
-                var saved = roomAction.getAttribute('data-saved') === '1';
-                closeRoomPostSheet();
-                if (!messageId || !FX.user) return;
-                if (actionName === 'delete') {
-                    Promise.resolve(window.FrnxupPrompts.confirm('Delete this Room post permanently?')).then(function (confirmed) {
-                        if (!confirmed) return;
-                        return FX.client.from('room_messages').delete().eq('id', messageId).eq('user_id', FX.user.id).then(function (result) {
-                            if (result.error) throw result.error;
-                            FX.toast('Room post deleted.');
-                            return loadRoomMessages();
-                        });
-                    }).catch(function (error) { FX.toast(error.message || 'Room post could not be deleted.'); });
-                } else if (actionName === 'copy-link' || actionName === 'share') {
-                    var roomPostUrl = new URL('/Rooms/view.html', location.origin);
-                    roomPostUrl.searchParams.set('id', actionRoomId); roomPostUrl.searchParams.set('message', messageId);
-                    var link = roomPostUrl.toString();
-                    if (actionName === 'share' && navigator.share) {
-                        navigator.share({ title: 'Frnxup Room post', text: 'See this Room post on Frnxup', url: link }).catch(function (error) {
-                            if (error && error.name !== 'AbortError') return copyRoomText(link).then(function () { FX.toast('Room post link copied.'); });
-                        });
-                    } else copyRoomText(link).then(function () { FX.toast('Room post link copied.'); }).catch(function (error) { FX.toast(error.message || 'Link could not be copied.'); });
-                } else if (actionName === 'mute-notifications') {
-                    if (muted) {
-                        FX.client.from('frnxup_notification_mutes').delete().eq('user_id', FX.user.id).eq('target_type', 'room').eq('target_id', actionRoomId).then(function (result) {
-                            if (result.error) throw result.error; FX.toast('Room notifications are on again.');
-                        }).catch(function (error) { FX.toast(error.message || 'Room notifications could not be updated.'); });
-                    } else {
-                        FX.client.from('frnxup_notification_mutes').insert({ user_id: FX.user.id, target_type: 'room', target_id: actionRoomId }).then(function (result) {
-                            if (result.error && result.error.code !== '23505') throw result.error; FX.toast('Room notifications are turned off.');
-                        }).catch(function (error) { FX.toast(error.message || 'Room notifications could not be updated.'); });
-                    }
-                } else if (actionName === 'save') {
-                    var saveQuery = FX.client.from('frnxup_saved_room_messages');
-                    if (saved) saveQuery.delete().eq('user_id', FX.user.id).eq('room_message_id', messageId).then(function (result) {
-                        if (result.error) throw result.error; FX.toast('Room post removed from Saved.');
-                    }).catch(function (error) { FX.toast(error.message || 'Saved Room post could not be removed.'); });
-                    else saveQuery.insert({ user_id: FX.user.id, room_message_id: messageId }).then(function (result) {
-                        if (result.error && result.error.code !== '23505') throw result.error; FX.toast('Room post saved.');
-                    }).catch(function (error) { FX.toast(error.message || 'Room post could not be saved.'); });
-                } else if (actionName === 'who-can-comment') {
-                    openRoomCommentSheet(messageId, roomAction.getAttribute('data-comments-enabled') !== '0');
-                } else if (actionName === 'review-privacy') {
-                    openRoomPrivacySheet(messageId);
-                } else if (actionName === 'edit') {
-                    FX.client.from('room_messages').select('body').eq('id', messageId).eq('user_id', FX.user.id).maybeSingle().then(function (result) {
-                        if (result.error) throw result.error;
-                        if (!result.data) throw new Error('You can only edit your own Room post.');
-                        return Promise.resolve(window.FrnxupPrompts.prompt('Edit your Room post', result.data.body || ''));
-                    }).then(function (body) {
-                        if (body === null || body === undefined) return;
-                        return FX.client.from('room_messages').update({ body: body.trim() }).eq('id', messageId).eq('user_id', FX.user.id).then(function (result) {
-                            if (result.error) throw result.error; FX.toast('Room post updated.'); return loadRoomMessages();
-                        });
-                    }).catch(function (error) { FX.toast(error.message || 'Room post could not be edited.'); });
-                } else if (actionName === 'tag-photo') {
-                    openRoomTagPicker(messageId, actionRoomId);
-                } else if (actionName === 'report') {
-                    Promise.resolve(window.FrnxupPrompts.prompt('Why are you reporting this Room post?')).then(function (reason) {
-                        if (!reason || !reason.trim()) return;
-                        return FX.client.from('reports').insert({ reporter_id: FX.user.id, target_type: 'room', target_id: actionRoomId, reason: reason.trim() });
-                    }).then(function (result) { if (result && result.error) throw result.error; if (result) FX.toast('Report sent to the moderation team.'); })
-                      .catch(function (error) { FX.toast(error.message || 'The report could not be sent.'); });
-                }
-                return;
-            }
-            if (event.target.closest && event.target.closest('[data-post-sheet-close]')) closeRoomPostSheet();
-        });
-        document.addEventListener('keydown', function (event) { if (event.key === 'Escape') closeRoomPostSheet(); });
     }
-    function roomActionIcon(name) {
-        var paths = {
-            mute: '<path d="M9 18h6M10 22h4M6 9a6 6 0 0 1 12 0c0 7 3 7 3 9H3c0-2 3-2 3-9Z"/><path d="m4 4 16 16"/>',
-            unmute: '<path d="M9 18h6M10 22h4M6 9a6 6 0 0 1 12 0c0 7 3 7 3 9H3c0-2 3-2 3-9Z"/>',
-            save: '<path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4V4.5Z"/>',
-            people: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.5a3 3 0 0 1 0 5.8M18 14c1.9.8 3 2.5 3 5"/>',
-            tag: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.2"/>',
-            privacy: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
-            edit: '<path d="m4 16.5-.8 4.3 4.3-.8L20 7.5 16.5 4 4 16.5Z"/>',
-            copy: '<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3"/>',
-            share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.6 6.6-4.2M8.7 13.4l6.6 4.2"/>',
-            trash: '<path d="M4 7h16M10 11v7M14 11v7M6 7l1 14h10l1-14M9 7V4h6v3"/>'
-        };
-        return '<span class="fx-post-sheet-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false">' + (paths[name] || paths.copy) + '</svg></span>';
-    }
-    function copyRoomText(text) {
-        if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
-        var field = document.createElement('textarea'); field.value = text; field.style.position = 'fixed'; field.style.opacity = '0'; document.body.appendChild(field); field.select();
-        var copied = false; try { copied = document.execCommand('copy'); } catch (_) { copied = false; } document.body.removeChild(field);
-        return copied ? Promise.resolve() : Promise.reject(new Error('Copy is unavailable in this browser.'));
-    }
-    function roomMenuItem(action, label, iconName, extra, danger) {
-        return '<button type="button" data-room-action="' + action + '"' + (danger ? ' class="menu-danger"' : '') + (extra || '') + '>' + roomActionIcon(iconName) + '<span>' + label + '</span></button>';
-    }
-    function closeRoomPostSheet() {
-        var sheets = document.querySelectorAll('.fx-post-action-overlay[data-room-sheet],.fx-post-action-overlay[data-room-sub-sheet]');
-        Array.prototype.forEach.call(sheets, function (sheet) { if (sheet.parentNode) sheet.parentNode.removeChild(sheet); });
-        document.body.classList.remove('fx-post-sheet-open');
-    }
-    function openRoomCommentSheet(messageId, enabled) {
-        var html = '<div class="fx-post-action-overlay" data-room-sub-sheet><button type="button" class="fx-post-action-close" data-post-sheet-close aria-label="Close comment settings"></button><section class="post-menu fx-post-action-sheet fx-post-settings-sheet" role="dialog" aria-modal="true" aria-label="Who can comment on this Room post?" data-room-message-id="' + esc(messageId) + '"><div class="fx-post-sheet-handle" aria-hidden="true"></div><header class="fx-post-settings-heading"><h3>Who can comment on this Room post?</h3><p>Room posts can be commented on by active Room members.</p></header><div class="fx-post-sheet-items fx-post-setting-options"><button type="button" data-room-comment-setting="members" class="' + (enabled ? 'is-selected' : '') + '">' + roomActionIcon('people') + '<span class="fx-post-setting-copy"><b>Room members</b><small>Active members of this Room can comment.</small></span>' + (enabled ? '<span class="fx-post-setting-selected">Selected</span>' : '') + '</button><button type="button" data-room-comment-setting="no_one" class="' + (!enabled ? 'is-selected' : '') + '">' + roomActionIcon('people') + '<span class="fx-post-setting-copy"><b>No one</b><small>Turn comments off for this Room post.</small></span>' + (!enabled ? '<span class="fx-post-setting-selected">Selected</span>' : '') + '</button></div></section></div>';
-        document.body.insertAdjacentHTML('beforeend', html); document.body.classList.add('fx-post-sheet-open');
-    }
-    function openRoomPrivacySheet(messageId) {
-        var visibility = currentRoom && currentRoom.visibility ? String(currentRoom.visibility) : 'Room members';
-        var label = visibility === 'public' ? 'Public Room' : visibility === 'private' ? 'Private Room' : visibility;
-        var html = '<div class="fx-post-action-overlay" data-room-sub-sheet><button type="button" class="fx-post-action-close" data-post-sheet-close aria-label="Close privacy information"></button><section class="post-menu fx-post-action-sheet fx-post-settings-sheet" role="dialog" aria-modal="true" aria-label="Review Room privacy" data-room-message-id="' + esc(messageId) + '"><div class="fx-post-sheet-handle" aria-hidden="true"></div><header class="fx-post-settings-heading"><h3>Review Room privacy</h3><p>This Room post follows the privacy of its Room.</p></header><div class="fx-post-sheet-items"><div class="fx-room-privacy-summary">' + roomActionIcon('privacy') + '<span class="fx-post-setting-copy"><b>' + label + '</b><small>' + (visibility === 'public' ? 'People can discover the Room. Posting and comments still follow Room membership.' : 'Only active Room members can view and interact with posts.') + '</small></span></div></div><footer class="fx-post-tag-footer"><button type="button" data-post-sheet-close>Done</button></footer></section></div>';
-        document.body.insertAdjacentHTML('beforeend', html); document.body.classList.add('fx-post-sheet-open');
-    }
-    function openRoomTagPicker(messageId, activeRoomId) {
-        var card = document.querySelector('[data-room-post="' + messageId + '"]');
-        if (!card || !card.querySelector('img,video')) { FX.toast('Add a photo to this Room post before tagging members.'); return; }
-        Promise.all([
-            FX.client.from('room_members').select('user_id').eq('room_id', activeRoomId).eq('status', 'active'),
-            FX.client.from('frnxup_room_message_tags').select('tagged_user_id').eq('room_message_id', messageId),
-            FX.client.from('friendships').select('user_a,user_b').or('user_a.eq.' + FX.user.id + ',user_b.eq.' + FX.user.id)
-        ]).then(function (results) {
-            if (results[0].error) throw results[0].error; if (results[1].error) throw results[1].error; if (results[2].error) throw results[2].error;
-            var friendIds = Object.create(null);
-            (results[2].data || []).forEach(function (row) { friendIds[row.user_a === FX.user.id ? row.user_b : row.user_a] = true; });
-            var ids = (results[0].data || []).map(function (row) { return row.user_id; }).filter(function (id) { return id !== FX.user.id && friendIds[id]; });
-            var existing = (results[1].data || []).map(function (row) { return row.tagged_user_id; });
-            if (!ids.length) { FX.toast('No other Room members who are your friends are available to tag.'); return; }
-            return FX.client.from('profiles').select('id,username,display_name').in('id', ids).eq('account_status', 'active').order('display_name', { ascending: true }).then(function (profiles) {
-                if (profiles.error) throw profiles.error;
-                var html = '<div class="fx-post-action-overlay" data-room-sub-sheet><button type="button" class="fx-post-action-close" data-post-sheet-close aria-label="Close Room photo tagging"></button><section class="post-menu fx-post-action-sheet fx-post-tag-sheet" role="dialog" aria-modal="true" aria-label="Tag Room photo" data-room-message-id="' + esc(messageId) + '" data-existing-tags="' + esc(JSON.stringify(existing)) + '"><div class="fx-post-sheet-handle" aria-hidden="true"></div><header class="fx-post-settings-heading"><h3>Tag photo</h3><p>Select active Room members who appear in this photo.</p></header><input class="fx-post-tag-search" type="search" data-room-tag-search placeholder="Search Room members" aria-label="Search Room members"><div class="fx-post-tag-list">';
-                (profiles.data || []).forEach(function (person) {
-                    var name = person.display_name || person.username || 'Room member';
-                    html += '<label class="fx-post-tag-row" data-room-tag-search-text="' + esc((name + ' ' + (person.username || '')).toLowerCase()) + '"><input type="checkbox" data-room-tag-user="' + esc(person.id) + '" ' + (existing.indexOf(person.id) >= 0 ? 'checked' : '') + '><span><b>' + esc(name) + '</b><small>@' + esc(person.username || 'member') + '</small></span></label>';
-                });
-                html += '</div><footer class="fx-post-tag-footer"><button type="button" data-post-sheet-close>Cancel</button><button type="button" class="fx-post-tag-save" data-room-tag-save>Save tags</button></footer></section></div>';
-                document.body.insertAdjacentHTML('beforeend', html); document.body.classList.add('fx-post-sheet-open');
-            });
-        }).catch(function (error) { FX.toast(error.message || 'Room members could not be loaded for tagging.'); });
-    }
-    function saveRoomPostTags(button) {
-        var sheet = button.closest('.fx-post-tag-sheet'); if (!sheet) return;
-        var messageId = sheet.getAttribute('data-room-message-id'), existing = [], selected = [];
-        try { existing = JSON.parse(sheet.getAttribute('data-existing-tags') || '[]'); } catch (_) { existing = []; }
-        Array.prototype.forEach.call(sheet.querySelectorAll('[data-room-tag-user]:checked'), function (input) { selected.push(input.getAttribute('data-room-tag-user')); });
-        var removeIds = existing.filter(function (id) { return selected.indexOf(id) < 0; });
-        var insertIds = selected.filter(function (id) { return existing.indexOf(id) < 0; });
-        var work = Promise.resolve();
-        if (removeIds.length) work = work.then(function () { return FX.client.from('frnxup_room_message_tags').delete().eq('room_message_id', messageId).in('tagged_user_id', removeIds); }).then(function (result) { if (result.error) throw result.error; });
-        if (insertIds.length) work = work.then(function () { return FX.client.from('frnxup_room_message_tags').insert(insertIds.map(function (id) { return { room_message_id: messageId, tagged_user_id: id, tagged_by: FX.user.id }; })); }).then(function (result) { if (result.error) throw result.error; });
-        work.then(function () { closeRoomPostSheet(); FX.toast('Room photo tags updated.'); }).catch(function (error) { FX.toast(error.message || 'Room photo tags could not be saved.'); });
-    }
-    function openRoomPostSheet(messageId, ownerId) {
-        if (!FX.user) return;
-        var ownMessage = ownerId === FX.user.id;
-        Promise.all([
-            FX.client.from('frnxup_notification_mutes').select('target_id').eq('user_id', FX.user.id).eq('target_type', 'room').eq('target_id', roomId).maybeSingle(),
-            FX.client.from('frnxup_saved_room_messages').select('room_message_id').eq('user_id', FX.user.id).eq('room_message_id', messageId).maybeSingle(),
-            FX.client.from('room_messages').select('comments_enabled').eq('id', messageId).maybeSingle()
-        ]).then(function (results) {
-            buildRoomPostSheet(messageId, ownMessage, !!(results[0] && !results[0].error && results[0].data), !!(results[1] && !results[1].error && results[1].data), !results[2] || !results[2].data || results[2].data.comments_enabled !== false);
-        }).catch(function () { buildRoomPostSheet(messageId, ownMessage, false, false, true); });
-    }
-    function buildRoomPostSheet(messageId, ownMessage, muted, saved, commentsEnabled) {
-        var items = roomMenuItem('mute-notifications', muted ? 'Turn on Room notifications' : 'Turn off Room notifications', muted ? 'unmute' : 'mute', ' data-muted="' + (muted ? '1' : '0') + '"');
-        items += roomMenuItem('save', saved ? 'Remove from Saved' : 'Save post', 'save', ' data-saved="' + (saved ? '1' : '0') + '"');
-        if (ownMessage) {
-            items += roomMenuItem('who-can-comment', 'Who can comment on your post?', 'people', ' data-comments-enabled="' + (commentsEnabled ? '1' : '0') + '"');
-            items += roomMenuItem('tag-photo', 'Tag photo', 'tag');
-        }
-        items += roomMenuItem('review-privacy', 'Review privacy', 'privacy');
-        if (ownMessage) items += roomMenuItem('edit', 'Edit post', 'edit');
-        items += roomMenuItem('copy-link', 'Copy link', 'copy');
-        items += roomMenuItem('share', 'Share', 'share');
-        if (ownMessage) items += roomMenuItem('delete', 'Delete', 'trash', '', true);
-        else items += roomMenuItem('report', 'Report', 'privacy');
-        var markup = '<div class="fx-post-action-overlay" data-room-sheet><button type="button" class="fx-post-action-close" data-post-sheet-close aria-label="Close Room post options"></button><section class="post-menu fx-post-action-sheet" role="dialog" aria-label="Room post options" aria-modal="true" data-room-message-id="' + esc(messageId) + '" data-room-id="' + esc(roomId) + '"><div class="fx-post-sheet-handle" aria-hidden="true"></div><div class="fx-post-sheet-items" role="menu">' + items + '</div></section></div>';
-        document.body.insertAdjacentHTML('beforeend', markup); document.body.classList.add('fx-post-sheet-open');
-        var first = document.querySelector('[data-room-sheet] [data-room-action]'); if (first) first.focus();
-    }
-    document.addEventListener('input', function (event) {
-        var search = event.target && event.target.matches && event.target.matches('[data-room-tag-search]') ? event.target : null;
-        if (!search) return;
-        var term = String(search.value || '').toLowerCase().trim();
-        var sheet = search.closest('.fx-post-tag-sheet');
-        if (!sheet) return;
-        Array.prototype.forEach.call(sheet.querySelectorAll('[data-room-tag-search-text]'), function (row) { row.hidden = !!term && row.getAttribute('data-room-tag-search-text').indexOf(term) < 0; });
-    });
     function initialize() {
         return __awaiter(this, void 0, void 0, function () {
             var error_7, host, host;
