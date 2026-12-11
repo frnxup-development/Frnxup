@@ -1,0 +1,236 @@
+/* Frnxup unified friend discovery and request rails.
+   Native horizontal overflow provides screen swiping on mobile and trackpad/scrollbar
+   navigation on desktop; no arrow controls or scripted drag gestures are required. */
+
+/* Home + Creator Feed: square profile photo is the whole picture area. */
+.fx-home-suggestions-track{
+  display:flex!important;align-items:stretch!important;gap:12px!important;
+  width:100%!important;min-width:0!important;box-sizing:border-box!important;
+  padding:2px 13px 10px!important;margin:0!important;
+  overflow-x:auto!important;overflow-y:hidden!important;
+  overscroll-behavior-x:contain!important;scroll-snap-type:x mandatory!important;
+  scroll-padding-inline:13px!important;scroll-behavior:smooth!important;
+  -webkit-overflow-scrolling:touch!important;touch-action:pan-x pan-y!important;
+  scrollbar-width:thin!important;scrollbar-color:#A98BCB transparent!important;
+}
+.fx-home-suggestions-track::-webkit-scrollbar{height:5px!important}
+.fx-home-suggestions-track::-webkit-scrollbar-thumb{border-radius:20px!important;background:#A98BCB!important}
+.fx-home-suggestion-card{flex:0 0 205px!important;min-width:0!important;scroll-snap-align:start!important}
+.fx-home-suggestion-photo{
+  position:relative!important;display:block!important;width:100%!important;height:205px!important;
+  aspect-ratio:1/1!important;overflow:hidden!important;border-radius:0!important;
+  background:linear-gradient(145deg,#F1EAF8,#D6C2E8)!important;
+}
+.fx-home-suggestion-photo img{
+  position:absolute!important;inset:0!important;display:block!important;
+  width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
+  object-fit:cover!important;object-position:center!important;border:0!important;
+  border-radius:0!important;box-shadow:none!important;z-index:2!important;
+}
+.fx-home-suggestion-fallback{
+  position:absolute!important;inset:0!important;top:0!important;right:0!important;bottom:0!important;left:0!important;
+  display:grid!important;place-items:center!important;width:100%!important;height:100%!important;
+  transform:none!important;border:0!important;border-radius:0!important;
+  background:linear-gradient(145deg,#C5A7DF,#8756B0)!important;color:#fff!important;
+  font:850 42px/1 Manrope,'DM Sans',sans-serif!important;z-index:1!important;
+}
+.fx-home-suggestions-arrow{display:none!important}
+.fx-home-circle-tools{gap:8px!important}
+@media(max-width:700px){
+  .fx-home-suggestions-track{padding:2px 12px 10px!important;gap:10px!important}
+  .fx-home-suggestion-card{flex-basis:clamp(184px,54vw,218px)!important}
+  .fx-home-suggestion-photo{height:clamp(184px,54vw,218px)!important}
+}
+@media(prefers-reduced-motion:reduce){.fx-home-suggestions-track{scroll-behavior:auto!important}}
+
+/* Find Friends page: portrait-style square-photo cards in a swipe rail. */
+.fx-discover-page .fx-people-grid{
+  display:flex!important;flex-direction:row!important;align-items:stretch!important;gap:12px!important;
+  width:100%!important;min-width:0!important;padding:2px 2px 11px!important;margin:0!important;
+  border:0!important;border-radius:0!important;background:transparent!important;overflow-x:auto!important;overflow-y:hidden!important;
+  overscroll-behavior-x:contain!important;scroll-snap-type:x mandatory!important;scroll-padding-inline:2px!important;
+  scroll-behavior:smooth!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-x pan-y!important;
+  scrollbar-width:thin!important;scrollbar-color:#A98BCB transparent!important;
+}
+.fx-discover-page .fx-people-grid::-webkit-scrollbar{height:5px!important}
+.fx-discover-page .fx-people-grid::-webkit-scrollbar-thumb{background:#A98BCB!important;border-radius:20px!important}
+.fx-discover-page .fx-person-suggestion{
+  display:flex!important;flex:0 0 clamp(216px,70vw,252px)!important;flex-direction:column!important;
+  align-items:stretch!important;justify-content:flex-start!important;gap:8px!important;
+  width:clamp(216px,70vw,252px)!important;min-width:clamp(216px,70vw,252px)!important;
+  min-height:0!important;padding:12px!important;margin:0!important;
+  border:1px solid var(--line,#E7DDED)!important;border-radius:16px!important;
+  background:var(--surface,#fff)!important;box-shadow:0 3px 12px rgba(50,25,69,.07)!important;
+  text-align:left!important;scroll-snap-align:start!important;transform:none!important;
+}
+.fx-discover-page .fx-person-suggestion-avatar{
+  position:relative!important;display:block!important;flex:0 0 auto!important;
+  width:100%!important;height:auto!important;aspect-ratio:1/1!important;min-width:0!important;min-height:0!important;
+  max-width:none!important;max-height:none!important;margin:0 0 3px!important;padding:0!important;
+  border:0!important;border-radius:12px!important;overflow:hidden!important;
+  background:linear-gradient(145deg,#F1EAF8,#D6C2E8)!important;box-shadow:none!important;
+}
+.fx-discover-page .fx-person-suggestion-avatar img{
+  position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;
+  max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center!important;
+  border:0!important;border-radius:0!important;z-index:2!important;
+}
+.fx-discover-page .fx-person-suggestion-avatar .fx-avatar-fallback{
+  position:absolute!important;inset:0!important;display:grid!important;place-items:center!important;
+  width:100%!important;height:100%!important;border-radius:0!important;background:linear-gradient(145deg,#C5A7DF,#8756B0)!important;
+  color:#fff!important;font-size:32px!important;z-index:1!important;
+}
+.fx-discover-page .fx-person-suggestion-copy{align-items:flex-start!important;min-height:0!important;margin:0!important;gap:3px!important;text-align:left!important}
+.fx-discover-page .fx-person-suggestion-copy b{font-size:14px!important;line-height:1.3!important;-webkit-line-clamp:1!important;white-space:nowrap!important;text-overflow:ellipsis!important}
+.fx-discover-page .fx-person-suggestion-copy small{font-size:11px!important}
+.fx-discover-page .fx-person-suggestion-detail{min-height:15px!important;margin:0 0 2px!important;text-align:left!important;font-size:10px!important}
+.fx-discover-page .fx-person-suggestion-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important;width:100%!important;margin-top:auto!important}
+.fx-discover-page .fx-person-suggestion-actions .button{min-width:0!important;width:100%!important;min-height:38px!important;padding:7px 5px!important;font-size:11px!important;white-space:normal!important}
+.fx-discover-page .fx-people-grid>.empty,.fx-discover-page .fx-people-grid>.fx-state-card{
+  display:block!important;flex:0 0 100%!important;width:100%!important;min-width:100%!important;
+  box-sizing:border-box!important;padding:24px!important;border:0!important;border-radius:12px!important;
+}
+.dark .fx-discover-page .fx-person-suggestion{background:var(--surface,#1F1129)!important;border-color:var(--line,#3C264B)!important;color:var(--text,#FAF7FC)!important}
+.dark .fx-discover-page .fx-person-suggestion-copy b{color:var(--text,#FAF7FC)!important}
+.dark .fx-discover-page .fx-person-suggestion-copy small,.dark .fx-discover-page .fx-person-suggestion-detail{color:var(--muted,#B4A0C3)!important}
+
+/* Incoming and sent requests: cards can be browsed with a natural screen swipe. */
+body[data-friends-view="requests"] .fx-friends-list,
+body[data-friends-view="sent"] .fx-friends-list{
+  display:flex!important;flex-direction:row!important;align-items:stretch!important;gap:12px!important;
+  width:100%!important;min-width:0!important;padding:2px 2px 11px!important;margin:0!important;
+  overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-x:contain!important;
+  scroll-snap-type:x mandatory!important;scroll-padding-inline:2px!important;scroll-behavior:smooth!important;
+  -webkit-overflow-scrolling:touch!important;touch-action:pan-x pan-y!important;
+  scrollbar-width:thin!important;scrollbar-color:#A98BCB transparent!important;
+}
+body[data-friends-view="requests"] .fx-friends-list::-webkit-scrollbar,
+body[data-friends-view="sent"] .fx-friends-list::-webkit-scrollbar{height:5px!important}
+body[data-friends-view="requests"] .fx-friends-list::-webkit-scrollbar-thumb,
+body[data-friends-view="sent"] .fx-friends-list::-webkit-scrollbar-thumb{background:#A98BCB!important;border-radius:20px!important}
+body[data-friends-view="requests"] .fx-friend-row,
+body[data-friends-view="sent"] .fx-friend-row{
+  display:flex!important;flex:0 0 clamp(224px,72vw,270px)!important;flex-direction:column!important;
+  align-items:stretch!important;justify-content:flex-start!important;gap:10px!important;
+  width:clamp(224px,72vw,270px)!important;min-width:clamp(224px,72vw,270px)!important;
+  min-height:0!important;padding:13px!important;margin:0!important;box-sizing:border-box!important;
+  border:1px solid var(--line,#3C264B)!important;border-radius:16px!important;
+  background:var(--surface-2,#20112B)!important;color:var(--text,#F8F5FB)!important;
+  scroll-snap-align:start!important;
+}
+body[data-friends-view="requests"] .fx-friend-identity,
+body[data-friends-view="sent"] .fx-friend-identity{
+  display:flex!important;flex:1 1 auto!important;flex-direction:column!important;align-items:center!important;
+  justify-content:flex-start!important;gap:9px!important;width:100%!important;min-width:0!important;
+  overflow:visible!important;text-align:center!important;
+}
+body[data-friends-view="requests"] .fx-friend-avatar.avatar,
+body[data-friends-view="sent"] .fx-friend-avatar.avatar,
+body[data-friends-view="requests"] .fx-friend-avatar.avatar.lg,
+body[data-friends-view="sent"] .fx-friend-avatar.avatar.lg{
+  position:relative!important;display:grid!important;place-items:center!important;flex:0 0 112px!important;
+  width:112px!important;height:112px!important;min-width:112px!important;min-height:112px!important;
+  max-width:112px!important;max-height:112px!important;margin:0!important;padding:0!important;
+  border:0!important;border-radius:12px!important;overflow:hidden!important;
+}
+body[data-friends-view="requests"] .fx-friend-avatar .fx-avatar-fallback,
+body[data-friends-view="sent"] .fx-friend-avatar .fx-avatar-fallback{
+  position:absolute!important;inset:0!important;display:grid!important;place-items:center!important;
+  width:100%!important;height:100%!important;border-radius:0!important;z-index:1!important;
+}
+body[data-friends-view="requests"] .fx-friend-avatar img,
+body[data-friends-view="sent"] .fx-friend-avatar img{
+  position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;
+  max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center!important;
+  border:0!important;border-radius:0!important;z-index:2!important;
+}
+body[data-friends-view="requests"] .fx-friend-copy,
+body[data-friends-view="sent"] .fx-friend-copy{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;width:100%!important;text-align:center!important;overflow-wrap:anywhere!important}
+body[data-friends-view="requests"] .fx-friend-copy b,
+body[data-friends-view="sent"] .fx-friend-copy b{max-width:100%!important;font-size:15px!important;line-height:1.3!important;text-align:center!important}
+body[data-friends-view="requests"] .fx-friend-copy small,
+body[data-friends-view="sent"] .fx-friend-copy small{font-size:11px!important;text-align:center!important}
+body[data-friends-view="requests"] .fx-friend-actions,
+body[data-friends-view="sent"] .fx-friend-actions{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:stretch!important;
+  justify-content:stretch!important;gap:7px!important;width:100%!important;min-width:0!important;margin-top:auto!important;
+}
+body[data-friends-view="requests"] .fx-friend-actions .button,
+body[data-friends-view="sent"] .fx-friend-actions .button{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  width:100%!important;min-width:0!important;min-height:39px!important;padding:7px 5px!important;
+  border-radius:10px!important;font-size:11px!important;white-space:normal!important;
+}
+body[data-friends-view="sent"] .fx-pending-label{grid-column:1/-1!important;min-height:30px!important;padding:5px 8px!important}
+body[data-friends-view="requests"] .fx-friends-list>.empty,
+body[data-friends-view="sent"] .fx-friends-list>.empty,
+body[data-friends-view="requests"] .fx-friends-list>.fx-state-card,
+body[data-friends-view="sent"] .fx-friends-list>.fx-state-card{
+  display:block!important;flex:0 0 100%!important;width:100%!important;min-width:100%!important;
+  min-height:90px!important;box-sizing:border-box!important;
+}
+.dark body[data-friends-view="requests"] .fx-friend-row,
+.dark body[data-friends-view="sent"] .fx-friend-row{background:var(--surface-2,#20112B)!important;border-color:var(--line,#3C264B)!important}
+
+/* Messages: people-you-may-know rail follows the same photo and swipe rule. */
+.people-suggestions .suggestions-heading{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important}
+.people-suggestions .suggestion-heading-actions button{display:none!important}
+.people-suggestions .suggestion-track{
+  display:flex!important;align-items:stretch!important;gap:12px!important;width:100%!important;min-width:0!important;
+  overflow-x:auto!important;overflow-y:hidden!important;padding:0 14px 9px!important;
+  overscroll-behavior-x:contain!important;scroll-snap-type:x mandatory!important;scroll-behavior:smooth!important;
+  -webkit-overflow-scrolling:touch!important;touch-action:pan-x pan-y!important;
+  scrollbar-width:thin!important;scrollbar-color:#A98BCB transparent!important;
+}
+.people-suggestions .suggestion-card{flex:0 0 220px!important;min-width:220px!important;scroll-snap-align:start!important}
+.people-suggestions .suggestion-avatar{
+  position:relative!important;display:block!important;flex:0 0 104px!important;width:104px!important;height:104px!important;
+  min-width:104px!important;min-height:104px!important;margin:0 auto 12px!important;padding:0!important;
+  border:0!important;border-radius:12px!important;overflow:hidden!important;
+  background:linear-gradient(145deg,#F1EAF8,#D6C2E8)!important;
+}
+.people-suggestions .suggestion-avatar img{
+  position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;
+  max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center!important;
+  border:0!important;border-radius:0!important;z-index:2!important;
+}
+.people-suggestions .suggestion-avatar-fallback{
+  position:absolute!important;inset:0!important;display:grid!important;place-items:center!important;
+  width:100%!important;height:100%!important;border-radius:0!important;z-index:1!important;
+}
+@media(prefers-reduced-motion:reduce){
+  .fx-home-suggestions-track,.fx-discover-page .fx-people-grid,
+  body[data-friends-view="requests"] .fx-friends-list,body[data-friends-view="sent"] .fx-friends-list,
+  .people-suggestions .suggestion-track{scroll-behavior:auto!important}
+}
+
+
+/* Frnxup Pages: the owner Invite friends panel also contains real friend suggestions. */
+.fx-page-invite-candidates{
+  display:flex!important;flex-direction:row!important;align-items:stretch!important;gap:10px!important;
+  width:100%!important;min-width:0!important;max-height:none!important;height:auto!important;
+  padding:2px 2px 10px!important;margin:0!important;overflow-x:auto!important;overflow-y:hidden!important;
+  overscroll-behavior-x:contain!important;scroll-snap-type:x mandatory!important;scroll-padding-inline:2px!important;
+  scroll-behavior:smooth!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-x pan-y!important;
+  scrollbar-width:thin!important;scrollbar-color:#A98BCB transparent!important;
+}
+.fx-page-invite-candidates::-webkit-scrollbar{height:5px!important}
+.fx-page-invite-candidates::-webkit-scrollbar-thumb{background:#A98BCB!important;border-radius:20px!important}
+.fx-page-invite-person{
+  display:flex!important;flex:0 0 clamp(190px,58vw,220px)!important;flex-direction:column!important;
+  align-items:stretch!important;justify-content:flex-start!important;gap:8px!important;
+  width:clamp(190px,58vw,220px)!important;min-width:clamp(190px,58vw,220px)!important;
+  box-sizing:border-box!important;padding:10px!important;margin:0!important;border:1px solid var(--fx-page-border,#E5DCEC)!important;
+  border-radius:13px!important;background:var(--fx-page-white,#fff)!important;scroll-snap-align:start!important;
+}
+.fx-page-invite-avatar{
+  position:relative!important;display:grid!important;place-items:center!important;flex:0 0 auto!important;width:100%!important;height:auto!important;
+  aspect-ratio:1/1!important;max-width:none!important;max-height:none!important;margin:0 0 2px!important;padding:0!important;
+  border:0!important;border-radius:10px!important;overflow:hidden!important;background:var(--fx-page-lilac-2,#E8DDF2)!important;
+}
+.fx-page-invite-avatar img{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center!important;border:0!important;border-radius:0!important}
+.fx-page-invite-person-copy{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:3px!important;min-width:0!important;width:100%!important}
+.fx-page-invite-person-copy b{display:block!important;max-width:100%!important;font-size:12px!important;line-height:1.3!important;white-space:nowrap!important;text-overflow:ellipsis!important}
+.fx-page-invite-person-copy small{display:block!important;font-size:10px!important;line-height:1.3!important;white-space:nowrap!important;text-overflow:ellipsis!important;overflow:hidden!important}
+.fx-page-invite-person button,.fx-page-invite-state{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-height:35px!important;margin-top:auto!important;box-sizing:border-box!important;padding:7px 8px!important;border-radius:9px!important;font-size:10px!important;white-space:normal!important}
+@media(prefers-reduced-motion:reduce){.fx-page-invite-candidates{scroll-behavior:auto!important}}
