@@ -1,0 +1,87 @@
+.fx-facebook-friends-page{max-width:920px!important;padding-bottom:34px!important}
+.fx-facebook-friends-page .fx-back-link{display:inline-flex;align-items:center;margin:4px 0 16px;color:var(--muted,#806F8C);font-weight:750;text-decoration:none}
+.fx-facebook-hero{margin:0 0 20px}
+.fx-facebook-hero h1{margin:5px 0 8px;font-size:clamp(27px,5vw,38px);letter-spacing:-.035em;color:var(--text,#24152E)}
+.fx-facebook-hero p{max-width:660px;margin:0;color:var(--muted,#806F8C);line-height:1.55}
+.fx-facebook-connect-card,.fx-facebook-results-card,.fx-facebook-invite-card{border:1px solid var(--line,#EFE7F5)!important;border-radius:20px!important;background:var(--surface,#fff)!important;box-shadow:0 8px 28px rgba(69,39,91,.055)!important;padding:21px!important;margin:0 0 17px!important}
+.fx-facebook-connect-card{display:grid;grid-template-columns:58px minmax(0,1fr);gap:12px 15px;align-items:center}
+.fx-facebook-connect-mark{width:54px;height:54px;display:flex;align-items:center;justify-content:center;border-radius:17px;background:linear-gradient(145deg,#F1EAF9,#E4D6F2);color:#69449A;font-family:Arial,sans-serif;font-size:43px;font-weight:900;line-height:1}
+.fx-facebook-connect-copy h2,.fx-facebook-results-heading h2,.fx-facebook-invite-copy h2{margin:0 0 5px;color:var(--text,#24152E);font-size:19px;letter-spacing:-.02em}
+.fx-facebook-connect-copy p,.fx-facebook-results-heading p,.fx-facebook-invite-copy p{margin:0;color:var(--muted,#806F8C);font-size:13px;line-height:1.5}
+.fx-facebook-status{grid-column:1/-1;padding:11px 13px;border:1px solid var(--line,#EFE7F5);border-radius:12px;background:var(--surface-2,#FAF8FC);color:var(--muted,#806F8C);font-size:13px;line-height:1.45}
+.fx-facebook-status.is-success{border-color:#D8C8E8;background:#F7F2FB;color:#604381}
+.fx-facebook-status.is-error{border-color:#E8C9D5;background:#FFF6F8;color:#8A3955}
+.fx-facebook-status.is-info{border-color:#E5D9EF;background:#FBF8FE;color:#694A83}
+.fx-facebook-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:9px}
+.fx-facebook-actions .button{min-height:43px;border-radius:12px;padding:10px 16px;font-weight:800}
+.fx-facebook-manage-link{grid-column:1/-1;font-size:12px}
+.fx-facebook-manage-link a{color:var(--muted,#806F8C);text-decoration:underline;text-underline-offset:3px}
+.fx-facebook-results-card[hidden],.fx-facebook-invite-card[hidden]{display:none!important}
+.fx-facebook-results-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:15px;margin-bottom:15px}
+.fx-facebook-selection-tools{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.fx-facebook-selection-tools label{display:flex;align-items:center;gap:6px;color:var(--muted,#806F8C);font-size:12px;font-weight:750;white-space:nowrap}
+.fx-facebook-selection-tools input,.fx-facebook-match-select{width:17px;height:17px;accent-color:#9474C8}
+.fx-facebook-selection-tools .button{min-height:38px;padding:8px 12px;border-radius:10px;font-size:12px}
+.fx-facebook-matches{display:flex;flex-direction:column;border:1px solid var(--line,#EFE7F5);border-radius:14px;overflow:hidden;background:var(--surface,#fff)}
+.fx-facebook-match{display:grid;grid-template-columns:24px 48px minmax(0,1fr) auto;align-items:center;gap:11px;padding:12px 14px;border-bottom:1px solid var(--line,#EFE7F5);min-width:0}
+.fx-facebook-match:last-child{border-bottom:0}
+.fx-facebook-match-select{justify-self:center}
+.fx-facebook-match-avatar{width:46px;height:46px;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#EDE3F6;color:#68428F;font-weight:850;border:1px solid #E2D4EF;flex:none}
+.fx-facebook-match-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.fx-facebook-match-copy{min-width:0;display:flex;flex-direction:column;gap:3px}
+.fx-facebook-match-copy b{color:var(--text,#24152E);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fx-facebook-match-copy small{color:var(--muted,#806F8C);font-size:11px}
+.fx-facebook-match-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;min-width:118px}
+.fx-facebook-match-actions .button{min-height:35px;padding:7px 10px;border-radius:10px;font-size:11px;font-weight:800;white-space:nowrap}
+.fx-facebook-match-state{font-size:11px;font-weight:750;color:var(--muted,#806F8C);text-align:right}
+.fx-facebook-invite-card{display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:13px}
+.fx-facebook-invite-icon{width:45px;height:45px;border-radius:14px;background:#F0E8F8;color:#7954A2;display:flex;align-items:center;justify-content:center;font-size:27px;font-weight:500}
+.fx-facebook-invite-card .button{min-height:41px;padding:9px 13px;border-radius:11px;font-weight:800;font-size:12px}
+.fx-facebook-privacy-note{display:flex;gap:10px;align-items:flex-start;padding:14px 15px;border:1px solid var(--line,#EFE7F5);border-radius:15px;background:var(--surface-2,#FAF8FC);color:var(--muted,#806F8C);font-size:12px;line-height:1.55}
+.fx-facebook-privacy-note>span{font-size:18px;line-height:1.2}
+.fx-facebook-privacy-note b{color:var(--text,#4D3A5C)}
+.dark .fx-facebook-connect-card,.dark .fx-facebook-results-card,.dark .fx-facebook-invite-card{background:var(--surface,#1F1129)!important;border-color:var(--line,#3C264B)!important}
+.dark .fx-facebook-connect-copy h2,.dark .fx-facebook-results-heading h2,.dark .fx-facebook-invite-copy h2,.dark .fx-facebook-match-copy b{color:var(--text,#FAF7FC)}
+.dark .fx-facebook-status{background:var(--surface-2,#190D21);border-color:var(--line,#3C264B);color:var(--muted,#B4A0C3)}
+.dark .fx-facebook-status.is-success{background:#2A1D35;border-color:#61477A;color:#D8C4EB}
+.dark .fx-facebook-status.is-error{background:#351D2A;border-color:#75445C;color:#F0C7D7}
+.dark .fx-facebook-matches{background:var(--surface,#1F1129);border-color:var(--line,#3C264B)}
+.dark .fx-facebook-match{border-color:var(--line,#3C264B)}
+.dark .fx-facebook-match-avatar{background:#3A2848;border-color:#5B426E;color:#EADCF7}
+.dark .fx-facebook-privacy-note{background:var(--surface-2,#190D21);border-color:var(--line,#3C264B);color:var(--muted,#B4A0C3)}
+.dark .fx-facebook-privacy-note b{color:var(--text,#FAF7FC)}
+@media(max-width:650px){
+ .fx-facebook-friends-page{width:100%!important;margin:14px auto 28px!important;padding:0 13px!important}
+ .fx-facebook-connect-card,.fx-facebook-results-card,.fx-facebook-invite-card{padding:15px!important;border-radius:17px!important}
+ .fx-facebook-connect-card{grid-template-columns:48px minmax(0,1fr);gap:10px 11px}
+ .fx-facebook-connect-mark{width:46px;height:46px;border-radius:14px;font-size:37px}
+ .fx-facebook-connect-copy h2,.fx-facebook-results-heading h2,.fx-facebook-invite-copy h2{font-size:17px}
+ .fx-facebook-results-heading{display:block}
+ .fx-facebook-selection-tools{justify-content:flex-start;margin-top:12px}
+ .fx-facebook-match{grid-template-columns:18px 41px minmax(0,1fr);gap:8px;padding:11px 9px}
+ .fx-facebook-match-avatar{width:40px;height:40px}
+ .fx-facebook-match-actions{grid-column:2/4;justify-content:flex-start;min-width:0;margin-top:2px}
+ .fx-facebook-match-state{text-align:left}
+ .fx-facebook-invite-card{grid-template-columns:42px minmax(0,1fr)}
+ .fx-facebook-invite-icon{width:40px;height:40px}
+ .fx-facebook-invite-card .button{grid-column:1/-1;width:100%}
+}
+
+.fx-contact-discovery-card{border:1px solid var(--line,#EFE7F5)!important;border-radius:20px!important;background:var(--surface,#fff)!important;box-shadow:0 8px 28px rgba(69,39,91,.055)!important;padding:21px!important;margin:0 0 17px!important}
+.fx-contact-discovery-copy h2{margin:3px 0 5px;font-size:19px;color:var(--text,#24152E)}
+.fx-contact-discovery-copy p{max-width:740px;margin:0;color:var(--muted,#806F8C);font-size:13px;line-height:1.5}
+.fx-contact-optin{display:flex;align-items:flex-start;gap:10px;margin:16px 0 13px;padding:12px 13px;border:1px solid var(--line,#EFE7F5);border-radius:13px;background:var(--surface-2,#FAF8FC);cursor:pointer}
+.fx-contact-optin input{width:18px;height:18px;margin:2px 0 0;accent-color:#9474C8;flex:none}
+.fx-contact-optin span{display:flex;flex-direction:column;gap:4px}
+.fx-contact-optin b{font-size:13px;color:var(--text,#4D3A5C)}
+.fx-contact-optin small{font-size:11px;line-height:1.4;color:var(--muted,#806F8C)}
+.fx-contact-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.fx-contact-actions .button{min-height:41px;border-radius:11px;padding:9px 14px;font-weight:800}
+#fx-contact-status{font-size:12px;color:var(--muted,#806F8C);line-height:1.45}
+.fx-contact-matches-panel{margin-top:18px}
+.fx-contact-matches-panel[hidden]{display:none!important}
+.fx-contact-matches-panel h3{margin:0 0 10px;font-size:15px;color:var(--text,#4D3A5C)}
+.dark .fx-contact-discovery-card{background:var(--surface,#1F1129)!important;border-color:var(--line,#3C264B)!important}
+.dark .fx-contact-discovery-copy h2,.dark .fx-contact-matches-panel h3,.dark .fx-contact-optin b{color:var(--text,#FAF7FC)}
+.dark .fx-contact-optin{background:var(--surface-2,#190D21);border-color:var(--line,#3C264B)}
+@media(max-width:650px){.fx-contact-discovery-card{padding:15px!important;border-radius:17px!important}.fx-contact-actions{align-items:stretch}.fx-contact-actions .button{width:100%}}
