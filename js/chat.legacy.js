@@ -241,137 +241,15 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         });
     }
     function setupSuggestionCarousel(root) {
-        var _a, _b;
         var section = root === null || root === void 0 ? void 0 : root.querySelector('.people-suggestions');
         var track = section === null || section === void 0 ? void 0 : section.querySelector('.suggestion-track');
-        var previous = section === null || section === void 0 ? void 0 : section.querySelector('[data-suggestion-scroll="prev"]');
-        var next = section === null || section === void 0 ? void 0 : section.querySelector('[data-suggestion-scroll="next"]');
-        if (!section || !track || !previous || !next || track.dataset.carouselReady === 'true')
+        if (!section || !track)
             return;
-        var cards = function () { return Array.from(track.querySelectorAll('.suggestion-card')); };
-        var motionPreference = (_a = window.matchMedia) === null || _a === void 0 ? void 0 : _a.call(window, '(prefers-reduced-motion: reduce)');
-        var reducedMotion = function () { return Boolean(motionPreference === null || motionPreference === void 0 ? void 0 : motionPreference.matches); };
-        var autoplayTimer = null;
-        var resumeTimer = null;
-        var hovering = false;
-        var focused = false;
-        var interacting = false;
-        var pageVisible = !document.hidden;
-        track.dataset.carouselReady = 'true';
         section.setAttribute('role', 'region');
         section.setAttribute('aria-roledescription', 'carousel');
         section.setAttribute('aria-label', 'People you may know');
-        track.setAttribute('aria-live', 'off');
-        function maxScroll() {
-            return Math.max(0, track.scrollWidth - track.clientWidth);
-        }
-        function updateControls() {
-            var canMove = cards().length > 1 && maxScroll() > 2;
-            previous.disabled = !canMove;
-            next.disabled = !canMove;
-            previous.setAttribute('aria-disabled', String(!canMove));
-            next.setAttribute('aria-disabled', String(!canMove));
-            section.classList.toggle('suggestions-can-slide', canMove);
-        }
-        function move(direction, automatic) {
-            if (automatic === void 0) { automatic = false; }
-            var list = cards();
-            var maximum = maxScroll();
-            if (list.length < 2 || maximum <= 2) {
-                updateControls();
-                return;
-            }
-            var firstCard = list[0];
-            var cardWidth = (firstCard === null || firstCard === void 0 ? void 0 : firstCard.getBoundingClientRect().width) || 270;
-            var gap = parseFloat(getComputedStyle(track).columnGap || getComputedStyle(track).gap) || 13;
-            var step = cardWidth + gap;
-            var current = Math.max(0, track.scrollLeft);
-            var target;
-            if (direction > 0)
-                target = current >= maximum - 3 ? 0 : Math.min(maximum, current + step);
-            else
-                target = current <= 3 ? maximum : Math.max(0, current - step);
-            track.scrollTo({ left: target, behavior: reducedMotion() ? 'auto' : 'smooth' });
-            if (automatic)
-                track.setAttribute('aria-label', 'People you may know. Automatically showing suggested members.');
-        }
-        function clearAutoplay() {
-            if (autoplayTimer)
-                window.clearTimeout(autoplayTimer);
-            autoplayTimer = null;
-        }
-        function canAutoplay() {
-            return !reducedMotion() && pageVisible && !hovering && !focused && !interacting && cards().length > 1 && maxScroll() > 2;
-        }
-        function scheduleAutoplay(delay) {
-            if (delay === void 0) { delay = 4300; }
-            clearAutoplay();
-            if (!canAutoplay())
-                return;
-            autoplayTimer = window.setTimeout(function () {
-                if (!canAutoplay())
-                    return;
-                move(1, true);
-                scheduleAutoplay(4300);
-            }, delay);
-        }
-        function pauseForInteraction() {
-            interacting = true;
-            clearAutoplay();
-            if (resumeTimer)
-                window.clearTimeout(resumeTimer);
-        }
-        function resumeAfterInteraction() {
-            if (resumeTimer)
-                window.clearTimeout(resumeTimer);
-            resumeTimer = window.setTimeout(function () {
-                interacting = false;
-                scheduleAutoplay(1800);
-            }, 7000);
-        }
-        previous.addEventListener('click', function () { move(-1); scheduleAutoplay(6500); });
-        next.addEventListener('click', function () { move(1); scheduleAutoplay(6500); });
-        track.addEventListener('scroll', updateControls, { passive: true });
-        section.addEventListener('mouseenter', function () { hovering = true; clearAutoplay(); });
-        section.addEventListener('mouseleave', function () { hovering = false; scheduleAutoplay(1800); });
-        section.addEventListener('focusin', function () { focused = true; clearAutoplay(); });
-        section.addEventListener('focusout', function () {
-            window.setTimeout(function () {
-                focused = section.contains(document.activeElement);
-                if (!focused)
-                    scheduleAutoplay(2500);
-            }, 0);
-        });
-        section.addEventListener('touchstart', pauseForInteraction, { passive: true });
-        section.addEventListener('touchend', resumeAfterInteraction, { passive: true });
-        section.addEventListener('touchcancel', resumeAfterInteraction, { passive: true });
-        section.addEventListener('pointerdown', pauseForInteraction, { passive: true });
-        section.addEventListener('pointerup', resumeAfterInteraction, { passive: true });
-        document.addEventListener('visibilitychange', function () {
-            pageVisible = !document.hidden;
-            if (pageVisible)
-                scheduleAutoplay(1800);
-            else
-                clearAutoplay();
-        });
-        (_b = motionPreference === null || motionPreference === void 0 ? void 0 : motionPreference.addEventListener) === null || _b === void 0 ? void 0 : _b.call(motionPreference, 'change', function () {
-            if (reducedMotion())
-                clearAutoplay();
-            else
-                scheduleAutoplay(1800);
-        });
-        if ('ResizeObserver' in window) {
-            var observer = new ResizeObserver(updateControls);
-            observer.observe(track);
-            observer.observe(section);
-        }
-        else {
-            window.addEventListener('resize', updateControls, { passive: true });
-        }
-        window.requestAnimationFrame(function () {
-            updateControls();
-            scheduleAutoplay(4300);
-        });
+        track.setAttribute('aria-label', 'Swipe left or right to browse suggested members');
+        track.setAttribute('tabindex', '0');
     }
     function loadSuggestions() {
         return __awaiter(this, void 0, void 0, function () {
@@ -411,7 +289,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             }); }))];
                     case 3:
                         rows = _b.sent();
-                        return [2 /*return*/, "<section class=\"people-suggestions\">\n      <div class=\"suggestions-heading\"><h2>People you may know <span aria-label=\"Suggestions based on your network\">i</span></h2><div class=\"suggestion-heading-actions\"><a href=\"/Friends/suggestions.html\" aria-label=\"See all suggestions\">See all</a><button type=\"button\" data-suggestion-scroll=\"prev\" aria-label=\"Show previous people\" title=\"Previous people\">\u2039</button><button type=\"button\" data-suggestion-scroll=\"next\" aria-label=\"Show next people\" title=\"Next people\">\u203A</button></div></div>\n      <div class=\"suggestion-track-wrap\"><div class=\"suggestion-track\" tabindex=\"0\" aria-label=\"Swipe or scroll horizontally to see suggested members\">".concat(rows.map(function (person) {
+                        return [2 /*return*/, "<section class=\"people-suggestions\">\n      <div class=\"suggestions-heading\"><h2>People you may know <span aria-label=\"Suggestions based on your network\">i</span></h2><div class=\"suggestion-heading-actions\"><a href=\"/Friends/suggestions.html\" aria-label=\"See all suggestions\">See all</a></div></div>\n      <div class=\"suggestion-track-wrap\"><div class=\"suggestion-track\" tabindex=\"0\" aria-label=\"Swipe left or right across the screen to browse suggested members\">".concat(rows.map(function (person) {
                                 var name = person.display_name || person.username || 'Frnxup member';
                                 var count = Number(person.mutual_count || person.mutual_friends || 0);
                                 return "<article class=\"suggestion-card\" data-suggestion=\"".concat(person.id, "\">\n          <button class=\"suggestion-dismiss\" data-dismiss-suggestion=\"").concat(person.id, "\" type=\"button\" aria-label=\"Hide suggestion\">\u00D7</button>\n          <a class=\"avatar suggestion-avatar\" href=\"/Dashboard/profile.html?id=").concat(encodeURIComponent(person.id), "\" aria-label=\"View ").concat(FX.esc(name), " profile\"><span class=\"suggestion-avatar-fallback\">").concat(FX.esc(name.trim().slice(0, 2).toUpperCase()), "</span>").concat(person.avatar_url ? "<img src=\"".concat(FX.esc(person.avatar_url), "\" alt=\"").concat(FX.esc(name), " profile picture\" loading=\"lazy\" decoding=\"async\" onerror=\"this.remove()\">") : '', "</a>\n          <b class=\"suggestion-name\">").concat(FX.esc(name), "</b>\n          <small class=\"suggestion-mutual\">").concat(count, " mutual friend").concat(count === 1 ? '' : 's', "</small>\n          <button class=\"suggestion-add\" data-add-person=\"").concat(person.id, "\" type=\"button\">\uFF0B Add Friend</button>\n        </article>");

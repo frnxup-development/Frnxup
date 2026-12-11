@@ -1496,9 +1496,6 @@ var _this = this;
                     _e.label = 11;
                 case 11:
                     loadRooms();
-                    (_d = document.querySelector('.fx-home-suggestions-panel')) === null || _d === void 0 ? void 0 : _d.addEventListener('click', function (event) { var control = event.target.closest('[data-home-suggestions-scroll]'); if (!control)
-                        return; var track = $('#suggestions'); if (!track)
-                        return; var direction = control.dataset.homeSuggestionsScroll === 'prev' ? -1 : 1; track.scrollBy({ left: direction * Math.max(230, track.clientWidth * .78), behavior: 'smooth' }); });
                     openCreatePost = function () { if (!FX.user) {
                         location.href = '/Auth/index.html';
                         return;
