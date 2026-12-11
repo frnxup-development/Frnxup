@@ -1,0 +1,13 @@
+/* Native horizontal swipe rail for friend suggestions in Messages. */
+.messages-page .people-suggestions{width:100%;max-width:100%;min-width:0;overflow:hidden;box-sizing:border-box}
+.messages-page .suggestions-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+.messages-page .suggestion-heading-actions{display:flex;align-items:center;flex:0 0 auto}
+.messages-page .suggestion-heading-actions a{color:var(--accent,var(--purple,#7B4BA1));font-size:13px;font-weight:800;text-decoration:none;white-space:nowrap}
+.messages-page .suggestion-heading-actions button{display:none!important}
+.messages-page .suggestion-track-wrap{display:block;width:100%;max-width:100%;min-width:0;overflow:hidden;touch-action:pan-x pan-y}
+.messages-page .suggestion-track{display:flex;flex-wrap:nowrap;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:auto;overflow-y:hidden;gap:13px;padding:0 16px 8px;scroll-snap-type:x mandatory;scroll-padding-inline:16px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;scrollbar-width:none;cursor:grab}
+.messages-page .suggestion-track:active{cursor:grabbing}
+.messages-page .suggestion-track::-webkit-scrollbar{display:none;width:0;height:0}
+.messages-page .suggestion-card{flex:0 0 clamp(220px,76vw,254px);max-width:calc(100vw - 48px);scroll-snap-align:start;scroll-snap-stop:always}
+.messages-page .suggestion-avatar{overflow:hidden}
+@media(min-width:760px){.messages-page .suggestion-card{flex-basis:254px}}

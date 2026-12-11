@@ -1,0 +1,9 @@
+/* Own-profile actions: clear, compact and theme-aware. */
+.fx-profile-self-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:14px}
+.fx-profile-self-actions[hidden],#profile-other-actions[hidden]{display:none!important}
+.fx-profile-self-actions .button{min-height:42px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 15px;border-radius:13px;text-decoration:none;font-weight:800;cursor:pointer}
+.fx-profile-self-actions #profile-share-self{border:1px solid #DCC9EF;background:#F4EDFA;color:#633B87}
+.fx-profile-self-actions #profile-settings-self{border:1px solid #E7DFF0;background:#fff;color:#604978}
+.dark .fx-profile-self-actions #profile-share-self{border-color:#59436D;background:#33263F;color:#E5D3F6}
+.dark .fx-profile-self-actions #profile-settings-self{border-color:#4B3A59;background:#261D2D;color:#D9C5E9}
+@media(max-width:480px){.fx-profile-self-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.fx-profile-self-actions .button{width:100%;min-width:0;padding:10px 8px;font-size:13px}.fx-profile-self-actions #profile-settings-self{grid-column:1/-1}}

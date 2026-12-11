@@ -577,147 +577,20 @@ html.fx-no-flex-gap .fx-unified-comments .fx-unified-compose-tools>*{margin:0!im
 html.fx-no-flex-gap .fx-unified-comments .fx-unified-compose-tools{margin:0!important;}
 
 
-/* Frnxup unified comments redesign — inline send control and illustrated empty state.
-   Shared by Home Live Feed, Creator Feed, Room posts and Page posts. */
-.fx-unified-comments .fx-unified-thread{display:flex;flex-direction:column;}
-.fx-unified-comments .fx-unified-empty--start{
-  display:flex;flex:1 1 auto;flex-direction:column;align-items:center;justify-content:center;
-  gap:14px;width:100%;min-height:290px;box-sizing:border-box;margin:0;padding:30px 16px;
-  border-radius:16px;background:linear-gradient(180deg,#FCFAFE 0%,#F8F5FB 100%);
-  color:#6B617A;text-align:center;
-}
-.fx-unified-comments .fx-unified-empty--start img{
-  display:block;width:min(210px,58vw);height:auto;max-height:160px;object-fit:contain;
-  margin:0 auto;border:0;border-radius:0;box-shadow:none;
-}
-.fx-unified-comments .fx-unified-empty--start p{
-  max-width:620px;margin:0;color:inherit;font-size:clamp(15px,3.8vw,18px);
-  font-weight:550;line-height:1.5;text-align:center;
-}
-.dark .fx-unified-comments .fx-unified-empty--start{
-  background:linear-gradient(180deg,#211A29 0%,#1C1722 100%);color:#C7B9D3;
-}
-
-/* The textarea, attachment tools and animated send action now share one field shell. */
-.fx-unified-comments .fx-unified-compose-top{
-  display:block;width:100%;min-width:0;margin:0;
-}
-.fx-unified-comments .fx-unified-compose-box{
-  position:relative;display:flex;flex:1 1 auto;flex-direction:column;width:100%;min-width:0;
-  box-sizing:border-box;overflow:visible;padding:9px 12px 8px;
-  border:1px solid #E2D3F2;border-radius:26px;background:#F7F1FB;
-  box-shadow:inset 0 1px 1px rgba(255,255,255,.7);
-  transition:border-color .18s ease,box-shadow .18s ease;
-}
-.fx-unified-comments .fx-unified-compose-box:focus-within{
-  border-color:#B68AE2;box-shadow:0 0 0 3px rgba(150,91,211,.13),inset 0 1px 1px rgba(255,255,255,.7);
-}
-.fx-unified-comments .fx-unified-compose-top textarea{
-  display:block;width:100%;min-width:0;min-height:64px;max-height:132px;box-sizing:border-box;
-  margin:0;padding:8px 70px 10px 5px;border:0;border-radius:0;resize:vertical;outline:0;
-  background:transparent;color:#292231;font-size:calc(16px * var(--fx-font-scale,1));
-  line-height:1.48;font-weight:550;box-shadow:none;
-}
-.fx-unified-comments .fx-unified-compose-top textarea:focus{
-  border:0;outline:0;background:transparent;box-shadow:none;
-}
-.dark .fx-unified-comments .fx-unified-compose-box{
-  border-color:#4A3A58;background:#241B2C;box-shadow:inset 0 1px 1px rgba(255,255,255,.025);
-}
-.dark .fx-unified-comments .fx-unified-compose-box:focus-within{
-  border-color:#A77BD2;box-shadow:0 0 0 3px rgba(167,123,210,.18);
-}
-.dark .fx-unified-comments .fx-unified-compose-top textarea{background:transparent;color:#F5F0FA;}
-
-.fx-unified-comments .fx-unified-compose-tools{
-  display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:center;
-  width:100%;min-width:0;max-width:100%;gap:0;margin:1px 0 0;padding:2px 0 0;
-  overflow:visible;box-sizing:border-box;
-}
-.fx-unified-comments .fx-unified-compose-tools .fx-comment-tool{
-  display:grid;place-items:center;justify-self:stretch;align-self:center;
-  width:100%;min-width:0;height:38px;min-height:38px;margin:0;padding:0;
-  border:0;border-radius:10px;background:transparent;color:#70459A;
-  box-shadow:none;cursor:pointer;touch-action:manipulation;
-  transition:background .15s ease,color .15s ease;
-}
-.fx-unified-comments .fx-unified-compose-tools .fx-comment-tool svg{
-  display:block;width:27px;height:27px;max-width:100%;fill:none;stroke:currentColor;
-  stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;
-}
-.fx-unified-comments .fx-unified-compose-tools .fx-comment-tool-gif span{
-  display:grid;place-items:center;width:26px;height:20px;max-width:100%;
-  border:1.9px solid currentColor;border-radius:4px;color:inherit;
-  font-size:10px;font-weight:900;letter-spacing:-.3px;line-height:1;
-}
-.fx-unified-comments .fx-unified-compose-tools .fx-comment-tool:hover,
-.fx-unified-comments .fx-unified-compose-tools .fx-comment-tool:focus-visible{
-  outline:0;background:#EDE3F6;color:#55247F;
-}
-.dark .fx-unified-comments .fx-unified-compose-tools .fx-comment-tool{color:#D9C4EC;}
-.dark .fx-unified-comments .fx-unified-compose-tools .fx-comment-tool:hover,
-.dark .fx-unified-comments .fx-unified-compose-tools .fx-comment-tool:focus-visible{
-  background:#3A2C49;color:#F0E5FA;
-}
-
-.fx-unified-comments .fx-unified-send{
-  position:absolute;top:11px;right:11px;z-index:5;display:grid;place-items:center;
-  width:49px;height:49px;min-width:49px;flex:0 0 49px;margin:0;padding:0;
-  overflow:visible;border:0;border-radius:50%;
-  background:linear-gradient(135deg,#4D168C 0%,#702BB9 40%,#B88CEB 100%);
-  background-size:220% 220%;color:#fff;font-size:0;
-  box-shadow:0 7px 18px rgba(91,39,145,.27),inset 0 1px 1px rgba(255,255,255,.22);
-  cursor:pointer;touch-action:manipulation;isolation:isolate;
-  animation:fx-comment-send-colors 3.2s ease-in-out infinite,fx-comment-send-shake 1.9s ease-in-out infinite;
-}
-.fx-unified-comments .fx-unified-send svg{
-  position:relative;z-index:1;display:block;width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2.15;
-  stroke-linecap:round;stroke-linejoin:round;
-}
-.fx-unified-comments .fx-unified-send::before,
-.fx-unified-comments .fx-unified-send::after{
-  content:"";position:absolute;inset:-5px;z-index:0;pointer-events:none;
-  border:1.5px solid rgba(148,91,207,.48);border-radius:50%;
-  animation:fx-comment-send-ripple 2.5s ease-out infinite;
-}
-.fx-unified-comments .fx-unified-send::after{animation-delay:1.25s;}
-.fx-unified-comments .fx-unified-send:hover{
-  filter:brightness(1.08);box-shadow:0 9px 22px rgba(91,39,145,.34),inset 0 1px 1px rgba(255,255,255,.24);
-}
-.fx-unified-comments .fx-unified-send:focus-visible{
-  outline:3px solid rgba(143,87,200,.38);outline-offset:4px;
-}
-.fx-unified-comments .fx-unified-send:disabled{
-  opacity:.55;cursor:not-allowed;filter:saturate(.55);
-  animation:none;box-shadow:none;
-}
-.fx-unified-comments .fx-unified-send:disabled::before,
-.fx-unified-comments .fx-unified-send:disabled::after{display:none;}
-@keyframes fx-comment-send-colors{
-  0%,100%{background-position:0% 50%;}
-  50%{background-position:100% 50%;}
-}
-@keyframes fx-comment-send-shake{
-  0%,82%,100%{transform:translate3d(0,0,0) rotate(0);}
-  85%{transform:translate3d(-1.4px,0,0) rotate(-1.6deg);}
-  88%{transform:translate3d(1.4px,0,0) rotate(1.6deg);}
-  91%{transform:translate3d(-1px,0,0) rotate(-1deg);}
-  94%{transform:translate3d(.7px,0,0) rotate(.7deg);}
-}
-@keyframes fx-comment-send-ripple{
-  0%{transform:scale(.88);opacity:.5;}
-  72%,100%{transform:scale(1.42);opacity:0;}
-}
-@media(max-width:420px){
-  .fx-unified-comments .fx-unified-composer{padding-left:9px;padding-right:9px;}
-  .fx-unified-comments .fx-unified-compose-box{padding-left:8px;padding-right:8px;}
-  .fx-unified-comments .fx-unified-compose-top textarea{min-height:62px;padding-right:66px;font-size:calc(15px * var(--fx-font-scale,1));}
-  .fx-unified-comments .fx-unified-send{top:10px;right:10px;width:46px;height:46px;min-width:46px;flex-basis:46px;}
-  .fx-unified-comments .fx-unified-compose-tools .fx-comment-tool{height:36px;min-height:36px;}
-  .fx-unified-comments .fx-unified-compose-tools .fx-comment-tool svg{width:25px;height:25px;}
-}
-@media(prefers-reduced-motion:reduce){
-  .fx-unified-comments .fx-unified-send,
-  .fx-unified-comments .fx-unified-send::before,
-  .fx-unified-comments .fx-unified-send::after{animation:none!important;}
-}
+/* Empty comments artwork follows the active Frnxup light/dark theme. */
+.fx-unified-empty-illustrated{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;min-height:210px;padding:34px 16px!important;color:var(--muted);text-align:center}
+.fx-unified-empty-illustrated svg{display:block;width:112px;height:82px;overflow:visible}
+.fx-unified-empty-illustrated span{display:block;color:var(--muted);font-size:calc(15px * var(--fx-font-scale, 1));line-height:1.5}
+.fx-empty-bubble-back{fill:#E8D8F8;stroke:#C7A8E9;stroke-width:1.4}
+.fx-empty-bubble-front{fill:#F8F3FE;stroke:#B58ADB;stroke-width:1.6}
+.fx-empty-bubble-dot-back{fill:#FFFFFF}
+.fx-empty-bubble-dot-front{fill:#8654B5}
+.fx-empty-spark{fill:none;stroke:#9863CB;stroke-width:3.2;stroke-linecap:round}
+.dark .fx-unified-empty-illustrated{color:#BDAACB}
+.dark .fx-unified-empty-illustrated span{color:#BDAACB}
+.dark .fx-empty-bubble-back{fill:#49345E;stroke:#8566A5}
+.dark .fx-empty-bubble-front{fill:#342640;stroke:#A985D1}
+.dark .fx-empty-bubble-dot-back{fill:#D8C1ED}
+.dark .fx-empty-bubble-dot-front{fill:#D8B8F3}
+.dark .fx-empty-spark{stroke:#C69BEF}
+@media(prefers-reduced-motion:reduce){.fx-unified-empty-illustrated svg{animation:none}}
