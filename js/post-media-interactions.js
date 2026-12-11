@@ -112,7 +112,7 @@
     var pathAttr = item.path ? ' data-fx-media-object-path="' + esc(item.path) + '"' : '';
     var mediaStyle = 'position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;background:#302538;';
     if (item.type === 'video') {
-      content = '<video src="' + esc(item.url) + '"' + pathAttr + ' muted playsinline preload="metadata" style="' + mediaStyle + '" aria-label="Video ' + (index + 1) + '"></video><span class="fx-media-flow-play" aria-hidden="true"><span>▶</span></span>';
+      content = '<video src="' + esc(item.url) + '"' + pathAttr + ' muted playsinline preload="metadata" style="' + mediaStyle + '" aria-label="Video ' + (index + 1) + '"></video><span class="fx-media-flow-play" aria-hidden="true"><span>▶</span></span><span class="fx-media-flow-duration" data-fx-media-duration></span>';
     } else {
       content = '<img src="' + esc(item.url) + '"' + pathAttr + ' loading="lazy" decoding="async" style="' + mediaStyle + '" alt="Photo ' + (index + 1) + ' of this post">';
     }
@@ -214,9 +214,9 @@
     var visible = clean.slice(0, visibleCount);
     var tiles = visible.map(function (item, index) {
       var extraCount = index === visibleCount - 1 && clean.length > visibleCount ? clean.length - visibleCount : 0;
-      return galleryCard(item, index, key, counts.get(item.id), extraCount, false, true);
+      return galleryCard(item, index, key, counts.get(item.id), extraCount, false, false);
     }).join('');
-    return '<section class="fx-media-flow-gallery" data-fx-media-flow="gallery" data-fx-media-key="' + esc(key) + '" data-media-count="' + clean.length + '" data-visible-count="' + visible.length + '" aria-label="Photo and video collage">' + tiles + '</section>';
+    return '<section class="fx-media-flow-gallery fx-media-flow-count-' + (clean.length === 3 ? '3' : (clean.length > 4 ? 'many' : String(clean.length))) + '" data-fx-media-flow="gallery" data-fx-media-key="' + esc(key) + '" data-media-count="' + clean.length + '" data-visible-count="' + visible.length + '" aria-label="Photo and video collage">' + tiles + '</section>';
   }
 
   function shareUrl(item) {
@@ -241,7 +241,7 @@
         '<div class="fx-media-viewer-overview" data-fx-media-overview></div>' +
         '<div class="fx-media-viewer-focus" data-fx-media-focus hidden>' +
           '<div class="fx-media-viewer-stage" data-fx-media-stage></div>' +
-          '<nav class="fx-media-viewer-nav"><button type="button" data-fx-media-prev aria-label="Previous media">‹</button><span>Swipe to view other photos and videos</span><button type="button" data-fx-media-next aria-label="Next media">›</button></nav>' +
+          '<nav class="fx-media-viewer-nav"><button type="button" data-fx-media-prev aria-label="Previous media">‹</button><span>Swipe up for next · swipe down for previous</span><button type="button" data-fx-media-next aria-label="Next media">›</button></nav>' +
           '<div data-fx-media-viewer-actions></div>' +
         '</div>' +
       '</section>';
@@ -253,7 +253,7 @@
       stage.addEventListener('pointerup', function (event) {
         var dx = event.clientX - startX;
         var dy = event.clientY - startY;
-        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.2) move(dx < 0 ? 1 : -1);
+        handleSwipe(dx, dy);
       });
     } else {
       stage.addEventListener('touchstart', function (event) {
@@ -265,7 +265,7 @@
         if (!event.changedTouches || !event.changedTouches.length) return;
         var dx = event.changedTouches[0].clientX - startX;
         var dy = event.changedTouches[0].clientY - startY;
-        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.2) move(dx < 0 ? 1 : -1);
+        handleSwipe(dx, dy);
       }, { passive: true });
     }
     return viewer;
@@ -277,7 +277,7 @@
     host.innerHTML = '<div class="fx-media-viewer-grid">' + active.items.map(function (item, index) {
       var preview;
       if (item.type === 'video') {
-        preview = '<video src="' + esc(item.url) + '"' + (item.path ? ' data-fx-media-object-path="' + esc(item.path) + '"' : '') + ' muted playsinline preload="metadata" aria-label="Video ' + (index + 1) + '"></video><span class="fx-media-flow-play" aria-hidden="true"><span>▶</span></span>';
+        preview = '<video src="' + esc(item.url) + '"' + (item.path ? ' data-fx-media-object-path="' + esc(item.path) + '"' : '') + ' muted playsinline preload="metadata" aria-label="Video ' + (index + 1) + '"></video><span class="fx-media-flow-play" aria-hidden="true"><span>▶</span></span><span class="fx-media-flow-duration" data-fx-media-duration></span>';
       } else {
         preview = '<img src="' + esc(item.url) + '"' + (item.path ? ' data-fx-media-object-path="' + esc(item.path) + '"' : '') + ' loading="lazy" decoding="async" alt="Photo ' + (index + 1) + '">';
       }
@@ -361,6 +361,18 @@
     if (next < 0 || next >= active.items.length) return;
     active.index = next;
     renderViewer();
+  }
+
+  function handleSwipe(dx, dy) {
+    if (!active || active.view !== 'focus') return;
+    var threshold = 46;
+    if (Math.abs(dy) >= threshold && Math.abs(dy) > Math.abs(dx) * 1.15) {
+      move(dy < 0 ? 1 : -1); // Swipe up: next item; swipe down: previous item.
+      return;
+    }
+    if (Math.abs(dx) >= threshold && Math.abs(dx) > Math.abs(dy) * 1.15) {
+      move(dx < 0 ? 1 : -1);
+    }
   }
 
   function backToOverview() {
@@ -506,6 +518,19 @@
     else if (detail.type === 'room_media') refreshMedia(String(detail.id || ''), 'room');
   });
 
+  document.addEventListener('loadedmetadata', function (event) {
+    var media = event.target;
+    if (!media || media.tagName !== 'VIDEO' || !Number.isFinite(media.duration) || media.duration <= 0) return;
+    var host = closest(media, '.fx-media-flow-card, .fx-media-viewer-item');
+    var label = host && host.querySelector('[data-fx-media-duration]');
+    if (!label) return;
+    var seconds = Math.floor(media.duration);
+    var hours = Math.floor(seconds / 3600);
+    var minutes = Math.floor((seconds % 3600) / 60);
+    var remainder = seconds % 60;
+    label.textContent = hours ? hours + ':' + ('0' + minutes).slice(-2) + ':' + ('0' + remainder).slice(-2) : minutes + ':' + String(remainder).padStart(2, '0');
+    label.hidden = false;
+  }, true);
   document.addEventListener('error', function (event) {
     var element = event.target;
     if (!element || !/^(IMG|VIDEO)$/.test(element.tagName || '')) return;
@@ -584,8 +609,8 @@
       return;
     }
     if (viewer && viewer.classList.contains('open') && !commentsOpen && active && active.view === 'focus') {
-      if (event.key === 'ArrowLeft') move(-1);
-      if (event.key === 'ArrowRight') move(1);
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') move(-1);
+      if (event.key === 'ArrowRight' || event.key === 'ArrowDown') move(1);
     }
   });
 
