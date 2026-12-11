@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script src="/js/frnxup-legacy-compat.js?v=20261207-legacy-compat-v1"></script>
+  <script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
+  <script src="../js/theme.legacy.js?v=20261204-support-purple-v1"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#FAF8FC">
+  <meta name="description" content="Find eligible Facebook friends who already use Frnxup.">
+  <title>Import Facebook friends · Frnxup</title>
+  <link rel="stylesheet" href="../Css/app.legacy.css?v=20261204-support-purple-v1">
+  <link rel="stylesheet" href="../Css/friends-hub.legacy.css?v=20261204-support-purple-v1">
+  <link rel="stylesheet" href="../Css/facebook-friends.legacy.css?v=20261211-facebook-friend-discovery-v2">
+  <link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
+</head>
+<body data-facebook-friends-page="1">
+  <div data-frnxup-shell></div>
+  <main class="page fx-friends-page fx-facebook-friends-page">
+    <a class="fx-back-link" href="index.html">‹ Friends</a>
+    <header class="fx-facebook-hero">
+      <span class="eyebrow">GROW YOUR CIRCLE</span>
+      <h1>Import Facebook friends</h1>
+      <p>Find people you already know who are also on Frnxup, then send them a Frnxup friend request.</p>
+    </header>
+
+    <section class="card fx-facebook-connect-card" aria-labelledby="fx-facebook-connect-title">
+      <div class="fx-facebook-connect-mark" aria-hidden="true">f</div>
+      <div class="fx-facebook-connect-copy">
+        <h2 id="fx-facebook-connect-title">Connect Facebook</h2>
+        <p id="fx-facebook-connect-note">Connect your Facebook account securely to discover eligible friends who have also used Facebook Login with this same Frnxup app.</p>
+      </div>
+      <div class="fx-facebook-status" id="fx-facebook-status" role="status" aria-live="polite">Checking your connection…</div>
+      <div class="fx-facebook-actions">
+        <button class="button primary" id="fx-facebook-connect" type="button">Connect Facebook</button>
+        <button class="button primary" id="fx-facebook-sync" type="button" hidden>Refresh Facebook friends</button>
+        <button class="button subtle" id="fx-facebook-disconnect" type="button" hidden>Disconnect Facebook</button>
+      </div>
+      <div class="fx-facebook-manage-link" id="fx-facebook-manage-link">
+        <a href="https://www.facebook.com/settings?tab=applications" target="_blank" rel="noopener noreferrer">Manage or revoke Frnxup access in Facebook settings</a>
+      </div>
+    </section>
+
+    <section class="card fx-facebook-results-card" id="fx-facebook-results-card" aria-labelledby="fx-facebook-results-title" hidden>
+      <div class="fx-facebook-results-heading">
+        <div>
+          <span class="eyebrow">ALREADY ON FRNXUP</span>
+          <h2 id="fx-facebook-results-title">Facebook friends on Frnxup</h2>
+          <p id="fx-facebook-results-note">Choose people to send friend requests to.</p>
+        </div>
+        <div class="fx-facebook-selection-tools" id="fx-facebook-selection-tools" hidden>
+          <label><input id="fx-facebook-select-all" type="checkbox"> Select all</label>
+          <button class="button primary" id="fx-facebook-send-selected" type="button" disabled>Send requests</button>
+        </div>
+      </div>
+      <div id="fx-facebook-matches" class="fx-facebook-matches" aria-live="polite">
+        <div class="empty">Your matched friends will appear here.</div>
+      </div>
+    </section>
+
+    <section class="card fx-contact-discovery-card" aria-labelledby="fx-contact-discovery-title">
+      <div class="fx-contact-discovery-copy">
+        <span class="eyebrow">OPTIONAL CONTACT MATCHING</span>
+        <h2 id="fx-contact-discovery-title">Find friends from contacts</h2>
+        <p>On supported mobile browsers, choose the contacts you want Frnxup to check. Only the selected email addresses and phone numbers are sent for a one-time match; names and your address book are not saved.</p>
+      </div>
+      <label class="fx-contact-optin"><input type="checkbox" id="fx-contact-discoverable"><span><b>Let people find me using my verified email or phone</b><small>This is off until you enable it. You can turn it off any time.</small></span></label>
+      <div class="fx-contact-actions">
+        <button class="button primary" id="fx-find-contact-friends" type="button">Choose contacts</button>
+        <span id="fx-contact-status" role="status" aria-live="polite">Checking whether this browser supports contact selection…</span>
+      </div>
+      <div class="fx-contact-matches-panel" id="fx-contact-results-card" hidden>
+        <h3>Contact matches on Frnxup</h3>
+        <div id="fx-contact-matches" class="fx-facebook-matches"><div class="empty">Choose contacts to find matches.</div></div>
+      </div>
+    </section>
+
+    <section class="card fx-facebook-invite-card" aria-labelledby="fx-facebook-invite-title">
+      <div class="fx-facebook-invite-icon" aria-hidden="true">＋</div>
+      <div class="fx-facebook-invite-copy">
+        <h2 id="fx-facebook-invite-title">Invite friends who aren't on Frnxup yet</h2>
+        <p>Facebook does not let third-party apps download every person's full friends list. Share Frnxup's signup link with friends who do not appear in your eligible matches.</p>
+      </div>
+      <button class="button subtle" id="fx-facebook-share-invite" type="button">Share Frnxup invitation</button>
+    </section>
+
+    <aside class="fx-facebook-privacy-note">
+      <span aria-hidden="true">🔒</span>
+      <div><b>Your connection stays under your control.</b> Frnxup uses your Facebook access token only to verify and retrieve eligible friend IDs during this sync. It does not save your Facebook password or access token, and it stores keyed hashes rather than raw Facebook IDs. Disconnecting removes your imported Facebook data but does not remove existing Frnxup friendships or pending requests.</div>
+    </aside>
+  </main>
+  <div id="fx-toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+  <script src="../js/config.legacy.js?v=20261211-facebook-friend-discovery-v2"></script>
+  <script src="../js/core.legacy.js?v=20261204-support-purple-v1"></script>
+  <script src="../js/layout.legacy.js?v=20261210-birthday-menu-v2"></script>
+  <script src="../js/facebook-friends.legacy.js?v=20261211-facebook-friend-discovery-v2"></script>
+  <script src="/js/frnxup-prompts.legacy.js?v=20261209-branded-prompts-v1"></script>
+</body>
+</html>
