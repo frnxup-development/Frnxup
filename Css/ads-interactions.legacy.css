@@ -31,3 +31,18 @@
 .fx-sponsored-ad a:focus-visible,.fx-sponsored-ad button:focus-visible{outline:2px solid #a66bda;outline-offset:2px}
 @media(max-width:420px){.fx-sponsored-ad{border-radius:16px;margin:14px 0}.fx-sponsored-ad .post-head{padding:12px}.fx-ad-actions{gap:5px;margin:0 8px}.fx-ad-action{min-height:42px;gap:5px;padding:7px 3px}.fx-ad-action svg{width:18px;height:18px;flex-basis:18px}.fx-ad-action b{font-size:12px}}
 @media(prefers-color-scheme:dark){.fx-sponsored-ad{background:#201a27;border-color:#57436b;color:#f6effb;box-shadow:0 5px 20px rgba(0,0,0,.2)}.fx-sponsored-ad .post-author small,.fx-sponsored-ad .post-text p{color:#c6b8d3}.fx-sponsored-label{background:#382647;border-color:#62477a;color:#e1c5fa}.fx-sponsored-media{background:#17121e}.fx-sponsored-cta{background:#382747;border-color:#694d81;color:#e6d2fa}.fx-ad-more-button,.fx-ad-action{background:#302339;border-color:#513b63;color:#d5b7f3}.fx-ad-menu{background:#211b29;border-color:#5a426d}.fx-ad-menu button{color:#f2eaf9}.fx-ad-menu button:hover,.fx-ad-menu button:focus-visible{background:#3a2949;color:#f0dcff}.fx-ad-why{background:#30243b;border-color:#5a426e;color:#dfd0eb}.fx-ad-actions{border-top-color:#473653}.fx-ad-action.active{background:#52366d;border-color:#9268b6;color:#f4eaff}}
+
+/* Frnxup theme-class support (the site toggles html.dark independently of OS theme). */
+.dark .fx-sponsored-ad{background:#201a27;border-color:#57436b;color:#f6effb;box-shadow:0 5px 20px rgba(0,0,0,.2)}
+.dark .fx-sponsored-ad .post-author small,.dark .fx-sponsored-ad .post-text p{color:#c6b8d3}
+.dark .fx-sponsored-label{background:#382647;border-color:#62477a;color:#e1c5fa}
+.dark .fx-sponsored-media{background:#17121e}
+.dark .fx-sponsored-cta{background:#382747;border-color:#694d81;color:#e6d2fa}
+.dark .fx-ad-more-button,.dark .fx-ad-action{background:#302339;border-color:#513b63;color:#d5b7f3}
+.dark .fx-ad-menu{background:#211b29;border-color:#5a426d}
+.dark .fx-ad-menu button{color:#f2eaf9}
+.dark .fx-ad-menu button:hover,.dark .fx-ad-menu button:focus-visible{background:#3a2949;color:#f0dcff}
+.dark .fx-ad-why{background:#30243b;border-color:#5a426e;color:#dfd0eb}
+.dark .fx-ad-actions{border-top-color:#473653}
+.dark .fx-ad-action.active{background:#52366d;border-color:#9268b6;color:#f4eaff}
+
