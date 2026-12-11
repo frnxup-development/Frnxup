@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <script src="/js/frnxup-legacy-compat.js?v=20261207-legacy-compat-v1"></script>
-  <script src="/js/frnxup-legacy-compat.legacy.js?v=20261211-edge-sdk-fallback-v1"></script>
+  <script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
   <script src="/js/theme.legacy.js?v=20261204-support-purple-v1"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -11,7 +11,7 @@
   <link rel="icon" href="/Asset/frnxup-mark.svg">
   <link rel="stylesheet" href="/Css/app.legacy.css?v=20261204-support-purple-v1">
   <link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
-  <link rel="stylesheet" href="/Account/css/account-management.legacy.css?v=20261209-account-management-v3">
+  <link rel="stylesheet" href="/Account/css/account-management.legacy.css?v=20261211-multi-account-v1">
 </head>
 <body class="fx-account-management-page">
   <div data-frnxup-shell></div>
@@ -20,16 +20,29 @@
     <header class="fx-am-heading">
       <span class="fx-am-eyebrow">FRNXUP IDENTITY</span>
       <h1>Account Management</h1>
-      <p>Choose whether you are using your personal account or one of your Frnxup Pages.</p>
+      <p>Manage your personal logins, switch between saved accounts, and manage the Pages connected to each account.</p>
     </header>
 
     <section class="fx-am-panel" aria-labelledby="fx-am-account-title">
       <div class="fx-am-panel-head">
         <span class="fx-am-panel-icon" aria-hidden="true">⇄</span>
-        <div><h2 id="fx-am-account-title">Switch account</h2><p>Your personal Frnxup account stays connected to every Page you own.</p></div>
+        <div><h2 id="fx-am-account-title">Switch account</h2><p>Your Pages remain attached to the personal account that owns them.</p></div>
       </div>
       <div id="fx-am-account-card" class="fx-am-loading" aria-live="polite">Loading your Frnxup account…</div>
-      <div class="fx-am-account-note"><b>Using another Frnxup login?</b><span>Sign out securely, then sign in with the other account. Accounts are never switched by sharing login credentials.</span><button type="button" id="fx-am-other-account" class="fx-am-button secondary">Sign in to another account</button></div>
+      <div class="fx-am-account-note"><b>Using another Frnxup login?</b><span>Add another personal Frnxup login. Save each account on this device to switch between them without entering login details again.</span><button type="button" id="fx-am-other-account" class="fx-am-button secondary">Add another account</button></div>
+    </section>
+
+
+    <section class="fx-am-panel fx-am-saved-panel" aria-labelledby="fx-am-saved-title">
+      <div class="fx-am-panel-head">
+        <span class="fx-am-panel-icon" aria-hidden="true">☷</span>
+        <div><h2 id="fx-am-saved-title">Saved Frnxup accounts</h2><p>Switch between accounts saved on this device without entering login details again.</p></div>
+      </div>
+      <div id="fx-am-saved-accounts" class="fx-am-saved-list" aria-live="polite"><div class="fx-am-loading">Checking saved accounts…</div></div>
+      <div class="fx-am-device-actions">
+        <p>Saved sessions are stored separately on this browser. Passwords are never saved. Removing an account here does not delete the Frnxup account itself.</p>
+        <button type="button" id="fx-am-remove-all" class="fx-am-button danger" hidden>Sign out and remove all saved accounts</button>
+      </div>
     </section>
 
     <section class="fx-am-panel" aria-labelledby="fx-am-pages-title">
@@ -45,10 +58,10 @@
     <div id="fx-am-message" class="fx-am-message" role="status" aria-live="polite"></div>
   </main>
   <div id="fx-toast" class="toast"></div>
-  <script src="/js/frnxup-supabase-sdk-fallback.legacy.js?v=20261211-edge-sdk-fallback-v1"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
   <script src="/js/config.legacy.js?v=20261204-support-purple-v1"></script>
-  <script src="/js/core.legacy.js?v=20261211-edge-sdk-fallback-v1"></script>
+  <script src="/js/core.legacy.js?v=20261211-multi-account-v1"></script>
   <script src="/js/layout.legacy.js?v=20261210-birthday-menu-v2"></script>
-  <script src="/Account/js/account-management.legacy.js?v=20261209-account-management-v3"></script>
+  <script src="/Account/js/account-management.legacy.js?v=20261211-multi-account-v1"></script>
 </body>
 </html>
