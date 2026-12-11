@@ -2,32 +2,75 @@
   const cfg = window.FRNXUP_CONFIG || {};
   const configured = !!(cfg.SUPABASE_URL && !cfg.SUPABASE_URL.includes('YOUR-PROJECT') && cfg.SUPABASE_ANON_KEY && !cfg.SUPABASE_ANON_KEY.includes('YOUR_'));
   const REMEMBER_DEVICE_KEY = 'frnxup_remember_device';
-
-  // Supabase keeps only its session tokens in this adapter. Passwords are never stored.
-  // Remembered sessions use localStorage; ordinary sessions use sessionStorage.
+  const SAVED_ACCOUNTS_KEY = 'frnxup_saved_accounts_v1';
+  const ACTIVE_ACCOUNT_KEY = 'frnxup_active_saved_account_v1';
+  const SAVED_SESSION_PREFIX = 'frnxup_saved_account_session_v1_';
+  function readSavedAccountIndex() {
+    try { const parsed = JSON.parse(localStorage.getItem(SAVED_ACCOUNTS_KEY) || '[]'); return Array.isArray(parsed) ? parsed : []; }
+    catch (_) { return []; }
+  }
+  function writeSavedAccountIndex(records) { try { localStorage.setItem(SAVED_ACCOUNTS_KEY, JSON.stringify(records || [])); return true; } catch (_) { return false; } }
+  function savedAccountRecord(id) { return readSavedAccountIndex().find(record => String(record.id) === String(id)) || null; }
+  function isSavedAccountId(id) { return !!(id && savedAccountRecord(id)); }
+  function activeSavedAccountId() { try { return localStorage.getItem(ACTIVE_ACCOUNT_KEY) || ''; } catch (_) { return ''; } }
+  function savedAccountStorageKey(id, key) { return `${SAVED_SESSION_PREFIX}${String(id)}:${String(key || '')}`; }
+  function parseStoredSession(value) { try { const parsed = typeof value === 'string' ? JSON.parse(value) : value; return parsed?.user?.id ? parsed : null; } catch (_) { return null; } }
+  function removeSavedAccountStorage(id) {
+    const prefix = `${SAVED_SESSION_PREFIX}${String(id)}:`;
+    try { for (let i = localStorage.length - 1; i >= 0; i--) { const key = localStorage.key(i); if (key && key.indexOf(prefix) === 0) localStorage.removeItem(key); } } catch (_) {}
+  }
+  function clearLegacyAuthStorage(key) { try { if (key) localStorage.removeItem(key); } catch (_) {} try { if (key) sessionStorage.removeItem(key); } catch (_) {} }
+  // Each explicitly saved account has an isolated Supabase storage namespace.
+  // Only refreshable auth sessions are stored; passwords are never persisted.
   const authStorage = {
     getItem(key) {
       try {
+        const activeId = activeSavedAccountId();
+        if (activeId && isSavedAccountId(activeId)) return localStorage.getItem(savedAccountStorageKey(activeId, key));
+        if (activeId) localStorage.removeItem(ACTIVE_ACCOUNT_KEY);
         const choice = localStorage.getItem(REMEMBER_DEVICE_KEY);
-        if (choice === '1') return localStorage.getItem(key);
-        if (choice === '0') return sessionStorage.getItem(key);
-        // Preserve sessions created by earlier Frnxup versions until the member chooses otherwise.
-        const legacy = localStorage.getItem(key);
-        return legacy !== null ? legacy : sessionStorage.getItem(key);
+        const localValue = localStorage.getItem(key);
+        const sessionValue = sessionStorage.getItem(key);
+        const legacy = choice === '1' ? localValue : choice === '0' ? sessionValue : (localValue !== null ? localValue : sessionValue);
+        const parsed = parseStoredSession(legacy);
+        if (parsed && isSavedAccountId(parsed.user.id)) {
+          localStorage.setItem(savedAccountStorageKey(parsed.user.id, key), legacy);
+          localStorage.setItem(ACTIVE_ACCOUNT_KEY, String(parsed.user.id));
+          clearLegacyAuthStorage(key);
+        }
+        return legacy;
       } catch (_) { return null; }
     },
     setItem(key, value) {
       try {
+        const parsed = parseStoredSession(value);
+        const userId = parsed?.user?.id || null;
+        if (userId && isSavedAccountId(userId)) {
+          localStorage.setItem(savedAccountStorageKey(userId, key), value);
+          localStorage.setItem(ACTIVE_ACCOUNT_KEY, String(userId));
+          try { sessionStorage.removeItem(key); } catch (_) {}
+          try { localStorage.removeItem(key); } catch (_) {}
+          return;
+        }
+        const activeId = activeSavedAccountId();
+        if (!userId && activeId && isSavedAccountId(activeId)) { localStorage.setItem(savedAccountStorageKey(activeId, key), value); return; }
+        if (activeId && userId && String(activeId) !== String(userId)) localStorage.removeItem(ACTIVE_ACCOUNT_KEY);
         const remember = localStorage.getItem(REMEMBER_DEVICE_KEY) === '1';
         const target = remember ? localStorage : sessionStorage;
         const other = remember ? sessionStorage : localStorage;
-        target.setItem(key, value);
-        other.removeItem(key);
+        target.setItem(key, value); other.removeItem(key);
       } catch (_) {}
     },
     removeItem(key) {
-      try { localStorage.removeItem(key); } catch (_) {}
-      try { sessionStorage.removeItem(key); } catch (_) {}
+      try {
+        const activeId = activeSavedAccountId();
+        if (activeId && isSavedAccountId(activeId)) {
+          localStorage.removeItem(savedAccountStorageKey(activeId, key));
+          if (/-auth-token$/.test(String(key || ''))) localStorage.removeItem(ACTIVE_ACCOUNT_KEY);
+          return;
+        }
+      } catch (_) {}
+      clearLegacyAuthStorage(key);
     }
   };
 
@@ -109,7 +152,7 @@
     const path = String(pathname || '/');
     // Language preferences are safe to configure without signing in. Keep this
     // page public while still allowing signed-in visitors to sync their choice.
-    if (path === '/language.html' || path.endsWith('/language.html')) return false;
+    if (path === '/language.html' || path.endsWith('/language.html') || path === '/Account/account-management.html') return false;
     return !(path === '/Auth' || path.startsWith('/Auth/') || path === '/Admin' || path.startsWith('/Admin/'));
   }
   const isChallengeArenaPage = () => /\/Edu-Afrika\/challenges\.html$/.test(location.pathname);
@@ -175,6 +218,106 @@
     },
     setRememberDevice(remember) {
       try { localStorage.setItem(REMEMBER_DEVICE_KEY, remember ? '1' : '0'); } catch (_) {}
+    },
+    getSavedAccounts() { return readSavedAccountIndex().slice(); },
+    isAccountSaved(id) { return isSavedAccountId(id); },
+    getActiveSavedAccountId() { return activeSavedAccountId(); },
+    clearSavedAccountSession(id) {
+      if (!id) return false;
+      removeSavedAccountStorage(id);
+      if (activeSavedAccountId() === String(id)) { try { localStorage.removeItem(ACTIVE_ACCOUNT_KEY); } catch (_) {} }
+      return true;
+    },
+    hasSavedAccountSession(id) {
+      if (!id || !authStorageKey) return false;
+      try { const saved = parseStoredSession(localStorage.getItem(savedAccountStorageKey(id, authStorageKey))); return !!(saved?.refresh_token && saved?.user?.id === id); }
+      catch (_) { return false; }
+    },
+    async saveCurrentAccount(profileOverride = null) {
+      if (!client) throw new Error('Frnxup is not connected. Please refresh and try again.');
+      const { data, error } = await client.auth.getSession();
+      if (error) throw error;
+      const session = data?.session;
+      const accountUser = session?.user;
+      if (!accountUser?.id || !session.refresh_token) throw new Error('Your active login could not be saved. Please sign in again.');
+      const existing = savedAccountRecord(accountUser.id);
+      const meta = accountUser.user_metadata || {};
+      const profile = profileOverride || this.profile || {};
+      const record = {
+        id: String(accountUser.id), email: accountUser.email || existing?.email || '',
+        display_name: profile.display_name || profile.full_name || profile.username || meta.display_name || meta.full_name || meta.name || accountUser.email || 'Frnxup account',
+        username: profile.username || meta.username || existing?.username || '',
+        avatar_path: profile.avatar_path || meta.avatar_path || existing?.avatar_path || '',
+        avatar_url: profile.avatar_url || meta.avatar_url || existing?.avatar_url || '',
+        created_at: existing?.created_at || new Date().toISOString(), last_used_at: new Date().toISOString()
+      };
+      const records = readSavedAccountIndex().filter(item => String(item.id) !== String(accountUser.id));
+      records.unshift(record);
+      try {
+        localStorage.setItem(savedAccountStorageKey(accountUser.id, authStorageKey), JSON.stringify(session));
+        if (!writeSavedAccountIndex(records)) throw new Error('Your browser could not save the account list. Check that site storage is enabled.');
+        localStorage.setItem(ACTIVE_ACCOUNT_KEY, String(accountUser.id));
+        clearLegacyAuthStorage(authStorageKey);
+        this.user = accountUser; this.sessionPresent = true; this._fastSessionReady = true;
+        return record;
+      } catch (error) {
+        try { localStorage.removeItem(savedAccountStorageKey(accountUser.id, authStorageKey)); } catch (_) {}
+        throw error;
+      }
+    },
+    activateSavedAccount(id) {
+      if (!isSavedAccountId(id) || !authStorageKey) return false;
+      try {
+        const saved = parseStoredSession(localStorage.getItem(savedAccountStorageKey(id, authStorageKey)));
+        if (!saved?.refresh_token || saved?.user?.id !== id) return false;
+        localStorage.setItem(ACTIVE_ACCOUNT_KEY, String(id));
+        clearLegacyAuthStorage(authStorageKey);
+        this.setActivePage(null);
+        const records = readSavedAccountIndex();
+        records.forEach(record => { if (String(record.id) === String(id)) record.last_used_at = new Date().toISOString(); });
+        writeSavedAccountIndex(records);
+        return true;
+      } catch (_) { return false; }
+    },
+    removeSavedAccount(id) {
+      if (!id) return false;
+      const records = readSavedAccountIndex();
+      const next = records.filter(record => String(record.id) !== String(id));
+      if (next.length === records.length) return false;
+      removeSavedAccountStorage(id);
+      if (activeSavedAccountId() === String(id)) { try { localStorage.removeItem(ACTIVE_ACCOUNT_KEY); } catch (_) {} clearLegacyAuthStorage(authStorageKey); }
+      if (!writeSavedAccountIndex(next)) throw new Error('Your saved account list could not be updated.');
+      return true;
+    },
+    clearSavedAccounts() {
+      const records = readSavedAccountIndex();
+      records.forEach(record => removeSavedAccountStorage(record.id));
+      try {
+        for (let i = localStorage.length - 1; i >= 0; i--) { const key = localStorage.key(i); if (key && key.indexOf(SAVED_SESSION_PREFIX) === 0) localStorage.removeItem(key); }
+        localStorage.removeItem(SAVED_ACCOUNTS_KEY); localStorage.removeItem(ACTIVE_ACCOUNT_KEY);
+      } catch (_) {}
+      clearLegacyAuthStorage(authStorageKey); this.setActivePage(null);
+      return true;
+    },
+    async prepareForAnotherAccountLogin() {
+      if (!client?.auth) throw new Error('Frnxup authentication is unavailable. Refresh and try again.');
+      const savedCurrent = !!(this.user && isSavedAccountId(this.user.id));
+      if (savedCurrent) {
+        const { data } = await client.auth.getSession();
+        if (data?.session?.refresh_token) localStorage.setItem(savedAccountStorageKey(this.user.id, authStorageKey), JSON.stringify(data.session));
+        // Do not revoke the refresh token for a saved account; the next page
+        // restores it from its isolated namespace when the user selects it.
+        try { localStorage.removeItem(ACTIVE_ACCOUNT_KEY); } catch (_) {}
+        clearLegacyAuthStorage(authStorageKey);
+      } else {
+        try { localStorage.removeItem(ACTIVE_ACCOUNT_KEY); } catch (_) {}
+        const result = await client.auth.signOut({ scope: 'local' });
+        if (result?.error) throw result.error;
+        clearLegacyAuthStorage(authStorageKey);
+      }
+      this.setActivePage(null);
+      this.user = null; this.profile = null; this.sessionPresent = false; this._fastSessionReady = false; this._profileLoadedUserId = null;
+      return true;
     },
     async checkSessionFast() {
       if (!client) return null;
@@ -388,6 +531,7 @@
     async admin(action, params = {}) { let staffToken = null; try { staffToken = sessionStorage.getItem('frnxup_admin_staff_session'); } catch (_) {} return this.invoke('admin-control', { ...params, action, staff_session_token: staffToken }); }
   };
   window.FX = FX;
+  try { window.addEventListener('storage', event => { if (event?.key === ACTIVE_ACCOUNT_KEY && event.oldValue !== event.newValue) location.reload(); }); } catch (_) {}
   // Unified, theme-aware content state manager. Feature pages render real states
   // instead of treating connection failures as empty collections.
   const FXStates = (() => {

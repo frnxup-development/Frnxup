@@ -123,6 +123,9 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             }
         }
     };
+    if (new URLSearchParams(location.search).get('reauth') === '1') {
+        setMessage('#login-msg', 'For your security, this saved session needs you to sign in again. Your other saved accounts are not affected.', 'info');
+    }
     // Enrolled phone/authenticator factors are required before a member is
     // allowed to continue from an AAL1 session to the Frnxup member area.
     var loginMfaPromise = null;
@@ -584,14 +587,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         password = ((_d = $('#password')) === null || _d === void 0 ? void 0 : _d.value) || '';
                         if (!identity || !password)
                             return [2 /*return*/, setMessage('#login-msg', 'Enter your email or username and password.', 'error')];
-                        if (!FX.client) {
-                            var clientMessage = !FX.configured
-                                ? 'Frnxup project settings are missing. Please contact Frnxup support.'
-                                : (window.FRNXUP_SUPABASE_LOAD_ERROR
-                                    ? 'Frnxup could not start its secure sign-in service in this browser. Check your internet connection or update Microsoft Edge, then reload the page.'
-                                    : 'Frnxup could not start its secure sign-in service. Please reload the page or update your browser.');
-                            return [2 /*return*/, setMessage('#login-msg', clientMessage, 'error')];
-                        }
+                        if (!FX.client)
+                            return [2 /*return*/, setMessage('#login-msg', 'Supabase is not configured. Check js/config.js.', 'error')];
                         if (navigator.onLine === false)
                             return [2 /*return*/, setMessage('#login-msg', 'You appear to be offline. Connect to the internet and try again.', 'error')];
                         saveRememberChoice();
