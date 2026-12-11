@@ -196,6 +196,87 @@
         Number.isFinite = function (value) { return typeof value === 'number' && isFinite(value); };
     if (!Number.isNaN)
         Number.isNaN = function (value) { return value !== value; };
+    // URLSearchParams is absent in a few older Edge releases. Frnxup only
+    // needs the common query-string methods, so provide a small ES5 fallback.
+    if (!window.URLSearchParams) {
+        function decodeParam(value) {
+            try { return decodeURIComponent(String(value).replace(/\+/g, ' ')); }
+            catch (_) { return String(value).replace(/\+/g, ' '); }
+        }
+        function encodeParam(value) {
+            return encodeURIComponent(String(value)).replace(/%20/g, '+');
+        }
+        function URLSearchParamsFallback(init) {
+            this._pairs = [];
+            var source = init == null ? '' : String(init);
+            source = source.replace(/^\?/, '');
+            if (!source) return;
+            var parts = source.split('&');
+            for (var i = 0; i < parts.length; i += 1) {
+                if (!parts[i]) continue;
+                var equalAt = parts[i].indexOf('=');
+                var key = equalAt < 0 ? parts[i] : parts[i].slice(0, equalAt);
+                var value = equalAt < 0 ? '' : parts[i].slice(equalAt + 1);
+                this._pairs.push([decodeParam(key), decodeParam(value)]);
+            }
+        }
+        URLSearchParamsFallback.prototype.get = function (name) {
+            name = String(name);
+            for (var i = 0; i < this._pairs.length; i += 1) if (this._pairs[i][0] === name) return this._pairs[i][1];
+            return null;
+        };
+        URLSearchParamsFallback.prototype.getAll = function (name) {
+            name = String(name);
+            var values = [];
+            for (var i = 0; i < this._pairs.length; i += 1) if (this._pairs[i][0] === name) values.push(this._pairs[i][1]);
+            return values;
+        };
+        URLSearchParamsFallback.prototype.has = function (name) {
+            name = String(name);
+            for (var i = 0; i < this._pairs.length; i += 1) if (this._pairs[i][0] === name) return true;
+            return false;
+        };
+        URLSearchParamsFallback.prototype.append = function (name, value) {
+            this._pairs.push([String(name), String(value)]);
+        };
+        URLSearchParamsFallback.prototype.set = function (name, value) {
+            name = String(name);
+            value = String(value);
+            var first = -1, kept = [];
+            for (var i = 0; i < this._pairs.length; i += 1) {
+                if (this._pairs[i][0] === name) { if (first < 0) first = kept.length; }
+                else kept.push(this._pairs[i]);
+            }
+            if (first < 0) first = kept.length;
+            kept.splice(first, 0, [name, value]);
+            this._pairs = kept;
+        };
+        URLSearchParamsFallback.prototype['delete'] = function (name) {
+            name = String(name);
+            this._pairs = this._pairs.filter(function (pair) { return pair[0] !== name; });
+        };
+        URLSearchParamsFallback.prototype.forEach = function (callback, thisArg) {
+            for (var i = 0; i < this._pairs.length; i += 1) callback.call(thisArg, this._pairs[i][1], this._pairs[i][0], this);
+        };
+        URLSearchParamsFallback.prototype.toString = function () {
+            var output = [];
+            for (var i = 0; i < this._pairs.length; i += 1) output.push(encodeParam(this._pairs[i][0]) + '=' + encodeParam(this._pairs[i][1]));
+            return output.join('&');
+        };
+        window.URLSearchParams = URLSearchParamsFallback;
+    }
+    // Promise.finally is used by a few login and content flows on modern builds.
+    if (window.Promise && !window.Promise.prototype.finally) {
+        window.Promise.prototype.finally = function (callback) {
+            var Constructor = this.constructor || window.Promise;
+            var handler = typeof callback === 'function' ? callback : function () { };
+            return this.then(function (value) {
+                return Constructor.resolve(handler()).then(function () { return value; });
+            }, function (reason) {
+                return Constructor.resolve(handler()).then(function () { throw reason; });
+            });
+        };
+    }
     if (!window.requestAnimationFrame) {
         window.requestAnimationFrame = function (callback) { return window.setTimeout(function () { callback(new Date().getTime()); }, 16); };
     }
@@ -396,14 +477,19 @@
         notice.id = 'fx-browser-compat-notice';
         notice.className = 'fx-browser-compat-notice';
         notice.setAttribute('role', 'status');
-        notice.innerHTML = '<strong>Some Frnxup features may not work in this browser.</strong> Your browser is missing a required web feature used for secure sign-in and live updates. Please update Chrome, Opera or another supported browser.';
+        notice.innerHTML = '<strong>Some Frnxup features may not work in this browser.</strong> Your browser is missing a required web feature used for secure sign-in. Please update Microsoft Edge, Chrome, Opera or another supported browser.';
         document.body.insertBefore(notice, document.body.firstChild);
     }
-    if (!window.Promise || !window.fetch || !window.WebSocket || !window.URL || !window.URLSearchParams) {
+    if (!window.Promise || !window.fetch || !window.URL) {
         if (document.readyState === 'loading')
             document.addEventListener('DOMContentLoaded', showCompatibilityNotice);
         else
             showCompatibilityNotice();
+    }
+    else if (!window.WebSocket) {
+        // Sign-in and ordinary data requests can still work without WebSocket;
+        // only realtime delivery (for example live updates) is unavailable.
+        window.FRNXUP_REALTIME_UNAVAILABLE = true;
     }
     // Expose a small diagnostic object for support investigations.
     window.FRNXUP_BROWSER_COMPAT = {

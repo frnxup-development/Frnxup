@@ -150,10 +150,20 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             }
         });
     }); };
-    var client = configured && window.supabase ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, {
-        auth: { storage: authStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
-        global: { fetch: observedFetch }
-    }) : null;
+    var client = null;
+    if (configured && window.supabase && typeof window.supabase.createClient === 'function') {
+        try {
+            client = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, {
+                auth: { storage: authStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+                global: { fetch: observedFetch }
+            });
+        }
+        catch (clientInitError) {
+            // A browser-incompatible SDK must not stop the rest of the page from
+            // rendering or be reported as a missing Frnxup project configuration.
+            window.FRNXUP_SUPABASE_LOAD_ERROR = clientInitError && clientInitError.message ? clientInitError.message : 'The browser could not initialise the Supabase client.';
+        }
+    }
     // A member's saved session is read locally first so the app does not wait for
     // profile/settings requests before opening the page. Supabase RLS still
     // validates every protected data request on the server.
