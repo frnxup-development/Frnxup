@@ -93,8 +93,13 @@ var _this = this;
         var detail = mutual ? "".concat(mutual, " mutual ").concat(mutual === 1 ? 'friend' : 'friends') : shared ? "".concat(shared, " shared ").concat(shared === 1 ? 'interest' : 'interests') : 'Suggested for you';
         var initials = (name.trim().slice(0, 2) || 'F').toUpperCase();
         var profileUrl = "/Dashboard/profile.html?id=".concat(encodeURIComponent(profile.id));
-        return "<article class=\"fx-home-suggestion-card\"><a class=\"fx-home-suggestion-photo\" href=\"".concat(profileUrl, "\" aria-label=\"View ").concat(FX.esc(name), "\u2019s profile\"><span class=\"fx-home-suggestion-fallback\">").concat(FX.esc(initials), "</span>").concat(photoUrl ? "<img src=\"".concat(FX.esc(photoUrl), "\" alt=\"").concat(FX.esc(name), " profile picture\" loading=\"lazy\" decoding=\"async\" onerror=\"this.remove()\">") : '', "</a><div class=\"fx-home-suggestion-content\"><a class=\"fx-home-suggestion-name\" href=\"").concat(profileUrl, "\">").concat(FX.esc(name), "</a><small class=\"fx-home-suggestion-username\">@").concat(FX.esc(profile.username || 'member'), "</small><small class=\"fx-home-suggestion-detail\">").concat(FX.esc(detail), "</small><button class=\"button primary fx-home-suggestion-add\" type=\"button\" data-home-add-friend=\"").concat(FX.esc(profile.id), "\">\uFF0B Add friend</button></div></article>");
+        // Keep a hidden square fallback beside the image; never stack initials over a real photo.
+        var photoMarkup = photoUrl
+            ? "<span class=\"fx-home-suggestion-fallback\" hidden>".concat(FX.esc(initials), "</span><img src=\"").concat(FX.esc(photoUrl), "\" alt=\"").concat(FX.esc(name), " profile picture\" loading=\"lazy\" decoding=\"async\" onerror=\"this.previousElementSibling.hidden=false;this.remove()\">")
+            : "<span class=\"fx-home-suggestion-fallback\">".concat(FX.esc(initials), "</span>");
+        return "<article class=\"fx-home-suggestion-card\"><a class=\"fx-home-suggestion-photo\" href=\"".concat(profileUrl, "\" aria-label=\"View ").concat(FX.esc(name), "’s profile\">").concat(photoMarkup, "</a><div class=\"fx-home-suggestion-content\"><a class=\"fx-home-suggestion-name\" href=\"").concat(profileUrl, "\">").concat(FX.esc(name), "</a><small class=\"fx-home-suggestion-username\">@").concat(FX.esc(profile.username || 'member'), "</small><small class=\"fx-home-suggestion-detail\">").concat(FX.esc(detail), "</small><button class=\"button primary fx-home-suggestion-add\" type=\"button\" data-home-add-friend=\"").concat(FX.esc(profile.id), "\">＋ Add friend</button></div></article>");
     }
+
     function loadSuggestions() {
         return __awaiter(this, void 0, void 0, function () {
             var host, _a, data, error, ids, _b, profiles, profileError, avatarPaths, cards;
@@ -1496,6 +1501,9 @@ var _this = this;
                     _e.label = 11;
                 case 11:
                     loadRooms();
+                    (_d = document.querySelector('.fx-home-suggestions-panel')) === null || _d === void 0 ? void 0 : _d.addEventListener('click', function (event) { var control = event.target.closest('[data-home-suggestions-scroll]'); if (!control)
+                        return; var track = $('#suggestions'); if (!track)
+                        return; var direction = control.dataset.homeSuggestionsScroll === 'prev' ? -1 : 1; track.scrollBy({ left: direction * Math.max(230, track.clientWidth * .78), behavior: 'smooth' }); });
                     openCreatePost = function () { if (!FX.user) {
                         location.href = '/Auth/index.html';
                         return;
