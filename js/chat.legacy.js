@@ -243,13 +243,49 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     function setupSuggestionCarousel(root) {
         var section = root === null || root === void 0 ? void 0 : root.querySelector('.people-suggestions');
         var track = section === null || section === void 0 ? void 0 : section.querySelector('.suggestion-track');
-        if (!section || !track)
+        if (!section || !track || track.dataset.carouselReady === 'true')
             return;
+        track.dataset.carouselReady = 'true';
         section.setAttribute('role', 'region');
         section.setAttribute('aria-roledescription', 'carousel');
         section.setAttribute('aria-label', 'People you may know');
-        track.setAttribute('aria-label', 'Swipe left or right to browse suggested members');
+        track.setAttribute('role', 'list');
+        track.setAttribute('aria-label', 'Swipe left or right across the screen to see more friend suggestions');
         track.setAttribute('tabindex', '0');
+        track.style.overflowX = 'auto';
+        track.style.overflowY = 'hidden';
+        track.style.webkitOverflowScrolling = 'touch';
+        track.style.touchAction = 'pan-x pan-y';
+        track.style.overscrollBehaviorX = 'contain';
+        track.style.scrollSnapType = 'x mandatory';
+        function updateState() {
+            var canMove = track.scrollWidth > track.clientWidth + 2;
+            section.classList.toggle('suggestions-can-slide', canMove);
+            track.setAttribute('aria-label', canMove ? 'Swipe left or right across the screen to see more friend suggestions' : 'Friend suggestions');
+        }
+        track.addEventListener('scroll', updateState, { passive: true });
+        track.addEventListener('keydown', function (event) {
+            if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+            event.preventDefault();
+            var first = track.querySelector('.suggestion-card');
+            var gap = parseFloat(getComputedStyle(track).gap || '13') || 13;
+            var step = (first ? first.getBoundingClientRect().width : 254) + gap;
+            track.scrollBy({ left: event.key === 'ArrowRight' ? step : -step, behavior: 'smooth' });
+        });
+        track.addEventListener('wheel', function (event) {
+            if (Math.abs(event.deltaY) > Math.abs(event.deltaX) && track.scrollWidth > track.clientWidth + 2) {
+                track.scrollLeft += event.deltaY;
+                event.preventDefault();
+            }
+        }, { passive: false });
+        if ('ResizeObserver' in window) {
+            var observer = new ResizeObserver(updateState);
+            observer.observe(track);
+            observer.observe(section);
+        } else {
+            window.addEventListener('resize', updateState, { passive: true });
+        }
+        window.requestAnimationFrame(updateState);
     }
     function loadSuggestions() {
         return __awaiter(this, void 0, void 0, function () {
@@ -289,7 +325,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             }); }))];
                     case 3:
                         rows = _b.sent();
-                        return [2 /*return*/, "<section class=\"people-suggestions\">\n      <div class=\"suggestions-heading\"><h2>People you may know <span aria-label=\"Suggestions based on your network\">i</span></h2><div class=\"suggestion-heading-actions\"><a href=\"/Friends/suggestions.html\" aria-label=\"See all suggestions\">See all</a></div></div>\n      <div class=\"suggestion-track-wrap\"><div class=\"suggestion-track\" tabindex=\"0\" aria-label=\"Swipe left or right across the screen to browse suggested members\">".concat(rows.map(function (person) {
+                        return [2 /*return*/, "<section class=\"people-suggestions\">\n      <div class=\"suggestions-heading\"><h2>People you may know <span aria-label=\"Suggestions based on your network\">i</span></h2><div class=\"suggestion-heading-actions\"><a href=\"/Friends/suggestions.html\" aria-label=\"See all suggestions\">See all</a></div></div>\n      <div class=\"suggestion-track-wrap\"><div class=\"suggestion-track\" tabindex=\"0\" aria-label=\"Swipe or scroll horizontally to see suggested members\">".concat(rows.map(function (person) {
                                 var name = person.display_name || person.username || 'Frnxup member';
                                 var count = Number(person.mutual_count || person.mutual_friends || 0);
                                 return "<article class=\"suggestion-card\" data-suggestion=\"".concat(person.id, "\">\n          <button class=\"suggestion-dismiss\" data-dismiss-suggestion=\"").concat(person.id, "\" type=\"button\" aria-label=\"Hide suggestion\">\u00D7</button>\n          <a class=\"avatar suggestion-avatar\" href=\"/Dashboard/profile.html?id=").concat(encodeURIComponent(person.id), "\" aria-label=\"View ").concat(FX.esc(name), " profile\"><span class=\"suggestion-avatar-fallback\">").concat(FX.esc(name.trim().slice(0, 2).toUpperCase()), "</span>").concat(person.avatar_url ? "<img src=\"".concat(FX.esc(person.avatar_url), "\" alt=\"").concat(FX.esc(name), " profile picture\" loading=\"lazy\" decoding=\"async\" onerror=\"this.remove()\">") : '', "</a>\n          <b class=\"suggestion-name\">").concat(FX.esc(name), "</b>\n          <small class=\"suggestion-mutual\">").concat(count, " mutual friend").concat(count === 1 ? '' : 's', "</small>\n          <button class=\"suggestion-add\" data-add-person=\"").concat(person.id, "\" type=\"button\">\uFF0B Add Friend</button>\n        </article>");

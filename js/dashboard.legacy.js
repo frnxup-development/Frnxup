@@ -130,6 +130,7 @@ var __values = (this && this.__values) || function(o) {
                                     if (dob && new Date("".concat(dob, "T00:00:00")) > new Date())
                                         throw new Error('Date of birth cannot be in the future.');
                                     updates = { display_name: $('#display-name').value.trim(), username: $('#username').value.trim().replace(/^@/, ''), bio: $('#bio').value.trim() };
+                                    if (!/^[A-Za-z0-9_]{3,24}$/.test(updates.username)) { FX.setMessage('#profile-msg', 'Choose a username using 3–24 letters, numbers or underscores only. Do not use spaces or punctuation.', 'error'); return [2 /*return*/]; }
                                     av = $('#avatar-file').files[0], cover = $('#cover-file').files[0];
                                     if (!av) return [3 /*break*/, 3];
                                     _a = updates;
@@ -176,7 +177,7 @@ var __values = (this && this.__values) || function(o) {
                                     return [3 /*break*/, 11];
                                 case 10:
                                     err_1 = _j.sent();
-                                    FXStates.failUpload('#profile-msg', err_1, { showDetail: true, retry: function () { return $('#profile-form').requestSubmit(); } });
+                                    FXStates.failUpload('#profile-msg', err_1, { retry: function () { return $('#profile-form').requestSubmit(); } });
                                     return [3 /*break*/, 11];
                                 case 11: return [2 /*return*/];
                             }
@@ -381,7 +382,7 @@ var __values = (this && this.__values) || function(o) {
                     });
                 });
             }
-            var postsHost, id, _a, p, error, _b, _c, details, detailsError, _d, loc, locationError, d, l, isSelf, friends, _e, isFriend, friendStatusError, detailsVisible, locationVisible, meta, u, u, _f, requestRows, requestError, pending_1, pendingRequestId_1, _g, profileFriends, friendsError, _h, _j, posts, postsError, _k, profilePages, pagesError, memberPage, memberPostName, pageBadge, postIds, _l, mediaRows, mediaError, _m, mediaBy, _o, _p, p0, allMedia, mediaUrls, urlBy;
+            var postsHost, id, _a, p, error, _b, _c, details, detailsError, _d, loc, locationError, d, l, isSelf, friends, _e, isFriend, friendStatusError, detailsVisible, locationVisible, meta, u, _f, requestRows, requestError, pending_1, pendingRequestId_1, _g, profileFriends, friendsError, _h, _j, posts, postsError, _k, profilePages, pagesError, memberPage, memberPostName, pageBadge, postIds, _l, mediaRows, mediaError, _m, mediaBy, _o, _p, p0, allMedia, mediaUrls, urlBy, actionCountsMap;
             var e_1, _q;
             var _this = this;
             var _r;
@@ -460,10 +461,15 @@ var __values = (this && this.__values) || function(o) {
                     case 8:
                         if (!(!FX.user || isSelf)) return [3 /*break*/, 9];
                         $('#profile-add').hidden = $('#profile-decline').hidden = $('#profile-message').hidden = $('#profile-block').hidden = true;
+                        if ($('#profile-other-actions')) $('#profile-other-actions').hidden = true;
+                        if ($('#profile-self-actions')) $('#profile-self-actions').hidden = !isSelf;
+                        if (isSelf && $('#profile-share-self')) $('#profile-share-self').onclick = function () { var profileUrl = new URL('/Dashboard/profile.html', location.origin); profileUrl.searchParams.set('id', id); var shareData = { title: (p.display_name || p.username || 'Frnxup member') + ' on Frnxup', text: 'Connect with me on Frnxup.', url: profileUrl.toString() }; if (navigator.share) navigator.share(shareData).catch(function (shareError) { if ((shareError === null || shareError === void 0 ? void 0 : shareError.name) !== 'AbortError') FX.toast('Profile sharing was cancelled or unavailable.'); }); else if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(profileUrl.toString()).then(function () { FX.toast('Profile link copied.'); }).catch(function () { FX.toast('Could not copy the profile link.'); }); else { var copyField = document.createElement('textarea'); copyField.value = profileUrl.toString(); copyField.style.position = 'fixed'; copyField.style.opacity = '0'; document.body.appendChild(copyField); copyField.select(); var copied = document.execCommand('copy'); copyField.remove(); FX.toast(copied ? 'Profile link copied.' : 'Could not copy the profile link.'); } };
                         return [3 /*break*/, 11];
                     case 9: return [4 /*yield*/, FX.client.from('friend_requests').select('id,sender_id,receiver_id,status').eq('status', 'pending').or("and(sender_id.eq.".concat(FX.user.id, ",receiver_id.eq.").concat(id, "),and(sender_id.eq.").concat(id, ",receiver_id.eq.").concat(FX.user.id, ")")).limit(1)];
                     case 10:
                         _f = _s.sent(), requestRows = _f.data, requestError = _f.error;
+                        if ($('#profile-other-actions')) $('#profile-other-actions').hidden = false;
+                        if ($('#profile-self-actions')) $('#profile-self-actions').hidden = true;
                         if (requestError) {
                             FX.toast('Friend request status could not be checked.');
                         }
@@ -574,7 +580,7 @@ var __values = (this && this.__values) || function(o) {
                             else
                                 FXStates.empty($('#profile-friends'), { title: 'No public friends to show', message: 'This member has no friends visible on their profile.' });
                         }
-                        return [4 /*yield*/, Promise.all([FX.client.from('posts').select('id,user_id,page_id,body,created_at,media_path,media_type').eq('user_id', id).is('page_id', null).eq('status', 'published').order('created_at', { ascending: false }).limit(20), FX.client.from('frnxup_pages').select('name,slug,is_primary,status,visibility_mode').eq('owner_user_id', id).eq('status', 'active').eq('visibility_mode', 'public').order('is_primary', { ascending: false }).order('created_at', { ascending: false }).limit(1)])];
+                        return [4 /*yield*/, Promise.all([FX.client.from('posts').select('id,user_id,page_id,body,created_at,media_path,media_type,comments_enabled,visibility').eq('user_id', id).is('page_id', null).eq('status', 'published').order('created_at', { ascending: false }).limit(20), FX.client.from('frnxup_pages').select('name,slug,is_primary,status,visibility_mode').eq('owner_user_id', id).eq('status', 'active').eq('visibility_mode', 'public').order('is_primary', { ascending: false }).order('created_at', { ascending: false }).limit(1)])];
                     case 13:
                         _h = __read.apply(void 0, [_s.sent(), 2]), _j = _h[0], posts = _j.data, postsError = _j.error, _k = _h[1], profilePages = _k.data, pagesError = _k.error;
                         if (postsError) {
@@ -633,16 +639,29 @@ var __values = (this && this.__values) || function(o) {
                     case 17:
                         mediaUrls = _s.sent();
                         urlBy = new Map(allMedia.map(function (m, i) { return [m.media_path, mediaUrls[i]]; }));
+                        actionCountsMap = new Map();
+                        if (!(postIds.length && window.FXPostReactions && window.FXPostReactions.loadCounts)) return [3 /*break*/, 19];
+                        return [4 /*yield*/, window.FXPostReactions.loadCounts(postIds)];
+                    case 18:
+                        actionCountsMap = _s.sent() || new Map();
+                        _s.label = 19;
+                    case 19:
                         if (!(posts === null || posts === void 0 ? void 0 : posts.length)) {
                             FXStates.empty(postsHost, { title: 'No public posts yet', message: 'This member has not shared any public posts.' });
                             return [2 /*return*/];
                         }
-                        postsHost.innerHTML = posts.map(function (p) { var _a; var gallery = ((_a = window.FXMediaTools) === null || _a === void 0 ? void 0 : _a.collage((mediaBy.get(p.id) || []).map(function (m) { var _a; return ({ url: urlBy.get(m.media_path), type: m.media_type, name: "frnxup-".concat(p.id, "-").concat(m.sort_order, ".").concat((((_a = m.media_path) === null || _a === void 0 ? void 0 : _a.split('.').pop()) || (m.media_type === 'video' ? 'mp4' : 'jpg')).toLowerCase()) }); }).filter(function (x) { return x.url; }), "profile-".concat(p.id), 'Post media')) || ''; return "<article class=\"card post-card\" data-post=\"".concat(p.id, "\" data-owner=\"").concat(p.user_id, "\"><div class=\"post-header\"><div class=\"post-head-copy\"><div class=\"fx-post-author-line\"><b><a href=\"/Dashboard/profile.html?id=").concat(encodeURIComponent(id), "\">").concat(FX.esc(memberPostName), "</a></b>").concat(memberPage ? "<a class=\"fx-post-support-badge\" href=\"/Pages/view.html?slug=".concat(encodeURIComponent(memberPage.slug), "\" aria-label=\"Open ").concat(FX.esc(memberPostName), "\u2019s Frnxup Page\" title=\"Open Frnxup Page\">SUPPORT</a>") : '', "</div><small class=\"muted\">").concat(FX.relative(p.created_at), "</small></div><button class=\"post-more\" data-post-menu=\"").concat(p.id, "\" aria-label=\"Post options\" title=\"Post options\">\u2022\u2022\u2022</button></div><div class=\"post-text\">").concat(FX.esc(p.body || ''), "</div>").concat(gallery, "</article>"); }).join('');
+                        postsHost.innerHTML = posts.map(function (p) {
+                            var _a, actionStats = actionCountsMap.get(p.id) || {};
+                            var gallery = ((_a = window.FXMediaTools) === null || _a === void 0 ? void 0 : _a.collage((mediaBy.get(p.id) || []).map(function (m) { var _a; return ({ url: urlBy.get(m.media_path), type: m.media_type, name: "frnxup-".concat(p.id, "-").concat(m.sort_order, ".").concat((((_a = m.media_path) === null || _a === void 0 ? void 0 : _a.split('.').pop()) || (m.media_type === 'video' ? 'mp4' : 'jpg')).toLowerCase()) }); }).filter(function (x) { return x.url; }), "profile-".concat(p.id), 'Post media')) || '';
+                            var actions = window.FXPostReactions && window.FXPostReactions.markup ? window.FXPostReactions.markup(p.id, [], Number(actionStats.comments_count || 0), actionStats, p.comments_enabled !== false) : '';
+                            return "<article class=\"card post-card\" data-post=\"".concat(p.id, "\" data-owner=\"").concat(p.user_id, "\" data-comments-enabled=\"").concat(p.comments_enabled === false ? '0' : '1', "\" data-visibility=\"").concat(FX.esc(p.visibility || 'public'), "\"><div class=\"post-header\"><div class=\"post-head-copy\"><div class=\"fx-post-author-line\"><b><a href=\"/Dashboard/profile.html?id=").concat(encodeURIComponent(id), "\">").concat(FX.esc(memberPostName), "</a></b>").concat(memberPage ? "<a class=\"fx-post-support-badge\" href=\"/Pages/view.html?slug=".concat(encodeURIComponent(memberPage.slug), "\" aria-label=\"Open ").concat(FX.esc(memberPostName), "’s Frnxup Page\" title=\"Open Frnxup Page\">SUPPORT</a>") : '', "</div><small class=\"muted\">").concat(FX.relative(p.created_at), "</small></div><button class=\"post-more\" data-post-menu=\"").concat(p.id, "\" aria-label=\"Post options\" title=\"Post options\">•••</button></div><div class=\"post-text\">").concat(FX.esc(p.body || ''), "</div>").concat(gallery, actions, "</article>");
+                        }).join('');
                         FXStates.loaded(postsHost);
                         return [2 /*return*/];
                 }
             });
         });
     }
+    document.addEventListener('click', function (event) { var commentButton = event.target.closest('#profile-posts [data-comment]'); if (!commentButton) return; event.preventDefault(); if (window.FrnxupComments && window.FrnxupComments.openModal) window.FrnxupComments.openModal({ type: 'post', contextId: commentButton.getAttribute('data-comment'), title: 'Comments' }); else FX.toast('Comments are not available right now.'); });
     document.addEventListener('DOMContentLoaded', function () { return init().catch(function (error) { var host = document.querySelector('main') || document.body; FXStates.fail(host, error, { retry: init }); }); });
 })();
