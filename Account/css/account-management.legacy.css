@@ -55,3 +55,27 @@
 @media(max-width:380px){.fx-am-wrap{width:calc(100% - 16px)}.fx-am-panel{padding:11px}.fx-am-panel-head p{font-size:11px}.fx-am-account-card{gap:9px}.fx-am-account-card>.fx-am-button{margin-left:0}.fx-am-page-actions .fx-am-button{flex-basis:100%}.fx-am-button{width:100%}}
 @media(min-width:981px) and (max-width:1160px){.fx-am-wrap{width:calc(100% - 32px);gap:14px}.fx-am-panel{padding:16px}}
 @media(prefers-reduced-motion:reduce){.fx-am-button{transition:none!important}}
+
+/* Multi-account management */
+.fx-am-saved-panel{grid-column:1/-1}
+.fx-am-saved-list{display:grid;gap:10px;min-width:0}
+.fx-am-saved-card{box-sizing:border-box;display:flex;align-items:center;gap:13px;min-width:0;padding:13px;border:1px solid var(--line,#ECE6F0);border-radius:16px;background:var(--surface,#fff)}
+.fx-am-saved-card.is-active{border-color:#C8A9E5;background:#FAF6FE}
+.fx-am-saved-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex:0 0 auto}
+.fx-am-saved-actions .fx-am-button{min-width:105px}
+.fx-am-device-actions{display:grid;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line,#E7DEEF)}
+.fx-am-device-actions p{margin:0;color:var(--muted,var(--fx-am-muted));font-size:11px;line-height:1.55}
+.fx-am-button.danger{background:#FBF0F2;color:#9D384A;border-color:#EECFD5}
+.fx-am-dialog-backdrop{position:fixed;z-index:10020;inset:0;display:grid;place-items:center;padding:18px;background:rgba(24,17,31,.52);backdrop-filter:blur(5px)}
+.fx-am-dialog{box-sizing:border-box;width:min(440px,100%);padding:25px;border:1px solid var(--line,#E7DEEF);border-radius:22px;background:var(--surface,#fff);color:var(--text,var(--fx-am-ink));box-shadow:0 24px 80px rgba(24,12,37,.24);text-align:center}
+.fx-am-dialog-icon{display:grid;place-items:center;width:48px;height:48px;margin:0 auto 12px;border-radius:16px;background:var(--fx-am-purple-soft);color:var(--fx-am-purple);font-size:25px;font-weight:900}
+.fx-am-dialog h2{margin:0 0 8px;font-size:20px;line-height:1.25}
+.fx-am-dialog p{margin:0;color:var(--muted,var(--fx-am-muted));font-size:13px;line-height:1.6}
+.fx-am-dialog-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:20px 0 12px}
+.fx-am-dialog>small{display:block;color:var(--muted,var(--fx-am-muted));font-size:10px;line-height:1.5}
+.dark .fx-am-saved-card{background:var(--surface,#211827);border-color:var(--line,#45364E);color:var(--text,#F6EFFB)}
+.dark .fx-am-saved-card.is-active{background:#30243B;border-color:#8057A4}
+.dark .fx-am-button.danger{background:#422B34;border-color:#67404C;color:#FFDDE3}
+.dark .fx-am-dialog{background:var(--surface,#211827);border-color:var(--line,#45364E);color:var(--text,#F6EFFB)}
+@media(max-width:640px){.fx-am-saved-card{align-items:flex-start;flex-wrap:wrap}.fx-am-saved-actions{width:100%;padding-left:58px}.fx-am-saved-actions .fx-am-button{flex:1;min-width:0}.fx-am-dialog{padding:20px 17px}.fx-am-dialog-actions{grid-template-columns:1fr}.fx-am-saved-panel{grid-column:1}}
+@media(max-width:380px){.fx-am-saved-actions{padding-left:0;flex-wrap:wrap}.fx-am-saved-actions .fx-am-button{flex:1 1 100%}}
