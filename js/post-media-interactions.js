@@ -25,6 +25,7 @@
   var opener = null;
   var startX = 0;
   var startY = 0;
+  var lastWheelAt = 0;
 
   function matches(element, selector) {
     if (!element || element.nodeType !== 1) return false;
@@ -241,7 +242,7 @@
         '<div class="fx-media-viewer-overview" data-fx-media-overview></div>' +
         '<div class="fx-media-viewer-focus" data-fx-media-focus hidden>' +
           '<div class="fx-media-viewer-stage" data-fx-media-stage></div>' +
-          '<nav class="fx-media-viewer-nav"><button type="button" data-fx-media-prev aria-label="Previous media">‹</button><span>Swipe up for next · swipe down for previous</span><button type="button" data-fx-media-next aria-label="Next media">›</button></nav>' +
+          '<nav class="fx-media-viewer-nav"><button type="button" data-fx-media-prev aria-label="Previous media (swipe down)">↓</button><span>Swipe up for next · swipe down for previous</span><button type="button" data-fx-media-next aria-label="Next media (swipe up)">↑</button></nav>' +
           '<div data-fx-media-viewer-actions></div>' +
         '</div>' +
       '</section>';
@@ -268,6 +269,15 @@
         handleSwipe(dx, dy);
       }, { passive: true });
     }
+
+    stage.addEventListener('wheel', function (event) {
+      if (!active || active.view !== 'focus') return;
+      if (Math.abs(event.deltaY) < 24 || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+      var now = Date.now();
+      if (now - lastWheelAt < 450) return;
+      lastWheelAt = now;
+      move(event.deltaY < 0 ? 1 : -1);
+    }, { passive: true });
     return viewer;
   }
 
@@ -367,11 +377,7 @@
     if (!active || active.view !== 'focus') return;
     var threshold = 46;
     if (Math.abs(dy) >= threshold && Math.abs(dy) > Math.abs(dx) * 1.15) {
-      move(dy < 0 ? 1 : -1); // Swipe up: next item; swipe down: previous item.
-      return;
-    }
-    if (Math.abs(dx) >= threshold && Math.abs(dx) > Math.abs(dy) * 1.15) {
-      move(dx < 0 ? 1 : -1);
+      move(dy < 0 ? 1 : -1); // Vertical only: up = next, down = previous.
     }
   }
 
@@ -609,8 +615,8 @@
       return;
     }
     if (viewer && viewer.classList.contains('open') && !commentsOpen && active && active.view === 'focus') {
-      if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') move(-1);
-      if (event.key === 'ArrowRight' || event.key === 'ArrowDown') move(1);
+      if (event.key === 'ArrowUp') move(1);
+      if (event.key === 'ArrowDown') move(-1);
     }
   });
 
