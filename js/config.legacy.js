@@ -5,7 +5,10 @@ window.FRNXUP_CONFIG = {
     SUPABASE_URL: 'https://jsjlcunuvkizbeeoewsk.supabase.co',
     SUPABASE_ANON_KEY: 'sb_publishable_7djsfxzi9KV70a-M2m4cDg_jAgRVu_U',
     SITE_NAME: 'Frnxup',
-    MEDIA_BUCKET: 'frnxup-media'
+    MEDIA_BUCKET: 'frnxup-media',
+    // Public Meta App ID only. Never add META_APP_SECRET or Supabase service keys here.
+    FACEBOOK_APP_ID: 'YOUR_META_APP_ID',
+    FACEBOOK_GRAPH_VERSION: 'v27.0'
 };
 // Load the same saved-language layer throughout the public Frnxup site. Admin
 // routes are excluded by the language layer itself, and no header selector is added.
