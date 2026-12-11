@@ -1,11 +1,11 @@
 <!doctype html><html lang="en"><head>
 <script src="/js/frnxup-legacy-compat.js?v=20261207-legacy-compat-v1"></script>
 
-<script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
+<script src="/js/frnxup-legacy-compat.legacy.js?v=20261211-edge-sdk-fallback-v1"></script>
 
-<script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
+<script src="/js/frnxup-legacy-compat.legacy.js?v=20261211-edge-sdk-fallback-v1"></script>
 
-<script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
+<script src="/js/frnxup-legacy-compat.legacy.js?v=20261211-edge-sdk-fallback-v1"></script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#FAF7FC"><title>Set password · Frnxup</title><link rel="icon" href="../Asset/frnxup-mark.svg"><link rel="stylesheet" href="../Css/app.legacy.css?v=20261204-support-purple-v1"><link rel="stylesheet" href="../Css/auth.legacy.css?v=20261204-support-purple-v1"><style data-frnxup-legacy-css-built="1">.password-meter{height:5px;border-radius:99px;background:#EDE8F1;overflow:hidden;margin-top:8px}.password-meter span{display:block;height:100%;width:0;background:#5F347E;transition:width .2s}.signup-steps span{height:5px;flex:1;border-radius:99px;background:#EAE3EF}.signup-steps span{background:#5F337E}.password-help{display:block;color:#82718E;font-size:11px;line-height:1.5;margin-top:6px}</style><link rel="stylesheet" href="../Css/frnxup-wordmark.legacy.css?v=20261204-support-purple-v1"><link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
 <link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
 <link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
@@ -170,7 +170,12 @@ var __values = (this && this.__values) || function (o) {
             var _a;
             if ((_a = window.supabase) === null || _a === void 0 ? void 0 : _a.createClient)
                 return resolve();
-            var urls = ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js', 'https://unpkg.com/@supabase/supabase-js@2.120.0/dist/umd/supabase.js'];
+            var urls = [
+                'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js',
+                'https://unpkg.com/@supabase/supabase-js@2.120.0/dist/umd/supabase.js',
+                'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.78.0/dist/umd/supabase.js',
+                'https://unpkg.com/@supabase/supabase-js@2.78.0/dist/umd/supabase.js'
+            ];
             var i = 0;
             var next = function () {
                 if (i >= urls.length)
