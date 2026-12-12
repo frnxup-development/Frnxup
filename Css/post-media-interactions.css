@@ -1529,3 +1529,123 @@ body.fx-media-viewer-open { overflow: hidden !important; }
   .fx-media-flow-gallery { display: flex !important; flex-wrap: wrap !important; height: auto !important; }
   .fx-media-flow-gallery .fx-media-flow-card-grid { flex: 1 1 48% !important; height: 200px !important; }
 }
+
+
+/* December 12, 2026 — hard fallback dimensions for collage rendering.
+   Keep media visible even when an older browser skips CSS Grid, aspect-ratio,
+   clamp(), or a cached stylesheet. The JavaScript also supplies inline sizing. */
+.fx-media-flow-gallery {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: stretch !important;
+  gap: 6px !important;
+  width: 100% !important;
+  height: 270px !important;
+  min-height: 220px !important;
+  max-height: none !important;
+  margin: 12px 0 8px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+.fx-media-flow-gallery[data-visible-count="2"] { height: 230px !important; min-height: 190px !important; }
+.fx-media-flow-gallery .fx-media-flow-card-grid {
+  display: block !important;
+  position: relative !important;
+  flex: 0 0 calc(50% - 3px) !important;
+  width: calc(50% - 3px) !important;
+  height: calc(50% - 3px) !important;
+  min-width: 0 !important;
+  min-height: 120px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  border: 0 !important;
+  border-radius: 9px !important;
+  background: #211927 !important;
+}
+.fx-media-flow-gallery[data-visible-count="2"] .fx-media-flow-card-grid {
+  height: 100% !important;
+  min-height: 170px !important;
+}
+.fx-media-flow-gallery .fx-media-flow-open {
+  display: block !important;
+  position: absolute !important;
+  top: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  border: 0 !important;
+  border-radius: 9px !important;
+  background: #211927 !important;
+  cursor: pointer !important;
+}
+.fx-media-flow-gallery .fx-media-flow-open img,
+.fx-media-flow-gallery .fx-media-flow-open video {
+  display: block !important;
+  position: absolute !important;
+  top: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: cover !important;
+  background: #211927 !important;
+}
+.fx-media-flow-gallery .fx-media-flow-more {
+  z-index: 2 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-direction: column !important;
+  position: absolute !important;
+  top: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  background: rgba(35, 19, 47, .66) !important;
+  color: #fff !important;
+  pointer-events: none !important;
+}
+@supports (display: grid) {
+  .fx-media-flow-gallery {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-rows: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .fx-media-flow-gallery[data-visible-count="2"] {
+    grid-template-rows: minmax(0, 1fr) !important;
+  }
+  .fx-media-flow-gallery[data-visible-count="3"] > .fx-media-flow-card-grid:first-child {
+    grid-column: 1 !important;
+    grid-row: 1 / span 2 !important;
+  }
+  .fx-media-flow-gallery[data-visible-count="3"] > .fx-media-flow-card-grid:nth-child(2) {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+  }
+  .fx-media-flow-gallery[data-visible-count="3"] > .fx-media-flow-card-grid:nth-child(3) {
+    grid-column: 2 !important;
+    grid-row: 2 !important;
+  }
+  .fx-media-flow-gallery .fx-media-flow-card-grid {
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    flex: none !important;
+  }
+}
+@media (max-width: 420px) {
+  .fx-media-flow-gallery { height: 235px !important; }
+  .fx-media-flow-gallery[data-visible-count="2"] { height: 195px !important; }
+}
