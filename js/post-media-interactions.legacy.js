@@ -129,32 +129,73 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                         (result.data || []).forEach(function (row) {
                             counts.set(String(row.media_id), {
                                 likes: Number(row.likes_count || 0),
-                                liked: !!row.user_liked
+                                comments: Number(row.comments_count || 0),
+                                saves: Number(row.saves_count || 0),
+                                shares: Number(row.shares_count || 0),
+                                liked: !!row.user_liked,
+                                saved: !!row.user_saved
                             });
                         });
                         return [2 /*return*/, counts];
                     case 3:
                         error_2 = _a.sent();
-                        console.warn('Individual media reactions could not be loaded:', error_2 && error_2.message ? error_2.message : error_2);
+                        console.warn('Individual media actions could not be loaded:', error_2 && error_2.message ? error_2.message : error_2);
                         return [2 /*return*/, new Map()];
                     case 4: return [2 /*return*/];
                 }
             });
         });
     }
-    function likeBar(item, stats) {
+    function mediaIcon(name) {
+        var paths = {
+            like: '<path d="M7 10v11H3V10h4Zm0 0 4-7c2 0 3 2 2 4l-1 3h6a2 2 0 0 1 2 2l-1 7a2 2 0 0 1-2 2H7"/>',
+            comment: '<path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z"/>',
+            save: '<path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4V4.5Z"/>',
+            share: '<path d="M12 16V3m0 0L7 8m5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>'
+        };
+        return '<svg class="fx-media-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (paths[name] || '') + '</svg>';
+    }
+    function mediaActionButton(item, action, label, count, activeState) {
+        var attrs = 'data-fx-media-action="' + action + '" data-fx-media-action-id="' + esc(item.id) + '" data-fx-media-scope="' + esc(item.scope) + '"';
+        return '<button type="button" class="fx-media-action fx-media-action-' + action + (activeState ? ' active' : '') + '" ' + attrs +
+            (action === 'like' || action === 'save' ? ' aria-pressed="' + (activeState ? 'true' : 'false') + '"' : '') +
+            ' aria-label="' + label + (typeof count === 'number' ? ', ' + fmt(count) : '') + '">' +
+            '<span class="fx-media-action-icon">' + mediaIcon(action === 'comment' ? 'comment' : action) + '</span>' +
+            '<span class="fx-media-action-label">' + label + '</span>' +
+            (typeof count === 'number' ? '<b data-fx-media-count="' + (action === 'comment' ? 'comments' : action === 'like' ? 'likes' : action === 'save' ? 'saves' : 'shares') + '">' + fmt(count) + '</b>' : '') +
+            '</button>';
+    }
+    function actionBar(item, stats) {
         stats = stats || {};
         if (!item.id)
             return '';
-        var id = esc(item.id);
-        var scope = esc(item.scope);
-        var attrs = 'data-fx-media-action-id="' + id + '" data-fx-media-scope="' + scope + '"';
-        return '<div class="fx-media-single-reaction" data-fx-media-bar="' + id + '">' +
-            '<button type="button" class="fx-media-reaction-like' + (stats.liked ? ' active' : '') + '" data-fx-media-action="like" ' + attrs +
-            ' aria-label="' + (stats.liked ? 'Unlike' : 'Like') + ' this ' + (item.type === 'video' ? 'video' : 'photo') + ', ' + fmt(stats.likes || 0) + ' reactions" aria-pressed="' + (stats.liked ? 'true' : 'false') + '">' +
-            '<span class="fx-media-reaction-heart" aria-hidden="true">♥</span><b data-fx-media-count="likes">' + fmt(stats.likes || 0) + '</b>' +
-            '</button></div>';
+        return '<div class="fx-media-actions fx-media-viewer-actions" data-fx-media-bar="' + esc(item.id) + '">' +
+            mediaActionButton(item, 'like', 'Like', Number(stats.likes || 0), !!stats.liked) +
+            mediaActionButton(item, 'comment', 'Comment', Number(stats.comments || 0), false) +
+            mediaActionButton(item, 'save', 'Save', Number(stats.saves || 0), !!stats.saved) +
+            mediaActionButton(item, 'share', 'Share', Number(stats.shares || 0), false) +
+            '</div>';
     }
+    function hiddenMediaKey() {
+        var userId = window.FX && window.FX.user && window.FX.user.id ? window.FX.user.id : 'guest';
+        return 'frnxup_hidden_media_v1_' + userId;
+    }
+    function readHiddenMedia() {
+        try {
+            var value = JSON.parse(window.localStorage.getItem(hiddenMediaKey()) || '[]');
+            return Array.isArray(value) ? value.map(String) : [];
+        }
+        catch (ignore) {
+            return [];
+        }
+    }
+    function writeHiddenMedia(ids) {
+        try {
+            window.localStorage.setItem(hiddenMediaKey(), JSON.stringify(ids.slice(-500)));
+        }
+        catch (ignore) { }
+    }
+    function isHiddenMedia(id) { return !!id && readHiddenMedia().indexOf(String(id)) >= 0; }
     function isRemoteMediaUrl(value) {
         return /^(?:https?:|data:|blob:)/i.test(String(value || '').trim());
     }
@@ -239,7 +280,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
         /* Keep a real tile size in the markup as a last-resort fallback. Some older
            browsers may skip grid/aspect-ratio declarations; without these dimensions
            the absolutely-positioned image would have a zero-size parent and look blank. */
-        return '<button type="button" class="fx-media-flow-open" data-fx-media-open="' + esc(key) + '" data-fx-media-index="' + index + '" aria-label="Open photo and video collection starting at item ' + (index + 1) + '" style="position:relative;display:block;width:100%;height:100%;min-height:140px;padding:0;overflow:hidden;border:0;border-radius:9px;background:#211927;cursor:pointer;">' + content + '</button>';
+        return '<button type="button" class="fx-media-flow-open" data-fx-media-open="' + esc(key) + '" data-fx-media-index="' + index + '" data-fx-media-item-id="' + esc(item.id || '') + '" aria-label="Open photo and video collection starting at item ' + (index + 1) + '" style="position:relative;display:block;width:100%;height:100%;min-height:140px;padding:0;overflow:hidden;border:0;border-radius:9px;background:#211927;cursor:pointer;">' + content + '</button>';
     }
     function render(items, options) {
         return __awaiter(this, void 0, void 0, function () {
@@ -249,7 +290,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                     case 0:
                         options = options || {};
                         sourceItems = (items || []).filter(function (item) {
-                            return item && (item.url || item.path || item.media_path || item.storage_path);
+                            return item && (item.url || item.path || item.media_path || item.storage_path) && !isHiddenMedia(item.id);
                         });
                         return [4 /*yield*/, Promise.all(sourceItems.map(function (item, index) { return resolveMediaItem(item, index, options); }))];
                     case 1:
@@ -280,18 +321,11 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                                 if (active && active.key === key) {
                                     active.counts = gallery.counts;
                                     var current = active.items[active.index];
-                                    var bar = viewer && current ? viewer.querySelector('[data-fx-media-bar="' + String(current.id).replace(/"/g, '') + '"]') : null;
-                                    var stats = current && gallery.counts.get(String(current.id));
-                                    if (bar && stats) {
-                                        var button = bar.querySelector('[data-fx-media-action="like"]');
-                                        var count = bar.querySelector('[data-fx-media-count="likes"]');
-                                        if (count)
-                                            count.textContent = fmt(stats.likes || 0);
-                                        if (button) {
-                                            button.classList.toggle('active', !!stats.liked);
-                                            button.setAttribute('aria-pressed', stats.liked ? 'true' : 'false');
-                                        }
-                                    }
+                                    gallery.items.forEach(function (item) {
+                                        var stats = gallery.counts.get(String(item.id));
+                                        if (stats)
+                                            updateMediaBars(item.id, stats);
+                                    });
                                 }
                             }).catch(function (error) {
                                 console.warn('Media reaction counts are temporarily unavailable; the collage remains available.', error && error.message ? error.message : error);
@@ -314,6 +348,14 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
             '<button type="button" class="fx-media-viewer-close" data-fx-media-close aria-label="Close viewer">×</button>' +
             '<b data-fx-media-title>Photos and videos</b>' +
             '<span data-fx-media-position></span>' +
+            '<div class="fx-media-viewer-menu-wrap">' +
+            '<button type="button" class="fx-media-viewer-menu-toggle" data-fx-media-menu-toggle aria-label="Photo options" aria-expanded="false">⋮</button>' +
+            '<div class="fx-media-viewer-menu" data-fx-media-menu hidden role="menu">' +
+            '<button type="button" data-fx-media-menu-action="save" role="menuitem"><span>↓</span>Save</button>' +
+            '<button type="button" data-fx-media-menu-action="hide" role="menuitem"><span>◉̸</span>I don&#39;t want to see this</button>' +
+            '<button type="button" data-fx-media-menu-action="report" role="menuitem"><span>ⓘ</span>Find support or report photo</button>' +
+            '</div>' +
+            '</div>' +
             '</header>' +
             '<div class="fx-media-vertical-scroller" data-fx-media-scroll tabindex="0" aria-label="Swipe up or down to browse media"></div>' +
             '</section>';
@@ -333,7 +375,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
         }
         return '<section class="fx-media-vertical-slide" data-fx-media-slide="' + index + '" aria-label="Media ' + (index + 1) + ' of ' + active.items.length + '">' +
             '<div class="fx-media-vertical-stage">' + media + '</div>' +
-            '<div class="fx-media-vertical-reaction">' + likeBar(item, active.counts.get(item.id)) + '</div>' +
+            '<div class="fx-media-vertical-reaction">' + actionBar(item, active.counts.get(item.id)) + '</div>' +
             '</section>';
     }
     function updateHeader() {
@@ -346,6 +388,12 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
             title.textContent = item.type === 'video' ? 'Video' : 'Photo';
         if (position)
             position.textContent = (active.index + 1) + ' / ' + active.items.length;
+        var menu = viewer.querySelector('[data-fx-media-menu]');
+        var menuToggle = viewer.querySelector('[data-fx-media-menu-toggle]');
+        if (menu)
+            menu.hidden = true;
+        if (menuToggle)
+            menuToggle.setAttribute('aria-expanded', 'false');
         var slides = viewer.querySelectorAll('.fx-media-vertical-slide');
         Array.prototype.forEach.call(slides, function (slide, index) {
             var video = slide.querySelector('video');
@@ -458,9 +506,32 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
         if (opener && opener.focus && opener.isConnected)
             opener.focus();
     }
+    function updateMediaBars(mediaId, stats) {
+        stats = stats || {};
+        var bars = document.querySelectorAll('[data-fx-media-bar]');
+        Array.prototype.forEach.call(bars, function (bar) {
+            if (bar.getAttribute('data-fx-media-bar') !== String(mediaId))
+                return;
+            ['likes', 'comments', 'saves', 'shares'].forEach(function (name) {
+                var count = bar.querySelector('[data-fx-media-count="' + name + '"]');
+                if (count)
+                    count.textContent = fmt(stats[name] || 0);
+            });
+            var like = bar.querySelector('[data-fx-media-action="like"]');
+            var save = bar.querySelector('[data-fx-media-action="save"]');
+            if (like) {
+                like.classList.toggle('active', !!stats.liked);
+                like.setAttribute('aria-pressed', stats.liked ? 'true' : 'false');
+            }
+            if (save) {
+                save.classList.toggle('active', !!stats.saved);
+                save.setAttribute('aria-pressed', stats.saved ? 'true' : 'false');
+            }
+        });
+    }
     function refreshMedia(mediaId, scope) {
         return __awaiter(this, void 0, void 0, function () {
-            var result, stats, bars;
+            var result, stats;
             return __generator(this, function (_a) {
                 switch (_a.label) {
                     case 0:
@@ -469,25 +540,12 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                         return [4 /*yield*/, loadCounts([mediaId], scope)];
                     case 1:
                         result = _a.sent();
-                        stats = result.get(String(mediaId)) || { likes: 0, liked: false };
+                        stats = result.get(String(mediaId)) || { likes: 0, comments: 0, saves: 0, shares: 0, liked: false, saved: false };
                         galleries.forEach(function (gallery) {
                             if (gallery.items.some(function (item) { return item.id === String(mediaId); }))
                                 gallery.counts.set(String(mediaId), stats);
                         });
-                        bars = document.querySelectorAll('[data-fx-media-bar]');
-                        Array.prototype.forEach.call(bars, function (bar) {
-                            if (bar.getAttribute('data-fx-media-bar') !== String(mediaId))
-                                return;
-                            var button = bar.querySelector('[data-fx-media-action="like"]');
-                            var count = bar.querySelector('[data-fx-media-count="likes"]');
-                            if (count)
-                                count.textContent = fmt(stats.likes || 0);
-                            if (button) {
-                                button.classList.toggle('active', !!stats.liked);
-                                button.setAttribute('aria-pressed', stats.liked ? 'true' : 'false');
-                                button.setAttribute('aria-label', (stats.liked ? 'Unlike' : 'Like') + ' this media, ' + fmt(stats.likes || 0) + ' reactions');
-                            }
-                        });
+                        updateMediaBars(mediaId, stats);
                         if (active && active.items.some(function (item) { return item.id === String(mediaId); }))
                             active.counts.set(String(mediaId), stats);
                         return [2 /*return*/, stats];
@@ -495,35 +553,263 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
             });
         });
     }
-    function handleAction(button) {
+    function requireMediaUser() {
+        var FX = window.FX;
+        if (!FX || !FX.user || !FX.user.id) {
+            location.href = '/Auth/index.html?next=' + encodeURIComponent(location.pathname + location.search);
+            return false;
+        }
+        return !!FX.client;
+    }
+    function toggleMediaSave(item) {
         return __awaiter(this, void 0, void 0, function () {
-            var FX, action, mediaId, scope, table, wasActive, query, result, _a, stats, current, error_5;
+            var FX, table, stats, saved, query, result, _a, next;
             return __generator(this, function (_b) {
                 switch (_b.label) {
                     case 0:
+                        if (!requireMediaUser())
+                            return [2 /*return*/];
                         FX = window.FX;
-                        if (!FX || !FX.user) {
-                            location.href = '/Auth/index.html?next=' + encodeURIComponent(location.pathname + location.search);
+                        table = item.scope === 'room' ? 'room_message_media_bookmarks' : 'post_media_bookmarks';
+                        stats = item.galleryStats || (active && active.counts.get(item.id)) || {};
+                        saved = !!stats.saved;
+                        query = FX.client.from(table);
+                        if (!saved) return [3 /*break*/, 2];
+                        return [4 /*yield*/, query.delete().eq('media_id', item.id).eq('user_id', FX.user.id)];
+                    case 1:
+                        _a = _b.sent();
+                        return [3 /*break*/, 4];
+                    case 2: return [4 /*yield*/, query.insert({ media_id: item.id, user_id: FX.user.id })];
+                    case 3:
+                        _a = _b.sent();
+                        _b.label = 4;
+                    case 4:
+                        result = _a;
+                        if (result.error && !(result.error.code === '23505' && !saved))
+                            throw result.error;
+                        return [4 /*yield*/, refreshMedia(item.id, item.scope)];
+                    case 5:
+                        next = _b.sent();
+                        if (FX.toast)
+                            FX.toast(saved ? 'Photo removed from Saved.' : 'Photo saved.');
+                        return [2 /*return*/, next];
+                }
+            });
+        });
+    }
+    function mediaShareUrl(item) {
+        var origin = location.origin || (location.protocol + '//' + location.host);
+        var path;
+        if (item.scope === 'room' && item.roomId) {
+            path = '/Rooms/view.html?id=' + encodeURIComponent(item.roomId) + (item.messageId ? '&message=' + encodeURIComponent(item.messageId) : '');
+        }
+        else if (item.parentId) {
+            path = '/Posts/view.html?id=' + encodeURIComponent(item.parentId);
+        }
+        else {
+            path = location.pathname + location.search;
+        }
+        return origin + path + '#media-' + encodeURIComponent(item.id);
+    }
+    function shareMedia(item) {
+        return __awaiter(this, void 0, void 0, function () {
+            var FX, url, error_5, field, copied, table, logged;
+            return __generator(this, function (_a) {
+                switch (_a.label) {
+                    case 0:
+                        if (!requireMediaUser())
                             return [2 /*return*/];
+                        FX = window.FX;
+                        url = mediaShareUrl(item);
+                        if (!navigator.share) return [3 /*break*/, 5];
+                        _a.label = 1;
+                    case 1:
+                        _a.trys.push([1, 3, , 4]);
+                        return [4 /*yield*/, navigator.share({ title: item.type === 'video' ? 'Frnxup video' : 'Frnxup photo', text: 'See this on Frnxup', url: url })];
+                    case 2:
+                        _a.sent();
+                        return [3 /*break*/, 4];
+                    case 3:
+                        error_5 = _a.sent();
+                        if (error_5 && error_5.name === 'AbortError')
+                            return [2 /*return*/];
+                        throw error_5;
+                    case 4: return [3 /*break*/, 8];
+                    case 5:
+                        if (!(navigator.clipboard && navigator.clipboard.writeText)) return [3 /*break*/, 7];
+                        return [4 /*yield*/, navigator.clipboard.writeText(url)];
+                    case 6:
+                        _a.sent();
+                        if (FX.toast)
+                            FX.toast('Media link copied.');
+                        return [3 /*break*/, 8];
+                    case 7:
+                        field = document.createElement('textarea');
+                        field.value = url;
+                        field.setAttribute('readonly', 'readonly');
+                        field.style.position = 'fixed';
+                        field.style.opacity = '0';
+                        document.body.appendChild(field);
+                        field.select();
+                        copied = false;
+                        try {
+                            copied = document.execCommand('copy');
                         }
-                        if (!FX.client) {
-                            if (FX.toast)
-                                FX.toast('Media reactions are unavailable right now.');
+                        catch (ignore) { }
+                        document.body.removeChild(field);
+                        if (!copied)
+                            throw new Error('Sharing is not supported in this browser.');
+                        if (FX.toast)
+                            FX.toast('Media link copied.');
+                        _a.label = 8;
+                    case 8:
+                        table = item.scope === 'room' ? 'room_message_media_share_events' : 'post_media_share_events';
+                        return [4 /*yield*/, FX.client.from(table).insert({ media_id: item.id, user_id: FX.user.id })];
+                    case 9:
+                        logged = _a.sent();
+                        if (logged.error)
+                            throw logged.error;
+                        return [4 /*yield*/, refreshMedia(item.id, item.scope)];
+                    case 10:
+                        _a.sent();
+                        return [2 /*return*/];
+                }
+            });
+        });
+    }
+    function openMediaComments(item) {
+        if (!window.FrnxupComments || typeof window.FrnxupComments.openModal !== 'function') {
+            if (window.FX && window.FX.toast)
+                window.FX.toast('Media comments are unavailable right now.');
+            return;
+        }
+        window.FrnxupComments.openModal({
+            type: item.scope === 'room' ? 'room_media' : 'media',
+            contextId: item.id,
+            title: item.type === 'video' ? 'Video comments' : 'Photo comments'
+        });
+    }
+    function reportCurrentMedia(item) {
+        return __awaiter(this, void 0, void 0, function () {
+            var FX, reason, _a, result;
+            return __generator(this, function (_b) {
+                switch (_b.label) {
+                    case 0:
+                        if (!requireMediaUser())
                             return [2 /*return*/];
-                        }
-                        action = button.getAttribute('data-fx-media-action');
-                        if (action !== 'like')
+                        FX = window.FX;
+                        if (!(window.FrnxupPrompts && window.FrnxupPrompts.prompt)) return [3 /*break*/, 2];
+                        return [4 /*yield*/, window.FrnxupPrompts.prompt('Why are you reporting this photo or video?')];
+                    case 1:
+                        _a = _b.sent();
+                        return [3 /*break*/, 3];
+                    case 2:
+                        _a = window.prompt('Why are you reporting this photo or video?');
+                        _b.label = 3;
+                    case 3:
+                        reason = _a;
+                        if (!reason || !String(reason).trim())
                             return [2 /*return*/];
+                        if (!(item.scope === 'room')) return [3 /*break*/, 5];
+                        return [4 /*yield*/, FX.client.from('room_reports').insert({
+                                room_id: item.roomId,
+                                target_message_id: item.messageId || null,
+                                reporter_id: FX.user.id,
+                                reason: 'Media report (' + item.type + ', media ' + item.id + '): ' + String(reason).trim().slice(0, 850)
+                            })];
+                    case 4:
+                        result = _b.sent();
+                        return [3 /*break*/, 7];
+                    case 5:
+                        if (!item.parentId)
+                            throw new Error('This photo is not linked to its original post.');
+                        return [4 /*yield*/, FX.client.from('reports').insert({
+                                reporter_id: FX.user.id,
+                                target_type: 'post',
+                                target_id: item.parentId,
+                                reason: 'Photo/video report (' + item.type + ', media ' + item.id + '): ' + String(reason).trim().slice(0, 850)
+                            })];
+                    case 6:
+                        result = _b.sent();
+                        _b.label = 7;
+                    case 7:
+                        if (result.error)
+                            throw result.error;
+                        if (FX.toast)
+                            FX.toast('Thank you. Your report has been sent for review.');
+                        return [2 /*return*/];
+                }
+            });
+        });
+    }
+    function hideCurrentMedia() {
+        if (!active || !active.items.length)
+            return;
+        var item = active.items[active.index];
+        if (!item || !item.id)
+            return;
+        var hidden = readHiddenMedia();
+        if (hidden.indexOf(item.id) < 0)
+            hidden.push(item.id);
+        writeHiddenMedia(hidden);
+        var gallery = galleries.get(active.key);
+        var previousIndex = active.index;
+        if (gallery) {
+            gallery.items = gallery.items.filter(function (candidate) { return candidate.id !== item.id; });
+            active.items = gallery.items;
+            var tiles = document.querySelectorAll('[data-fx-media-open][data-fx-media-item-id]');
+            Array.prototype.forEach.call(tiles, function (tile) {
+                if (tile.getAttribute('data-fx-media-open') !== active.key)
+                    return;
+                if (tile.getAttribute('data-fx-media-item-id') === item.id) {
+                    var card = closest(tile, '.fx-media-flow-card');
+                    if (card && card.parentNode)
+                        card.parentNode.removeChild(card);
+                }
+                else {
+                    var nextIndex = gallery.items.findIndex(function (candidate) { return candidate.id === tile.getAttribute('data-fx-media-item-id'); });
+                    if (nextIndex >= 0)
+                        tile.setAttribute('data-fx-media-index', String(nextIndex));
+                }
+            });
+        }
+        if (!active.items.length) {
+            closeViewer();
+        }
+        else {
+            active.index = Math.min(previousIndex, active.items.length - 1);
+            renderViewer();
+            scrollToIndex(active.index);
+        }
+        if (window.FX && window.FX.toast)
+            window.FX.toast('We will hide this photo or video from your Frnxup view on this device.');
+    }
+    function handleAction(button) {
+        return __awaiter(this, void 0, void 0, function () {
+            var mediaId, scope, action, item, FX, table, wasActive, query, result, _a, error_6;
+            return __generator(this, function (_b) {
+                switch (_b.label) {
+                    case 0:
                         mediaId = button.getAttribute('data-fx-media-action-id');
                         scope = button.getAttribute('data-fx-media-scope');
-                        if (!mediaId)
+                        action = button.getAttribute('data-fx-media-action');
+                        item = active && active.items.find(function (candidate) { return candidate.id === String(mediaId); });
+                        if (!item)
                             return [2 /*return*/];
-                        table = scope === 'room' ? 'room_message_media_reactions' : 'post_media_reactions';
-                        wasActive = button.classList.contains('active');
                         button.disabled = true;
                         _b.label = 1;
                     case 1:
-                        _b.trys.push([1, 7, 8, 9]);
+                        _b.trys.push([1, 12, 13, 14]);
+                        if (action === 'comment') {
+                            openMediaComments(item);
+                            return [2 /*return*/];
+                        }
+                        if (!(action === 'like')) return [3 /*break*/, 7];
+                        if (!requireMediaUser())
+                            return [2 /*return*/];
+                        FX = window.FX;
+                        table = scope === 'room' ? 'room_message_media_reactions' : 'post_media_reactions';
+                        wasActive = button.classList.contains('active');
                         query = FX.client.from(table);
                         if (!wasActive) return [3 /*break*/, 3];
                         return [4 /*yield*/, query.delete().eq('media_id', mediaId).eq('user_id', FX.user.id)];
@@ -540,25 +826,32 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                             throw result.error;
                         return [4 /*yield*/, refreshMedia(mediaId, scope)];
                     case 6:
-                        stats = _b.sent();
+                        _b.sent();
                         if (FX.toast)
-                            FX.toast(wasActive ? 'Media reaction removed.' : 'You reacted to this media.');
-                        /* Keep every duplicate rendering of this item in sync without moving the viewer. */
-                        if (active) {
-                            current = active.items[active.index];
-                            if (current && current.id === String(mediaId))
-                                updateHeader();
-                        }
-                        return [2 /*return*/, stats];
+                            FX.toast(wasActive ? 'Reaction removed.' : 'You reacted to this media.');
+                        return [2 /*return*/];
                     case 7:
-                        error_5 = _b.sent();
-                        if (FX.toast)
-                            FX.toast(error_5 && error_5.message ? error_5.message : 'This media reaction could not be saved.');
-                        return [3 /*break*/, 9];
+                        if (!(action === 'save')) return [3 /*break*/, 9];
+                        return [4 /*yield*/, toggleMediaSave(item)];
                     case 8:
+                        _b.sent();
+                        return [2 /*return*/];
+                    case 9:
+                        if (!(action === 'share')) return [3 /*break*/, 11];
+                        return [4 /*yield*/, shareMedia(item)];
+                    case 10:
+                        _b.sent();
+                        return [2 /*return*/];
+                    case 11: return [3 /*break*/, 14];
+                    case 12:
+                        error_6 = _b.sent();
+                        if (window.FX && window.FX.toast)
+                            window.FX.toast(error_6 && error_6.message ? error_6.message : 'This action could not be completed.');
+                        return [3 /*break*/, 14];
+                    case 13:
                         button.disabled = false;
                         return [7 /*endfinally*/];
-                    case 9: return [2 /*return*/];
+                    case 14: return [2 /*return*/];
                 }
             });
         });
@@ -602,12 +895,52 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
             }
             return;
         }
+        var menuToggle = closest(event.target, '[data-fx-media-menu-toggle]');
+        if (menuToggle) {
+            event.preventDefault();
+            var menu = viewer && viewer.querySelector('[data-fx-media-menu]');
+            if (menu) {
+                menu.hidden = !menu.hidden;
+                menuToggle.setAttribute('aria-expanded', menu.hidden ? 'false' : 'true');
+            }
+            return;
+        }
+        var menuAction = closest(event.target, '[data-fx-media-menu-action]');
+        if (menuAction && active) {
+            event.preventDefault();
+            var currentItem = active.items[active.index];
+            var menuPanel = viewer.querySelector('[data-fx-media-menu]');
+            if (menuPanel)
+                menuPanel.hidden = true;
+            var toggle = viewer.querySelector('[data-fx-media-menu-toggle]');
+            if (toggle)
+                toggle.setAttribute('aria-expanded', 'false');
+            var menuKind = menuAction.getAttribute('data-fx-media-menu-action');
+            if (menuKind === 'save')
+                toggleMediaSave(currentItem).catch(function (error) { if (window.FX && window.FX.toast)
+                    window.FX.toast(error.message || 'This media could not be saved.'); });
+            else if (menuKind === 'hide')
+                hideCurrentMedia();
+            else if (menuKind === 'report')
+                reportCurrentMedia(currentItem).catch(function (error) { if (window.FX && window.FX.toast)
+                    window.FX.toast(error.message || 'This media could not be reported.'); });
+            return;
+        }
         var action = closest(event.target, '[data-fx-media-action]');
         if (action) {
             event.preventDefault();
             event.stopPropagation();
             handleAction(action);
             return;
+        }
+        if (viewer && viewer.classList.contains('open') && !closest(event.target, '[data-fx-media-menu]')) {
+            var openMenu = viewer.querySelector('[data-fx-media-menu]');
+            var openMenuToggle = viewer.querySelector('[data-fx-media-menu-toggle]');
+            if (openMenu && !openMenu.hidden && !menuToggle) {
+                openMenu.hidden = true;
+                if (openMenuToggle)
+                    openMenuToggle.setAttribute('aria-expanded', 'false');
+            }
         }
         var close = closest(event.target, '[data-fx-media-close]');
         if (close) {
