@@ -1,21 +1,22 @@
-/* Per-photo/per-video reactions for multi-media Live Feed, Room and Page posts.
-   The parent post reaction bar remains intact; every media item also has its own
-   like, comments, save and share actions. */
+/* Frnxup multi-media collage and vertical viewer.
+   The collage keeps the existing shared post reaction row; each opened media item has its own Like.
+   Media navigation is native vertical scrolling with snap-to-item panels, never horizontal swiping. */
 (function () {
   'use strict';
   if (window.FXPostMediaInteractions) return;
 
-  var esc = function (value) {
+  function esc(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
       return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
     });
-  };
-  var fmt = function (value) {
+  }
+  function fmt(value) {
     var n = Math.max(0, Number(value) || 0);
     if (n >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
     if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K';
     return String(n);
-  };
+  }
+
   var galleries = new Map();
   var modePromise = null;
   var modeLoadedAt = 0;
@@ -23,9 +24,7 @@
   var viewer = null;
   var active = null;
   var opener = null;
-  var startX = 0;
-  var startY = 0;
-  var lastWheelAt = 0;
+  var scrollTick = false;
 
   function matches(element, selector) {
     if (!element || element.nodeType !== 1) return false;
@@ -39,15 +38,6 @@
     }
     return null;
   }
-  function svgIcon(kind, activeState) {
-    var paths = {
-      like: '<path d="M20.8 8.7c0 5.5-8.8 11-8.8 11S3.2 14.2 3.2 8.7A4.7 4.7 0 0 1 12 6.1a4.7 4.7 0 0 1 8.8 2.6Z"/>',
-      comment: '<path d="M20 11.5a7.5 7.5 0 0 1-7.8 7.2 8.5 8.5 0 0 1-3.4-.7L4 19l1.2-4A7 7 0 0 1 4.5 11.5 7.5 7.5 0 0 1 12.2 4 7.5 7.5 0 0 1 20 11.5Z"/>',
-      save: '<path d="M6 4.5h12v16l-6-4-6 4v-16Z"/>',
-      share: '<path d="M14 5l6 6-6 6"/><path d="M20 11H11a6 6 0 0 0-6 6v2"/>'
-    };
-    return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="fx-media-icon fx-media-icon-' + kind + (activeState ? ' is-active' : '') + '"' + (kind === 'like' && activeState ? ' style="fill:currentColor"' : '') + '>' + paths[kind] + '</svg>';
-  }
 
   async function getMode(force) {
     if (!force && modePromise && Date.now() - modeLoadedAt < MODE_CACHE_MS) return modePromise;
@@ -58,7 +48,7 @@
         if (result.error) throw result.error;
         return result.data === 'stacked' ? 'stacked' : 'gallery';
       } catch (error) {
-        console.warn('Posts Interactions Flow unavailable; using the default gallery presentation.', error && error.message ? error.message : error);
+        console.warn('Posts Interactions Flow unavailable; using the default collage.', error && error.message ? error.message : error);
         return 'gallery';
       }
     })();
@@ -73,81 +63,40 @@
       if (result.error) throw result.error;
       var counts = new Map();
       (result.data || []).forEach(function (row) {
-        counts.set(row.media_id, {
+        counts.set(String(row.media_id), {
           likes: Number(row.likes_count || 0),
-          comments: Number(row.comments_count || 0),
-          saves: Number(row.saves_count || 0),
-          shares: Number(row.shares_count || 0),
-          liked: !!row.user_liked,
-          saved: !!row.user_saved
+          liked: !!row.user_liked
         });
       });
       return counts;
     } catch (error) {
-      console.warn('Individual media action counts could not be loaded:', error && error.message ? error.message : error);
+      console.warn('Individual media reactions could not be loaded:', error && error.message ? error.message : error);
       return new Map();
     }
   }
 
-  function actionBar(item, stats) {
+  function likeBar(item, stats) {
     stats = stats || {};
+    if (!item.id) return '';
     var id = esc(item.id);
     var scope = esc(item.scope);
-    var parent = esc(item.parentId || '');
-    var room = esc(item.roomId || '');
-    var message = esc(item.messageId || '');
-    var attrs = 'data-fx-media-action-id="' + id + '" data-fx-media-scope="' + scope + '" data-fx-media-parent="' + parent + '" data-fx-media-room="' + room + '" data-fx-media-message="' + message + '"';
-    function button(kind, label, count, selected) {
-      return '<button type="button" class="fx-media-action fx-media-action-' + kind + (selected ? ' active' : '') + '" data-fx-media-action="' + kind + '" ' + attrs + ' aria-label="' + label + ', ' + fmt(count) + '" aria-pressed="' + (selected ? 'true' : 'false') + '" title="' + label + '"><span class="fx-media-action-icon">' + svgIcon(kind, selected) + '</span><b data-fx-media-count="' + (kind === 'comment' ? 'comments' : kind) + '">' + fmt(count) + '</b></button>';
-    }
-    return '<div class="fx-media-actions" data-fx-media-bar="' + id + '" aria-label="Individual media actions">' +
-      button('like', 'Like', stats.likes || 0, !!stats.liked) +
-      button('comment', 'Comments', stats.comments || 0, false) +
-      button('save', 'Save', stats.saves || 0, !!stats.saved) +
-      button('share', 'Share', stats.shares || 0, false) +
-      '</div>';
+    var attrs = 'data-fx-media-action-id="' + id + '" data-fx-media-scope="' + scope + '"';
+    return '<div class="fx-media-single-reaction" data-fx-media-bar="' + id + '">' +
+      '<button type="button" class="fx-media-reaction-like' + (stats.liked ? ' active' : '') + '" data-fx-media-action="like" ' + attrs +
+      ' aria-label="' + (stats.liked ? 'Unlike' : 'Like') + ' this ' + (item.type === 'video' ? 'video' : 'photo') + ', ' + fmt(stats.likes || 0) + ' reactions" aria-pressed="' + (stats.liked ? 'true' : 'false') + '">' +
+      '<span class="fx-media-reaction-heart" aria-hidden="true">♥</span><b data-fx-media-count="likes">' + fmt(stats.likes || 0) + '</b>' +
+      '</button></div>';
   }
-
-  function mediaPreview(item, index, extraCount, buttonClass, key) {
-    var content;
-    var pathAttr = item.path ? ' data-fx-media-object-path="' + esc(item.path) + '"' : '';
-    var mediaStyle = 'position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;background:#302538;';
-    if (item.type === 'video') {
-      content = '<video src="' + esc(item.url) + '"' + pathAttr + ' muted playsinline preload="metadata" style="' + mediaStyle + '" aria-label="Video ' + (index + 1) + '"></video><span class="fx-media-flow-play" aria-hidden="true"><span>▶</span></span><span class="fx-media-flow-duration" data-fx-media-duration></span>';
-    } else {
-      content = '<img src="' + esc(item.url) + '"' + pathAttr + ' loading="lazy" decoding="async" style="' + mediaStyle + '" alt="Photo ' + (index + 1) + ' of this post">';
-    }
-    if (extraCount > 0) content += '<span class="fx-media-flow-more"><b>+' + extraCount + '</b><small>View all</small></span>';
-    return '<button type="button" class="' + buttonClass + '" data-fx-media-open="' + esc(key) + '" data-fx-media-index="' + index + '" aria-label="Open all ' + (item.type === 'video' ? 'photos and videos, starting with video ' : 'photos and videos, starting with photo ') + (index + 1) + '" style="position:relative;display:block;width:100%;height:100%;min-height:0;padding:0;overflow:hidden;border:0;border-radius:9px;background:#302538;">' + content + '</button>';
-  }
-  function galleryCard(item, index, key, stats, extraCount, stacked, hideTileActions) {
-    var stageClass = stacked ? 'fx-media-flow-open fx-media-flow-open-stacked' : 'fx-media-flow-open';
-    return '<article class="fx-media-flow-card' + (stacked ? ' fx-media-flow-card-stacked' : ' fx-media-flow-card-grid') + '">' +
-      mediaPreview(item, index, extraCount, stageClass, key) +
-      (hideTileActions || !item.id ? '' : actionBar(item, stats)) +
-      '</article>';
-  }
-
-  /* Wrap post-level actions and the independent action row for every media item.
-     galleryMarkup provides the registered gallery key created by render(). */
-  function revealActions() {
-    /* Multi-media engagement now lives only in the full-screen viewer for the selected item. */
-    return '';
-  }
-
-
 
   function isRemoteMediaUrl(value) {
     return /^(?:https?:|data:|blob:)/i.test(String(value || '').trim());
   }
-
   function inferMediaType(item, path) {
     var declared = String(item && (item.type || item.media_type) || '').toLowerCase();
     var cleanPath = String(path || '').split(/[?#]/, 1)[0];
     if (declared === 'video' || declared === 'reel' || declared.indexOf('video/') === 0 || /\.(?:mp4|m4v|mov|webm|ogv|ogg|3gp|avi|mkv)$/i.test(cleanPath)) return 'video';
     return 'image';
   }
-
   async function resolveMediaItem(item, index, options) {
     item = item || {};
     var path = String(item.path || item.media_path || item.storage_path || '').trim();
@@ -161,7 +110,6 @@
         console.warn('Could not refresh a media URL from its stored object path.', error && error.message ? error.message : error);
       }
     }
-    /* Retry directly against Storage if the common media helper did not return a URL. */
     if (!url && path && !isRemoteMediaUrl(path) && window.FX && window.FX.client && window.FX.client.storage) {
       try {
         var signed = await window.FX.client.storage.from('frnxup-media').createSignedUrl(path, 3600);
@@ -186,45 +134,45 @@
     });
   }
 
+  function preview(item, index, key, extraCount) {
+    var pathAttr = item.path ? ' data-fx-media-object-path="' + esc(item.path) + '"' : '';
+    var mediaStyle = 'position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;background:#211927;';
+    var content;
+    if (item.type === 'video') {
+      content = '<video src="' + esc(item.url) + '"' + pathAttr + ' muted playsinline preload="metadata" style="' + mediaStyle + '" aria-label="Video ' + (index + 1) + '"></video><span class="fx-media-flow-play" aria-hidden="true">▶</span>';
+    } else {
+      content = '<img src="' + esc(item.url) + '"' + pathAttr + ' loading="lazy" decoding="async" style="' + mediaStyle + '" alt="Photo ' + (index + 1) + ' of this post">';
+    }
+    if (extraCount > 0) content += '<span class="fx-media-flow-more"><b>+' + extraCount + '</b><small>View all</small></span>';
+    return '<button type="button" class="fx-media-flow-open" data-fx-media-open="' + esc(key) + '" data-fx-media-index="' + index + '" aria-label="Open photo and video collection starting at item ' + (index + 1) + '">' + content + '</button>';
+  }
+
   async function render(items, options) {
     options = options || {};
     var sourceItems = (items || []).filter(function (item) {
       return item && (item.url || item.path || item.media_path || item.storage_path);
     });
-    var prepared = await Promise.all(sourceItems.map(function (item, index) {
-      return resolveMediaItem(item, index, options);
-    }));
+    var prepared = await Promise.all(sourceItems.map(function (item, index) { return resolveMediaItem(item, index, options); }));
     var clean = prepared.filter(function (item) { return !!item.url; });
     if (!clean.length) return '';
 
-    /* The approved feed presentation is always a collage. Individual controls are
-       revealed below it, and also remain available inside the full media viewer. */
     var key = 'fx-media-' + Math.random().toString(36).slice(2);
     var validIds = clean.map(function (item) { return item.id; }).filter(Boolean);
     var counts = await loadCounts(validIds, options.scope);
-    var gallery = {
+    galleries.set(key, {
       items: clean,
-      mode: 'gallery',
       scope: options.scope || 'post',
       counts: counts,
       title: options.title || 'Photos and videos'
-    };
-    galleries.set(key, gallery);
+    });
 
     var visibleCount = Math.min(clean.length, 4);
     var visible = clean.slice(0, visibleCount);
     var tiles = visible.map(function (item, index) {
       var extraCount = index === visibleCount - 1 && clean.length > visibleCount ? clean.length - visibleCount : 0;
-      return galleryCard(item, index, key, counts.get(item.id), extraCount, false, false);
+      return '<article class="fx-media-flow-card fx-media-flow-card-grid">' + preview(item, index, key, extraCount) + '</article>';
     }).join('');
-    return '<section class="fx-media-flow-gallery fx-media-flow-count-' + (clean.length === 3 ? '3' : (clean.length > 4 ? 'many' : String(clean.length))) + '" data-fx-media-flow="gallery" data-fx-media-key="' + esc(key) + '" data-media-count="' + clean.length + '" data-visible-count="' + visible.length + '" aria-label="Photo and video collage">' + tiles + '</section>';
-  }
-
-  function shareUrl(item) {
-    if (item.scope === 'room') {
-      return location.origin + '/Rooms/view.html?id=' + encodeURIComponent(item.roomId) + '&message=' + encodeURIComponent(item.messageId) + '&media=' + encodeURIComponent(item.id);
-    }
-    return location.origin + '/Posts/view.html?id=' + encodeURIComponent(item.parentId) + '&media=' + encodeURIComponent(item.id);
+    return '<section class="fx-media-flow-gallery" data-fx-media-flow="gallery" data-fx-media-key="' + esc(key) + '" data-media-count="' + clean.length + '" data-visible-count="' + visible.length + '" aria-label="Photo and video collage">' + tiles + '</section>';
   }
 
   function ensureViewer() {
@@ -233,107 +181,105 @@
     viewer.className = 'fx-media-viewer';
     viewer.setAttribute('aria-hidden', 'true');
     viewer.innerHTML = '<div class="fx-media-viewer-backdrop" data-fx-media-close></div>' +
-      '<section class="fx-media-viewer-panel" role="dialog" aria-modal="true" aria-label="Photo and video gallery">' +
+      '<section class="fx-media-viewer-panel" role="dialog" aria-modal="true" aria-label="Photo and video collection">' +
         '<header class="fx-media-viewer-header">' +
           '<button type="button" class="fx-media-viewer-close" data-fx-media-close aria-label="Close viewer">×</button>' +
           '<b data-fx-media-title>Photos and videos</b>' +
           '<span data-fx-media-position></span>' +
         '</header>' +
-        '<div class="fx-media-viewer-overview" data-fx-media-overview></div>' +
-        '<div class="fx-media-viewer-focus" data-fx-media-focus hidden>' +
-          '<div class="fx-media-viewer-stage" data-fx-media-stage></div>' +
-          '<nav class="fx-media-viewer-nav"><button type="button" data-fx-media-prev aria-label="Previous media (swipe down)">↓</button><span>Swipe up for next · swipe down for previous</span><button type="button" data-fx-media-next aria-label="Next media (swipe up)">↑</button></nav>' +
-          '<div data-fx-media-viewer-actions></div>' +
-        '</div>' +
+        '<div class="fx-media-vertical-scroller" data-fx-media-scroll tabindex="0" aria-label="Swipe up or down to browse media"></div>' +
       '</section>';
     document.body.appendChild(viewer);
-
-    var stage = viewer.querySelector('[data-fx-media-stage]');
-    if (window.PointerEvent) {
-      stage.addEventListener('pointerdown', function (event) { startX = event.clientX; startY = event.clientY; });
-      stage.addEventListener('pointerup', function (event) {
-        var dx = event.clientX - startX;
-        var dy = event.clientY - startY;
-        handleSwipe(dx, dy);
-      });
-    } else {
-      stage.addEventListener('touchstart', function (event) {
-        if (!event.touches || !event.touches.length) return;
-        startX = event.touches[0].clientX;
-        startY = event.touches[0].clientY;
-      }, { passive: true });
-      stage.addEventListener('touchend', function (event) {
-        if (!event.changedTouches || !event.changedTouches.length) return;
-        var dx = event.changedTouches[0].clientX - startX;
-        var dy = event.changedTouches[0].clientY - startY;
-        handleSwipe(dx, dy);
-      }, { passive: true });
-    }
-
-    stage.addEventListener('wheel', function (event) {
-      if (!active || active.view !== 'focus') return;
-      if (Math.abs(event.deltaY) < 24 || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
-      var now = Date.now();
-      if (now - lastWheelAt < 450) return;
-      lastWheelAt = now;
-      move(event.deltaY < 0 ? 1 : -1);
-    }, { passive: true });
+    var scroller = viewer.querySelector('[data-fx-media-scroll]');
+    scroller.addEventListener('scroll', onViewerScroll, { passive: true });
     return viewer;
   }
 
-  function renderOverview() {
-    if (!viewer || !active) return;
-    var host = viewer.querySelector('[data-fx-media-overview]');
-    host.innerHTML = '<div class="fx-media-viewer-grid">' + active.items.map(function (item, index) {
-      var preview;
-      if (item.type === 'video') {
-        preview = '<video src="' + esc(item.url) + '"' + (item.path ? ' data-fx-media-object-path="' + esc(item.path) + '"' : '') + ' muted playsinline preload="metadata" aria-label="Video ' + (index + 1) + '"></video><span class="fx-media-flow-play" aria-hidden="true"><span>▶</span></span><span class="fx-media-flow-duration" data-fx-media-duration></span>';
-      } else {
-        preview = '<img src="' + esc(item.url) + '"' + (item.path ? ' data-fx-media-object-path="' + esc(item.path) + '"' : '') + ' loading="lazy" decoding="async" alt="Photo ' + (index + 1) + '">';
-      }
-      return '<article class="fx-media-viewer-item"><button type="button" class="fx-media-viewer-open-item" data-fx-media-viewer-open="' + index + '" aria-label="Open ' + (item.type === 'video' ? 'video ' : 'photo ') + (index + 1) + '">' + preview +
-        '<span class="fx-media-viewer-item-number">' + (index + 1) + ' / ' + active.items.length + '</span></button>' +
-        (item.id ? actionBar(item, active.counts.get(item.id)) : '') + '</article>';
-    }).join('') + '</div>';
+  function makeSlide(item, index) {
+    var media;
+    var pathAttr = item.path ? ' data-fx-media-object-path="' + esc(item.path) + '"' : '';
+    if (item.type === 'video') {
+      media = '<video src="' + esc(item.url) + '"' + pathAttr + ' controls playsinline preload="none" aria-label="Video ' + (index + 1) + ' of ' + active.items.length + '"></video>';
+    } else {
+      media = '<img src="' + esc(item.url) + '"' + pathAttr + ' loading="lazy" decoding="async" alt="Photo ' + (index + 1) + ' of ' + active.items.length + '">';
+    }
+    return '<section class="fx-media-vertical-slide" data-fx-media-slide="' + index + '" aria-label="Media ' + (index + 1) + ' of ' + active.items.length + '">' +
+      '<div class="fx-media-vertical-stage">' + media + '</div>' +
+      '<div class="fx-media-vertical-reaction">' + likeBar(item, active.counts.get(item.id)) + '</div>' +
+      '</section>';
   }
 
-  function renderFocus() {
+  function updateHeader() {
     if (!viewer || !active) return;
     var item = active.items[active.index];
-    viewer.querySelector('[data-fx-media-stage]').innerHTML = item.type === 'video'
-      ? '<video src="' + esc(item.url) + '"' + (item.path ? ' data-fx-media-object-path="' + esc(item.path) + '"' : '') + ' controls autoplay playsinline preload="metadata" aria-label="Video ' + (active.index + 1) + ' of ' + active.items.length + '"></video>'
-      : '<img src="' + esc(item.url) + '"' + (item.path ? ' data-fx-media-object-path="' + esc(item.path) + '"' : '') + ' alt="Photo ' + (active.index + 1) + ' of ' + active.items.length + '">';
-    viewer.querySelector('[data-fx-media-viewer-actions]').innerHTML = item.id ? actionBar(item, active.counts.get(item.id)) : '';
-    viewer.querySelector('[data-fx-media-prev]').disabled = active.index === 0;
-    viewer.querySelector('[data-fx-media-next]').disabled = active.index === active.items.length - 1;
-    viewer.querySelector('[data-fx-media-position]').textContent = (active.index + 1) + ' of ' + active.items.length;
-    viewer.querySelector('[data-fx-media-title]').textContent = item.type === 'video' ? 'Video' : 'Photo';
+    var title = viewer.querySelector('[data-fx-media-title]');
+    var position = viewer.querySelector('[data-fx-media-position]');
+    if (title) title.textContent = item.type === 'video' ? 'Video' : 'Photo';
+    if (position) position.textContent = (active.index + 1) + ' / ' + active.items.length;
+    var slides = viewer.querySelectorAll('.fx-media-vertical-slide');
+    Array.prototype.forEach.call(slides, function (slide, index) {
+      var video = slide.querySelector('video');
+      if (video) {
+        if (index !== active.index && !video.paused) video.pause();
+        video.preload = index === active.index ? 'metadata' : 'none';
+      }
+    });
+  }
+
+  function onViewerScroll() {
+    if (scrollTick) return;
+    scrollTick = true;
+    var run = function () {
+      scrollTick = false;
+      if (!viewer || !active || !viewer.classList.contains('open')) return;
+      var scroller = viewer.querySelector('[data-fx-media-scroll]');
+      if (!scroller) return;
+      var height = Math.max(1, scroller.clientHeight);
+      var index = Math.max(0, Math.min(active.items.length - 1, Math.round(scroller.scrollTop / height)));
+      if (index !== active.index) {
+        active.index = index;
+        updateHeader();
+      }
+    };
+    if (window.requestAnimationFrame) window.requestAnimationFrame(run);
+    else window.setTimeout(run, 30);
   }
 
   function renderViewer() {
     if (!viewer || !active) return;
-    var overview = viewer.querySelector('[data-fx-media-overview]');
-    var focus = viewer.querySelector('[data-fx-media-focus]');
-    if (overview) { overview.hidden = true; overview.innerHTML = ''; }
-    if (focus) focus.hidden = false;
-    renderFocus();
+    var scroller = viewer.querySelector('[data-fx-media-scroll]');
+    scroller.innerHTML = active.items.map(makeSlide).join('');
+    scroller.scrollTop = 0;
+    updateHeader();
   }
 
-  function openGallery(key, index, view) {
+  function scrollToIndex(index) {
+    if (!viewer || !active) return;
+    index = Math.max(0, Math.min(Number(index) || 0, active.items.length - 1));
+    var scroller = viewer.querySelector('[data-fx-media-scroll]');
+    var slide = scroller && scroller.querySelector('[data-fx-media-slide="' + index + '"]');
+    if (slide) scroller.scrollTop = index * Math.max(1, scroller.clientHeight || scroller.offsetHeight);
+    active.index = index;
+    updateHeader();
+  }
+
+  function openGallery(key, index) {
     var gallery = galleries.get(String(key));
     if (!gallery) return;
     opener = document.activeElement;
-    active = Object.assign({}, gallery, {
-      index: Math.max(0, Math.min(Number(index) || 0, gallery.items.length - 1)),
-      view: 'focus'
-    });
+    active = {
+      items: gallery.items,
+      counts: gallery.counts,
+      scope: gallery.scope,
+      title: gallery.title,
+      index: Math.max(0, Math.min(Number(index) || 0, gallery.items.length - 1))
+    };
     ensureViewer();
     renderViewer();
     viewer.classList.add('open');
     viewer.setAttribute('aria-hidden', 'false');
     document.body.classList.add('fx-media-viewer-open');
-    var closeButton = viewer.querySelector('[data-fx-media-close]');
-    if (closeButton && closeButton.focus) closeButton.focus();
+    scrollToIndex(active.index);
   }
 
   function openById(mediaId) {
@@ -346,97 +292,44 @@
       });
       if (index >= 0) found = { key: key, index: index };
     });
-    if (found) {
-      openGallery(found.key, found.index, 'focus');
-      return true;
-    }
+    if (found) { openGallery(found.key, found.index); return true; }
     return false;
   }
 
   function closeViewer() {
     if (!viewer) return;
+    var videos = viewer.querySelectorAll('video');
+    Array.prototype.forEach.call(videos, function (video) { try { video.pause(); } catch (ignore) {} });
     viewer.classList.remove('open');
     viewer.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('fx-media-viewer-open');
-    viewer.querySelector('[data-fx-media-overview]').innerHTML = '';
-    viewer.querySelector('[data-fx-media-stage]').innerHTML = '';
-    viewer.querySelector('[data-fx-media-viewer-actions]').innerHTML = '';
+    var scroller = viewer.querySelector('[data-fx-media-scroll]');
+    if (scroller) { scroller.innerHTML = ''; scroller.scrollTop = 0; }
     active = null;
     if (opener && opener.focus && opener.isConnected) opener.focus();
   }
 
-  function move(delta) {
-    if (!active || active.view !== 'focus') return;
-    var next = active.index + delta;
-    if (next < 0 || next >= active.items.length) return;
-    active.index = next;
-    renderViewer();
-  }
-
-  function handleSwipe(dx, dy) {
-    if (!active || active.view !== 'focus') return;
-    var threshold = 46;
-    if (Math.abs(dy) >= threshold && Math.abs(dy) > Math.abs(dx) * 1.15) {
-      move(dy < 0 ? 1 : -1); // Vertical only: up = next, down = previous.
-    }
-  }
-
-  function backToOverview() {
-    if (!active) return;
-    active.view = 'overview';
-    renderViewer();
-  }
-
   async function refreshMedia(mediaId, scope) {
+    if (!mediaId) return {};
     var result = await loadCounts([mediaId], scope);
-    var stats = result.get(mediaId) || {};
-    var bars = document.querySelectorAll('[data-fx-media-bar]');
-    Array.prototype.forEach.call(bars, function (bar) {
-      if (bar.getAttribute('data-fx-media-bar') !== String(mediaId)) return;
-      var keys = [
-        ['like', stats.likes || 0],
-        ['comments', stats.comments || 0],
-        ['save', stats.saves || 0],
-        ['share', stats.shares || 0]
-      ];
-      keys.forEach(function (pair) {
-        var countNode = bar.querySelector('[data-fx-media-count="' + pair[0] + '"]');
-        if (countNode) countNode.textContent = fmt(pair[1]);
-        var button = countNode ? closest(countNode, 'button') : null;
-        if (button) button.setAttribute('aria-label', (pair[0] === 'comments' ? 'Comments' : pair[0].charAt(0).toUpperCase() + pair[0].slice(1)) + ', ' + fmt(pair[1]));
-      });
-      var like = bar.querySelector('[data-fx-media-action="like"]');
-      if (like) {
-        like.classList.toggle('active', !!stats.liked);
-        like.setAttribute('aria-pressed', String(!!stats.liked));
-      }
-      var save = bar.querySelector('[data-fx-media-action="save"]');
-      if (save) {
-        save.classList.toggle('active', !!stats.saved);
-        save.setAttribute('aria-pressed', String(!!stats.saved));
-      }
-    });
+    var stats = result.get(String(mediaId)) || { likes: 0, liked: false };
     galleries.forEach(function (gallery) {
       if (gallery.items.some(function (item) { return item.id === String(mediaId); })) gallery.counts.set(String(mediaId), stats);
     });
-    if (active && active.items.some(function (item) { return item.id === String(mediaId); })) {
-      active.counts.set(String(mediaId), stats);
-      renderViewer();
-    }
-    return stats;
-  }
-
-  function findMedia(mediaId) {
-    var found = null;
-    galleries.forEach(function (gallery) {
-      if (!found) {
-        gallery.items.some(function (item) {
-          if (item.id === String(mediaId)) { found = item; return true; }
-          return false;
-        });
+    var bars = document.querySelectorAll('[data-fx-media-bar]');
+    Array.prototype.forEach.call(bars, function (bar) {
+      if (bar.getAttribute('data-fx-media-bar') !== String(mediaId)) return;
+      var button = bar.querySelector('[data-fx-media-action="like"]');
+      var count = bar.querySelector('[data-fx-media-count="likes"]');
+      if (count) count.textContent = fmt(stats.likes || 0);
+      if (button) {
+        button.classList.toggle('active', !!stats.liked);
+        button.setAttribute('aria-pressed', stats.liked ? 'true' : 'false');
+        button.setAttribute('aria-label', (stats.liked ? 'Unlike' : 'Like') + ' this media, ' + fmt(stats.likes || 0) + ' reactions');
       }
     });
-    return found;
+    if (active && active.items.some(function (item) { return item.id === String(mediaId); })) active.counts.set(String(mediaId), stats);
+    return stats;
   }
 
   async function handleAction(button) {
@@ -446,73 +339,33 @@
       return;
     }
     if (!FX.client) {
-      FX.toast('Media interactions are unavailable right now.');
+      if (FX.toast) FX.toast('Media reactions are unavailable right now.');
       return;
     }
     var action = button.getAttribute('data-fx-media-action');
+    if (action !== 'like') return;
     var mediaId = button.getAttribute('data-fx-media-action-id');
     var scope = button.getAttribute('data-fx-media-scope');
-    var room = scope === 'room';
-    var tables = room ? {
-      like: 'room_message_media_reactions',
-      save: 'room_message_media_bookmarks',
-      share: 'room_message_media_share_events'
-    } : {
-      like: 'post_media_reactions',
-      save: 'post_media_bookmarks',
-      share: 'post_media_share_events'
-    };
     if (!mediaId) return;
-    if (action === 'comment') {
-      if (!window.FrnxupComments) {
-        FX.toast('Comments are unavailable. Refresh and try again.');
-        return;
-      }
-      window.FrnxupComments.openModal({ type: room ? 'room_media' : 'media', contextId: mediaId, title: 'Media comments' });
-      return;
-    }
-    if (!tables[action]) return;
-
+    var table = scope === 'room' ? 'room_message_media_reactions' : 'post_media_reactions';
     var wasActive = button.classList.contains('active');
     button.disabled = true;
     try {
-      if (action === 'like' || action === 'save') {
-        var query = FX.client.from(tables[action]);
-        var result = wasActive
-          ? await query.delete().eq('media_id', mediaId).eq('user_id', FX.user.id)
-          : await query.insert(Object.assign({ media_id: mediaId, user_id: FX.user.id }, action === 'like' ? { reaction: 'like' } : {}));
-        if (result.error && !(result.error.code === '23505' && !wasActive)) throw result.error;
-      } else if (action === 'share') {
-        var item = findMedia(mediaId);
-        if (!item) throw new Error('This media link is no longer available.');
-        var url = shareUrl(item);
-        if (navigator.share) {
-          try {
-            await navigator.share({ title: 'Frnxup photo/video', text: 'View this media on Frnxup', url: url });
-          } catch (shareError) {
-            if (shareError && shareError.name === 'AbortError') return;
-            throw shareError;
-          }
-        } else if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(url);
-          FX.toast('Individual media link copied.');
-        } else {
-          var field = document.createElement('textarea');
-          field.value = url;
-          document.body.appendChild(field);
-          field.select();
-          document.execCommand('copy');
-          if (field.parentNode) field.parentNode.removeChild(field);
-          FX.toast('Individual media link copied.');
-        }
-        var shareResult = await FX.client.from(tables.share).insert({ media_id: mediaId, user_id: FX.user.id });
-        if (shareResult.error) throw shareResult.error;
+      var query = FX.client.from(table);
+      var result = wasActive
+        ? await query.delete().eq('media_id', mediaId).eq('user_id', FX.user.id)
+        : await query.insert({ media_id: mediaId, user_id: FX.user.id, reaction: 'like' });
+      if (result.error && !(result.error.code === '23505' && !wasActive)) throw result.error;
+      var stats = await refreshMedia(mediaId, scope);
+      if (FX.toast) FX.toast(wasActive ? 'Media reaction removed.' : 'You reacted to this media.');
+      /* Keep every duplicate rendering of this item in sync without moving the viewer. */
+      if (active) {
+        var current = active.items[active.index];
+        if (current && current.id === String(mediaId)) updateHeader();
       }
-      await refreshMedia(mediaId, scope);
-      if (action === 'like') FX.toast(wasActive ? 'Like removed.' : 'Media liked.');
-      if (action === 'save') FX.toast(wasActive ? 'Removed from saved media.' : 'Media saved.');
+      return stats;
     } catch (error) {
-      FX.toast(error && error.message ? error.message : 'This media action could not be completed.');
+      if (FX.toast) FX.toast(error && error.message ? error.message : 'This media reaction could not be saved.');
     } finally {
       button.disabled = false;
     }
@@ -524,19 +377,6 @@
     else if (detail.type === 'room_media') refreshMedia(String(detail.id || ''), 'room');
   });
 
-  document.addEventListener('loadedmetadata', function (event) {
-    var media = event.target;
-    if (!media || media.tagName !== 'VIDEO' || !Number.isFinite(media.duration) || media.duration <= 0) return;
-    var host = closest(media, '.fx-media-flow-card, .fx-media-viewer-item');
-    var label = host && host.querySelector('[data-fx-media-duration]');
-    if (!label) return;
-    var seconds = Math.floor(media.duration);
-    var hours = Math.floor(seconds / 3600);
-    var minutes = Math.floor((seconds % 3600) / 60);
-    var remainder = seconds % 60;
-    label.textContent = hours ? hours + ':' + ('0' + minutes).slice(-2) + ':' + ('0' + remainder).slice(-2) : minutes + ':' + String(remainder).padStart(2, '0');
-    label.hidden = false;
-  }, true);
   document.addEventListener('error', function (event) {
     var element = event.target;
     if (!element || !/^(IMG|VIDEO)$/.test(element.tagName || '')) return;
@@ -549,6 +389,7 @@
       console.warn('Post collage media could not be refreshed.', error && error.message ? error.message : error);
     });
   }, true);
+
   document.addEventListener('click', function (event) {
     var reactionToggle = closest(event.target, '[data-fx-post-reaction-toggle]');
     if (reactionToggle) {
@@ -578,27 +419,10 @@
       closeViewer();
       return;
     }
-    var back = closest(event.target, '[data-fx-media-back]');
-    if (back) {
-      event.preventDefault();
-      return;
-    }
-    var previous = closest(event.target, '[data-fx-media-prev]');
-    if (previous) { event.preventDefault(); move(-1); return; }
-    var next = closest(event.target, '[data-fx-media-next]');
-    if (next) { event.preventDefault(); move(1); return; }
-    var focusItem = closest(event.target, '[data-fx-media-viewer-open]');
-    if (focusItem && active) {
-      event.preventDefault();
-      active.index = Math.max(0, Math.min(Number(focusItem.getAttribute('data-fx-media-viewer-open')) || 0, active.items.length - 1));
-      active.view = 'focus';
-      renderViewer();
-      return;
-    }
     var open = closest(event.target, '[data-fx-media-open]');
     if (open) {
       event.preventDefault();
-      openGallery(open.getAttribute('data-fx-media-open'), open.getAttribute('data-fx-media-index'), 'focus');
+      openGallery(open.getAttribute('data-fx-media-open'), open.getAttribute('data-fx-media-index'));
     }
   });
 
@@ -608,21 +432,14 @@
       closeViewer();
       return;
     }
-    var tile = closest(event.target, '[data-fx-media-open]');
-    if (tile && (event.key === 'Enter' || event.key === ' ')) {
-      event.preventDefault();
-      openGallery(tile.getAttribute('data-fx-media-open'), tile.getAttribute('data-fx-media-index'), 'focus');
-      return;
-    }
-    if (viewer && viewer.classList.contains('open') && !commentsOpen && active && active.view === 'focus') {
-      if (event.key === 'ArrowUp') move(1);
-      if (event.key === 'ArrowDown') move(-1);
-    }
+    if (!viewer || !viewer.classList.contains('open') || commentsOpen || !active) return;
+    if (event.key === 'ArrowDown') scrollToIndex(active.index + 1);
+    if (event.key === 'ArrowUp') scrollToIndex(active.index - 1);
   });
 
   window.FXPostMediaInteractions = {
     render: render,
-    revealActions: revealActions,
+    revealActions: function () { return ''; },
     getMode: getMode,
     openById: openById,
     closeViewer: closeViewer,
