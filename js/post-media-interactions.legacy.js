@@ -236,11 +236,14 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
         }
         if (extraCount > 0)
             content += '<span class="fx-media-flow-more"><b>+' + extraCount + '</b><small>View all</small></span>';
-        return '<button type="button" class="fx-media-flow-open" data-fx-media-open="' + esc(key) + '" data-fx-media-index="' + index + '" aria-label="Open photo and video collection starting at item ' + (index + 1) + '">' + content + '</button>';
+        /* Keep a real tile size in the markup as a last-resort fallback. Some older
+           browsers may skip grid/aspect-ratio declarations; without these dimensions
+           the absolutely-positioned image would have a zero-size parent and look blank. */
+        return '<button type="button" class="fx-media-flow-open" data-fx-media-open="' + esc(key) + '" data-fx-media-index="' + index + '" aria-label="Open photo and video collection starting at item ' + (index + 1) + '" style="position:relative;display:block;width:100%;height:100%;min-height:140px;padding:0;overflow:hidden;border:0;border-radius:9px;background:#211927;cursor:pointer;">' + content + '</button>';
     }
     function render(items, options) {
         return __awaiter(this, void 0, void 0, function () {
-            var sourceItems, prepared, clean, key, validIds, counts, visibleCount, visible, tiles;
+            var sourceItems, prepared, clean, key, validIds, gallery, visibleCount, visible, tiles, markup;
             return __generator(this, function (_a) {
                 switch (_a.label) {
                     case 0:
@@ -256,22 +259,45 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                             return [2 /*return*/, ''];
                         key = 'fx-media-' + Math.random().toString(36).slice(2);
                         validIds = clean.map(function (item) { return item.id; }).filter(Boolean);
-                        return [4 /*yield*/, loadCounts(validIds, options.scope)];
-                    case 2:
-                        counts = _a.sent();
-                        galleries.set(key, {
+                        gallery = {
                             items: clean,
                             scope: options.scope || 'post',
-                            counts: counts,
+                            counts: new Map(),
                             title: options.title || 'Photos and videos'
-                        });
+                        };
+                        galleries.set(key, gallery);
                         visibleCount = Math.min(clean.length, 4);
                         visible = clean.slice(0, visibleCount);
                         tiles = visible.map(function (item, index) {
                             var extraCount = index === visibleCount - 1 && clean.length > visibleCount ? clean.length - visibleCount : 0;
-                            return '<article class="fx-media-flow-card fx-media-flow-card-grid">' + preview(item, index, key, extraCount) + '</article>';
+                            var tileHeight = visible.length === 2 ? '100%' : 'calc(50% - 3px)';
+                            return '<article class="fx-media-flow-card fx-media-flow-card-grid" style="position:relative;display:block;flex:0 0 calc(50% - 3px);width:calc(50% - 3px);min-width:0;min-height:120px;height:' + tileHeight + ';overflow:hidden;background:#211927;">' + preview(item, index, key, extraCount) + '</article>';
                         }).join('');
-                        return [2 /*return*/, '<section class="fx-media-flow-gallery" data-fx-media-flow="gallery" data-fx-media-key="' + esc(key) + '" data-media-count="' + clean.length + '" data-visible-count="' + visible.length + '" aria-label="Photo and video collage">' + tiles + '</section>'];
+                        markup = '<section class="fx-media-flow-gallery" data-fx-media-flow="gallery" data-fx-media-key="' + esc(key) + '" data-media-count="' + clean.length + '" data-visible-count="' + visible.length + '" aria-label="Photo and video collage" style="display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;width:100%;height:' + (visible.length === 2 ? '230px' : '270px') + ';min-height:220px;margin:12px 0 8px;overflow:hidden;">' + tiles + '</section>';
+                        if (validIds.length) {
+                            loadCounts(validIds, options.scope).then(function (counts) {
+                                gallery.counts = counts || new Map();
+                                if (active && active.key === key) {
+                                    active.counts = gallery.counts;
+                                    var current = active.items[active.index];
+                                    var bar = viewer && current ? viewer.querySelector('[data-fx-media-bar="' + String(current.id).replace(/"/g, '') + '"]') : null;
+                                    var stats = current && gallery.counts.get(String(current.id));
+                                    if (bar && stats) {
+                                        var button = bar.querySelector('[data-fx-media-action="like"]');
+                                        var count = bar.querySelector('[data-fx-media-count="likes"]');
+                                        if (count)
+                                            count.textContent = fmt(stats.likes || 0);
+                                        if (button) {
+                                            button.classList.toggle('active', !!stats.liked);
+                                            button.setAttribute('aria-pressed', stats.liked ? 'true' : 'false');
+                                        }
+                                    }
+                                }
+                            }).catch(function (error) {
+                                console.warn('Media reaction counts are temporarily unavailable; the collage remains available.', error && error.message ? error.message : error);
+                            });
+                        }
+                        return [2 /*return*/, markup];
                 }
             });
         });
@@ -378,8 +404,9 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
             return;
         opener = document.activeElement;
         active = {
+            key: String(key),
             items: gallery.items,
-            counts: gallery.counts,
+            counts: gallery.counts || new Map(),
             scope: gallery.scope,
             title: gallery.title,
             index: Math.max(0, Math.min(Number(index) || 0, gallery.items.length - 1))
