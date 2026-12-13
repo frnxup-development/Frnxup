@@ -95,7 +95,6 @@
       (action === 'like' || action === 'save' ? ' aria-pressed="' + (activeState ? 'true' : 'false') + '"' : '') +
       ' aria-label="' + label + (typeof count === 'number' ? ', ' + fmt(count) : '') + '">' +
       '<span class="fx-media-action-icon">' + mediaIcon(action === 'comment' ? 'comment' : action) + '</span>' +
-      '<span class="fx-media-action-label">' + label + '</span>' +
       (typeof count === 'number' ? '<b data-fx-media-count="' + (action === 'comment' ? 'comments' : action === 'like' ? 'likes' : action === 'save' ? 'saves' : 'shares') + '">' + fmt(count) + '</b>' : '') +
       '</button>';
   }
