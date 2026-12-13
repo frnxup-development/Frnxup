@@ -11,17 +11,17 @@
   var codeInput = byId('signup-email-code');
   var verifyButton = byId('signup-verify-email');
   var resendButton = byId('signup-resend-email');
-  var suggestions = byId('signup-location-suggestions');
-  var searchInput = byId('signup-location-search');
   var countrySelect = byId('signup-country-code');
+  var stateSelect = byId('signup-state');
+  var lgaSelect = byId('signup-lga');
+  var townSelect = byId('signup-town');
+  var locationCatalogue = null;
   var selectedPlace = null;
   var challengeId = null;
   var registrationTicket = null;
   var busy = false;
   var supabaseClient = null;
-  var settings = { member_minimum_age: 10, member_password_min_length: 12, member_terms_current_version: '2026-12-13-v1', member_terms_checksum: 'a0c620bbedb9198715f036e38477a23a4cc93012a183f1d1ab67fbdabefeab66', member_geocoding_public_key: '', member_require_verified_address: true, member_terms_required: true, member_require_phone_on_signup: false };
-  var geoTimer = null;
-  var geoRequest = 0;
+  var settings = { member_minimum_age: 10, member_password_min_length: 12, member_terms_current_version: '2026-12-13-v1', member_terms_checksum: 'a0c620bbedb9198715f036e38477a23a4cc93012a183f1d1ab67fbdabefeab66', member_terms_required: true, member_require_phone_on_signup: false };
   var lockedFields = [];
 
   function message(text, kind) {
@@ -59,7 +59,7 @@
   function loadSettings(client) {
     return client.from('site_settings').select('key,value').in('key', [
       'member_minimum_age', 'member_password_min_length', 'member_terms_current_version',
-      'member_geocoding_public_key', 'member_terms_checksum', 'member_require_verified_address', 'member_terms_required', 'member_require_phone_on_signup',
+      'member_terms_checksum', 'member_terms_required', 'member_require_phone_on_signup',
       'member_require_town_street', 'member_require_state_lga'
     ]).then(function (result) {
       if (result.error) throw result.error;
@@ -76,94 +76,117 @@
         // Frnxup signup terms remain mandatory by design; a legacy setting cannot bypass consent.
         byId('terms-accepted').required = true;
       }
-      var key = String(settings.member_geocoding_public_key || '').trim();
-      if (searchInput && !key) {
-        searchInput.disabled = true;
-        searchInput.placeholder = 'Address search is being configured by Frnxup';
-        var hint = byId('signup-location-help');
-        if (hint) hint.textContent = 'Worldwide address suggestions are not configured yet. A Frnxup administrator must add a restricted Geoapify API key in Admin → Member profile & signup settings.';
-      }
-      settings.geo_key = key;
       return settings;
     });
   }
-  function clearLocation() {
-    selectedPlace = null;
-    ['signup-state','signup-lga','signup-town','signup-street','signup-location-place-id','signup-location-formatted','signup-location-lat','signup-location-lon'].forEach(function (id) { if (byId(id)) byId(id).value = ''; });
-    if (suggestions) { suggestions.innerHTML = ''; suggestions.hidden = true; }
-    if (searchInput) searchInput.value = '';
+  function setSelectOptions(select, items, placeholder, allowOther) {
+    if (!select) return;
+    while (select.firstChild) select.removeChild(select.firstChild);
+    var first = document.createElement('option'); first.value = ''; first.textContent = placeholder; select.appendChild(first);
+    (items || []).forEach(function (item, index) {
+      var opt = document.createElement('option');
+      if (typeof item === 'string') { opt.value = 'ITEM:' + index; opt.textContent = item; opt.setAttribute('data-label', item); }
+      else { opt.value = item.code || ('ITEM:' + index); opt.textContent = item.name || item.label || item.code || 'Location'; opt.setAttribute('data-label', opt.textContent); }
+      select.appendChild(opt);
+    });
+    if (allowOther) { var other = document.createElement('option'); other.value = 'OTHER'; other.textContent = 'Not listed — enter manually'; select.appendChild(other); }
+    select.disabled = false;
   }
-  if (countrySelect) countrySelect.addEventListener('change', clearLocation);
-  function text(v) { return String(v == null ? '' : v).trim(); }
-  function safeText(v) { return text(v).slice(0, 180); }
-  function locationParts(feature) {
-    var p = feature && feature.properties || {};
-    var county = p.county || p.district || p.city_district || p.suburb || p.state_district || p.municipality || p.borough || p.administrative || p.region || '';
-    var town = p.city || p.town || p.village || p.municipality || p.locality || p.hamlet || p.suburb || '';
-    var street = p.street || p.address_line1 || '';
-    if (!p.street && p.address_line1 && /\d/.test(p.address_line1)) street = p.address_line1;
-    if (p.housenumber && p.street) street = p.housenumber + ' ' + p.street;
+  function findCountry() {
+    if (!locationCatalogue || !countrySelect) return null;
+    var code = String(countrySelect.value || '').toUpperCase();
+    for (var i = 0; i < locationCatalogue.countries.length; i++) if (locationCatalogue.countries[i].code === code) return locationCatalogue.countries[i];
+    return null;
+  }
+  function selectedOptionText(select) {
+    if (!select || select.selectedIndex < 0) return '';
+    var option = select.options[select.selectedIndex]; return option && option.getAttribute('data-label') || (option ? option.textContent : '');
+  }
+  function toggleManual(select, inputId) {
+    var input = byId(inputId); if (!input) return;
+    var manual = !!select && select.value === 'OTHER'; input.hidden = !manual; input.required = manual;
+    if (!manual) input.value = '';
+  }
+  function resetLocationHidden() {
+    ['signup-location-place-id','signup-location-formatted','signup-location-lat','signup-location-lon','signup-location-state-code','signup-location-lga-code','signup-location-town-code'].forEach(function (id) { if (byId(id)) byId(id).value = ''; });
+  }
+  function updateDistrictAndTown() {
+    var country = findCountry(), stateCode = stateSelect ? stateSelect.value : '', state = null;
+    if (country && stateCode && stateCode !== 'OTHER') {
+      for (var i = 0; i < country.states.length; i++) if (country.states[i].code === stateCode) { state = country.states[i]; break; }
+    }
+    var districts = state && state.districts ? state.districts : [];
+    setSelectOptions(lgaSelect, districts, 'Choose district / local government', true);
+    var cities = state && state.cities && state.cities.length ? state.cities : (country ? country.cities : []);
+    setSelectOptions(townSelect, cities, 'Choose town / city', true);
+    toggleManual(lgaSelect, 'signup-lga-other'); toggleManual(townSelect, 'signup-town-other');
+    if (lgaSelect && lgaSelect.options.length === 2) { lgaSelect.value = 'OTHER'; toggleManual(lgaSelect, 'signup-lga-other'); }
+    if (townSelect && townSelect.options.length === 2) { townSelect.value = 'OTHER'; toggleManual(townSelect, 'signup-town-other'); }
+    resetLocationHidden();
+  }
+  function updateStateOptions() {
+    var country = findCountry();
+    if (!country) {
+      setSelectOptions(stateSelect, [], 'Choose your country first', false);
+      setSelectOptions(lgaSelect, [], 'Choose state / region first', false);
+      setSelectOptions(townSelect, [], 'Choose state / region first', false);
+      if (stateSelect) stateSelect.disabled = true;
+      if (lgaSelect) lgaSelect.disabled = true;
+      if (townSelect) townSelect.disabled = true;
+      toggleManual(stateSelect, 'signup-state-other'); toggleManual(lgaSelect, 'signup-lga-other'); toggleManual(townSelect, 'signup-town-other');
+      resetLocationHidden(); return;
+    }
+    var stateRows = country.states || [];
+    setSelectOptions(stateSelect, stateRows, 'Choose state / province / region', true);
+    toggleManual(stateSelect, 'signup-state-other');
+    if (stateSelect && stateSelect.options.length === 2) { stateSelect.value = 'OTHER'; toggleManual(stateSelect, 'signup-state-other'); }
+    updateDistrictAndTown();
+  }
+  function loadLocationCatalogue() {
+    return new Promise(function (resolve, reject) {
+      var xhr = new XMLHttpRequest();
+      xhr.open('GET', '/Asset/data/frnxup-world-location-options.json?v=20261213-static-world-v1', true);
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 4) return;
+        if (xhr.status >= 200 && xhr.status < 300) {
+          try {
+            locationCatalogue = JSON.parse(xhr.responseText);
+            if (!locationCatalogue || !locationCatalogue.countries || !locationCatalogue.countries.length) throw new Error('The offline location catalogue is empty.');
+            updateStateOptions();
+            resolve(locationCatalogue);
+          } catch (e) { reject(e); }
+        } else reject(new Error('Frnxup could not load its built-in location list. Reload the signup page.'));
+      };
+      xhr.onerror = function () { reject(new Error('Frnxup could not load its built-in location list. Check your connection and reload.')); };
+      xhr.send(null);
+    });
+  }
+  if (countrySelect) countrySelect.addEventListener('change', updateStateOptions);
+  if (stateSelect) stateSelect.addEventListener('change', function () { toggleManual(stateSelect, 'signup-state-other'); updateDistrictAndTown(); });
+  if (lgaSelect) lgaSelect.addEventListener('change', function () { toggleManual(lgaSelect, 'signup-lga-other'); resetLocationHidden(); });
+  if (townSelect) townSelect.addEventListener('change', function () { toggleManual(townSelect, 'signup-town-other'); resetLocationHidden(); });
+  loadLocationCatalogue().then(function () { message('Built-in worldwide location dropdowns are ready. No location API key is required.', 'success'); }).catch(function (error) { message(error.message || 'Could not load the built-in location catalogue.', 'error'); });
+  function buildSelectedPlace() {
+    var country = findCountry(); if (!country) return null;
+    var stateCode = stateSelect ? stateSelect.value : '';
+    var districtCode = lgaSelect ? lgaSelect.value : '';
+    var townCode = townSelect ? townSelect.value : '';
+    var stateName = stateCode === 'OTHER' ? field('signup-state-other') : selectedOptionText(stateSelect);
+    var districtName = districtCode === 'OTHER' ? field('signup-lga-other') : selectedOptionText(lgaSelect);
+    var townName = townCode === 'OTHER' ? field('signup-town-other') : selectedOptionText(townSelect);
+    if (!stateName || !districtName || !townName || !stateCode || !districtCode || !townCode) return null;
+    var street = field('signup-street');
+    var formatted = [street, townName, districtName, stateName, country.name].filter(Boolean).join(', ');
     return {
-      country_code: String(p.country_code || '').toUpperCase(),
-      country: text(p.country),
-      state: text(p.state),
-      lga: text(county),
-      town: text(town),
-      street: text(street),
-      formatted: text(p.formatted),
-      place_id: text(p.place_id),
-      lat: p.lat == null ? '' : String(p.lat),
-      lon: p.lon == null ? '' : String(p.lon),
-      result_type: text(p.result_type)
+      country_code: country.code, country: country.name,
+      state: stateName, state_code: stateCode === 'OTHER' ? 'OTHER' : stateCode,
+      lga: districtName, lga_code: districtCode,
+      town: townName, town_code: townCode,
+      street: street, formatted: formatted,
+      place_id: [country.code, stateCode, districtCode, townCode].join('|'),
+      lat: '', lon: '', provider: 'frnxup-static-v1', verified: true
     };
   }
-  function renderSuggestions(features) {
-    if (!suggestions) return;
-    suggestions.innerHTML = '';
-    (features || []).slice(0, 8).forEach(function (feature, index) {
-      var parts = locationParts(feature);
-      if (!parts.street || !parts.place_id || parts.country_code !== String(countrySelect.value || '').toUpperCase()) return;
-      var button = document.createElement('button');
-      button.type = 'button'; button.className = 'fx-location-suggestion'; button.setAttribute('role', 'option');
-      button.textContent = parts.formatted || [parts.street, parts.town, parts.state, parts.country].filter(Boolean).join(', ');
-      button.addEventListener('click', function () {
-        selectedPlace = parts;
-        if (byId('signup-state')) byId('signup-state').value = parts.state;
-        if (byId('signup-lga')) byId('signup-lga').value = parts.lga;
-        if (byId('signup-town')) byId('signup-town').value = parts.town;
-        if (byId('signup-street')) byId('signup-street').value = parts.street;
-        if (byId('signup-location-place-id')) byId('signup-location-place-id').value = parts.place_id;
-        if (byId('signup-location-formatted')) byId('signup-location-formatted').value = parts.formatted;
-        if (byId('signup-location-lat')) byId('signup-location-lat').value = parts.lat;
-        if (byId('signup-location-lon')) byId('signup-location-lon').value = parts.lon;
-        if (searchInput) searchInput.value = parts.formatted;
-        suggestions.hidden = true;
-        message('Location selected: ' + parts.formatted + '. Your address is private by default.', 'success');
-      });
-      suggestions.appendChild(button);
-    });
-    suggestions.hidden = !suggestions.children.length;
-    if (!suggestions.children.length) message('No complete street-level result was found. Try a nearby street or a more specific address.', 'info');
-  }
-  if (searchInput) searchInput.addEventListener('input', function () {
-    var query = searchInput.value.trim();
-    selectedPlace = null;
-    ['signup-state','signup-lga','signup-town','signup-street','signup-location-place-id','signup-location-formatted','signup-location-lat','signup-location-lon'].forEach(function (id) { if (byId(id)) byId(id).value = ''; });
-    if (suggestions) { suggestions.innerHTML = ''; suggestions.hidden = true; }
-    if (geoTimer) window.clearTimeout(geoTimer);
-    if (query.length < 4 || !settings.geo_key || !countrySelect.value) return;
-    geoTimer = window.setTimeout(function () {
-      var requestId = ++geoRequest;
-      var url = 'https://api.geoapify.com/v1/geocode/autocomplete?text=' + encodeURIComponent(query) + '&type=street&format=json&limit=8&lang=en&filter=countrycode:' + encodeURIComponent(countrySelect.value.toLowerCase()) + '&apiKey=' + encodeURIComponent(settings.geo_key);
-      fetch(url, { method: 'GET', credentials: 'omit' }).then(function (response) {
-        if (!response.ok) throw new Error('The address suggestion service is temporarily unavailable.');
-        return response.json();
-      }).then(function (body) {
-        if (requestId !== geoRequest) return;
-        renderSuggestions(body.results || (body.features || []).map(function (f) { return { properties: f.properties, geometry: f.geometry }; }));
-      }).catch(function (error) { if (requestId === geoRequest) message(error.message || 'Could not search addresses. Try again.', 'error'); });
-    }, 450);
-  });
   function ageAllowed(dob, minimum) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(dob)) return false;
     var d = new Date(dob + 'T00:00:00Z');
@@ -194,9 +217,10 @@
     if (!/^[a-z0-9_]{3,24}$/.test(username)) throw new Error('Username must contain 3–24 letters, numbers or underscores.');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 254) throw new Error('Enter a valid email address.');
     if (email !== email2) throw new Error('The email addresses do not match. Check for typing mistakes.');
-    if (!countryCode || !selectedPlace) throw new Error('Choose your country, search for your address and select one of the suggestions.');
-    if (selectedPlace.country_code !== countryCode) throw new Error('The selected address does not match the country you chose.');
-    if (!selectedPlace.state || !selectedPlace.lga || !selectedPlace.town || !selectedPlace.street) throw new Error('Select an address that includes a state/region, district, town/city and street.');
+    if (!locationCatalogue) throw new Error('Frnxup is still loading the built-in location options. Please try again in a moment.');
+    var selectedPlace = buildSelectedPlace();
+    if (!countryCode || !selectedPlace) throw new Error('Choose your country, state/region, district and town/city from the dropdowns.');
+    if (selectedPlace.country_code !== countryCode) throw new Error('The selected location does not match the country you chose.');
     if (settings.member_require_phone_on_signup === true && !phone) throw new Error('A phone number is currently required by Frnxup registration settings.');
     if (phone && !/^\+[1-9]\d{7,14}$/.test(phone)) throw new Error('Enter your phone in international format, or leave it blank to add it later.');
     if (!passwordStrength(password)) throw new Error('Use at least ' + settings.member_password_min_length + ' characters, including uppercase, lowercase, a number and a symbol.');
@@ -209,7 +233,8 @@
       country_code: countryCode, country_name: countrySelect.options[countrySelect.selectedIndex].text,
       state: selectedPlace.state, local_government_area: selectedPlace.lga, town: selectedPlace.town,
       street: selectedPlace.street, address_formatted: selectedPlace.formatted, location_place_id: selectedPlace.place_id,
-      location_lat: selectedPlace.lat, location_lon: selectedPlace.lon, location_provider: 'geoapify', location_verified: true,
+      state_code: selectedPlace.state_code, local_government_code: selectedPlace.lga_code, town_code: selectedPlace.town_code,
+      location_lat: '', location_lon: '', location_provider: 'frnxup-static-v1', location_verified: true,
       phone_e164: phone || null, terms_accepted: true, terms_version: String(settings.member_terms_current_version || '2026-12-13-v1'), terms_checksum: String(settings.member_terms_checksum || 'a0c620bbedb9198715f036e38477a23a4cc93012a183f1d1ab67fbdabefeab66').toLowerCase(),
       password: password, confirm_password: password2
     };
@@ -222,7 +247,6 @@
       if (node.type === 'hidden') return;
       node.disabled = !!locked;
     });
-    if (searchInput) searchInput.disabled = !!locked || !settings.geo_key;
   }
   function invoke(client, name, body) {
     return client.functions.invoke(name, { body: body }).then(function (result) {
@@ -243,6 +267,9 @@
     busy = true; setButton(submit, false, 'Sending verification code…'); message('Checking your details and sending a secure email code…', 'info');
     safeClient().then(loadSettings).then(function (loaded) {
       settings = loaded;
+      if (!locationCatalogue) return loadLocationCatalogue().then(function () { return settings; });
+      return settings;
+    }).then(function () {
       data = validate();
       data.terms_version = String(settings.member_terms_current_version || '2026-12-13-v1');
       data.terms_checksum = String(settings.member_terms_checksum || 'a0c620bbedb9198715f036e38477a23a4cc93012a183f1d1ab67fbdabefeab66').toLowerCase();
@@ -299,7 +326,7 @@
   });
   var pass = byId('new-password');
   if (pass) pass.addEventListener('input', function () { passwordStrength(pass.value); });
-  safeClient().then(loadSettings).then(function () { message('Complete your details, choose a verified worldwide address suggestion, accept Frnxup’s Terms, then verify your email before the account is created.', 'info'); }).catch(function (e) {
+  safeClient().then(loadSettings).then(function () { return locationCatalogue ? locationCatalogue : loadLocationCatalogue(); }).then(function () { message('Complete your details, choose your country and location from Frnxup’s built-in dropdowns, accept the Terms, then verify your email. Street details are optional.', 'info'); }).catch(function (e) {
     message(e.message || 'Registration settings could not be loaded. Check your connection and retry.', 'error');
   });
 })();
