@@ -17,28 +17,22 @@ async function blocked(admin:any,type:string,value:string){const hash=await sha2
 async function checkExistingEmail(admin:any,email:string){const {data,error}=await admin.rpc("frnxup_signup_identity_exists",{p_email:email,p_phone:"__frnxup_email_only_signup__"});if(error)throw error;return !!data;}
 async function checkUsername(admin:any,username:string){const {data,error}=await admin.from("profiles").select("id").eq("username",username).maybeSingle();if(error)throw error;return !!data;}
 
-function normLocation(value:string){return String(value||"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();}
-function firstText(p:any,keys:string[]){for(const key of keys){const v=p?.[key];if(typeof v==="string"&&v.trim())return v.trim();}return "";}
-async function verifyGeoapifyPlace(placeId:string,countryCode:string,submitted:any){
-  const apiKey=Deno.env.get("GEOAPIFY_API_KEY")||"";
-  if(!apiKey)throw new Error("Worldwide address verification is not configured. Frnxup Admin must set GEOAPIFY_API_KEY in Supabase Edge Function secrets.");
-  const url=new URL("https://api.geoapify.com/v2/place-details");url.searchParams.set("id",placeId);url.searchParams.set("apiKey",apiKey);url.searchParams.set("lang","en");
-  const response=await fetch(url.toString(),{headers:{"Accept":"application/json"},signal:AbortSignal.timeout(9000)});
-  if(!response.ok){console.error("Geoapify place verification failed",response.status);throw new Error("Frnxup could not verify the selected address. Choose the suggestion again or try later.");}
-  const payload=await response.json();const feature=(payload?.features||[]).find((x:any)=>x?.properties?.feature_type==="details")||(payload?.features||[])[0];const p=feature?.properties||{};
-  if(!feature||!p.place_id||String(p.place_id)!==placeId)throw new Error("The selected address could not be verified. Choose an address suggestion again.");
-  const actualCountry=String(p.country_code||"").toUpperCase();
-  const actualState=firstText(p,["state"]);
-  const actualLga=firstText(p,["county","district","city_district","suburb","state_district","municipality"]);
-  const actualTown=firstText(p,["city","town","village","municipality","locality","suburb"]);
-  const streetName=firstText(p,["street","address_line1"]);
-  const actualStreet=p.housenumber&&p.street?String(p.housenumber)+" "+String(p.street):streetName;
-  if(actualCountry!==countryCode)throw new Error("The selected address does not belong to the country you selected.");
-  if(!actualState||!actualTown||!actualStreet)throw new Error("Choose a street-level address containing a state/region, town/city and street.");
-  const same=(a:string,b:string)=>!a||!b||normLocation(a)===normLocation(b)||normLocation(a).includes(normLocation(b))||normLocation(b).includes(normLocation(a));
-  if(!same(String(submitted.state||""),actualState)||!same(String(submitted.town||""),actualTown)||!same(String(submitted.street||""),actualStreet))throw new Error("The selected address details do not match the verified location. Choose the address suggestion again.");
-  if(actualLga&&submitted.local_government_area&&!same(String(submitted.local_government_area),actualLga))throw new Error("The selected district/local government does not match the verified address. Choose another suggestion.");
-  return {country_code:actualCountry,country_name:firstText(p,["country"])||String(submitted.country_name||""),state:actualState,local_government_area:actualLga||String(submitted.local_government_area||""),town:actualTown,street:actualStreet,address_formatted:firstText(p,["formatted"])||String(submitted.address_formatted||""),location_lat:p.lat==null?String(submitted.location_lat||""):String(p.lat),location_lon:p.lon==null?String(submitted.location_lon||""):String(p.lon),location_provider:"geoapify",location_place_id:String(p.place_id),location_verified:true};
+async function validateStaticLocation(admin:any,countryCode:string,stateCode:string,districtCode:string,townCode:string){
+  const {data:country,error:countryError}=await admin.from("frnxup_location_catalog").select("item_code").eq("country_code",countryCode).eq("level","country").eq("parent_code","WORLD").eq("item_code",countryCode).maybeSingle();
+  if(countryError)throw countryError;
+  if(!country)throw new Error("Choose a country from Frnxup's built-in list.");
+  if(stateCode!=="OTHER"){
+    const {data:state,error}=await admin.from("frnxup_location_catalog").select("item_code").eq("country_code",countryCode).eq("level","state").eq("parent_code",countryCode).eq("item_code",stateCode).maybeSingle();
+    if(error)throw error;if(!state)throw new Error("The selected state/region is not in Frnxup's offline catalogue.");
+  }
+  if(districtCode!=="OTHER"){
+    const {data:district,error}=await admin.from("frnxup_location_catalog").select("item_code").eq("country_code",countryCode).eq("level","district").eq("parent_code",stateCode).eq("item_code",districtCode).maybeSingle();
+    if(error)throw error;if(!district)throw new Error("The selected district/local government is not in Frnxup's offline catalogue.");
+  }
+  if(townCode!=="OTHER"){
+    const {data:town,error}=await admin.from("frnxup_location_catalog").select("item_code").eq("country_code",countryCode).eq("level","city").in("parent_code",[stateCode,countryCode]).eq("item_code",townCode).maybeSingle();
+    if(error)throw error;if(!town)throw new Error("The selected town/city is not in Frnxup's offline catalogue.");
+  }
 }
 function clientIp(req:Request){return req.headers.get("cf-connecting-ip")||req.headers.get("x-forwarded-for")?.split(",")[0]?.trim()||"unknown";}
 async function countSince(admin:any,column:string,value:string,since:string){const {count,error}=await admin.from("frnxup_secure_signup_challenges").select("id",{count:"exact",head:true}).eq(column,value).gte("created_at",since);if(error)throw error;return count||0;}
@@ -55,21 +49,28 @@ Deno.serve(async(req)=>{
     const first=clean(body?.first_name,80),surname=clean(body?.surname,80),other=clean(body?.other_name,80);
     const dob=clean(body?.birth_date,10),countryCode=clean(body?.country_code,2).toUpperCase(),countryName=clean(body?.country_name,100);
     const state=clean(body?.state,100),lga=clean(body?.local_government_area,120),town=clean(body?.town,120),street=clean(body?.street,180);
-    const formatted=clean(body?.address_formatted,300),placeId=clean(body?.location_place_id,200),provider=clean(body?.location_provider,30);
+    const formatted=clean(body?.address_formatted,500),placeId=clean(body?.location_place_id,500),provider=clean(body?.location_provider,40);
+    const stateCode=clean(body?.state_code,20),districtCode=clean(body?.local_government_code,80),townCode=clean(body?.town_code,80);
     const phone=clean(body?.phone_e164,18),termsVersion=clean(body?.terms_version,80);
     if(!validEmail(email)||email!==emailConfirmation)return json({error:"Enter a valid email address and confirm it exactly."},400);
     if(!/^[a-z0-9_]{3,24}$/.test(username))return json({error:"Choose a username containing 3–24 letters, numbers or underscores."},400);
     if(!first||!surname)return json({error:"First name and surname are required."},400);
     if(!/^[A-Z]{2}$/.test(countryCode)||!countryName)return json({error:"Choose a valid country."},400);
-    if(!state||!lga||!town||!street)return json({error:"Select a complete address suggestion containing state/region, district, town and street."},400);
-    if(!placeId||provider!=="geoapify"||body?.location_verified!==true||!formatted)return json({error:"Choose an address from the Frnxup location suggestions. Do not type an unverified address."},400);
-    const trustedLocation=await verifyGeoapifyPlace(placeId,countryCode,{country_name:countryName,state,local_government_area:lga,town,street,address_formatted:formatted,location_lat:body?.location_lat,location_lon:body?.location_lon});
+    if(!state||!lga||!town)return json({error:"Choose your state/region, district/local government and town/city."},400);
+    if(!placeId||provider!=="frnxup-static-v1"||body?.location_verified!==true||!stateCode||!districtCode||!townCode)return json({error:"Choose your location from Frnxup's built-in dropdowns. No external location API is used."},400);
+    if(stateCode!=="OTHER"&&!stateCode.startsWith(countryCode+"-"))return json({error:"The selected state/region does not belong to the chosen country."},400);
+    if(stateCode==="OTHER"&&state.length<2)return json({error:"Enter your state/region."},400);
+    if(districtCode==="OTHER"&&lga.length<2)return json({error:"Enter your local government/district."},400);
+    if(townCode==="OTHER"&&town.length<2)return json({error:"Enter your town/city."},400);
+    if(placeId!==[countryCode,stateCode,districtCode,townCode].join("|"))return json({error:"Your selected location details do not match. Choose the dropdowns again."},400);
+    const trustedLocation={country_code:countryCode,country_name:countryName,state,local_government_area:lga,town,street,address_formatted:formatted||[street,town,lga,state,countryName].filter(Boolean).join(", "),location_lat:"",location_lon:"",location_provider:"frnxup-static-v1",location_place_id:placeId,state_code:stateCode,local_government_code:districtCode,town_code:townCode,location_verified:true};
     if(!validAge(dob,10))return json({error:"You must be older than 10 years. Enter a valid date of birth."},400);
     if(phone&&!/^\+[1-9]\d{7,14}$/.test(phone))return json({error:"Enter your optional phone in international format, or leave it blank."},400);
     if(body?.terms_accepted!==true||!termsVersion)return json({error:"Accept the current Frnxup Terms and Conditions before continuing."},400);
     const admin=adminClient();
+    await validateStaticLocation(admin,countryCode,stateCode,districtCode,townCode);
     if(!await registrationEnabled(admin))return json({error:"New Frnxup registrations are temporarily unavailable."},403);
-    const settings=await getSettings(admin,["member_minimum_age","member_terms_current_version","member_terms_checksum","member_require_phone_on_signup","member_require_state_lga","member_require_town_street","member_require_verified_address"]);
+    const settings=await getSettings(admin,["member_minimum_age","member_terms_current_version","member_terms_checksum","member_require_phone_on_signup","member_require_state_lga","member_require_town_street"]);
     const minimum=Math.max(10,Math.min(99,Number(settings.member_minimum_age||10)));
     if(!validAge(dob,minimum))return json({error:`You must be older than ${minimum} years to join Frnxup.`},400);
     if(settings.member_terms_current_version&&termsVersion!==String(settings.member_terms_current_version))return json({error:"Frnxup's Terms and Conditions have been updated. Reload this page and accept the current version."},409);
@@ -78,8 +79,7 @@ Deno.serve(async(req)=>{
     if(!/^[a-f0-9]{64}$/.test(expectedTermsChecksum)||submittedTermsChecksum!==expectedTermsChecksum)return json({error:"The Frnxup legal documents have changed. Reload this page and accept the current Terms and Conditions."},409);
     if(settings.member_require_phone_on_signup===true&&!phone)return json({error:"A phone number is required by the current Frnxup registration settings."},400);
     if(settings.member_require_state_lga!==false&&(!state||!lga))return json({error:"State and local government/district are required."},400);
-    if(settings.member_require_town_street!==false&&(!town||!street))return json({error:"Town and street are required."},400);
-    if(settings.member_require_verified_address!==false&&(!placeId||provider!=="geoapify"||body?.location_verified!==true))return json({error:"Select a verified location suggestion."},400);
+    if(settings.member_require_town_street!==false&&!town)return json({error:"Town or city is required."},400);
     if(await blocked(admin,"email",email)||await blocked(admin,"username",username))return json({error:"These registration details cannot be used to create a Frnxup account. Contact frnxup@gmail.com for assistance."},403);
     if(await checkExistingEmail(admin,email))return json({error:"An account may already exist with this email. Try logging in or use Forgot password."},409);
     if(await checkUsername(admin,username))return json({error:"That username is already taken. Choose another username."},409);
@@ -96,7 +96,7 @@ Deno.serve(async(req)=>{
     const code=randomDigits(),id=crypto.randomUUID();
     const registrationData={
       username,first_name:first,surname,other_name:other,birth_date:dob,country_code:trustedLocation.country_code,country_name:trustedLocation.country_name,
-      state:trustedLocation.state,local_government_area:trustedLocation.local_government_area,town:trustedLocation.town,street:trustedLocation.street,address_formatted:trustedLocation.address_formatted,location_provider:trustedLocation.location_provider,location_place_id:trustedLocation.location_place_id,
+      state:trustedLocation.state,local_government_area:trustedLocation.local_government_area,town:trustedLocation.town,street:trustedLocation.street,address_formatted:trustedLocation.address_formatted,location_provider:trustedLocation.location_provider,location_place_id:trustedLocation.location_place_id,state_code:trustedLocation.state_code,local_government_code:trustedLocation.local_government_code,town_code:trustedLocation.town_code,
       location_lat:trustedLocation.location_lat,location_lon:trustedLocation.location_lon,location_verified:true,contact_phone:phone||"",
       terms_accepted:true,terms_version:termsVersion,terms_accepted_at:now,terms_checksum:clean(body?.terms_checksum,128)
     };
