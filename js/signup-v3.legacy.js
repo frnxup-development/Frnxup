@@ -188,18 +188,19 @@
           resolve(locationCatalogue);
         } catch (e) { reject(e); }
       }
-      if (window.FRNXUP_WORLD_LOCATION_OPTIONS) { acceptCatalogue(window.FRNXUP_WORLD_LOCATION_OPTIONS); return; }
-      var xhr = new XMLHttpRequest();
-      xhr.open('GET', '/Asset/data/frnxup-world-location-options.json?v=20261214-offline-location-fix-v2', true);
-      xhr.onreadystatechange = function () {
-        if (xhr.readyState !== 4) return;
-        if (xhr.status >= 200 && xhr.status < 300) {
-          try { acceptCatalogue(JSON.parse(xhr.responseText)); }
-          catch (e) { reject(e); }
-        } else reject(new Error('Frnxup could not load its built-in location list. Reload the signup page.'));
+      if (window.FRNXUP_WORLD_LOCATION_OPTIONS && window.FRNXUP_WORLD_LOCATION_OPTIONS.countries && window.FRNXUP_WORLD_LOCATION_OPTIONS.countries.length) { acceptCatalogue(window.FRNXUP_WORLD_LOCATION_OPTIONS); return; }
+      // Load from /js/, a directory already used by the core Frnxup application scripts.
+      // This avoids the case-sensitive /Asset/data static-asset route that failed on some deployments.
+      var script = document.createElement('script');
+      script.src = '/js/frnxup-world-location-options.legacy.js?v=20261214-location-loader-v4';
+      script.async = true;
+      script.onload = function () {
+        var data = window.FRNXUP_WORLD_LOCATION_OPTIONS || null;
+        if (data && data.countries && data.countries.length) acceptCatalogue(data);
+        else reject(new Error('The Frnxup location catalogue loaded but contains no countries.'));
       };
-      xhr.onerror = function () { reject(new Error('Frnxup could not load its built-in location list. Check your connection and reload.')); };
-      xhr.send(null);
+      script.onerror = function () { reject(new Error('Frnxup could not load /js/frnxup-world-location-options.legacy.js. Upload this file to the website /js/ folder.')); };
+      (document.head || document.getElementsByTagName('head')[0] || document.body).appendChild(script);
     });
   }
   if (countrySelect) countrySelect.addEventListener('change', updateStateOptions);

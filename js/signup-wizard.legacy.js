@@ -144,7 +144,7 @@
   if (STEP === 'personal' || STEP === 'account') restoreInputs(draft);
   if (STEP === 'location') {
     function initLocation() {
-      if (!catalogue) { setLocationStatus('Frnxup location data could not load. Reload this page and try again.', 'error'); return; }
+      if (!catalogue || !catalogue.countries || !catalogue.countries.length) { setLocationStatus('Frnxup could not initialise its built-in location list. Reload the page and confirm the location catalogue file is deployed in /js/.', 'error'); return; }
       fill(country, catalogue.countries || [], 'Choose your country', false);
       if (draft.country_code) { country.value = draft.country_code; updateStates(); }
       if (draft.state_code) { state.value = draft.state_code; manual('signup-state','signup-state-other'); if ($('signup-state-other')) $('signup-state-other').value = draft.state_manual || ''; updateDistrictTown(); }
@@ -159,7 +159,23 @@
       district.addEventListener('change', function () { manual('signup-lga','signup-lga-other'); });
       town.addEventListener('change', function () { manual('signup-town','signup-town-other'); });
     }
-    initLocation();
+    function ensureLocationCatalogue(done) {
+      if (catalogue && catalogue.countries && catalogue.countries.length) { done(null); return; }
+      var script = document.createElement('script');
+      script.src = '/js/frnxup-world-location-options.legacy.js?v=20261214-location-loader-v4';
+      script.async = true;
+      script.onload = function () {
+        catalogue = window.FRNXUP_WORLD_LOCATION_OPTIONS || null;
+        if (catalogue && catalogue.countries && catalogue.countries.length) done(null);
+        else done(new Error('The location catalogue script loaded, but its country list was empty.'));
+      };
+      script.onerror = function () { done(new Error('Could not load /js/frnxup-world-location-options.legacy.js. Upload that exact file to the website /js/ folder.')); };
+      (document.head || document.getElementsByTagName('head')[0] || document.body).appendChild(script);
+    }
+    ensureLocationCatalogue(function (error) {
+      if (error) { setLocationStatus(error.message, 'error'); return; }
+      initLocation();
+    });
   }
   if (STEP === 'terms') { if (draft.terms_accepted && $('terms-accepted')) $('terms-accepted').checked = true; }
   if (STEP === 'community') { if (draft.community_accepted && $('community-accepted')) $('community-accepted').checked = true; }
