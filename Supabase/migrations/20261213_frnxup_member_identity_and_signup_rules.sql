@@ -204,8 +204,8 @@ begin
   insert into public.frnxup_user_preferences(user_id,country_code,updated_at)
   values(new.id,v_country_code,now()) on conflict(user_id) do update set country_code=excluded.country_code,updated_at=now();
   insert into public.frnxup_private_birthday(user_id,birth_date,visibility,dm_enabled,friend_notifications_enabled,timezone,updated_at)
-  values(new.id,v_dob,'friends',true,true,'Africa/Lagos',now())
-  on conflict(user_id) do update set birth_date=excluded.birth_date,visibility='friends',dm_enabled=true,friend_notifications_enabled=true,updated_at=now();
+  values(new.id,v_dob,'private',true,true,'Africa/Lagos',now())
+  on conflict(user_id) do update set birth_date=excluded.birth_date,visibility='private',dm_enabled=true,friend_notifications_enabled=true,updated_at=now();
   return new;
 end $$;
 drop trigger if exists z_frnxup_seed_member_identity on public.profiles;
