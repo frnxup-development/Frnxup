@@ -196,14 +196,14 @@
       const files=[...$('#listing-photos').files], message=$('#market-sell-message'), button=$('#market-publish');
       const title=$('#listing-title').value.trim(), description=$('#listing-description').value.trim();
       const price=Number($('#listing-price').value), locationName=$('#listing-location').value.trim();
-      const latitude=Number($('#listing-latitude').value), longitude=Number($('#listing-longitude').value);
+      const latitude=$('#listing-latitude').value?Number($('#listing-latitude').value):null, longitude=$('#listing-longitude').value?Number($('#listing-longitude').value):null;
       const failValidation=text=>{message.textContent=text;message.dataset.kind='error';};
       if(title.length<4||title.length>120){failValidation('Item title must contain between 4 and 120 characters.');return}
       if(description.length<10||description.length>5000){failValidation('Description must contain between 10 and 5,000 characters.');return}
       if(!Number.isFinite(price)||price<=0){failValidation('Enter a valid price greater than zero.');return}
       if(files.length<2||files.length>10){failValidation('Please select at least 2 and no more than 10 item photographs.');return}
       if(files.some(file=>!file.type.startsWith('image/')||file.size>15*1024*1024)){failValidation('Use JPG, PNG, WEBP or GIF images, each no larger than 15 MB.');return}
-      if(!Number.isFinite(latitude)||!Number.isFinite(longitude)||!locationName){failValidation('Choose the item location on the English-language map before publishing.');return}
+      if(!locationName||!$('#market-location-country-code').value||!$('#market-location-state-name').value||!$('#market-location-district-name').value||!$('#market-location-town-name').value){failValidation('Choose the country, state or region, district and town from the location dropdowns before publishing.');return}
       if(!FX.enabled('market_enabled')){failValidation('Frnxup-Market is temporarily disabled by administrators.');return}
       if(!FX.enabled('uploads_enabled')){failValidation('Marketplace photo uploads are currently disabled by administrators. Please contact the Frnxup team.');return}
 
@@ -213,7 +213,7 @@
       try{
         const {data:listing,error}=await FX.client.from('market_listings').insert({
           seller_id:user.id,title,description,category:$('#listing-category').value,price,
-          condition:$('#listing-condition').value,location_name:locationName,latitude,longitude,status:'draft'
+          condition:$('#listing-condition').value,location_name:locationName,country_code:$('#market-location-country-code').value||null,country_name:$('#market-location-country-name').value||null,state_code:$('#market-location-state-code').value||null,state_region:$('#market-location-state-name').value||null,district_code:$('#market-location-district-code').value||null,district_area:$('#market-location-district-name').value||null,town_code:$('#market-location-town-code').value||null,town_city:$('#market-location-town-name').value||null,street_address:$('#market-location-street-value').value||null,latitude,longitude,status:'draft'
         }).select('id').single();
         if(error)throw error;listingId=listing.id;
         for(let i=0;i<files.length;i++){

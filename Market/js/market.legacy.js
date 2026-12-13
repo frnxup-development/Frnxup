@@ -650,7 +650,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                         files = __spreadArray([], __read($('#listing-photos').files), false), message = $('#market-sell-message'), button = $('#market-publish');
                                         title = $('#listing-title').value.trim(), description = $('#listing-description').value.trim();
                                         price = Number($('#listing-price').value), locationName = $('#listing-location').value.trim();
-                                        latitude = Number($('#listing-latitude').value), longitude = Number($('#listing-longitude').value);
+                                        latitude = $('#listing-latitude').value ? Number($('#listing-latitude').value) : null, longitude = $('#listing-longitude').value ? Number($('#listing-longitude').value) : null;
                                         failValidation = function (text) { message.textContent = text; message.dataset.kind = 'error'; };
                                         if (title.length < 4 || title.length > 120) {
                                             failValidation('Item title must contain between 4 and 120 characters.');
@@ -672,8 +672,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                             failValidation('Use JPG, PNG, WEBP or GIF images, each no larger than 15 MB.');
                                             return [2 /*return*/];
                                         }
-                                        if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || !locationName) {
-                                            failValidation('Choose the item location on the English-language map before publishing.');
+                                        if (!locationName || !$('#market-location-country-code').value || !$('#market-location-state-name').value || !$('#market-location-district-name').value || !$('#market-location-town-name').value) {
+                                            failValidation('Choose the country, state or region, district and town from the location dropdowns before publishing.');
                                             return [2 /*return*/];
                                         }
                                         if (!FX.enabled('market_enabled')) {
@@ -699,9 +699,12 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                                 category: $('#listing-category').value,
                                                 price: price,
                                                 condition: $('#listing-condition').value, location_name: locationName,
-                                                latitude: latitude,
-                                                longitude: longitude,
-                                                status: 'draft'
+                                                country_code: $('#market-location-country-code').value || null, country_name: $('#market-location-country-name').value || null,
+                                                state_code: $('#market-location-state-code').value || null, state_region: $('#market-location-state-name').value || null,
+                                                district_code: $('#market-location-district-code').value || null, district_area: $('#market-location-district-name').value || null,
+                                                town_code: $('#market-location-town-code').value || null, town_city: $('#market-location-town-name').value || null,
+                                                street_address: $('#market-location-street-value').value || null,
+                                                latitude: latitude, longitude: longitude, status: 'draft'
                                             }).select('id').single()];
                                     case 2:
                                         _a = _c.sent(), listing = _a.data, error = _a.error;
