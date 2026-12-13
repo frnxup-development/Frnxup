@@ -1811,3 +1811,56 @@ body.fx-media-viewer-open { overflow: hidden !important; }
   .fx-media-vertical-reaction .fx-media-action-icon,
   .fx-media-vertical-reaction .fx-media-icon { width: 16px !important; height: 16px !important; }
 }
+
+/* ICON-ONLY MEDIA ACTIONS — keep the count inside each lavender action pill. */
+.fx-media-actions .fx-media-action {
+  border-radius: 999px !important;
+  min-height: 40px !important;
+  gap: 6px !important;
+}
+.fx-media-actions .fx-media-action-label {
+  display: none !important;
+}
+.fx-media-actions .fx-media-action b {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 22px !important;
+  height: 22px !important;
+  padding: 0 6px !important;
+  border-radius: 999px !important;
+  background: #EEE4FA !important;
+  color: #64249E !important;
+  line-height: 1 !important;
+  font-size: 11px !important;
+  font-weight: 850 !important;
+  font-variant-numeric: tabular-nums !important;
+}
+.fx-media-actions .fx-media-action.active {
+  border-color: #D5BDEB !important;
+  background: #F0E7FA !important;
+  color: #55208B !important;
+}
+.fx-media-actions .fx-media-action:focus-visible {
+  outline: 2px solid #A77AC8 !important;
+  outline-offset: 2px !important;
+}
+.fx-media-vertical-reaction .fx-media-action {
+  border-radius: 999px !important;
+  background: #2D2237 !important;
+}
+.fx-media-vertical-reaction .fx-media-action b {
+  background: #493653 !important;
+  color: #F1E7F7 !important;
+}
+.fx-media-vertical-reaction .fx-media-action.active b {
+  background: #72528B !important;
+  color: #FFFFFF !important;
+}
+@media (max-width: 420px) {
+  .fx-media-actions .fx-media-action { gap: 4px !important; min-height: 38px !important; }
+  .fx-media-actions .fx-media-action-icon,
+  .fx-media-actions .fx-media-icon { width: 18px !important; height: 18px !important; }
+  .fx-media-actions .fx-media-action b { min-width: 20px !important; height: 20px !important; padding: 0 5px !important; }
+}
+
