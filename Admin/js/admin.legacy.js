@@ -113,7 +113,7 @@ var __values = (this && this.__values) || function(o) {
                         FX.adminRole = access.role;
                         if (view === 'admins' && access.role !== 'owner')
                             throw new Error('Only the platform owner can manage administrator roles.');
-                        if (['ads', 'members', 'settings', 'payments', 'market-boosts', 'audit', 'appeals', 'verification', 'edu-afrika', 'events', 'posts-interactions-flow'].includes(view) && !['owner', 'admin'].includes(access.role))
+                        if (['ads', 'members', 'member-profile-settings', 'settings', 'payments', 'market-boosts', 'audit', 'appeals', 'verification', 'edu-afrika', 'events', 'posts-interactions-flow'].includes(view) && !['owner', 'admin'].includes(access.role))
                             throw new Error('This administrator page is restricted to admins and the owner.');
                         return [2 /*return*/];
                 }
@@ -127,7 +127,7 @@ var __values = (this && this.__values) || function(o) {
             return;
         var pages = [
             ['index.html', '▦ Overview', 'DASHBOARD'], ['control-room.html', '⌘ Action control room', 'DASHBOARD'], ['edu-afrika.html', '🎓 EDU-AFRIKA Exam Automation Room', 'LEARNING & EXAMINATIONS'],
-            ['members.html', '♙ Members', 'PEOPLE & ACCESS'], ['admins.html', '♜ Administrators', 'PEOPLE & ACCESS'], ['staff-management.html', '＋ Add staff / manage roles', 'PEOPLE & ACCESS'],
+            ['members.html', '♙ Members', 'PEOPLE & ACCESS'], ['member-profile-settings.html', '♙ Member profile & signup rules', 'PEOPLE & ACCESS'], ['admins.html', '♜ Administrators', 'PEOPLE & ACCESS'], ['staff-management.html', '＋ Add staff / manage roles', 'PEOPLE & ACCESS'],
             ['content.html', '▤ Posts', 'MODERATION'], ['comments.html', '▧ Comments', 'MODERATION'], ['posts-interactions-flow.html', '▣ Posts Interactions Flow', 'MODERATION'], ['music-library.html', '♫ Music Library', 'CONTENT & LICENSING'], ['reports.html', '⚑ Reports', 'MODERATION'], ['verification.html', '✓ Verification', 'MODERATION'], ['appeals.html', '↗ Appeals', 'MODERATION'],
             ['groups.html', '◉ Groups & chats', 'COMMUNITY'], ['rooms.html', '# Rooms', 'COMMUNITY'], ['pages.html', '▣ Frnxup Pages', 'COMMUNITY'],
             ['ads.html', '📣 Frnxup Ads', 'MARKET & FINANCE'], ['market.html', '🛍 Market listings', 'MARKET & FINANCE'], ['market-reports.html', '⚑ Market reports', 'MARKET & FINANCE'], ['market-boosts.html', '🚀 Market boosts', 'MARKET & FINANCE'], ['payments.html', '₦ Payments', 'MARKET & FINANCE'],
@@ -154,8 +154,8 @@ var __values = (this && this.__values) || function(o) {
         }
         var role = FX.adminRole || 'guest';
         var ownerOnly = new Set(['admins.html', 'staff-management.html', 'settings.html']);
-        var adminOnly = new Set(['ads.html', 'members.html', 'verification.html', 'appeals.html', 'market-boosts.html', 'payments.html', 'audit-logs.html', 'edu-afrika.html', 'events.html', 'posts-interactions-flow.html','music-library.html']);
-        var moderatorHidden = new Set(['members.html', 'admins.html', 'verification.html', 'appeals.html', 'audit-logs.html', 'market-boosts.html', 'payments.html', 'settings.html', 'events.html', 'posts-interactions-flow.html','music-library.html']);
+        var adminOnly = new Set(['ads.html', 'members.html', 'member-profile-settings.html', 'verification.html', 'appeals.html', 'market-boosts.html', 'payments.html', 'audit-logs.html', 'edu-afrika.html', 'events.html', 'posts-interactions-flow.html','music-library.html']);
+        var moderatorHidden = new Set(['members.html', 'member-profile-settings.html', 'admins.html', 'verification.html', 'appeals.html', 'audit-logs.html', 'market-boosts.html', 'payments.html', 'settings.html', 'events.html', 'posts-interactions-flow.html','music-library.html']);
         nav.replaceChildren();
         var groupName = '';
         var groupNode = null;
@@ -363,6 +363,7 @@ var __values = (this && this.__values) || function(o) {
         });
     }
     function loadSection() {
+        if (view === 'member-profile-settings' && typeof window.refreshMemberProfileAdmin === 'function') return window.refreshMemberProfileAdmin();
         return __awaiter(this, arguments, void 0, function (q) {
             var adminHost, data, headers, rows, _a, modeData, error, selected, cards_1, radios, updateCards_1, mode, _b, sm, mode;
             var _this = this;
