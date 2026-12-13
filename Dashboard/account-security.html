@@ -50,9 +50,9 @@
     <section class="fx-security-identity card">
       <div class="fx-security-lock"><span aria-hidden="true">♙</span></div>
       <div class="fx-security-identity-copy">
-        <b>Registered email address</b>
+        <b>Selected security email address</b>
         <strong id="fx-security-current-email">Loading your account…</strong>
-        <small>Verification codes are sent to this registered address. Frnxup never displays the full address on this page.</small>
+        <small>Verification codes are sent to the verified security email you select in Personal Information. Frnxup never displays the full address on this page.</small>
       </div>
       <span class="fx-security-verified" id="fx-security-email-status">Checking</span>
     </section>
@@ -86,10 +86,10 @@
           <button class="fx-security-button primary" id="fx-email-send" type="button">Send confirmation codes</button>
         </div>
         <div class="fx-security-step" id="fx-email-step-confirm" hidden>
-          <div class="fx-security-code-note"><b>Confirm both email addresses</b><span>Supabase sent a separate code to your current email <strong id="fx-email-current-mask"></strong> and your new email <strong id="fx-email-target-mask"></strong>. Verify the current address first, then the new address to finish the change.</span></div>
+          <div class="fx-security-code-note"><b>Confirm both email addresses</b><span>Frnxup sent a separate code to your selected security email <strong id="fx-email-current-mask"></strong> and your new email <strong id="fx-email-target-mask"></strong>. Enter both codes below to verify the security email and the new address together.</span></div>
           <div class="fx-email-verify-state" id="fx-email-old-verify-state">1. Current email confirmation is still required.</div>
           <div class="fx-security-field" id="fx-email-old-code-wrap"><label for="fx-email-old-code">Code sent to current email</label><input id="fx-email-old-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{6,8}" placeholder="Enter current-email code"></div>
-          <button class="fx-security-button secondary" id="fx-email-old-verify" type="button">Verify current email code</button>
+          
           <div class="fx-email-verify-state" id="fx-email-new-verify-state">2. New email confirmation is still required.</div>
           <div class="fx-security-field"><label for="fx-email-new-code">Code sent to new email</label><input id="fx-email-new-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{6,8}" placeholder="Enter new-email code"></div>
           <button class="fx-security-button primary" id="fx-email-new-verify" type="button">Verify new email and finish</button>
@@ -111,13 +111,13 @@
       <div id="fx-security-activity-list" class="fx-security-activity-list"><p class="fx-security-inline-note">Loading recent activity…</p></div>
     </section>
 
-    <p class="fx-security-footer-note">Frnxup will never ask you to share your password or verification code with another person. Having trouble accessing your registered email? Use the <a href="/Auth/forgot-password.html">account recovery page</a> or contact Frnxup support. Email changes cannot bypass verification of your existing address.</p>
+    <p class="fx-security-footer-note">Frnxup will never ask you to share your password or verification code with another person. Having trouble accessing your registered email? Use the <a href="/Auth/forgot-password.html">account recovery page</a> or contact Frnxup support. Email changes require verification of your selected security email and the new address.</p>
   </main>
   <div id="fx-toast" class="toast"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
   <script src="../js/config.legacy.js?v=20261204-support-purple-v1"></script>
-  <script src="../js/core.legacy.js?v=20261211-multi-account-v1"></script>
+  <script src="../js/core.legacy.js?v=20261208-profile-link-public-v1"></script>
   <script src="../js/layout.legacy.js?v=20261210-birthday-menu-v2"></script>
-  <script src="../js/account-security.legacy.js?v=20261208-account-security-v1"></script>
+  <script src="../js/account-security.legacy.js?v=20261213-member-security-v1"></script>
 </body>
 </html>
