@@ -1,0 +1,44 @@
+/* Frnxup secure signup wizard — responsive lavender theme */
+.fx-signup-wizard-screen{background:linear-gradient(145deg,#faf7fc 0%,#f1eafb 52%,#fff 100%);min-height:100vh}
+.fx-wizard-layout{width:min(100% - 28px,680px);margin:0 auto;padding:22px 0 34px}
+.fx-wizard-card{background:rgba(255,255,255,.94);border:1px solid #e8def2;border-radius:22px;box-shadow:0 16px 44px rgba(81,53,112,.10);padding:clamp(18px,4vw,32px)}
+.fx-wizard-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#292333;font-weight:800;margin:4px 0 18px}
+.fx-wizard-brand img{width:42px;height:42px;object-fit:contain}
+.fx-wizard-kicker{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#9270b7;font-weight:800}
+.fx-wizard-card h1{font-size:clamp(25px,5vw,34px);line-height:1.12;margin:8px 0;color:#282331}
+.fx-wizard-lead{color:#6e6877;line-height:1.55;margin:0 0 22px}
+.fx-wizard-progress{display:flex;gap:5px;margin:0 0 22px}
+.fx-wizard-progress span{height:5px;flex:1;border-radius:8px;background:#e9e2ef}
+.fx-wizard-progress span.is-done{background:#a987cf}
+.fx-wizard-fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.fx-wizard-field{display:flex;flex-direction:column;gap:7px;min-width:0}
+.fx-wizard-field.full{grid-column:1/-1}
+.fx-wizard-field label{font-size:13px;font-weight:700;color:#40384b}
+.fx-wizard-field input,.fx-wizard-field select{width:100%;min-height:48px;border:1px solid #ddd4e7;border-radius:12px;padding:11px 13px;background:#fff;color:#292333;font:inherit;box-sizing:border-box}
+.fx-wizard-field input:focus,.fx-wizard-field select:focus{outline:2px solid #c9b1e4;border-color:#9875c1}
+.fx-wizard-hint{font-size:12px;color:#7e7788;line-height:1.45}
+.fx-wizard-actions{display:flex;gap:10px;margin-top:24px}
+.fx-wizard-actions button{border:0;border-radius:12px;min-height:48px;padding:0 18px;font:inherit;font-weight:750;cursor:pointer;flex:1}
+.fx-wizard-primary{background:#a987cf;color:#fff}
+.fx-wizard-secondary{background:#f1eaf8;color:#594474}
+.fx-wizard-danger{background:#fff0f1;color:#a53f54}
+.fx-wizard-message{min-height:20px;font-size:13px;color:#6e6877;margin:13px 0 0}
+.fx-wizard-message[data-kind=error]{color:#b13f56}
+.fx-wizard-message[data-kind=success]{color:#397a5a}
+.fx-wizard-legal-frame{width:100%;height:min(52vh,540px);border:1px solid #e5ddec;border-radius:14px;background:#fff}
+.fx-wizard-consent{display:flex;gap:10px;align-items:flex-start;margin-top:15px;color:#51485e;font-size:13px;line-height:1.5}
+.fx-wizard-consent input{margin-top:3px;accent-color:#9671bd;width:18px;height:18px;flex:0 0 auto}
+.fx-wizard-legal-links{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0;font-size:13px}
+.fx-wizard-legal-links a{color:#7957a0}
+.fx-wizard-footer{text-align:center;color:#938b9e;font-size:12px;padding:18px 4px}
+.fx-wizard-step-label{font-size:12px;font-weight:700;color:#8264a7;margin-bottom:10px}
+.fx-wizard-note{background:#f8f4fb;border:1px solid #eee5f6;border-radius:12px;padding:12px;color:#655b71;font-size:12px;line-height:1.5;margin-top:15px}
+.fx-location-manual{margin-top:8px}
+@media(max-width:560px){.fx-wizard-fields{grid-template-columns:1fr}.fx-wizard-actions{position:sticky;bottom:8px;background:rgba(255,255,255,.92);padding-top:8px}.fx-wizard-layout{width:min(100% - 20px,680px)}}
+/* Final verification page only: data is carried into hidden controls for the existing secure server flow. */
+body.fx-signup-finalize .auth-heading h1{font-size:27px}
+body.fx-signup-finalize .auth-heading p{font-size:14px}
+body.fx-signup-finalize #signup-form>.field,body.fx-signup-finalize #signup-form>.fx-password-meter,body.fx-signup-finalize #signup-form>.fx-terms-consent,body.fx-signup-finalize #signup-form>.auth-remember,body.fx-signup-finalize #signup-form>.auth-hint{display:none!important}
+body.fx-signup-finalize #signup-form #signup-email-otp-step{margin:12px 0;padding:16px;border:1px solid #e8def2;border-radius:14px;background:#fbf8fe}
+body.fx-signup-finalize #signup-form #signup-email-otp-step[hidden]{display:none!important}
+body.fx-signup-finalize #signup-form #signup-email-code{display:block;width:100%;min-height:52px;text-align:center;letter-spacing:.35em;font-size:24px;border:1px solid #d9cbe8;border-radius:12px}
