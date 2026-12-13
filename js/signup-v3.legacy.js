@@ -23,6 +23,41 @@
   var supabaseClient = null;
   var settings = { member_minimum_age: 10, member_password_min_length: 12, member_terms_current_version: '2026-12-13-v1', member_terms_checksum: 'a0c620bbedb9198715f036e38477a23a4cc93012a183f1d1ab67fbdabefeab66', member_terms_required: true, member_require_phone_on_signup: false };
   var lockedFields = [];
+  var WIZARD_DRAFT_KEY = 'frnxup_signup_draft_v1';
+  function readWizardDraft() {
+    try {
+      var raw = window.sessionStorage && window.sessionStorage.getItem(WIZARD_DRAFT_KEY);
+      if (!raw) return null;
+      var draft = JSON.parse(raw);
+      if (!draft || !draft.expires_at || draft.expires_at < Date.now()) {
+        window.sessionStorage.removeItem(WIZARD_DRAFT_KEY); return null;
+      }
+      return draft;
+    } catch (e) { return null; }
+  }
+  function setFieldValue(id, value) { var node = byId(id); if (node) node.value = value == null ? '' : String(value); }
+  function applyWizardDraft() {
+    var d = readWizardDraft();
+    if (!d) { message('Your signup steps could not be restored. Please start registration again.', 'error'); return false; }
+    setFieldValue('surname', d.surname); setFieldValue('first-name', d.first_name);
+    setFieldValue('other-name', d.other_name); setFieldValue('birth-date', d.birth_date);
+    setFieldValue('username', d.username); setFieldValue('signup-phone', d.phone);
+    setFieldValue('signup-email', d.email); setFieldValue('signup-email-confirm', d.email_confirmation);
+    setFieldValue('new-password', d.password); setFieldValue('confirm-new-password', d.password_confirmation);
+    if (byId('terms-accepted')) byId('terms-accepted').checked = !!(d.terms_accepted && d.community_accepted && d.privacy_accepted);
+    if (countrySelect) countrySelect.value = d.country_code || '';
+    updateStateOptions();
+    if (stateSelect) { stateSelect.value = d.state_code || ''; toggleManual(stateSelect, 'signup-state-other'); }
+    if (byId('signup-state-other')) byId('signup-state-other').value = d.state_manual || '';
+    updateDistrictAndTown();
+    if (lgaSelect) { lgaSelect.value = d.district_code || ''; toggleManual(lgaSelect, 'signup-lga-other'); }
+    if (byId('signup-lga-other')) byId('signup-lga-other').value = d.district_manual || '';
+    if (townSelect) { townSelect.value = d.town_code || ''; toggleManual(townSelect, 'signup-town-other'); }
+    if (byId('signup-town-other')) byId('signup-town-other').value = d.town_manual || '';
+    setFieldValue('signup-street', d.street);
+    if (typeof passwordStrength === 'function' && byId('new-password')) passwordStrength(byId('new-password').value);
+    return true;
+  }
 
   function message(text, kind) {
     if (!status) return;
@@ -144,17 +179,23 @@
   }
   function loadLocationCatalogue() {
     return new Promise(function (resolve, reject) {
+      function acceptCatalogue(data) {
+        try {
+          locationCatalogue = data;
+          if (!locationCatalogue || !locationCatalogue.countries || !locationCatalogue.countries.length) throw new Error('The offline location catalogue is empty.');
+          updateStateOptions();
+          if (document.body && document.body.className.indexOf('fx-signup-finalize') >= 0) applyWizardDraft();
+          resolve(locationCatalogue);
+        } catch (e) { reject(e); }
+      }
+      if (window.FRNXUP_WORLD_LOCATION_OPTIONS) { acceptCatalogue(window.FRNXUP_WORLD_LOCATION_OPTIONS); return; }
       var xhr = new XMLHttpRequest();
-      xhr.open('GET', '/Asset/data/frnxup-world-location-options.json?v=20261213-static-world-v1', true);
+      xhr.open('GET', '/Asset/data/frnxup-world-location-options.json?v=20261214-offline-location-fix-v2', true);
       xhr.onreadystatechange = function () {
         if (xhr.readyState !== 4) return;
         if (xhr.status >= 200 && xhr.status < 300) {
-          try {
-            locationCatalogue = JSON.parse(xhr.responseText);
-            if (!locationCatalogue || !locationCatalogue.countries || !locationCatalogue.countries.length) throw new Error('The offline location catalogue is empty.');
-            updateStateOptions();
-            resolve(locationCatalogue);
-          } catch (e) { reject(e); }
+          try { acceptCatalogue(JSON.parse(xhr.responseText)); }
+          catch (e) { reject(e); }
         } else reject(new Error('Frnxup could not load its built-in location list. Reload the signup page.'));
       };
       xhr.onerror = function () { reject(new Error('Frnxup could not load its built-in location list. Check your connection and reload.')); };
@@ -304,6 +345,7 @@
       });
     }).then(function (result) {
       if (!result.ok) throw new Error(result.error || 'Frnxup could not complete your registration.');
+      try { if (window.sessionStorage) window.sessionStorage.removeItem(WIZARD_DRAFT_KEY); } catch (clearDraftError) {}
       message('Your email is verified and your Frnxup account has been created. Sign in to add an optional profile picture and see your welcome greeting.', 'success');
       setButton(verifyButton, false, 'Account created');
       var link = document.createElement('a'); link.href = '/Auth/index.html?registered=1'; link.className = 'button primary full'; link.textContent = 'Continue to sign in';
