@@ -29,8 +29,7 @@
 </script>
 
 <script src="/js/theme.legacy.js?v=20261204-support-purple-v1"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#301A3F"><title>Sell an item · Frnxup-Market</title>
-<link rel="stylesheet" href="/Css/app.legacy.css?v=20261204-support-purple-v1"><link rel="stylesheet" href="/Market/css/market.legacy.css?v=20261209-market-responsive-v2">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<link rel="stylesheet" href="/Css/app.legacy.css?v=20261204-support-purple-v1"><link rel="stylesheet" href="/Market/css/market.legacy.css?v=20261214-market-offline-location-v1">
 <link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
 <link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
 <link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
@@ -52,18 +51,29 @@
 <div id="listing-photo-preview" class="market-upload-preview"><span>Your photo previews will appear here before publishing.</span></div>
 </section>
 <section class="market-form-card market-location-card">
-<div class="market-form-heading"><h2>Item location</h2><span>Choose the pin on the map</span></div>
-<label class="market-field">Search for a place<input id="market-map-search" placeholder="Enter town, city or landmark"></label>
-<div class="market-map-tools"><button type="button" class="market-btn market-btn-secondary" id="market-map-find">Find on map</button><button type="button" class="market-btn market-btn-secondary" id="market-map-current">Use my location</button></div>
-<div id="market-location-map" class="market-map" role="application" aria-label="Choose the item location by placing a map pin"></div>
-<label class="market-field">Selected location *<input id="listing-location" required maxlength="180" placeholder="Tap the map to select the item location"></label>
+<div class="market-form-heading"><h2>Item location</h2><span>Select from Frnxup's built-in worldwide lists</span></div>
+<p class="market-location-intro">Choose where the item is available for inspection or collection. These dropdowns work without a maps account or API key.</p>
+<label class="market-field">Country *<select id="market-location-country" required><option value="">Loading countries…</option></select></label>
+<label class="market-field">State / Province / Region *<select id="market-location-state" required disabled><option value="">Choose country first</option></select></label>
+<input class="market-location-manual" id="market-location-state-other" maxlength="100" placeholder="Enter state / province / region" hidden>
+<label class="market-field">District / Local Government / County *<select id="market-location-district" required disabled><option value="">Choose state / region first</option></select></label>
+<input class="market-location-manual" id="market-location-district-other" maxlength="100" placeholder="Enter district / LGA / county" hidden>
+<label class="market-field">Town / City *<select id="market-location-town" required disabled><option value="">Choose district first</option></select></label>
+<input class="market-location-manual" id="market-location-town-other" maxlength="100" placeholder="Enter town / city" hidden>
+<label class="market-field">Street / Area (optional)<input id="market-location-street" maxlength="80" placeholder="Street name, neighbourhood or public landmark"></label>
+<label class="market-field">Selected listing location *<input id="listing-location" required maxlength="180" readonly placeholder="Your selected location will appear here"></label>
 <input id="listing-latitude" type="hidden"><input id="listing-longitude" type="hidden">
-<small class="market-map-help">Tap or click the map to place the pin. Only the item's approximate location is shown to buyers; do not enter a home address if you prefer a nearby public landmark.</small>
+<input id="market-location-country-code" type="hidden"><input id="market-location-country-name" type="hidden">
+<input id="market-location-state-code" type="hidden"><input id="market-location-state-name" type="hidden">
+<input id="market-location-district-code" type="hidden"><input id="market-location-district-name" type="hidden">
+<input id="market-location-town-code" type="hidden"><input id="market-location-town-name" type="hidden">
+<input id="market-location-street-value" type="hidden">
+<small id="market-location-status" class="market-map-help" role="status" aria-live="polite">Loading Frnxup's offline location catalogue…</small>
+<small class="market-map-help">Only the selected general listing location is shown to buyers. Do not enter a private home address; a nearby public landmark or neighbourhood is safer.</small>
 </section>
 <section class="market-form-card market-publish-card">
 <div><h2>Ready to publish?</h2><p>Your listing will appear in search after you publish it. Buyers can send you a message or purchase request.</p></div>
 <p id="market-sell-message" class="market-form-message" aria-live="polite"></p><button class="market-btn market-btn-primary market-publish-btn" id="market-publish" type="submit">Publish listing</button>
 </section>
 </form><div id="market-toast" class="market-toast" role="status" aria-live="polite"></div></main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-<script src="/js/config.legacy.js?v=20261204-support-purple-v1"></script><script src="/js/core.legacy.js?v=20261211-multi-account-v1"></script><script src="../js/layout.legacy.js?v=20261210-birthday-menu-v2"></script><script src="/Market/js/market.legacy.js?v=20261209-market-responsive-v2"></script><script src="/js/frnxup-prompts.legacy.js?v=20261209-branded-prompts-v1"></script></body></html>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script><script src="/js/config.legacy.js?v=20261204-support-purple-v1"></script><script src="/js/core.legacy.js?v=20261204-support-purple-v1"></script><script src="../js/layout.legacy.js?v=20261210-birthday-menu-v2"></script><script src="/Market/js/market-location-dropdowns.legacy.js?v=20261214-market-offline-location-v1"></script><script src="/Market/js/market.legacy.js?v=20261214-market-offline-location-v1"></script><script src="/js/frnxup-prompts.legacy.js?v=20261209-branded-prompts-v1"></script></body></html>
