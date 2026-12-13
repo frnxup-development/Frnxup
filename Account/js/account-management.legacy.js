@@ -68,10 +68,10 @@
     var records = window.FX && typeof FX.getSavedAccounts === 'function' ? FX.getSavedAccounts() : [];
     if (!records.length) {
       savedHost.innerHTML = '<div class="fx-am-empty"><b>No accounts saved yet.</b><p>Save an account on this device to switch to it with one tap next time.</p></div>';
-      removeAllButton.hidden = true;
+      if (removeAllButton) removeAllButton.hidden = true;
       return;
     }
-    removeAllButton.hidden = false;
+    if (removeAllButton) removeAllButton.hidden = false;
     savedHost.innerHTML = records.map(function (record) {
       var active = !!(user && String(user.id) === String(record.id));
       var hasSession = FX.hasSavedAccountSession(record.id);
