@@ -123,9 +123,6 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             }
         }
     };
-    if (new URLSearchParams(location.search).get('reauth') === '1') {
-        setMessage('#login-msg', 'For your security, this saved session needs you to sign in again. Your other saved accounts are not affected.', 'info');
-    }
     // Enrolled phone/authenticator factors are required before a member is
     // allowed to continue from an AAL1 session to the Frnxup member area.
     var loginMfaPromise = null;
@@ -680,7 +677,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         _1 = _e.sent();
                         return [3 /*break*/, 15];
                     case 15:
-                        location.replace(nextPath());
+                        // New members finish optional profile-photo and welcome onboarding before the feed.
+                        location.replace('/Auth/onboarding.html?next=' + encodeURIComponent(nextPath()));
                         return [3 /*break*/, 18];
                     case 16:
                         error_5 = _e.sent();

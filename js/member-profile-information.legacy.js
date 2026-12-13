@@ -174,7 +174,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                         else $('surname-visibility').disabled = false;
                         if (settings.member_allow_public_email === false) { $('email-visibility').value = 'private'; $('email-visibility').disabled = true; }
                         else $('email-visibility').disabled = false;
-                        $('birthday-visibility').value = bd.visibility || 'friends';
+                        $('birthday-visibility').value = bd.visibility || 'private';
                         minDate = new Date();
                         minDate.setFullYear(minDate.getFullYear() - minimum);
                         minDate.setDate(minDate.getDate() - 1);
