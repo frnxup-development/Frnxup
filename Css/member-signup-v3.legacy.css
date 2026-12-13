@@ -1,0 +1,17 @@
+.fx-location-suggestions{display:grid;gap:6px;margin-top:8px;padding:6px;border:1px solid #e7ddef;border-radius:12px;background:#fff;box-shadow:0 10px 28px rgba(64,36,82,.09);max-height:260px;overflow:auto}
+.fx-location-suggestions[hidden],.fx-email-otp-step[hidden]{display:none!important}
+.fx-location-suggestion{display:block;width:100%;text-align:left;padding:11px 12px;border:0;border-radius:9px;background:#fbf9fd;color:#342244;font:600 13px/1.4 system-ui,sans-serif;cursor:pointer}
+.fx-location-suggestion:hover,.fx-location-suggestion:focus{background:#eee5f8;outline:2px solid #9a78bd}
+.fx-terms-consent{margin:17px 0;padding:14px;border:1px solid #e6dcee;border-radius:13px;background:#faf7fd;color:#58446b;font-size:12px;line-height:1.55}
+.fx-terms-check{display:flex;align-items:flex-start;gap:10px;cursor:pointer}
+.fx-terms-check input{width:19px;height:19px;min-width:19px;accent-color:#8153a7;margin-top:2px}
+.fx-terms-check a{color:#67408e;font-weight:800;text-decoration:underline}
+.fx-terms-consent small{display:block;margin:8px 0 0 29px;color:#887a96;font-size:10px}
+.fx-email-otp-step{margin:18px 0;padding:16px;border:1px solid #d8c5eb;border-radius:15px;background:#f7f1fc;color:#342244}
+.fx-email-otp-step h3{margin:0 0 8px;font-size:18px;color:#492c64}
+.fx-email-otp-step p{font-size:12px;line-height:1.55}
+.fx-email-otp-step label{display:block;margin:12px 0 5px;font-weight:800;font-size:12px}
+.fx-email-otp-step input{width:100%;min-height:48px;border:1px solid #d7c9e2;border-radius:10px;padding:10px;text-align:center;letter-spacing:8px;font-size:22px;font-weight:800}
+.fx-email-otp-step button{margin-top:9px}
+.fx-password-meter{height:6px;overflow:hidden;background:#ece5f2;border-radius:99px;margin:5px 0 8px}
+.fx-password-meter span{display:block;width:0;height:100%;background:#8053a6;transition:width .2s ease}
