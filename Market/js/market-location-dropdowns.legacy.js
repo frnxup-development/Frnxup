@@ -91,11 +91,18 @@
     updateDistrictTown();
   }
   function loadFallback() {
-    var xhr = new XMLHttpRequest();
-    xhr.open('GET', '/Asset/data/frnxup-world-location-options.json?v=20261214-offline-location-fix-v2', true);
-    xhr.onreadystatechange = function () { if (xhr.readyState !== 4) return; if (xhr.status >= 200 && xhr.status < 300) { try { catalogue = JSON.parse(xhr.responseText); init(); } catch (e) { status('Frnxup could not read its built-in location catalogue. Reload the page.', 'error'); } } else status('Frnxup could not load its built-in location catalogue. Check that the patch files were uploaded.', 'error'); };
-    xhr.onerror = function () { status('Frnxup could not load its built-in location catalogue. Check your connection.', 'error'); };
-    xhr.send(null);
+    // Load the bundled catalogue from /js/, the same static directory used by Frnxup core scripts.
+    // Do not request JSON from /Asset/data: some deployments do not publish that path correctly.
+    var script = document.createElement('script');
+    script.src = '/js/frnxup-world-location-options.legacy.js?v=20261214-location-loader-v4';
+    script.async = true;
+    script.onload = function () {
+      catalogue = window.FRNXUP_WORLD_LOCATION_OPTIONS || null;
+      if (catalogue && catalogue.countries && catalogue.countries.length) init();
+      else status('The Frnxup location catalogue loaded but contains no countries. Re-upload /js/frnxup-world-location-options.legacy.js.', 'error');
+    };
+    script.onerror = function () { status('Frnxup could not load /js/frnxup-world-location-options.legacy.js. Upload this exact file to the website /js/ folder, then clear the site cache.', 'error'); };
+    (document.head || document.getElementsByTagName('head')[0] || document.body).appendChild(script);
   }
   function init() {
     if (!catalogue || !catalogue.countries || !catalogue.countries.length) { status('The built-in location catalogue is unavailable. Reload the page.', 'error'); return; }
