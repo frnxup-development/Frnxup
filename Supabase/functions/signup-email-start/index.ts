@@ -100,7 +100,7 @@ Deno.serve(async(req)=>{
       location_lat:trustedLocation.location_lat,location_lon:trustedLocation.location_lon,location_verified:true,contact_phone:phone||"",
       terms_accepted:true,terms_version:termsVersion,terms_accepted_at:now,terms_checksum:clean(body?.terms_checksum,128)
     };
-    const {error:insertError}=await admin.from("frnxup_secure_signup_challenges").insert({id,email,username,registration_data,email_code_hash:await hmac(`signup-email:${id}:${code}`),ip_hash:ipHash,expires_at:new Date(Date.now()+10*60*1000).toISOString()});
+    const {error:insertError}=await admin.from("frnxup_secure_signup_challenges").insert({id,email,username,registration_data:registrationData,email_code_hash:await hmac(`signup-email:${id}:${code}`),ip_hash:ipHash,expires_at:new Date(Date.now()+10*60*1000).toISOString()});
     if(insertError)throw insertError;
     await sendEmailOtp(email,code);
     return json({ok:true,challenge_id:id,masked_email:email.replace(/^(.).+(@.*)$/,"$1••••$2")});
