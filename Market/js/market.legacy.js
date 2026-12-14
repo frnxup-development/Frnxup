@@ -141,10 +141,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             console.warn('Marketplace image signing was unavailable; listing placeholders will be shown.', result.error.message || result.error);
                             return [3 /*break*/, 5];
                         }
-                        (result.data || []).forEach(function (item) { if ((item === null || item === void 0 ? void 0 : item.path) && (item === null || item === void 0 ? void 0 : item.signedUrl)) {
-                            signedByPath.set(item.path, item.signedUrl);
-                            if (FX.trackMediaUrl) FX.trackMediaUrl(item.path, item.signedUrl);
-                        } });
+                        (result.data || []).forEach(function (item) { if ((item === null || item === void 0 ? void 0 : item.path) && (item === null || item === void 0 ? void 0 : item.signedUrl))
+                            signedByPath.set(item.path, item.signedUrl); });
                         return [3 /*break*/, 5];
                     case 4:
                         signError_1 = _a.sent();
@@ -619,13 +617,19 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function initSell() {
         return __awaiter(this, void 0, void 0, function () {
-            var user;
+            var user, userResult;
             var _this = this;
             return __generator(this, function (_a) {
                 switch (_a.label) {
-                    case 0: return [4 /*yield*/, FX.loadUser()];
+                    case 0: return [4 /*yield*/, FX.client.auth.getUser()];
                     case 1:
-                        user = _a.sent();
+                        userResult = _a.sent();
+                        user = userResult && userResult.data ? userResult.data.user : null;
+                        if (userResult && userResult.error) {
+                            FX.showAuthNotice('Your secure sign-in could not be verified. Please sign in again to list an item.');
+                            $('#market-publish').disabled = true;
+                            return [2 /*return*/];
+                        }
                         if (!user) {
                             FX.showAuthNotice('Sign in to list an item for sale.');
                             $('#market-publish').disabled = true;

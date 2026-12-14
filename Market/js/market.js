@@ -43,7 +43,7 @@
         try{
           const result=await bucket.createSignedUrls(batch,3600);
           if(result.error){console.warn('Marketplace image signing was unavailable; listing placeholders will be shown.',result.error.message||result.error);continue;}
-          (result.data||[]).forEach(item=>{if(item?.path&&item?.signedUrl){signedByPath.set(item.path,item.signedUrl);FX.trackMediaUrl?.(item.path,item.signedUrl);}});
+          (result.data||[]).forEach(item=>{if(item?.path&&item?.signedUrl)signedByPath.set(item.path,item.signedUrl);});
         }catch(signError){console.warn('Marketplace image signing failed; listing placeholders will be shown.',signError?.message||signError);}
       }
     }
@@ -186,7 +186,11 @@
     setTimeout(()=>map.invalidateSize(),220);
   }
   async function initSell() {
-    const user=await FX.loadUser();if(!user){FX.showAuthNotice('Sign in to list an item for sale.');$('#market-publish').disabled=true;return}
+    // Use Supabase's live authenticated identity, not FX's fast cached user,
+    // so seller_id always matches auth.uid() when the listing is inserted.
+    const {data:authData,error:authError}=await FX.client.auth.getUser();
+    const user=authData?.user||null;
+    if(authError||!user){FX.showAuthNotice('Your secure sign-in could not be verified. Please sign in again to list an item.');$('#market-publish').disabled=true;return}
     fillSelect($('#listing-category'),CATEGORIES,'Choose a category');fillSelect($('#listing-condition'),CONDITIONS,'Choose condition');
     initMap();
     $('#listing-photos').addEventListener('change',()=>{const files=[...$('#listing-photos').files];if(files.length>10||files.some(f=>!f.type.startsWith('image/')||f.size>15*1024*1024)){toast('Choose up to 10 images, each no larger than 15 MB.');$('#listing-photos').value='';renderPhotoPreview([]);return}renderPhotoPreview(files)});
