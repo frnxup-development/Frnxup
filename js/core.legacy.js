@@ -350,6 +350,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             });
         });
     }
+    var mediaUrlPathByUrl = new Map();
     var FX = {
         client: client,
         configured: configured,
@@ -1000,18 +1001,34 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                 });
             });
         },
+        trackMediaUrl: function (path, url) {
+            var objectPath = String(path || '').trim();
+            var mediaUrl = String(url || '').trim();
+            var key;
+            if (!objectPath || !mediaUrl) return mediaUrl;
+            try {
+                key = new URL(mediaUrl, location.href).href;
+                mediaUrlPathByUrl.set(key, objectPath);
+                if (mediaUrlPathByUrl.size > 1500) mediaUrlPathByUrl.delete(mediaUrlPathByUrl.keys().next().value);
+            } catch (_) { }
+            return mediaUrl;
+        },
         mediaUrl: function (path) {
-            return __awaiter(this, void 0, void 0, function () { var _a, data, error; return __generator(this, function (_b) {
-                switch (_b.label) {
-                    case 0:
-                        if (!path || !client)
-                            return [2 /*return*/, ''];
-                        return [4 /*yield*/, client.storage.from('frnxup-media').createSignedUrl(path, 3600)];
-                    case 1:
-                        _a = _b.sent(), data = _a.data, error = _a.error;
-                        return [2 /*return*/, error ? '' : data.signedUrl];
-                }
-            }); });
+            return __awaiter(this, void 0, void 0, function () {
+                var objectPath, _a, data, error;
+                return __generator(this, function (_b) {
+                    switch (_b.label) {
+                        case 0:
+                            objectPath = String(path || '').trim();
+                            if (!objectPath || !client) return [2 /*return*/, ''];
+                            return [4 /*yield*/, client.storage.from('frnxup-media').createSignedUrl(objectPath, 3600)];
+                        case 1:
+                            _a = _b.sent(), data = _a.data, error = _a.error;
+                            if (error || !(data === null || data === void 0 ? void 0 : data.signedUrl)) return [2 /*return*/, ''];
+                            return [2 /*return*/, FX.trackMediaUrl(objectPath, data.signedUrl)];
+                    }
+                });
+            });
         },
         profileLink: function (id) {
             return __awaiter(this, void 0, void 0, function () { return __generator(this, function (_a) {
@@ -1457,33 +1474,121 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             Promise.resolve(record.callback({ automatic: false })).finally(function () { if (button.isConnected)
                 button.disabled = false; });
         });
-        function showMediaFailure(media) {
-            if (!(media instanceof HTMLImageElement || media instanceof HTMLVideoElement))
-                return;
-            if (media.dataset.fxStateAsset || /\/Asset\/States\//.test(media.currentSrc || media.src || ''))
-                return;
-            if (media.dataset.fxMediaFailed === 'true')
-                return;
-            media.dataset.fxMediaFailed = 'true';
-            var type = media instanceof HTMLVideoElement ? 'video' : 'image';
-            var fallback = document.createElement('div');
-            fallback.className = 'fx-media-fallback';
-            fallback.innerHTML = stateMarkup(type, { compact: true });
-            media.insertAdjacentElement('afterend', fallback);
-            media.hidden = true;
+        function mediaConnected(media) {
+            if (typeof media.isConnected === 'boolean') return media.isConnected;
+            return !!(document.documentElement && document.documentElement.contains(media));
         }
-        document.addEventListener('error', function (event) { return showMediaFailure(event.target); }, true);
-        // Catch media that failed before this shared listener was installed.
+        function mediaSourceKey(value) {
+            try { return new URL(String(value || ''), location.href).href; }
+            catch (_) { return String(value || ''); }
+        }
+        function mediaObjectPath(media) {
+            var explicit = media.getAttribute('data-fx-media-object-path');
+            if (explicit) return explicit;
+            var candidates = [media.currentSrc, media.src, media.getAttribute('src')];
+            for (var i = 0; i < candidates.length; i++) {
+                var key = mediaSourceKey(candidates[i]);
+                if (key && mediaUrlPathByUrl.has(key)) return mediaUrlPathByUrl.get(key);
+            }
+            return '';
+        }
+        function hasComponentFallback(media) {
+            return typeof media.onerror === 'function' || media.hasAttribute('onerror');
+        }
+        function mediaContext(media) {
+            var bits = [media.id, media.className, media.alt];
+            var node = media.parentElement;
+            for (var i = 0; node && i < 3; i++, node = node.parentElement) {
+                bits.push(typeof node.className === 'string' ? node.className : '');
+                if (node.getAttribute) bits.push(node.getAttribute('aria-label') || '');
+            }
+            return bits.join(' ').toLowerCase();
+        }
+        function makeMediaPlaceholder(media) {
+            if (!media || !media.parentNode || media.dataset.fxMediaFailed === 'true') return;
+            if (media.hidden || (media.closest && media.closest('[hidden]'))) return;
+            var isVideo = media instanceof HTMLVideoElement;
+            var context = mediaContext(media);
+            var isAvatar = !isVideo && /avatar|profile[-_ ]?(photo|picture|image)|user[-_ ]?photo|member[-_ ]?photo/.test(context);
+            var isCover = !isVideo && !isAvatar && /cover|banner|hero[-_ ]?image|header[-_ ]?image/.test(context);
+            var kind = isVideo ? 'video' : isAvatar ? 'avatar' : isCover ? 'cover' : 'image';
+            var label = kind === 'avatar' ? 'Profile photo unavailable' : kind === 'cover' ? 'Cover photo unavailable' : kind === 'video' ? 'Video unavailable' : 'Image unavailable';
+            var placeholder = document.createElement('div');
+            placeholder.className = 'fx-media-placeholder is-' + kind;
+            placeholder.setAttribute('role', 'img');
+            placeholder.setAttribute('aria-label', label);
+            placeholder.dataset.fxMediaPlaceholder = kind;
+            var computed = window.getComputedStyle ? window.getComputedStyle(media) : null;
+            var rect = media.getBoundingClientRect ? media.getBoundingClientRect() : null;
+            var width = rect && rect.width > 0 ? rect.width : 0;
+            var height = rect && rect.height > 0 ? rect.height : 0;
+            var css = placeholder.style;
+            css.boxSizing = 'border-box';
+            if (width) css.width = width + 'px';
+            else if (computed && computed.width && computed.width !== 'auto') css.width = computed.width;
+            if (height) css.height = height + 'px';
+            else if (computed && computed.height && computed.height !== 'auto') css.height = computed.height;
+            if (computed) {
+                var props = ['minWidth','minHeight','maxWidth','maxHeight','position','top','right','bottom','left','marginTop','marginRight','marginBottom','marginLeft','flex','flexGrow','flexShrink','flexBasis','alignSelf','gridArea','zIndex','borderRadius'];
+                props.forEach(function (prop) {
+                    var value = computed[prop];
+                    if (value && value !== 'auto' && value !== 'none') css[prop] = value;
+                });
+                if ((computed.position === 'absolute' || computed.position === 'fixed') && computed.inset && computed.inset !== 'auto') css.inset = computed.inset;
+            }
+            if (!height && !css.minHeight) css.minHeight = kind === 'cover' ? '120px' : kind === 'avatar' ? '44px' : '92px';
+            if (!width) css.width = '100%';
+            var inner;
+            if (kind === 'avatar') {
+                var alt = String(media.alt || '').replace(/^(profile|user|member|page)\s*(picture|photo|avatar)?\s*(of)?\s*/i, '').replace(/\s*(profile picture|profile photo|avatar|photo|image)$/i, '').trim();
+                var initial = (alt || 'F').charAt(0).toUpperCase();
+                inner = '<span class="fx-media-placeholder-letter" aria-hidden="true">' + FX.esc(initial) + '</span>';
+            }
+            else {
+                var glyph = kind === 'video'
+                    ? '<path d="M9 6.8v10.4L18 12 9 6.8Z" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.5"/>'
+                    : '<rect x="3.2" y="4" width="17.6" height="16" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8.3" cy="9" r="1.5" fill="currentColor"/><path d="m4.5 18 5.2-5 3.2 2.8 2.3-2.1 4.3 4.3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>';
+                inner = '<span class="fx-media-placeholder-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false">' + glyph + '</svg></span><span class="fx-media-placeholder-label">' + label + '</span>';
+            }
+            placeholder.innerHTML = inner;
+            media.dataset.fxMediaFailed = 'true';
+            media.parentNode.replaceChild(placeholder, media);
+        }
+        function handleMediaFailure(media, event) {
+            if (!(media instanceof HTMLImageElement || media instanceof HTMLVideoElement)) return;
+            if (media.dataset.fxStateAsset || /\/Asset\/States\//.test(media.currentSrc || media.src || '')) return;
+            if (media.dataset.fxMediaFailed === 'true' || !mediaConnected(media)) return;
+            if (hasComponentFallback(media)) return;
+            if (event && event.stopImmediatePropagation) event.stopImmediatePropagation();
+            var path = mediaObjectPath(media);
+            var attempts = Number(media.dataset.fxMediaRetryAttempt || 0);
+            if (path && attempts < 1 && typeof FX.mediaUrl === 'function') {
+                media.dataset.fxMediaRetryAttempt = '1';
+                Promise.resolve(FX.mediaUrl(path)).then(function (fresh) {
+                    var current = media.currentSrc || media.src || '';
+                    if (fresh && fresh !== current && mediaConnected(media)) {
+                        var cleared = function () { delete media.dataset.fxMediaRetryAttempt; delete media.dataset.fxMediaFailed; };
+                        media.addEventListener('load', cleared, { once: true });
+                        media.addEventListener('loadeddata', cleared, { once: true });
+                        media.src = fresh;
+                    }
+                    else makeMediaPlaceholder(media);
+                }).catch(function () { makeMediaPlaceholder(media); });
+                return;
+            }
+            makeMediaPlaceholder(media);
+        }
+        document.addEventListener('error', function (event) {
+            var media = event.target;
+            if (!(media instanceof HTMLImageElement || media instanceof HTMLVideoElement)) return;
+            handleMediaFailure(media, event);
+        }, true);
         var scanFailedMedia = function () { return document.querySelectorAll('img,video').forEach(function (media) {
-            if (media instanceof HTMLImageElement && media.complete && media.naturalWidth === 0 && (media.currentSrc || media.src))
-                showMediaFailure(media);
-            else if (media instanceof HTMLVideoElement && media.error)
-                showMediaFailure(media);
+            if (media instanceof HTMLImageElement && media.complete && media.naturalWidth === 0 && (media.currentSrc || media.src)) handleMediaFailure(media);
+            else if (media instanceof HTMLVideoElement && media.error) handleMediaFailure(media);
         }); };
-        if (document.readyState === 'loading')
-            document.addEventListener('DOMContentLoaded', scanFailedMedia, { once: true });
-        else
-            scanFailedMedia();
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', scanFailedMedia, { once: true });
+        else scanFailedMedia();
         return { render: render, loading: loading, empty: empty, loaded: loaded, success: success, fail: fail, failInline: failInline, failUpload: failUpload, clearUpload: clearUpload, classify: classify, run: run, banner: showBanner, retryFailed: retryFailed };
     })();
     window.FXStates = FXStates;
@@ -1518,7 +1623,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     };
     var fxStateStyles = document.createElement('link');
     fxStateStyles.rel = 'stylesheet';
-    fxStateStyles.href = '/Css/content-states.legacy.css?v=20261123-1';
+    fxStateStyles.href = '/Css/content-states.legacy.css?v=20261214-media-fallback-v1';
     document.head.appendChild(fxStateStyles);
     if ((_a = client === null || client === void 0 ? void 0 : client.auth) === null || _a === void 0 ? void 0 : _a.onAuthStateChange) {
         client.auth.onAuthStateChange(function (event, session) {

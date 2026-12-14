@@ -582,6 +582,7 @@ var _this = this;
                             if (!path || !url)
                                 return;
                             resolved.set(path, url);
+                            if (FX.trackMediaUrl) FX.trackMediaUrl(path, url);
                             feedMediaUrlCache.set(path, { url: url, expiresAt: Date.now() + 50 * 60 * 1000 });
                         };
                         _loop_1 = function (start) {

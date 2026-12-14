@@ -180,6 +180,7 @@ async function resolveFeedMediaUrls(paths){
  const store=(path,url)=>{
    if(!path||!url)return;
    resolved.set(path,url);
+   FX.trackMediaUrl?.(path,url);
    feedMediaUrlCache.set(path,{url,expiresAt:Date.now()+50*60*1000});
  };
  for(let start=0;start<pending.length;start+=50){

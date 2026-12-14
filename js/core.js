@@ -176,6 +176,7 @@
       return !(aal.nextLevel === 'aal2' && aal.currentLevel !== 'aal2');
     } catch (_) { return true; }
   }
+  const mediaUrlPathByUrl = new Map();
   const FX = {
     client, configured, user: null, profile: null, settings: {},
     qs: (selector, rootNode = document) => rootNode.querySelector(selector),
@@ -523,7 +524,26 @@
       if (error) throw error;
       return path;
     },
-    async mediaUrl(path) { if (!path || !client) return ''; const { data, error } = await client.storage.from('frnxup-media').createSignedUrl(path, 3600); return error ? '' : data.signedUrl; },
+    trackMediaUrl(path, url) {
+      const objectPath = String(path || '').trim();
+      const mediaUrl = String(url || '').trim();
+      if (!objectPath || !mediaUrl) return mediaUrl;
+      try {
+        const key = new URL(mediaUrl, location.href).href;
+        mediaUrlPathByUrl.set(key, objectPath);
+        if (mediaUrlPathByUrl.size > 1500) mediaUrlPathByUrl.delete(mediaUrlPathByUrl.keys().next().value);
+      } catch (_) {}
+      return mediaUrl;
+    },
+    async mediaUrl(path) {
+      const objectPath = String(path || '').trim();
+      if (!objectPath || !client) return '';
+      try {
+        const { data, error } = await client.storage.from('frnxup-media').createSignedUrl(objectPath, 3600);
+        if (error || !data?.signedUrl) return '';
+        return FX.trackMediaUrl(objectPath, data.signedUrl);
+      } catch (_) { return ''; }
+    },
     async profileLink(id) { return `../Dashboard/profile.html?id=${encodeURIComponent(id)}`; },
     activePageId() { try { return localStorage.getItem('frnxup_active_page_id') || null; } catch (_) { return null; } },
     setActivePage(pageId) { try { if (pageId) localStorage.setItem('frnxup_active_page_id', String(pageId)); else localStorage.removeItem('frnxup_active_page_id'); } catch (_) {} },
@@ -801,23 +821,131 @@
       record.count = 0;
       Promise.resolve(record.callback({ automatic: false })).finally(() => { if (button.isConnected) button.disabled = false; });
     });
-    function showMediaFailure(media) {
+    function mediaConnected(media) {
+      if (typeof media.isConnected === 'boolean') return media.isConnected;
+      return !!(document.documentElement && document.documentElement.contains(media));
+    }
+    function mediaSourceKey(value) {
+      try { return new URL(String(value || ''), location.href).href; }
+      catch (_) { return String(value || ''); }
+    }
+    function mediaObjectPath(media) {
+      const explicit = media.getAttribute('data-fx-media-object-path');
+      if (explicit) return explicit;
+      const candidates = [media.currentSrc, media.src, media.getAttribute('src')];
+      for (const candidate of candidates) {
+        const key = mediaSourceKey(candidate);
+        if (key && mediaUrlPathByUrl.has(key)) return mediaUrlPathByUrl.get(key);
+      }
+      return '';
+    }
+    function hasComponentFallback(media) {
+      // Components with a deliberate fallback (for example Page cover/avatar) own
+      // their own error state. Do not place a second global card beside them.
+      return typeof media.onerror === 'function' || media.hasAttribute('onerror');
+    }
+    function mediaContext(media) {
+      const bits = [media.id, media.className, media.alt];
+      let node = media.parentElement;
+      for (let i = 0; node && i < 3; i++, node = node.parentElement) {
+        bits.push(typeof node.className === 'string' ? node.className : '');
+        if (node.getAttribute) bits.push(node.getAttribute('aria-label') || '');
+      }
+      return bits.join(' ').toLowerCase();
+    }
+    function makeMediaPlaceholder(media) {
+      if (!media || !media.parentNode || media.dataset.fxMediaFailed === 'true') return;
+      if (media.hidden || (media.closest && media.closest('[hidden]'))) return;
+      const isVideo = media instanceof HTMLVideoElement;
+      const context = mediaContext(media);
+      const isAvatar = !isVideo && /avatar|profile[-_ ]?(photo|picture|image)|user[-_ ]?photo|member[-_ ]?photo/.test(context);
+      const isCover = !isVideo && !isAvatar && /cover|banner|hero[-_ ]?image|header[-_ ]?image/.test(context);
+      const kind = isVideo ? 'video' : isAvatar ? 'avatar' : isCover ? 'cover' : 'image';
+      const label = kind === 'avatar' ? 'Profile photo unavailable' : kind === 'cover' ? 'Cover photo unavailable' : kind === 'video' ? 'Video unavailable' : 'Image unavailable';
+      const placeholder = document.createElement('div');
+      placeholder.className = `fx-media-placeholder is-${kind}`;
+      placeholder.setAttribute('role', 'img');
+      placeholder.setAttribute('aria-label', label);
+      placeholder.dataset.fxMediaPlaceholder = kind;
+
+      const computed = window.getComputedStyle ? window.getComputedStyle(media) : null;
+      const rect = media.getBoundingClientRect ? media.getBoundingClientRect() : null;
+      const width = rect && rect.width > 0 ? rect.width : 0;
+      const height = rect && rect.height > 0 ? rect.height : 0;
+      const css = placeholder.style;
+      css.boxSizing = 'border-box';
+      if (width) css.width = `${width}px`;
+      else if (computed && computed.width && computed.width !== 'auto') css.width = computed.width;
+      if (height) css.height = `${height}px`;
+      else if (computed && computed.height && computed.height !== 'auto') css.height = computed.height;
+      if (computed) {
+        ['minWidth','minHeight','maxWidth','maxHeight','position','top','right','bottom','left','marginTop','marginRight','marginBottom','marginLeft','flex','flexGrow','flexShrink','flexBasis','alignSelf','gridArea','zIndex','borderRadius'].forEach(prop => {
+          const value = computed[prop];
+          if (value && value !== 'auto' && value !== 'none') css[prop] = value;
+        });
+        if (computed.position === 'absolute' || computed.position === 'fixed') {
+          if (computed.inset && computed.inset !== 'auto') css.inset = computed.inset;
+        }
+      }
+      if (!height && !css.minHeight) css.minHeight = kind === 'cover' ? '120px' : kind === 'avatar' ? '44px' : '92px';
+      if (!width) css.width = kind === 'avatar' ? '100%' : '100%';
+
+      let inner = '';
+      if (kind === 'avatar') {
+        const alt = String(media.alt || '').replace(/^(profile|user|member|page)\s*(picture|photo|avatar)?\s*(of)?\s*/i, '').replace(/\s*(profile picture|profile photo|avatar|photo|image)$/i, '').trim();
+        const initial = (alt || 'F').charAt(0).toUpperCase();
+        inner = `<span class="fx-media-placeholder-letter" aria-hidden="true">${FX.esc(initial)}</span>`;
+      } else {
+        const glyph = kind === 'video'
+          ? '<path d="M9 6.8v10.4L18 12 9 6.8Z" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.5"/>'
+          : '<rect x="3.2" y="4" width="17.6" height="16" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8.3" cy="9" r="1.5" fill="currentColor"/><path d="m4.5 18 5.2-5 3.2 2.8 2.3-2.1 4.3 4.3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>';
+        inner = `<span class="fx-media-placeholder-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false">${glyph}</svg></span><span class="fx-media-placeholder-label">${label}</span>`;
+      }
+      placeholder.innerHTML = inner;
+      media.dataset.fxMediaFailed = 'true';
+      media.replaceWith(placeholder);
+    }
+    async function handleMediaFailure(media, event) {
       if (!(media instanceof HTMLImageElement || media instanceof HTMLVideoElement)) return;
       if (media.dataset.fxStateAsset || /\/Asset\/States\//.test(media.currentSrc || media.src || '')) return;
-      if (media.dataset.fxMediaFailed === 'true') return;
-      media.dataset.fxMediaFailed = 'true';
-      const type = media instanceof HTMLVideoElement ? 'video' : 'image';
-      const fallback = document.createElement('div');
-      fallback.className = 'fx-media-fallback';
-      fallback.innerHTML = stateMarkup(type, { compact: true });
-      media.insertAdjacentElement('afterend', fallback);
-      media.hidden = true;
+      if (media.dataset.fxMediaFailed === 'true' || !mediaConnected(media)) return;
+      if (hasComponentFallback(media)) return;
+      if (event && event.stopImmediatePropagation) event.stopImmediatePropagation();
+
+      // Supabase signed URLs can expire or fail transiently. Refresh a known
+      // Storage object once before replacing the media with a visual fallback.
+      const path = mediaObjectPath(media);
+      const attempts = Number(media.dataset.fxMediaRetryAttempt || 0);
+      if (path && attempts < 1 && typeof FX.mediaUrl === 'function') {
+        media.dataset.fxMediaRetryAttempt = '1';
+        try {
+          const fresh = await FX.mediaUrl(path);
+          const current = media.currentSrc || media.src || '';
+          if (fresh && fresh !== current && mediaConnected(media)) {
+            media.addEventListener('load', () => {
+              delete media.dataset.fxMediaRetryAttempt;
+              delete media.dataset.fxMediaFailed;
+            }, { once: true });
+            media.addEventListener('loadeddata', () => {
+              delete media.dataset.fxMediaRetryAttempt;
+              delete media.dataset.fxMediaFailed;
+            }, { once: true });
+            media.src = fresh;
+            return;
+          }
+        } catch (_) { /* Render the compact fallback below. */ }
+      }
+      makeMediaPlaceholder(media);
     }
-    document.addEventListener('error', event => showMediaFailure(event.target), true);
-    // Catch media that failed before this shared listener was installed.
+    document.addEventListener('error', event => {
+      const media = event.target;
+      if (!(media instanceof HTMLImageElement || media instanceof HTMLVideoElement)) return;
+      void handleMediaFailure(media, event);
+    }, true);
+    // Catch media that failed before the shared listener was installed.
     const scanFailedMedia = () => document.querySelectorAll('img,video').forEach(media => {
-      if (media instanceof HTMLImageElement && media.complete && media.naturalWidth === 0 && (media.currentSrc || media.src)) showMediaFailure(media);
-      else if (media instanceof HTMLVideoElement && media.error) showMediaFailure(media);
+      if (media instanceof HTMLImageElement && media.complete && media.naturalWidth === 0 && (media.currentSrc || media.src)) void handleMediaFailure(media);
+      else if (media instanceof HTMLVideoElement && media.error) void handleMediaFailure(media);
     });
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', scanFailedMedia, { once: true });
     else scanFailedMedia();
@@ -851,7 +979,7 @@
   };
   const fxStateStyles = document.createElement('link');
   fxStateStyles.rel = 'stylesheet';
-  fxStateStyles.href = '/Css/content-states.css?v=20261123-1';
+  fxStateStyles.href = '/Css/content-states.css?v=20261214-media-fallback-v1';
   document.head.appendChild(fxStateStyles);
 
   if (client?.auth?.onAuthStateChange) {
