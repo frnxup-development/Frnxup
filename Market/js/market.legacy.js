@@ -141,8 +141,10 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             console.warn('Marketplace image signing was unavailable; listing placeholders will be shown.', result.error.message || result.error);
                             return [3 /*break*/, 5];
                         }
-                        (result.data || []).forEach(function (item) { if ((item === null || item === void 0 ? void 0 : item.path) && (item === null || item === void 0 ? void 0 : item.signedUrl))
-                            signedByPath.set(item.path, item.signedUrl); });
+                        (result.data || []).forEach(function (item) { if ((item === null || item === void 0 ? void 0 : item.path) && (item === null || item === void 0 ? void 0 : item.signedUrl)) {
+                            signedByPath.set(item.path, item.signedUrl);
+                            if (FX.trackMediaUrl) FX.trackMediaUrl(item.path, item.signedUrl);
+                        } });
                         return [3 /*break*/, 5];
                     case 4:
                         signError_1 = _a.sent();

@@ -43,7 +43,7 @@
         try{
           const result=await bucket.createSignedUrls(batch,3600);
           if(result.error){console.warn('Marketplace image signing was unavailable; listing placeholders will be shown.',result.error.message||result.error);continue;}
-          (result.data||[]).forEach(item=>{if(item?.path&&item?.signedUrl)signedByPath.set(item.path,item.signedUrl);});
+          (result.data||[]).forEach(item=>{if(item?.path&&item?.signedUrl){signedByPath.set(item.path,item.signedUrl);FX.trackMediaUrl?.(item.path,item.signedUrl);}});
         }catch(signError){console.warn('Marketplace image signing failed; listing placeholders will be shown.',signError?.message||signError);}
       }
     }
