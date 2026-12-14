@@ -61,8 +61,13 @@
 
   function message(text, kind) {
     if (!status) return;
+    var stateHost = byId('signup-animated-state');
+    if (stateHost) { stateHost.hidden = true; while (stateHost.firstChild) stateHost.removeChild(stateHost.firstChild); }
+    status.hidden = false;
+    status.style.display = 'block';
     status.textContent = text || '';
     status.setAttribute('data-kind', kind || 'info');
+    status.setAttribute('aria-live', kind === 'error' ? 'assertive' : 'polite');
   }
   function field(id) { return byId(id) ? String(byId(id).value || '').trim() : ''; }
   function setButton(button, enabled, label) {
@@ -292,7 +297,20 @@
   }
   function invoke(client, name, body) {
     return client.functions.invoke(name, { body: body }).then(function (result) {
-      if (result.error) throw result.error;
+      if (result.error) {
+        var requestError = result.error;
+        var response = requestError && requestError.context;
+        if (response && typeof response.clone === 'function') {
+          try {
+            return response.clone().json().then(function (payload) {
+              var detail = payload && (payload.error || payload.message || payload.msg);
+              if (detail) throw new Error(String(detail));
+              throw requestError;
+            }, function () { throw requestError; });
+          } catch (readError) { /* Fall through to the original Supabase error. */ }
+        }
+        throw requestError;
+      }
       var data = result.data || {};
       if (data.error) throw new Error(data.error);
       return data;

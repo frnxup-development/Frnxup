@@ -6,7 +6,7 @@
   var KEY = 'frnxup_signup_draft_v1';
   var DRAFT_TTL = 60 * 60 * 1000;
   function $(id) { return document.getElementById(id); }
-  function msg(text, kind) { var n = $('fx-wizard-message'); if (n) { n.textContent = text || ''; n.setAttribute('data-kind', kind || 'info'); } }
+  function msg(text, kind) { var n = $('fx-wizard-message'); if (n) { n.hidden = false; n.textContent = text || ''; n.setAttribute('data-kind', kind || 'info'); n.setAttribute('aria-live', kind === 'error' ? 'assertive' : 'polite'); } }
   function read() {
     try {
       var raw = window.sessionStorage && window.sessionStorage.getItem(KEY);
@@ -134,7 +134,13 @@
       else if (STEP === 'account') { saveAccount(d); if (!write(d)) return; go('/Auth/signup-terms.html'); }
       else if (STEP === 'terms') { if (!$('terms-accepted') || !$('terms-accepted').checked) throw new Error('Please read and accept the Frnxup Terms and Conditions to continue.'); d.terms_accepted = true; if (!write(d)) return; go('/Auth/signup-community.html'); }
       else if (STEP === 'community') { if (!$('community-accepted') || !$('community-accepted').checked) throw new Error('Please read and accept the Frnxup Community Standards to continue.'); d.community_accepted = true; if (!write(d)) return; go('/Auth/signup-privacy.html'); }
-    } catch (e) { msg(e.message || 'Please complete this step.', 'error'); }
+    } catch (e) {
+      msg(e.message || 'Please complete this step.', 'error');
+      if (STEP === 'account' && /passwords do not match/i.test(String(e && e.message || ''))) {
+        var confirmation = $('confirm-new-password');
+        if (confirmation) confirmation.focus();
+      }
+    }
   }
   function restoreInputs(d) {
     var fields = ['surname','first-name','other-name','birth-date','username','signup-phone','signup-email','signup-email-confirm'];
