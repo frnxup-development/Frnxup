@@ -1,13 +1,27 @@
-/* Native horizontal swipe rail for friend suggestions in Messages. */
-.messages-page .people-suggestions{width:100%;max-width:100%;min-width:0;overflow:hidden;box-sizing:border-box}
-.messages-page .suggestions-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
-.messages-page .suggestion-heading-actions{display:flex;align-items:center;flex:0 0 auto}
-.messages-page .suggestion-heading-actions a{color:var(--accent,var(--purple,#7B4BA1));font-size:13px;font-weight:800;text-decoration:none;white-space:nowrap}
-.messages-page .suggestion-heading-actions button{display:none!important}
+/* Messages: full-width square friend photos with touch swipe and auto carousel. */
+.messages-page .people-suggestions{width:100%;max-width:100%;min-width:0;overflow:hidden;box-sizing:border-box;padding:20px 0 18px;margin:8px 0 5px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.messages-page .suggestions-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 18px 14px;min-width:0}
+.messages-page .suggestions-heading h2{margin:0;color:var(--text);font-size:clamp(17px,4.4vw,21px);font-weight:800;display:flex;align-items:center;gap:7px}
+.messages-page .suggestions-heading h2 span{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--muted);color:var(--surface);font:800 11px Arial,sans-serif}
+.messages-page .suggestion-heading-actions{display:flex;align-items:center;gap:7px;flex:0 0 auto}
+.messages-page .suggestion-heading-actions a{color:var(--accent,var(--purple,#A879D0));font-size:13px;font-weight:800;text-decoration:none;white-space:nowrap;margin-right:3px}
+.messages-page .suggestion-heading-actions button{display:inline-grid;place-items:center;width:30px;height:30px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--surface-2,#24182B);color:var(--text);font-size:22px;line-height:1;cursor:pointer}
+.messages-page .suggestion-heading-actions button:disabled{opacity:.35;cursor:default}
 .messages-page .suggestion-track-wrap{display:block;width:100%;max-width:100%;min-width:0;overflow:hidden;touch-action:pan-x pan-y}
-.messages-page .suggestion-track{display:flex;flex-wrap:nowrap;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:auto;overflow-y:hidden;gap:13px;padding:0 16px 8px;scroll-snap-type:x mandatory;scroll-padding-inline:16px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;scrollbar-width:none;cursor:grab}
+.messages-page .suggestion-track{display:flex;flex-wrap:nowrap;align-items:stretch;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:auto;overflow-y:hidden;gap:13px;padding:0 16px 9px;scroll-snap-type:x mandatory;scroll-padding-inline:16px;scroll-behavior:smooth;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;scrollbar-width:none;cursor:grab}
 .messages-page .suggestion-track:active{cursor:grabbing}
 .messages-page .suggestion-track::-webkit-scrollbar{display:none;width:0;height:0}
-.messages-page .suggestion-card{flex:0 0 clamp(220px,76vw,254px);max-width:calc(100vw - 48px);scroll-snap-align:start;scroll-snap-stop:always}
-.messages-page .suggestion-avatar{overflow:hidden}
-@media(min-width:760px){.messages-page .suggestion-card{flex-basis:254px}}
+.messages-page .suggestion-card{position:relative;flex:0 0 clamp(220px,72vw,270px);width:clamp(220px,72vw,270px);max-width:calc(100vw - 48px);min-height:0;padding:0;display:flex;flex-direction:column;align-items:stretch;overflow:hidden;box-sizing:border-box;scroll-snap-align:start;scroll-snap-stop:always;border:1px solid var(--line);border-radius:17px;background:var(--surface,#1D1722)}
+.messages-page .suggestion-avatar{position:relative;display:block;flex:0 0 auto;width:100%;height:clamp(220px,72vw,270px);min-width:0;min-height:0;margin:0;padding:0;overflow:hidden;border:0;border-radius:0;background:linear-gradient(145deg,#E9DDF5,#9D79BC);text-decoration:none;box-sizing:border-box}
+.messages-page .suggestion-avatar img{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;object-position:center;border:0;border-radius:0;z-index:2}
+.messages-page .suggestion-avatar-fallback{position:absolute;inset:0;display:grid;place-items:center;width:100%;height:100%;color:#fff;font-size:clamp(42px,11vw,64px);font-weight:800;letter-spacing:.02em;border-radius:0;z-index:1}
+.messages-page .suggestion-photo-caption{position:absolute;z-index:3;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:5px;padding:38px 13px 13px;background:linear-gradient(180deg,transparent 0%,rgba(15,9,21,.78) 80%,rgba(15,9,21,.9) 100%);text-align:center;box-sizing:border-box}
+.messages-page .suggestion-name{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;font-size:17px;font-weight:800;line-height:1.25;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+.messages-page .suggestion-mutual{display:block;margin:0;color:#F0E7F6;font-size:12px;line-height:1.25;white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+.messages-page .suggestion-dismiss{position:absolute;z-index:5;right:9px;top:9px;display:grid;place-items:center;width:31px;height:31px;padding:0;border:1px solid rgba(255,255,255,.25);border-radius:50%;background:rgba(19,13,25,.55);color:#fff;font-size:23px;line-height:1;cursor:pointer}
+.messages-page .suggestion-add{flex:0 0 auto;width:calc(100% - 24px);margin:11px 12px 12px;padding:12px 9px;border:0;border-radius:10px;background:var(--message-selected-bg,#3B2948);color:var(--message-selected-text,#F5ECFC);font-size:15px;font-weight:800;cursor:pointer;transition:filter .18s ease,transform .18s ease}
+.messages-page .suggestion-add:active{transform:scale(.98)}
+.messages-page .suggestion-add:disabled{opacity:.75;cursor:default}
+.messages-page .suggestion-add.sent{color:#522C6D;background:#EBE1F3}
+@media(min-width:760px){.messages-page .suggestion-card{flex-basis:254px;width:254px}.messages-page .suggestion-avatar{height:254px}}
+@media(prefers-reduced-motion:reduce){.messages-page .suggestion-track{scroll-behavior:auto!important}.messages-page .suggestion-add{transition:none!important}}
