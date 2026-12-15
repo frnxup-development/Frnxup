@@ -1,16 +1,16 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <script src="/js/frnxup-legacy-compat.js?v=20261215-message-requests-v1"></script>
-  <script src="/js/frnxup-legacy-compat.legacy.js?v=20261215-message-requests-v1"></script>
-  <script src="/js/theme.legacy.js?v=20261215-message-requests-v1"></script>
+  <script src="/js/frnxup-legacy-compat.js?v=20261215-message-requests-purple-v2"></script>
+  <script src="/js/frnxup-legacy-compat.legacy.js?v=20261215-message-requests-purple-v2"></script>
+  <script src="/js/theme.legacy.js?v=20261215-message-requests-purple-v2"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#252426">
   <title>Message requests · Frnxup</title>
-  <link rel="stylesheet" href="../Css/app.legacy.css?v=20261215-message-requests-v1">
-  <link rel="stylesheet" href="../Css/messages-suggestions-swipe.legacy.css?v=20261215-message-requests-v1">
-  <link rel="stylesheet" href="../Css/message-requests.legacy.css?v=20261215-message-requests-v1">
+  <link rel="stylesheet" href="../Css/app.legacy.css?v=20261215-message-requests-purple-v2">
+  <link rel="stylesheet" href="../Css/messages-suggestions-swipe.legacy.css?v=20261215-message-requests-purple-v2">
+  <link rel="stylesheet" href="../Css/message-requests.legacy.css?v=20261215-message-requests-purple-v2">
 </head>
 <body class="messages-page fx-message-requests-page">
   <div data-frnxup-shell></div>
@@ -18,10 +18,20 @@
     <header class="fx-requests-titlebar">
       <a href="/Messages/index.html" aria-label="Back to Messages">‹</a>
       <h1>Message requests</h1>
+      <span class="fx-requests-title-mark" aria-hidden="true">✉</span>
     </header>
+    <section class="fx-requests-hero" aria-label="About message requests">
+      <span class="fx-requests-hero-icon" aria-hidden="true">✉</span>
+      <div class="fx-requests-hero-copy">
+        <span class="fx-requests-eyebrow">NEW CONNECTIONS</span>
+        <h2>Good connections start here</h2>
+        <p>People outside your Frnxup Circle can introduce themselves here. Review their message and profile before you decide.</p>
+      </div>
+      <span class="fx-requests-orbit" aria-hidden="true"></span>
+    </section>
     <nav class="fx-request-tabs" aria-label="Message request folders">
-      <button class="active" type="button" data-request-box="inbox">You may know</button>
-      <button type="button" data-request-box="spam">Spam</button>
+      <button class="active" type="button" data-request-box="inbox"><span aria-hidden="true">✧</span> You may know</button>
+      <button type="button" data-request-box="spam"><span aria-hidden="true">⌁</span> Spam</button>
     </nav>
     <p class="fx-requests-explainer" id="request-explainer">Open a request to review the first message and the sender's profile. They cannot send another message until you accept.</p>
     <section id="message-request-list" class="fx-request-list" aria-live="polite">
@@ -31,10 +41,10 @@
   </main>
   <div id="fx-toast" class="toast"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
-  <script src="../js/config.legacy.js?v=20261215-message-requests-v1"></script>
-  <script src="../js/core.legacy.js?v=20261215-message-requests-v1"></script>
-  <script src="../js/layout.legacy.js?v=20261215-message-requests-v1"></script>
-  <script src="../js/frnxup-prompts.legacy.js?v=20261215-message-requests-v1"></script>
-  <script src="../js/message-requests.legacy.js?v=20261215-message-requests-v1"></script>
+  <script src="../js/config.legacy.js?v=20261215-message-requests-purple-v2"></script>
+  <script src="../js/core.legacy.js?v=20261215-message-requests-purple-v2"></script>
+  <script src="../js/layout.legacy.js?v=20261215-message-requests-purple-v2"></script>
+  <script src="../js/frnxup-prompts.legacy.js?v=20261215-message-requests-purple-v2"></script>
+  <script src="../js/message-requests.legacy.js?v=20261215-message-requests-purple-v2"></script>
 </body>
 </html>
