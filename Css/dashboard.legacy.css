@@ -183,3 +183,7 @@ html.fx-no-flex-gap .fx-trending > *{margin-right:8px !important;margin-bottom:8
 html.fx-no-flex-gap .fx-trending{margin-right:calc(-1 * (8px)) !important;margin-bottom:calc(-1 * (8px)) !important}
 html.fx-no-flex-gap .fx-quick-links a > * + *{margin-left:10px !important;margin-top:10px !important}
 html.fx-no-flex-gap .fx-modal-fields > * + *{margin-left:10px !important;margin-top:10px !important}
+
+/* Four-action controls on the dashboard's latest timeline posts. */
+.user-dashboard .fx-own-post .post-actions { margin: 10px -2px 0; padding-top: 8px; border-top: 1px solid #F1EAF5; }
+.dark .user-dashboard .fx-own-post .post-actions { border-top-color: var(--fx-line); }
