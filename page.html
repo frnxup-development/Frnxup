@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script src="/js/frnxup-legacy-compat.js?v=20261207-legacy-compat-v1"></script>
+
+<script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
+
+<script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
+
+  <script src="/js/theme.legacy.js?v=20261204-page-experience-v1"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#A98BCB">
+  <meta name="description" content="Discover and support a Frnxup Page.">
+  <title>Frnxup Page</title>
+  <link rel="stylesheet" href="/Css/app.legacy.css?v=20261204-page-experience-v1">
+  <link rel="stylesheet" href="/Css/post-composer.legacy.css?v=20261208-music-library-v1"><link rel="stylesheet" href="/Css/music-library.legacy.css?v=20261208-music-library-v1">
+  <link rel="stylesheet" href="/Css/camera-capture.legacy.css?v=20261204-support-purple-v1">
+  <link rel="stylesheet" href="/Css/comments.legacy.css?v=20261210-comment-emoji-library-v1">
+  <link rel="stylesheet" href="/Css/photo-carousel-reactions.legacy.css?v=20261204-page-experience-v1">
+  <link rel="stylesheet" href="/Css/post-media-interactions.legacy.css?v=20261215-page-media-scroll-v1">
+  <link rel="stylesheet" href="/Pages/css/page-experience.legacy.css?v=20261207-ads-page-promotion-v1">
+  <link rel="stylesheet" href="/Css/friend-discovery-swipe.legacy.css?v=20261211-square-swipe-v1">
+  <!-- Built-in fallback: keeps the unified Page styled if the separate CSS asset is unavailable. -->
+  <style id="fx-page-experience-fallback" data-frnxup-legacy-css-built="1">
+:root{--fx-page-purple:#A98BCB;--fx-page-purple-deep:#684A89;--fx-page-lilac:#F1EAF8;--fx-page-lilac-2:#E8DDF2;--fx-page-border:#E5DCEC;--fx-page-bg:#F6F2F8;--blue:#684A89;--blue-2:#8A6AAF;--fx-page-ink:#211D25;--fx-page-muted:#716B78;--fx-page-white:#fff}
+.fx-page-experience{background:var(--fx-page-bg);color:var(--fx-page-ink);min-height:100vh}
+.fx-page-experience [hidden]{display:none!important}
+.fx-page-app{width:calc(100% - 28px);width:calc(100% - 28px);width:min(1160px,calc(100% - 28px));margin:18px auto 64px}
+.fx-page-app-topline{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 2px 14px;color:var(--fx-page-muted);font-size:13px;font-weight:750;letter-spacing:.08em}
+.fx-page-app-topline a{color:var(--fx-page-purple-deep);text-decoration:none;letter-spacing:0;font-size:14px}
+.fx-page-profile-card, .fx-page-card, .fx-page-feed-card{background:var(--fx-page-white);border:1px solid var(--fx-page-border);border-radius:20px;box-shadow:0 5px 24px rgba(71,45,91,.055)}
+.fx-page-profile-card{overflow:hidden}
+.fx-page-cover{height:178px;height:178px;height:clamp(178px,27vw,300px);position:relative;overflow:hidden;background:linear-gradient(130deg,#F2EAF8 0%,#D9C8E8 46%,#C3A9D7 100%)}
+.fx-page-cover-image{position:absolute;top:0;right:0;bottom:0;left:0;top:0;right:0;bottom:0;left:0;inset:0;width:100%;height:100%;object-fit:cover}
+.fx-page-cover-placeholder{position:absolute;top:0;right:0;bottom:0;left:0;top:0;right:0;bottom:0;left:0;inset:0;display:grid;place-items:center;background:linear-gradient(135deg,rgba(255,255,255,.15),rgba(117,79,149,.13));color:rgba(85,62,104,.48);font-size:13px;font-size:13px;font-size:clamp(13px,2vw,19px);font-weight:900;letter-spacing:.18em}
+.fx-page-cover-edit{position:absolute;right:16px;bottom:15px;z-index:2;display:flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid rgba(255,255,255,.8);border-radius:12px;background:rgba(255,255,255,.93);color:var(--fx-page-purple-deep);font-weight:800;box-shadow:0 3px 12px rgba(35,22,45,.14);cursor:pointer}
+.fx-page-identity{display:grid;grid-template-columns:120px minmax(0,1fr) auto;align-items:center;gap:18px;padding:0 24px 18px}
+.fx-page-avatar-wrap{width:116px;height:116px;border-radius:50%;border:5px solid white;background:var(--fx-page-lilac-2);position:relative;margin-top:-44px;z-index:3;box-shadow:0 2px 9px rgba(32,20,41,.12);overflow:visible}
+.fx-page-avatar-fallback, .fx-page-avatar-image{width:100%;height:100%;border-radius:50%;object-fit:cover;display:grid;place-items:center}
+.fx-page-avatar-fallback{background:#E8E2EB;color:var(--fx-page-purple-deep);font-size:40px;font-weight:850}
+.fx-page-avatar-image{position:absolute;top:0;right:0;bottom:0;left:0;top:0;right:0;bottom:0;left:0;inset:0;border:0}
+.fx-page-avatar-edit{position:absolute;right:-5px;bottom:1px;width:34px;height:34px;border:2px solid white;border-radius:50%;background:var(--fx-page-lilac);color:var(--fx-page-purple-deep);font-size:17px;font-weight:800;cursor:pointer;box-shadow:0 2px 8px rgba(20,10,30,.14)}
+.fx-page-identity-copy{min-width:0;padding:12px 0 2px}
+.fx-page-identity-copy h1{font-size:25px;font-size:25px;font-size:clamp(25px,3vw,36px);line-height:1.13;letter-spacing:-.035em;margin:0 0 7px;font-weight:850;overflow-wrap:anywhere}
+.fx-page-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--fx-page-muted);font-size:14px;font-weight:650}
+.fx-page-meta-dot{color:#B7AABF}
+.fx-page-primary-pill{display:inline-flex;align-items:center;padding:4px 9px;border:1px solid var(--fx-page-border);border-radius:999px;background:var(--fx-page-lilac);color:var(--fx-page-purple-deep);font-size:11px;font-weight:850;letter-spacing:.025em}
+.fx-page-about-short{margin:8px 0 0;color:#625B68;font-size:14px;line-height:1.5;max-width:640px;white-space:pre-line}
+.fx-page-main-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;max-width:340px}
+.fx-page-btn{min-height:41px;display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid transparent;border-radius:12px;padding:9px 14px;font:inherit;font-size:13px;font-weight:820;text-decoration:none;cursor:pointer;transition:background .16s,border-color .16s,transform .16s;color:var(--fx-page-purple-deep)}
+.fx-page-btn:active{transform:translateY(1px)}
+.fx-page-btn:disabled{opacity:.58;cursor:wait}
+.fx-page-btn-primary{background:var(--fx-page-purple-deep);color:#fff;border-color:var(--fx-page-purple-deep)}
+.fx-page-btn-primary:hover{background:#55376F}
+.fx-page-btn-primary.is-supporting{background:var(--fx-page-lilac);color:var(--fx-page-purple-deep);border-color:var(--fx-page-border)}
+.fx-page-btn-soft{background:var(--fx-page-lilac);color:var(--fx-page-purple-deep);border-color:var(--fx-page-border)}
+.fx-page-btn-soft:hover, .fx-page-tool-row:hover{background:#E9DDF2}
+.fx-page-custom-cta{padding:0 24px 16px}
+.fx-page-custom-cta a{display:inline-flex;align-items:center;justify-content:center;padding:10px 16px;border-radius:12px;background:var(--fx-page-purple-deep);color:white;font-weight:800;text-decoration:none}
+.fx-page-tabs{display:flex;align-items:stretch;gap:4px;padding:0 22px;border-top:1px solid var(--fx-page-border);overflow-x:auto;scrollbar-width:thin}
+.fx-page-tabs button{position:relative;flex:0 0 auto;min-width:82px;border:0;border-bottom:3px solid transparent;background:transparent;padding:16px 19px 14px;color:#77717D;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.fx-page-tabs button:hover{background:#FAF7FC;color:var(--fx-page-purple-deep)}
+.fx-page-tabs button.active{color:var(--fx-page-purple-deep);border-bottom-color:var(--fx-page-purple)}
+.fx-page-tabs button:focus-visible, .fx-page-btn:focus-visible, .fx-page-tool-row:focus-visible{outline:3px solid rgba(169,139,203,.42);outline-offset:2px}
+.fx-page-content-grid{display:grid;grid-template-columns:minmax(245px,330px) minmax(0,1fr);gap:18px;align-items:start;margin-top:18px}
+.fx-page-side-column, .fx-page-feed-column{min-width:0;display:grid;gap:14px}
+.fx-page-card{padding:20px}
+.fx-page-card-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.fx-page-card h2{margin:0 0 13px;font-size:19px;letter-spacing:-.02em}
+.fx-page-card-heading h2{margin:0}
+.fx-page-card-mark{display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:var(--fx-page-lilac);color:var(--fx-page-purple-deep)}
+.fx-page-about-full{margin:14px 0;color:#5F5865;line-height:1.65;font-size:14px;white-space:pre-line;overflow-wrap:anywhere}
+.fx-page-info-list{display:grid;gap:10px;border-top:1px solid #F0EBF3;padding-top:13px}
+.fx-page-info-list p{margin:0;display:flex;align-items:flex-start;gap:10px;color:#5F5865;font-size:13px;overflow-wrap:anywhere}
+.fx-page-info-list p>span:first-child{width:18px;flex:0 0 18px;color:var(--fx-page-purple-deep);font-weight:900;text-align:center}
+.fx-page-info-list a{color:var(--fx-page-purple-deep);text-decoration:none;overflow-wrap:anywhere}
+.fx-page-owner-tools{border-top:1px solid #F0EBF3;margin-top:17px;padding-top:15px}
+.fx-page-owner-tools h3{font-size:14px;margin:0 0 8px;color:#5D5663}
+.fx-page-tool-row{width:100%;display:flex;align-items:center;gap:10px;border:0;border-radius:10px;background:transparent;color:var(--fx-page-purple-deep);padding:10px 9px;font:inherit;font-size:13px;font-weight:760;text-align:left;cursor:pointer}
+.fx-page-tool-row span{color:var(--fx-page-ink)}
+.fx-page-help-text{font-size:11px;line-height:1.5;color:#89818F;margin:8px 3px 0}
+.fx-page-support-card p{margin:0 0 5px;color:var(--fx-page-purple-deep);font-size:24px;font-weight:900}
+.fx-page-support-card p span{font-size:14px;font-weight:700;color:#6E6675}
+.fx-page-support-card small{color:#807987;line-height:1.5}
+.fx-page-composer{display:flex;align-items:center;gap:12px;padding:14px 16px;background:white;border:1px solid var(--fx-page-border);border-radius:16px;box-shadow:0 3px 16px rgba(71,45,91,.04)}
+.fx-page-composer-avatar{width:38px;height:38px;display:grid;place-items:center;border-radius:50%;background:var(--fx-page-lilac-2);color:var(--fx-page-purple-deep);font-weight:850}
+.fx-page-composer-avatar img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%;} .fx-page-composer-avatar{overflow:hidden;flex:0 0 38px;}
+.fx-page-composer button{flex:1;text-align:left;padding:12px 16px;border:1px solid var(--fx-page-border);border-radius:999px;background:#FAF8FC;color:#827A88;font:inherit;font-size:13px;cursor:pointer}
+.fx-page-feed-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:3px 3px 0}
+.fx-page-feed-heading h2{margin:0;font-size:20px;letter-spacing:-.02em}
+.fx-page-feed-heading p{margin:4px 0 0;color:#817987;font-size:12px}
+.fx-page-feed-indicator{font-size:11px;color:var(--fx-page-purple)}
+.fx-page-feed{display:grid;gap:14px;min-width:0}
+.fx-page-feed-card{padding:17px;overflow:hidden}
+.fx-page-post-header{display:flex;align-items:center;gap:10px;min-width:0}
+.fx-page-post-avatar{width:40px;height:40px;flex:0 0 40px;border-radius:50%;overflow:hidden;background:var(--fx-page-lilac-2);display:grid;place-items:center;color:var(--fx-page-purple-deep);font-weight:850}
+.fx-page-post-avatar img{width:100%;height:100%;object-fit:cover}
+.fx-page-post-author{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
+.fx-page-post-author-line{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}
+.fx-page-post-author strong{font-size:14px;overflow-wrap:anywhere}
+.fx-page-post-author small{font-size:11px;color:#89818F}
+.fx-page-support-badge{display:inline-flex;align-items:center;align-self:center;margin-top:0;border:1px solid #E4D8F0;border-radius:999px;background:#F1EAF8;padding:3px 8px;color:#684A89;text-decoration:none;font-size:10px;font-weight:900;letter-spacing:.06em}
+.fx-page-post-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:13px;padding-top:11px;border-top:1px solid #F0EBF3}
+.fx-page-post-actions button{border:0;border-radius:9px;background:var(--fx-page-lilac);padding:8px 11px;color:var(--fx-page-purple-deep);font:inherit;font-size:12px;font-weight:750;cursor:pointer}
+.fx-page-post-text{margin:14px 0 4px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+.fx-page-post-media{margin:12px -2px 0;overflow:hidden;border-radius:12px}
+.fx-page-post-media img, .fx-page-post-media video{max-width:100%;display:block}
+.fx-page-post-media video{width:100%;max-height:560px;background:#17121B}
+.fx-page-post-media .fx-media-collage, .fx-page-post-media .fx-photo-collage{max-width:100%}
+.fx-page-loading{min-height:130px;display:flex;align-items:center;justify-content:center;gap:12px;flex-direction:column;color:#77717F;text-align:center;background:white;border:1px solid var(--fx-page-border);border-radius:16px;padding:22px}
+.fx-page-spinner{width:24px;height:24px;border:3px solid #E9DDF2;border-top-color:var(--fx-page-purple-deep);border-radius:50%;animation:fxPageSpin .8s linear infinite}
+@keyframes fxPageSpin{to{transform:rotate(360deg)}}
+.fx-page-form-message{min-height:18px;margin:8px 0 0;color:#746B7B;font-size:12px;line-height:1.5}
+.fx-page-modal-backdrop{position:fixed;top:0;right:0;bottom:0;left:0;top:0;right:0;bottom:0;left:0;inset:0;z-index:1100;display:grid;place-items:center;padding:16px;background:rgba(26,17,33,.48);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.fx-page-modal-backdrop[hidden]{display:none!important}
+.fx-page-modal{width:100%;width:100%;width:min(520px,100%);max-height:88vh;max-height:88vh;max-height:min(88vh,850px);overflow:auto;background:white;border:1px solid var(--fx-page-border);border-radius:20px;padding:22px;box-shadow:0 20px 80px rgba(20,12,27,.25)}
+.fx-page-modal>header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:17px}
+.fx-page-modal>header h2{margin:3px 0 0;font-size:23px;letter-spacing:-.03em}
+.fx-page-modal-kicker{color:var(--fx-page-purple-deep);font-size:10px;font-weight:900;letter-spacing:.13em}
+.fx-page-modal-close{width:34px;height:34px;border:0;border-radius:50%;background:var(--fx-page-lilac);color:var(--fx-page-purple-deep);font-size:24px;line-height:1;cursor:pointer}
+.fx-page-modal label{display:grid;gap:7px;margin:13px 0;color:#4F4855;font-size:13px;font-weight:780}
+.fx-page-modal input:not([type=checkbox]), .fx-page-modal textarea, .fx-page-modal select{width:100%;min-height:43px;border:1px solid #E1D8E8;border-radius:11px;background:#FFFEFF;padding:10px 12px;color:var(--fx-page-ink);font:inherit;font-weight:500;outline:none}
+.fx-page-modal textarea{resize:vertical;min-height:100px}
+.fx-page-modal input:focus, .fx-page-modal textarea:focus, .fx-page-modal select:focus{border-color:var(--fx-page-purple);box-shadow:0 0 0 3px rgba(169,139,203,.16)}
+.fx-page-modal label small{color:#8A8290;font-size:11px;font-weight:500}
+.fx-page-modal>footer{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap;margin-top:17px;padding-top:14px;border-top:1px solid #F0EBF3}
+.fx-page-check-row{display:flex!important;align-items:center;gap:10px!important;flex-direction:row!important}
+.fx-page-check-row input{width:18px;height:18px;accent-color:var(--fx-page-purple-deep)}
+.fx-page-settings-note{padding:12px;border-radius:11px;background:var(--fx-page-lilac);color:#655A70;font-size:12px;line-height:1.55}
+.fx-page-upload-preview{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.fx-page-upload-preview img, .fx-page-upload-preview video{width:90px;height:90px;object-fit:cover;border-radius:10px;background:#F1EAF8}
+.fx-page-supporters-modal{width:100%;width:100%;width:min(560px,100%)}
+.fx-page-supporters-list{display:grid;gap:7px}
+.fx-page-supporter-row{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #F0EBF3;border-radius:12px}
+.fx-page-supporter-avatar{width:39px;height:39px;flex:0 0 39px;display:grid;place-items:center;border-radius:50%;overflow:hidden;background:var(--fx-page-lilac);color:var(--fx-page-purple-deep);font-weight:850}
+.fx-page-supporter-avatar img{width:100%;height:100%;object-fit:cover}
+.fx-page-supporter-copy{flex:1;min-width:0;display:grid;gap:3px}
+.fx-page-supporter-copy strong{font-size:13px;overflow-wrap:anywhere}
+.fx-page-supporter-copy small{color:#8A8290;font-size:11px}
+.fx-page-supporter-row button{border:1px solid var(--fx-page-border);border-radius:9px;background:var(--fx-page-lilac);color:var(--fx-page-purple-deep);padding:7px 9px;font-size:11px;font-weight:800;cursor:pointer}
+@media(max-width:900px){.fx-page-identity{grid-template-columns:100px minmax(0,1fr);gap:13px;padding-inline:18px}.fx-page-avatar-wrap{width:98px;height:98px;margin-top:-38px}.fx-page-main-actions{grid-column:1/-1;max-width:none;justify-content:flex-start;padding-bottom:2px}.fx-page-content-grid{grid-template-columns:minmax(0,1fr)}.fx-page-side-column{grid-template-columns:repeat(2,minmax(0,1fr))}.fx-page-owner-tools{grid-column:1/-1}}
+@media(max-width:600px){.fx-page-app{width:calc(100% - 16px);margin:12px auto 42px}.fx-page-app-topline{margin-bottom:10px}.fx-page-cover{height:168px}.fx-page-cover-edit{right:9px;bottom:9px;padding:8px 10px;font-size:11px}.fx-page-cover-edit span{max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fx-page-identity{grid-template-columns:1fr;gap:7px;padding:0 13px 13px}.fx-page-avatar-wrap{width:88px;height:88px;margin-top:-35px;margin-left:4px;border-width:4px}.fx-page-avatar-fallback{font-size:32px}.fx-page-identity-copy{padding:0 2px}.fx-page-identity-copy h1{font-size:25px;margin-bottom:6px}.fx-page-meta{font-size:12px;gap:6px}.fx-page-about-short{font-size:12px;margin-top:6px}.fx-page-main-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:4px 0 0}.fx-page-btn{min-height:39px;padding:8px 9px;font-size:12px}.fx-page-custom-cta{padding:0 13px 13px}.fx-page-tabs{padding:0 7px;gap:0}.fx-page-tabs button{min-width:70px;padding:13px 12px 11px;font-size:12px}.fx-page-content-grid{gap:11px;margin-top:11px}.fx-page-side-column{grid-template-columns:1fr;gap:11px}.fx-page-card{padding:16px;border-radius:16px}.fx-page-card h2{font-size:17px}.fx-page-feed-column{gap:11px}.fx-page-composer{padding:11px;border-radius:14px}.fx-page-composer button{padding:10px 12px;font-size:12px}.fx-page-feed-heading{padding:0 2px}.fx-page-feed-heading h2{font-size:18px}.fx-page-feed-card{padding:13px;border-radius:15px}.fx-page-modal{padding:17px;border-radius:17px}.fx-page-modal>header h2{font-size:21px}.fx-page-modal-backdrop{padding:9px}}
+@media(prefers-reduced-motion:reduce){.fx-page-spinner{animation:none}.fx-page-btn{transition:none}}
+
+.fx-page-insights-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.fx-page-insight-tile{padding:15px;border:1px solid var(--fx-page-border);border-radius:14px;background:#FCFAFE}.fx-page-insight-tile small{display:block;color:#817987;font-size:11px;font-weight:750}.fx-page-insight-tile strong{display:block;margin-top:6px;color:var(--fx-page-purple-deep);font-size:24px;font-weight:900;overflow-wrap:anywhere}.fx-page-insight-foot{grid-column:1/-1;color:#827A88;font-size:12px;line-height:1.5}
+@media(max-width:420px){.fx-page-insights-grid{grid-template-columns:1fr}}
+
+/* Reuse the site's standard post reactions inside the unified Page timeline. */
+.fx-page-experience .fx-page-feed-card.post-card{padding:0;overflow:hidden}
+.fx-page-experience .fx-page-feed-card.post-card .fx-page-post-header, .fx-page-experience .fx-page-feed-card.post-card .fx-page-post-text, .fx-page-experience .fx-page-feed-card.post-card .fx-page-post-media{margin-left:16px;margin-right:16px}
+.fx-page-experience .fx-page-feed-card.post-card .fx-page-post-header{padding-top:16px}
+.fx-page-experience .fx-page-feed-card.post-card .fx-page-post-text{margin-top:13px}
+.fx-page-experience .fx-page-feed-card.post-card .fx-post-engagement-summary{border-top:1px solid var(--fx-page-border);padding-inline:16px}
+.fx-page-experience .fx-page-feed-card.post-card .fx-post-actions-v4{border-top:1px solid var(--fx-page-border)!important;background:#fff!important;padding:8px 12px 12px!important}
+.fx-page-experience .fx-page-feed-card.post-card .fx-post-actions-v4>button, .fx-page-experience .fx-page-feed-card.post-card .fx-post-actions-v4 .fx-post-react-button{background:#FAF7FC;color:var(--fx-page-purple-deep);border-color:var(--fx-page-border)}
+.fx-page-experience .fx-page-feed-card.post-card .fx-post-actions-v4>button:hover, .fx-page-experience .fx-page-feed-card.post-card .fx-post-actions-v4 .fx-post-react-button:hover{background:var(--fx-page-lilac);border-color:var(--fx-page-purple)}
+.fx-page-experience .fx-page-feed-card.post-card .fx-post-engagement-summary{color:#776E80}
+.fx-page-experience .fx-page-feed-card.post-card .fx-post-comments-count:hover{color:var(--fx-page-purple-deep)}
+.fx-page-experience .fx-page-feed-card.post-card .fx-post-reaction-choice.selected{box-shadow:inset 0 0 0 2px var(--fx-page-purple)}
+.fx-page-experience .fx-page-feed-card.post-card .fx-post-actions-v4 button:focus-visible{outline-color:var(--fx-page-purple)}
+.fx-page-owner-post-tools{display:flex;gap:7px;flex-wrap:wrap;padding:0 16px 14px}
+.fx-page-owner-post-tools button{border:1px solid var(--fx-page-border);border-radius:9px;background:var(--fx-page-lilac);padding:7px 10px;color:var(--fx-page-purple-deep);font:inherit;font-size:11px;font-weight:800;cursor:pointer}
+.fx-page-post-author-line a.fx-page-author-link{color:inherit;text-decoration:none}
+.fx-page-post-author-line a.fx-page-author-link:hover{text-decoration:underline;text-decoration-color:var(--fx-page-purple)}
+
+/* Inline fallback for the owner invite panel when the Page stylesheet is unavailable. */
+.fx-page-invite-discovery{padding:18px;overflow:hidden}.fx-page-invite-heading{display:flex;justify-content:space-between;gap:10px}.fx-page-invite-heading h2{margin:0 0 5px;font-size:17px}.fx-page-invite-heading p{margin:0;color:var(--fx-page-muted);font-size:11px;line-height:1.5}.fx-page-invite-heading-mark{width:31px;height:31px;display:grid;place-items:center;border-radius:10px;background:var(--fx-page-lilac);color:var(--fx-page-purple-deep);font-size:21px}.fx-page-invite-tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:15px 0 11px;padding:4px;border-radius:12px;background:var(--fx-page-bg)}.fx-page-invite-tabs button{border:0;border-radius:9px;background:transparent;padding:9px 5px;color:var(--fx-page-muted);font:inherit;font-size:10px;font-weight:850}.fx-page-invite-tabs button.active{background:var(--fx-page-white);color:var(--fx-page-purple-deep)}.fx-page-invite-tabs button span{margin-left:3px;padding:2px 5px;border-radius:9px;background:var(--fx-page-lilac);color:var(--fx-page-purple-deep)}.fx-page-invite-search{display:flex;align-items:center;gap:8px;margin-bottom:10px;padding:0 11px;border:1px solid var(--fx-page-border);border-radius:11px;background:var(--fx-page-white)}.fx-page-invite-search input{width:100%;min-width:0;height:39px;border:0;outline:0;background:transparent;color:var(--fx-page-ink);font:inherit;font-size:11px}.fx-page-invite-candidates{display:grid;gap:7px;max-height:410px;overflow:auto}.fx-page-invite-person{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:9px;padding:8px;border:1px solid var(--fx-page-border);border-radius:12px;background:var(--fx-page-white)}.fx-page-invite-avatar{width:36px;height:36px;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:var(--fx-page-lilac-2);color:var(--fx-page-purple-deep);font-size:12px;font-weight:900}.fx-page-invite-avatar img{width:100%;height:100%;object-fit:cover}.fx-page-invite-person-copy{display:grid;gap:3px;min-width:0}.fx-page-invite-person-copy b{overflow:hidden;color:var(--fx-page-ink);font-size:11px;text-overflow:ellipsis;white-space:nowrap}.fx-page-invite-person-copy small{color:var(--fx-page-muted);font-size:9px}.fx-page-invite-person button, .fx-page-invite-state{min-height:30px;padding:0 9px;border:1px solid var(--fx-page-border);border-radius:9px;background:var(--fx-page-lilac);color:var(--fx-page-purple-deep);font:inherit;font-size:9px;font-weight:850}.fx-page-invite-state{display:inline-flex;align-items:center}.fx-page-invite-state.is-supporting{background:#EAF6EE;color:#287446}.fx-page-invite-footer{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:11px;border-top:1px solid var(--fx-page-border)}.fx-page-invite-footer a, .fx-page-invite-footer button{border:0;background:transparent;color:var(--fx-page-purple-deep);font:inherit;font-size:10px;font-weight:850;text-decoration:none}.fx-page-invite-empty{padding:18px 10px;border:1px dashed var(--fx-page-border);border-radius:11px;color:var(--fx-page-muted);font-size:10px;line-height:1.55;text-align:center}.fx-page-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}html.fx-no-flex-gap .fx-page-app-topline > * + *{margin-left:12px !important;margin-top:12px !important}html.fx-no-flex-gap .fx-page-cover-edit > * + *{margin-left:8px !important;margin-top:8px !important}html.fx-no-flex-gap .fx-page-meta > *{margin-right:8px !important;margin-bottom:8px !important}html.fx-no-flex-gap .fx-page-meta{margin-right:calc(-1 * (8px)) !important;margin-bottom:calc(-1 * (8px)) !important}html.fx-no-flex-gap .fx-page-main-actions > *{margin-right:8px !important;margin-bottom:8px !important}html.fx-no-flex-gap .fx-page-main-actions{margin-right:calc(-1 * (8px)) !important;margin-bottom:calc(-1 * (8px)) !important}html.fx-no-flex-gap .fx-page-btn > * + *{margin-left:7px !important;margin-top:7px !important}html.fx-no-flex-gap .fx-page-tabs > * + *{margin-left:4px !important;margin-top:4px !important}html.fx-no-flex-gap .fx-page-card-heading > * + *{margin-left:10px !important;margin-top:10px !important}html.fx-no-flex-gap .fx-page-info-list p > * + *{margin-left:10px !important;margin-top:10px !important}html.fx-no-flex-gap .fx-page-tool-row > * + *{margin-left:10px !important;margin-top:10px !important}html.fx-no-flex-gap .fx-page-composer > * + *{margin-left:12px !important;margin-top:12px !important}html.fx-no-flex-gap .fx-page-feed-heading > * + *{margin-left:12px !important;margin-top:12px !important}html.fx-no-flex-gap .fx-page-post-header > * + *{margin-left:10px !important;margin-top:10px !important}html.fx-no-flex-gap .fx-page-post-author > * + *{margin-top:3px !important;margin-left:3px !important}html.fx-no-flex-gap .fx-page-post-author-line > *{margin-right:7px !important;margin-bottom:7px !important}html.fx-no-flex-gap .fx-page-post-author-line{margin-right:calc(-1 * (7px)) !important;margin-bottom:calc(-1 * (7px)) !important}html.fx-no-flex-gap .fx-page-post-actions > *{margin-right:7px !important;margin-bottom:7px !important}html.fx-no-flex-gap .fx-page-post-actions{margin-right:calc(-1 * (7px)) !important;margin-bottom:calc(-1 * (7px)) !important}html.fx-no-flex-gap .fx-page-loading > * + *{margin-top:12px !important;margin-left:12px !important}html.fx-no-flex-gap .fx-page-modal>header > * + *{margin-left:12px !important;margin-top:12px !important}html.fx-no-flex-gap .fx-page-modal>footer > *{margin-right:9px !important;margin-bottom:9px !important}html.fx-no-flex-gap .fx-page-modal>footer{margin-right:calc(-1 * (9px)) !important;margin-bottom:calc(-1 * (9px)) !important}html.fx-no-flex-gap .fx-page-check-row > * + *{margin-left:10px !important;margin-top:10px !important}html.fx-no-flex-gap .fx-page-upload-preview > *{margin-right:8px !important;margin-bottom:8px !important}html.fx-no-flex-gap .fx-page-upload-preview{margin-right:calc(-1 * (8px)) !important;margin-bottom:calc(-1 * (8px)) !important}html.fx-no-flex-gap .fx-page-supporter-row > * + *{margin-left:10px !important;margin-top:10px !important}html.fx-no-flex-gap .fx-page-owner-post-tools > *{margin-right:7px !important;margin-bottom:7px !important}html.fx-no-flex-gap .fx-page-owner-post-tools{margin-right:calc(-1 * (7px)) !important;margin-bottom:calc(-1 * (7px)) !important}html.fx-no-flex-gap .fx-page-invite-heading > * + *{margin-left:10px !important;margin-top:10px !important}html.fx-no-flex-gap .fx-page-invite-search > * + *{margin-left:8px !important;margin-top:8px !important}html.fx-no-flex-gap .fx-page-invite-footer > *{margin-right:8px !important;margin-bottom:8px !important}html.fx-no-flex-gap .fx-page-invite-footer{margin-right:calc(-1 * (8px)) !important;margin-bottom:calc(-1 * (8px)) !important}html.fx-no-flex-gap .fx-page-app-topline > * + *{margin-left:12px !important;margin-top:12px !important}html.fx-no-flex-gap .fx-page-cover-edit > * + *{margin-left:8px !important;margin-top:8px !important}html.fx-no-flex-gap .fx-page-meta > *{margin-right:8px !important;margin-bottom:8px !important}html.fx-no-flex-gap .fx-page-meta{margin-right:calc(-1 * (8px)) !important;margin-bottom:calc(-1 * (8px)) !important}html.fx-no-flex-gap .fx-page-main-actions > *{margin-right:8px !important;margin-bottom:8px !important}html.fx-no-flex-gap .fx-page-main-actions{margin-right:calc(-1 * (8px)) !important;margin-bottom:calc(-1 * (8px)) !important}html.fx-no-flex-gap .fx-page-btn > * + *{margin-left:7px !important;margin-top:7px !important}html.fx-no-flex-gap .fx-page-tabs > * + *{margin-left:4px !important;margin-top:4px !important}html.fx-no-flex-gap .fx-page-card-heading > * + *{margin-left:10px !important;margin-top:10px !important}html.fx-no-flex-gap .fx-page-info-list p > * + *{margin-left:10px !important;margin-top:10px !important}html.fx-no-flex-gap .fx-page-tool-row > * + *{margin-left:10px !important;margin-top:10px !important}html.fx-no-flex-gap .fx-page-composer > * + *{margin-left:12px !important;margin-top:12px !important}html.fx-no-flex-gap .fx-page-feed-heading > * + *{margin-left:12px !important;margin-top:12px !important}html.fx-no-flex-gap .fx-page-post-header > * + *{margin-left:10px !important;margin-top:10px !important}html.fx-no-flex-gap .fx-page-post-author > * + *{margin-top:3px !important;margin-left:3px !important}html.fx-no-flex-gap .fx-page-post-author-line > *{margin-right:7px !important;margin-bottom:7px !important}html.fx-no-flex-gap .fx-page-post-author-line{margin-right:calc(-1 * (7px)) !important;margin-bottom:calc(-1 * (7px)) !important}html.fx-no-flex-gap .fx-page-post-actions > *{margin-right:7px !important;margin-bottom:7px !important}html.fx-no-flex-gap .fx-page-post-actions{margin-right:calc(-1 * (7px)) !important;margin-bottom:calc(-1 * (7px)) !important}html.fx-no-flex-gap .fx-page-loading > * + *{margin-top:12px !important;margin-left:12px !important}html.fx-no-flex-gap .fx-page-modal>header > * + *{margin-left:12px !important;margin-top:12px !important}html.fx-no-flex-gap .fx-page-modal>footer > *{margin-right:9px !important;margin-bottom:9px !important}html.fx-no-flex-gap .fx-page-modal>footer{margin-right:calc(-1 * (9px)) !important;margin-bottom:calc(-1 * (9px)) !important}html.fx-no-flex-gap .fx-page-check-row > * + *{margin-left:10px !important;margin-top:10px !important}html.fx-no-flex-gap .fx-page-upload-preview > *{margin-right:8px !important;margin-bottom:8px !important}html.fx-no-flex-gap .fx-page-upload-preview{margin-right:calc(-1 * (8px)) !important;margin-bottom:calc(-1 * (8px)) !important}html.fx-no-flex-gap .fx-page-supporter-row > * + *{margin-left:10px !important;margin-top:10px !important}html.fx-no-flex-gap .fx-page-owner-post-tools > *{margin-right:7px !important;margin-bottom:7px !important}html.fx-no-flex-gap .fx-page-owner-post-tools{margin-right:calc(-1 * (7px)) !important;margin-bottom:calc(-1 * (7px)) !important}html.fx-no-flex-gap .fx-page-invite-heading > * + *{margin-left:10px !important;margin-top:10px !important}html.fx-no-flex-gap .fx-page-invite-search > * + *{margin-left:8px !important;margin-top:8px !important}html.fx-no-flex-gap .fx-page-invite-footer > *{margin-right:8px !important;margin-bottom:8px !important}html.fx-no-flex-gap .fx-page-invite-footer{margin-right:calc(-1 * (8px)) !important;margin-bottom:calc(-1 * (8px)) !important}
+  </style>
+  <link rel="stylesheet" href="/Css/post-action-bar.legacy.css?v=20261207-option2-compact-v2"><link rel="stylesheet" href="/Css/post-action-sheet.legacy.css?v=20261210-post-menu-v2">
+<link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
+<link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
+<link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
+</head>
+<body class="fx-page-experience">
+  <div data-frnxup-shell></div>
+
+  <main class="fx-page-app" id="frnxup-page-app">
+    <div class="fx-page-app-topline">
+      <a href="/Pages/index.html" id="page-back-link">‹ Your Pages</a>
+      <span id="page-mode-label">FRNXUP PAGE</span>
+    </div>
+
+    <section class="fx-page-profile-card" aria-label="Frnxup Page profile">
+      <div class="fx-page-cover" id="page-cover">
+        <img id="page-cover-image" class="fx-page-cover-image" alt="Page cover photo" hidden>
+        <div class="fx-page-cover-placeholder" id="page-cover-placeholder"><span>FRNXUP PAGE</span></div>
+        <button type="button" id="page-change-cover" class="fx-page-cover-edit" data-owner-only hidden>▧ <span>Change cover photo</span></button>
+        <input type="file" id="page-cover-input" accept="image/*" hidden>
+      </div>
+
+      <div class="fx-page-identity">
+        <div class="fx-page-avatar-wrap" id="page-avatar-wrap">
+          <div class="fx-page-avatar-fallback" id="page-avatar-fallback">F</div>
+          <img id="page-avatar-image" class="fx-page-avatar-image" alt="Page profile picture" hidden>
+          <button type="button" id="page-change-avatar" class="fx-page-avatar-edit" data-owner-only hidden aria-label="Change Page profile picture">▧</button>
+          <input type="file" id="page-avatar-input" accept="image/*" hidden>
+        </div>
+
+        <div class="fx-page-identity-copy">
+          <h1 id="page-name">Loading Page…</h1>
+          <div class="fx-page-meta">
+            <span id="page-category">Frnxup Page</span>
+            <span class="fx-page-meta-dot">·</span>
+            <span id="page-supporter-count">Loading supporters…</span>
+            <span class="fx-page-primary-pill" id="page-primary-pill" hidden>Primary Page</span>
+          </div>
+          <p id="page-about-short" class="fx-page-about-short"></p>
+        </div>
+
+        <div class="fx-page-main-actions">
+          <button type="button" class="fx-page-btn fx-page-btn-primary" id="page-support-button" data-visitor-only hidden>＋ Support Page</button>
+          <button type="button" class="fx-page-btn fx-page-btn-primary" id="page-create-post-button" data-owner-only hidden>＋ Create post</button>
+          <button type="button" class="fx-page-btn fx-page-btn-soft" id="page-edit-button" data-owner-only hidden>Edit Page</button>
+          <button type="button" class="fx-page-btn fx-page-btn-soft" id="page-share-button">↗ Share Page</button>
+          <button type="button" class="fx-page-btn fx-page-btn-soft" id="page-manage-supporters-button" data-owner-only hidden>♙ Manage supporters</button>
+          <a class="fx-page-btn fx-page-btn-soft" id="page-more-button" href="/Pages/more.html" data-owner-only hidden>••• More</a>
+        </div>
+      </div>
+
+      <div class="fx-page-custom-cta" id="page-custom-cta" hidden></div>
+
+      <nav class="fx-page-tabs" id="page-tabs" role="tablist" aria-label="Page content">
+        <button type="button" class="active" role="tab" aria-selected="true" data-page-tab="all">All</button>
+        <button type="button" role="tab" aria-selected="false" data-page-tab="photos">Photos</button>
+        <button type="button" role="tab" aria-selected="false" data-page-tab="reels">Reels</button>
+        <button type="button" role="tab" aria-selected="false" data-page-tab="mentions">Mentions</button>
+      </nav>
+    </section>
+
+    <div class="fx-page-content-grid">
+      <aside class="fx-page-side-column">
+        <section class="fx-page-card fx-page-about-card">
+          <div class="fx-page-card-heading"><h2>About this Page</h2><span class="fx-page-card-mark">✦</span></div>
+          <p id="page-about-full" class="fx-page-about-full">Loading Page information…</p>
+          <div class="fx-page-info-list">
+            <p id="page-location-row" hidden><span>⌖</span><span id="page-location"></span></p>
+            <p id="page-website-row" hidden><span>↗</span><a id="page-website" target="_blank" rel="noopener noreferrer"></a></p>
+            <p><span>@</span><span id="page-handle"></span></p>
+            <p><span>▣</span><span id="page-category-about"></span></p>
+          </div>
+          <div class="fx-page-owner-tools" data-owner-only hidden>
+            <h3>Page tools</h3>
+            <button type="button" id="page-primary-button" class="fx-page-tool-row">◇ <span>Make primary SUPPORT Page</span></button>
+            <button type="button" id="page-invite-button" class="fx-page-tool-row">＋ <span>Invite friends</span></button>
+            <button type="button" id="page-switch-personal-button" class="fx-page-tool-row">↩ <span>Switch to personal profile</span></button>
+            <button type="button" id="page-settings-button" class="fx-page-tool-row">⚙ <span>Page settings</span></button>
+            <p id="page-primary-help" class="fx-page-help-text">Your primary public Page is the destination of the SUPPORT badge on your posts.</p>
+          </div>
+        </section>
+        <section class="fx-page-card fx-page-support-card">
+          <h2>Community</h2>
+          <p><strong id="page-community-count">—</strong> <span>supporters</span></p>
+          <small id="page-community-copy">People who support this Page are part of its community.</small>
+        </section>
+        <section class="fx-page-card fx-page-invite-discovery" id="page-invite-discovery" data-owner-only hidden aria-labelledby="page-invite-discovery-title">
+          <div class="fx-page-invite-heading">
+            <div><h2 id="page-invite-discovery-title">Invite friends to support</h2><p>Invite people you know and discover members who may like this Page.</p></div>
+            <span class="fx-page-invite-heading-mark" aria-hidden="true">＋</span>
+          </div>
+          <div class="fx-page-invite-tabs" role="tablist" aria-label="Choose people to invite">
+            <button type="button" class="active" data-page-invite-group="friends" role="tab" aria-selected="true">Available friends <span id="page-invite-friends-count">—</span></button>
+            <button type="button" data-page-invite-group="suggested" role="tab" aria-selected="false">Suggested <span id="page-invite-suggested-count">—</span></button>
+          </div>
+          <label class="fx-page-invite-search"><span class="fx-page-sr-only">Search friends</span><span aria-hidden="true">⌕</span><input id="page-invite-search" type="search" placeholder="Search by name or username" autocomplete="off"></label>
+          <div id="page-invite-candidates" class="fx-page-invite-candidates" aria-live="polite" tabindex="0" aria-label="Page invite friends and suggestions. Swipe left or right across the screen to browse members"><div class="fx-page-loading">Loading your friends and suggestions…</div></div>
+          <div class="fx-page-invite-footer"><a href="/Friends/suggestions.html">Discover more people <span aria-hidden="true">→</span></a><button type="button" id="page-manual-invite-button">Invite by username</button></div>
+        </section>
+      </aside>
+
+      <section class="fx-page-feed-column" aria-label="Page timeline">
+        <div class="fx-page-composer" data-owner-only hidden>
+          <div class="fx-page-composer-avatar" id="page-composer-avatar">F</div>
+          <button type="button" id="page-composer-open">What's on your mind?</button>
+        </div>
+        <div class="fx-page-feed-heading">
+          <div><h2 id="page-feed-title">Posts</h2><p id="page-feed-subtitle">Updates shared by this Page</p></div>
+          <span class="fx-page-feed-indicator">●</span>
+        </div>
+        <div id="page-feed" class="fx-page-feed" role="tabpanel" aria-live="polite">
+          <div class="fx-page-loading"><span class="fx-page-spinner"></span><b>Loading Page posts…</b></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Edit Page details -->
+  <div class="fx-page-modal-backdrop" id="page-edit-modal" hidden>
+    <form class="fx-page-modal" id="page-edit-form">
+      <header><div><span class="fx-page-modal-kicker">PAGE PROFILE</span><h2>Edit Page</h2></div><button type="button" class="fx-page-modal-close" data-close-modal aria-label="Close">×</button></header>
+      <label>Page name<input id="edit-page-name" maxlength="80" required></label>
+      <label>Page link<input id="edit-page-slug" maxlength="40" pattern="[a-z0-9-]{3,40}" required><small>Use 3–40 lowercase letters, numbers or hyphens.</small></label>
+      <label>Category<input id="edit-page-category" maxlength="80"></label>
+      <label>About this Page<textarea id="edit-page-about" maxlength="3000" rows="4"></textarea></label>
+      <label>Location<input id="edit-page-location" maxlength="120"></label>
+      <label>Website<input id="edit-page-website" maxlength="240" placeholder="https://example.com"></label>
+      <p class="fx-page-form-message" id="page-edit-message" role="status"></p>
+      <footer><button type="button" class="fx-page-btn fx-page-btn-soft" data-close-modal>Cancel</button><button type="submit" class="fx-page-btn fx-page-btn-primary">Save changes</button></footer>
+    </form>
+  </div>
+
+  <!-- Page settings -->
+  <div class="fx-page-modal-backdrop" id="page-settings-modal" hidden>
+    <form class="fx-page-modal" id="page-settings-form">
+      <header><div><span class="fx-page-modal-kicker">CONTROL YOUR PAGE</span><h2>Page settings</h2></div><button type="button" class="fx-page-modal-close" data-close-modal aria-label="Close">×</button></header>
+      <label class="fx-page-check-row"><input type="checkbox" id="page-show-supporters"> <span>Show supporter count publicly</span></label>
+      <label>Page visibility<select id="page-visibility"><option value="public">Public — anyone can view and support</option><option value="hidden">Hidden — only you can view this Page</option></select></label>
+      <p class="fx-page-settings-note">A hidden Page cannot be selected as the destination of your SUPPORT badge. Your Page posts and supporter records are not deleted when visibility changes.</p>
+      <p class="fx-page-form-message" id="page-settings-message" role="status"></p>
+      <footer><button type="button" class="fx-page-btn fx-page-btn-soft" data-close-modal>Cancel</button><button type="submit" class="fx-page-btn fx-page-btn-primary">Save settings</button></footer>
+    </form>
+  </div>
+
+  <!-- Create Page post -->
+  <div class="fx-page-modal-backdrop fx-create-post-backdrop" id="page-post-modal" hidden>
+    <form class="fx-page-modal fx-create-post-modal fx-page-create-post" id="page-post-form">
+      <header class="fx-create-post-header"><button type="button" class="fx-create-post-back" data-close-modal aria-label="Close">‹</button><div><span class="fx-create-post-kicker">FRNXUP PAGE</span><h2>Create post</h2></div><button type="submit" class="fx-page-btn fx-page-btn-primary fx-create-post-top-submit">Publish</button></header>
+      <div class="fx-create-post-identity"><div class="fx-page-composer-avatar" id="page-post-modal-avatar">F</div><div class="fx-create-post-identity-copy"><b id="page-post-author-name">Your Page</b><small>Public · Visible to Page visitors</small></div><button type="button" class="fx-create-post-dismiss" data-close-modal aria-label="Close">×</button></div>
+      <div class="fx-create-post-scroll">
+        <div class="fx-create-post-text-wrap"><label class="sr-only" for="page-post-text">What's happening?</label><textarea id="page-post-text" data-fx-composer-text maxlength="5000" rows="6" placeholder="Share a highlight from your day..."></textarea><div class="fx-create-post-counter"><span>Share a thought, update or something amazing</span><b><span id="page-post-content-count" data-fx-composer-counter>0</span>/5000</b></div></div>
+        <div class="fx-create-post-palette" role="group" aria-label="Post background colour"><button type="button" class="fx-palette-swatch is-active" style="--swatch:#FBF8FE" data-post-bg="#FBF8FE" aria-label="Soft lavender"></button><button type="button" class="fx-palette-swatch" style="--swatch:#F3ECFA" data-post-bg="#F3ECFA" aria-label="Pale lilac"></button><button type="button" class="fx-palette-swatch" style="--swatch:#EDE3F7" data-post-bg="#EDE3F7" aria-label="Light purple"></button><button type="button" class="fx-palette-swatch" style="--swatch:#F8F0F6" data-post-bg="#F8F0F6" aria-label="Soft mauve"></button></div>
+        <div class="fx-create-post-iconbar"><button type="button" data-fx-composer-action="photo" aria-label="Photos and videos">▧</button><button type="button" data-fx-composer-action="video" aria-label="Video">▶</button><button type="button" data-fx-composer-action="camera" aria-label="Camera">◎</button><a href="/Reels/index.html?create=1" aria-label="Create Reel">▣</a><button type="button" data-fx-composer-action="poll" aria-label="Poll">▤</button><button type="button" data-fx-composer-action="location" aria-label="Location">⌖</button></div>
+        <div class="fx-create-post-actions"><button type="button" class="fx-create-post-action" data-fx-composer-action="photo"><span class="fx-tool-icon is-photo">▧</span><span>Photos/Videos</span><span class="fx-tool-chevron">›</span></button><button type="button" class="fx-create-post-action" data-fx-composer-action="music"><span class="fx-tool-icon is-music">♫</span><span>Music</span><span class="fx-tool-chevron">›</span></button><button type="button" class="fx-create-post-action" data-fx-composer-action="tag"><span class="fx-tool-icon is-tag">♟+</span><span>Tag people</span><span class="fx-tool-chevron">›</span></button><button type="button" class="fx-create-post-action" data-fx-composer-action="location"><span class="fx-tool-icon is-location">●</span><span>Add location</span><span class="fx-tool-chevron">›</span></button><button type="button" class="fx-create-post-action" data-fx-composer-action="feeling"><span class="fx-tool-icon is-feeling">☻</span><span>Feeling/activity</span><span class="fx-tool-chevron">›</span></button><button type="button" class="fx-create-post-action" data-fx-composer-action="event"><span class="fx-tool-icon is-event">▦</span><span>Create Event</span><span class="fx-tool-chevron">›</span></button><button type="button" class="fx-create-post-action" data-fx-composer-action="live"><span class="fx-tool-icon is-live">●</span><span>Go live</span><span class="fx-tool-chevron">›</span></button></div>
+        <div class="fx-create-post-details" data-fx-composer-details hidden><div class="fx-composer-detail-panel" data-fx-composer-panel="music" hidden><b>Frnxup Music Library</b><p>Choose a licensed soundtrack from the in-app music catalogue.</p></div><div class="fx-composer-detail-panel" data-fx-composer-panel="tag" hidden><b>Tag people</b><div class="fx-composer-inline"><input type="text" maxlength="40" placeholder="Enter a username" data-fx-tag-input><button type="button" data-fx-add-tag>Add</button></div><div class="fx-composer-tags" data-fx-tag-list></div></div><div class="fx-composer-detail-panel" data-fx-composer-panel="location" hidden><b>Add location</b><input type="text" maxlength="120" placeholder="Add a city or place name" data-fx-location-input></div><div class="fx-composer-detail-panel" data-fx-composer-panel="feeling" hidden><b>How are you feeling?</b><div class="fx-feeling-options"><button type="button" data-fx-feeling="😊 Feeling happy">😊 Happy</button><button type="button" data-fx-feeling="❤️ Feeling loved">❤️ Loved</button><button type="button" data-fx-feeling="🙏 Feeling grateful">🙏 Grateful</button><button type="button" data-fx-feeling="🎉 Celebrating">🎉 Celebrating</button></div></div><div class="fx-composer-detail-panel" data-fx-composer-panel="event" hidden><b>Add event details to your post</b><input type="text" maxlength="100" placeholder="Event name" data-fx-event-title><input type="datetime-local" data-fx-event-date><input type="text" maxlength="120" placeholder="Event location" data-fx-event-location><button type="button" data-fx-add-event>Add event details</button></div></div>
+        <div id="poll-builder" class="poll-builder fx-page-poll-builder" hidden>
+          <div class="field"><label for="poll-question">Poll question</label><input id="poll-question" maxlength="240" placeholder="Ask your Page community a question"></div>
+          <div id="poll-options"><div class="field"><label>Poll options</label><input class="poll-option" maxlength="80" placeholder="Option 1"><input class="poll-option" maxlength="80" placeholder="Option 2"></div></div>
+          <button class="button subtle" type="button" id="add-poll-option">＋ Add option</button>
+          <div class="field"><label for="poll-duration">Poll duration</label><select id="poll-duration"><option value="1">1 day</option><option value="3">3 days</option><option value="7" selected>7 days</option></select></div>
+        </div>
+        <label class="fx-create-post-media-field">Add photos or videos<input type="file" id="page-post-media" data-fx-composer-media accept="image/*,video/*" multiple><small>Up to 20 photos and videos, including mixed uploads.</small></label>
+        <div id="page-post-preview" class="fx-page-upload-preview"></div>
+        <p class="fx-page-form-message" id="page-post-message" role="status"></p>
+        <footer class="fx-create-post-footer"><small class="muted">Share respectfully with your Page community.</small><button type="submit" class="fx-page-btn fx-page-btn-primary" id="page-post-submit">Publish</button></footer>
+      </div>
+    </form>
+  </div>
+
+  <!-- Edit existing post -->
+  <div class="fx-page-modal-backdrop" id="page-post-edit-modal" hidden>
+    <form class="fx-page-modal" id="page-post-edit-form">
+      <header><div><span class="fx-page-modal-kicker">UPDATE YOUR PAGE</span><h2>Edit post</h2></div><button type="button" class="fx-page-modal-close" data-close-modal aria-label="Close">×</button></header>
+      <input type="hidden" id="edit-post-id">
+      <label>Post text<textarea id="edit-post-text" maxlength="5000" rows="5"></textarea></label>
+      <p class="fx-page-form-message" id="page-post-edit-message" role="status"></p>
+      <footer><button type="button" class="fx-page-btn fx-page-btn-soft" data-close-modal>Cancel</button><button type="submit" class="fx-page-btn fx-page-btn-primary">Save post</button></footer>
+    </form>
+  </div>
+
+  <!-- Page insights -->
+  <div class="fx-page-modal-backdrop" id="page-insights-modal" hidden>
+    <section class="fx-page-modal fx-page-insights-modal" role="dialog" aria-modal="true" aria-labelledby="page-insights-title">
+      <header><div><span class="fx-page-modal-kicker">PAGE OVERVIEW</span><h2 id="page-insights-title">Page insights</h2></div><button type="button" class="fx-page-modal-close" data-close-modal aria-label="Close">×</button></header>
+      <div id="page-insights-content" class="fx-page-insights-grid"><div class="fx-page-loading">Loading Page insights…</div></div>
+    </section>
+  </div>
+
+  <!-- Supporter manager -->
+  <div class="fx-page-modal-backdrop" id="page-supporters-modal" hidden>
+    <section class="fx-page-modal fx-page-supporters-modal" role="dialog" aria-modal="true" aria-labelledby="supporters-modal-title">
+      <header><div><span class="fx-page-modal-kicker">YOUR COMMUNITY</span><h2 id="supporters-modal-title">Page supporters</h2></div><button type="button" class="fx-page-modal-close" data-close-modal aria-label="Close">×</button></header>
+      <div id="page-supporters-list" class="fx-page-supporters-list"><div class="fx-page-loading">Loading supporters…</div></div>
+    </section>
+  </div>
+
+  <!-- Invite members -->
+  <div class="fx-page-modal-backdrop" id="page-invite-modal" hidden>
+    <form class="fx-page-modal" id="page-invite-form">
+      <header><div><span class="fx-page-modal-kicker">GROW YOUR COMMUNITY</span><h2>Invite a friend</h2></div><button type="button" class="fx-page-modal-close" data-close-modal aria-label="Close">×</button></header>
+      <label>Frnxup username<input id="page-invite-username" maxlength="24" placeholder="username" autocomplete="off" required></label>
+      <p class="fx-page-form-message" id="page-invite-message" role="status"></p>
+      <footer><button type="button" class="fx-page-btn fx-page-btn-soft" data-close-modal>Cancel</button><button type="submit" class="fx-page-btn fx-page-btn-primary">Send invitation</button></footer>
+    </form>
+  </div>
+
+  <div id="fx-toast" class="toast"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+  <script src="/js/config.legacy.js?v=20261204-page-experience-v1"></script>
+  <script src="/js/core.legacy.js?v=20261204-page-experience-v1"></script>
+  <script src="/js/layout.legacy.js?v=20261204-language-60-v1"></script>
+  <script src="/js/media-tools.legacy.js?v=20261208-music-library-v1"></script>
+  <script src="/js/post-reactions.legacy.js?v=20261207-option2-compact-v2"></script>
+  <script src="/js/post-media-interactions.legacy.js?v=20261215-page-media-scroll-v1"></script>
+  <script src="/js/comment-system.legacy.js?v=20261210-comment-emoji-library-v1"></script>
+  <script src="/js/camera-capture.legacy.js?v=20261204-support-purple-v1"></script>
+  <script src="/js/music-library.legacy.js?v=20261208-music-library-v1"></script><script src="/js/post-composer-tools.legacy.js?v=20261208-music-library-v1"></script>
+  <script src="/Pages/js/frnxup-page.legacy.js?v=20261212-shared-collage-reactions-v1"></script>
+  <script src="/js/post-actions.legacy.js?v=20261210-post-menu-v2"></script>
+<script src="/js/frnxup-prompts.legacy.js?v=20261209-branded-prompts-v1"></script></body>
+</html>
