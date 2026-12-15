@@ -25,3 +25,72 @@
 .messages-page .suggestion-add.sent{color:#522C6D;background:#EBE1F3}
 @media(min-width:760px){.messages-page .suggestion-card{flex-basis:254px;width:254px}.messages-page .suggestion-avatar{height:254px}}
 @media(prefers-reduced-motion:reduce){.messages-page .suggestion-track{scroll-behavior:auto!important}.messages-page .suggestion-add{transition:none!important}}
+
+/* Messages: match the Home Feed's branded "Your Frnxup Circle" heading. */
+.messages-page .people-suggestions .fx-home-circle-heading{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:10px!important;padding:14px 16px 15px!important;
+}
+.messages-page .people-suggestions .fx-home-circle-intro{
+  display:flex!important;align-items:center!important;gap:11px!important;min-width:0!important;flex:1 1 auto!important;
+}
+.messages-page .people-suggestions .fx-home-circle-emblem{
+  display:grid!important;place-items:center!important;flex:0 0 52px!important;width:52px!important;height:52px!important;
+  border:2px solid var(--frnxup-purple,#A98BCB)!important;border-radius:50%!important;
+  background:var(--surface,#211A25)!important;color:var(--frnxup-purple-dark,#B99BD5)!important;
+  box-shadow:inset 0 0 0 2px rgba(169,139,203,.16),0 3px 10px rgba(91,57,119,.12)!important;
+}
+.messages-page .people-suggestions .fx-home-circle-emblem svg{
+  display:block!important;width:41px!important;height:41px!important;fill:none!important;stroke:currentColor!important;
+  stroke-width:2.1!important;stroke-linecap:round!important;stroke-linejoin:round!important;
+}
+.messages-page .people-suggestions .fx-home-circle-emblem svg path{
+  fill:var(--frnxup-purple,#A98BCB)!important;stroke:var(--frnxup-purple-dark,#684A89)!important;stroke-width:1.2!important;
+}
+.messages-page .people-suggestions .fx-home-circle-emblem svg circle:last-child{fill:var(--frnxup-purple-dark,#B99BD5)!important;stroke:none!important}
+.messages-page .people-suggestions .fx-home-circle-copy{display:grid!important;gap:3px!important;min-width:0!important}
+.messages-page .people-suggestions .fx-home-circle-copy h2{
+  margin:0!important;color:var(--text,#F8F5FA)!important;font:800 clamp(17px,4.2vw,21px)/1.16 Manrope,'DM Sans',sans-serif!important;
+  letter-spacing:-.35px!important;white-space:normal!important;
+}
+.messages-page .people-suggestions .fx-home-circle-copy h2 span{color:#B99BD5!important;letter-spacing:.06em!important}
+.messages-page .people-suggestions .fx-home-circle-copy small{color:var(--muted,#B6AABF)!important;font:500 11px/1.35 'DM Sans',sans-serif!important}
+.messages-page .people-suggestions .fx-home-circle-tools{display:flex!important;align-items:center!important;gap:6px!important;flex:0 0 auto!important}
+.messages-page .people-suggestions .fx-home-circle-tools>a{
+  display:inline-flex!important;align-items:center!important;gap:2px!important;margin:0 0 0 2px!important;
+  color:var(--frnxup-purple,#C19AE7)!important;font-size:12px!important;font-weight:850!important;text-decoration:none!important;white-space:nowrap!important;
+}
+.messages-page .people-suggestions .fx-home-circle-tools>a span{font-size:18px!important}
+/* Override the shared discovery stylesheet, which intentionally hides its old
+   Messages arrows. These are now the visible manual left/right controls. */
+.messages-page .people-suggestions .suggestion-heading-actions button,
+.messages-page .people-suggestions .fx-home-suggestions-arrow{
+  display:inline-grid!important;place-items:center!important;visibility:visible!important;opacity:1!important;
+  flex:0 0 31px!important;width:31px!important;height:31px!important;min-width:31px!important;min-height:31px!important;
+  margin:0!important;padding:0!important;border:1px solid var(--line,#594568)!important;border-radius:50%!important;
+  background:var(--message-selected-bg,#3B2948)!important;color:#F8F2FC!important;
+  font:700 22px/1 Arial,sans-serif!important;cursor:pointer!important;
+}
+.messages-page .people-suggestions .fx-home-suggestions-arrow:disabled{opacity:.38!important;cursor:default!important}
+.messages-page .people-suggestions .suggestion-track{
+  display:flex!important;flex-wrap:nowrap!important;width:100%!important;min-width:0!important;max-width:100%!important;
+  overflow-x:auto!important;overflow-y:hidden!important;scroll-snap-type:x mandatory!important;
+  scroll-behavior:smooth!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-x pan-y!important;
+  overscroll-behavior-x:contain!important;cursor:grab!important;scrollbar-width:thin!important;
+}
+.messages-page .people-suggestions .suggestion-track.is-dragging{cursor:grabbing!important;user-select:none!important}
+.messages-page .people-suggestions .suggestion-track.is-dragging *{user-select:none!important}
+.dark .messages-page .people-suggestions .fx-home-circle-emblem{background:var(--surface-2,#251E2A)!important}
+@media(max-width:390px){
+  .messages-page .people-suggestions .fx-home-circle-heading{padding-right:12px!important;padding-left:12px!important;gap:7px!important}
+  .messages-page .people-suggestions .fx-home-circle-intro{gap:8px!important}
+  .messages-page .people-suggestions .fx-home-circle-emblem{flex-basis:45px!important;width:45px!important;height:45px!important}
+  .messages-page .people-suggestions .fx-home-circle-emblem svg{width:35px!important;height:35px!important}
+  .messages-page .people-suggestions .fx-home-circle-copy small{font-size:10px!important}
+  .messages-page .people-suggestions .fx-home-circle-tools{gap:4px!important}
+  .messages-page .people-suggestions .fx-home-circle-tools>a{font-size:11px!important}
+  .messages-page .people-suggestions .fx-home-circle-tools .fx-home-suggestions-arrow{flex-basis:27px!important;width:27px!important;height:27px!important;min-width:27px!important;min-height:27px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .messages-page .people-suggestions .suggestion-track{scroll-behavior:auto!important}
+}
