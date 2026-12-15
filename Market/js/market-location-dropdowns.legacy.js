@@ -94,7 +94,7 @@
     // Load the bundled catalogue from /js/, the same static directory used by Frnxup core scripts.
     // Do not request JSON from /Asset/data: some deployments do not publish that path correctly.
     var script = document.createElement('script');
-    script.src = '/js/frnxup-world-location-options.legacy.js?v=20261214-location-loader-v4';
+    script.src = '/js/frnxup-world-location-options.legacy.js?v=20261215-market-resilience-v1';
     script.async = true;
     script.onload = function () {
       catalogue = window.FRNXUP_WORLD_LOCATION_OPTIONS || null;

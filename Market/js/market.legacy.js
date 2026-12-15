@@ -260,6 +260,10 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             FXStates.fail(host, userError, { retry: loadBrowse, title: 'Marketplace sign-in status could not be checked' });
                             return [2 /*return*/];
                         }
+                        // Keep the shared uploader aligned with the live Supabase account.
+                        // FX.upload builds storage paths from FX.user.id; stale cache can fail Storage RLS.
+                        if (user && user.user)
+                            FX.user = user.user;
                         if ((mine || saved) && !(user === null || user === void 0 ? void 0 : user.user)) {
                             FXStates.render(host, 'auth', { title: mine ? 'Sign in to manage your listings' : 'Sign in to view saved items', message: 'Your Marketplace account is needed to open this collection.', href: '/Auth/index.html?next=' + encodeURIComponent(location.pathname + location.search) });
                             return [2 /*return*/];
@@ -630,6 +634,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             $('#market-publish').disabled = true;
                             return [2 /*return*/];
                         }
+                        if (user)
+                            FX.user = user;
                         if (!user) {
                             FX.showAuthNotice('Sign in to list an item for sale.');
                             $('#market-publish').disabled = true;

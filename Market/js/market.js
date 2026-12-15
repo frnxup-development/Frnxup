@@ -97,6 +97,10 @@
     $('#market-main-results').hidden = false; $('#market-inbox-panel').hidden = true;
     const {data:user,error:userError} = await FX.client.auth.getUser();
     if (userError) { FXStates.fail(host,userError,{retry:loadBrowse,title:'Marketplace sign-in status could not be checked'}); return; }
+    // Keep the shared uploader aligned with the live Supabase account. FX.upload
+    // builds storage paths from FX.user.id; a stale cached identity causes RLS
+    // to reject Marketplace photo uploads even when auth.getUser() succeeds.
+    if (user?.user) FX.user = user.user;
     if ((mine || saved) && !user?.user) { FXStates.render(host,'auth',{title:mine?'Sign in to manage your listings':'Sign in to view saved items',message:'Your Marketplace account is needed to open this collection.',href:'/Auth/index.html?next='+encodeURIComponent(location.pathname+location.search)}); return; }
     if (mine) $('#market-section-title').textContent = 'My listings';
     else if (saved) $('#market-section-title').textContent = 'Saved items';
@@ -191,6 +195,9 @@
     const {data:authData,error:authError}=await FX.client.auth.getUser();
     const user=authData?.user||null;
     if(authError||!user){FX.showAuthNotice('Your secure sign-in could not be verified. Please sign in again to list an item.');$('#market-publish').disabled=true;return}
+    // FX.upload uses FX.user to create the first folder in the storage path.
+    // Set it from the verified Supabase identity, not a possibly stale cache.
+    FX.user = user;
     fillSelect($('#listing-category'),CATEGORIES,'Choose a category');fillSelect($('#listing-condition'),CONDITIONS,'Choose condition');
     initMap();
     $('#listing-photos').addEventListener('change',()=>{const files=[...$('#listing-photos').files];if(files.length>10||files.some(f=>!f.type.startsWith('image/')||f.size>15*1024*1024)){toast('Choose up to 10 images, each no larger than 15 MB.');$('#listing-photos').value='';renderPhotoPreview([]);return}renderPhotoPreview(files)});
