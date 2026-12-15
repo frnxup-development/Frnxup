@@ -179,3 +179,15 @@ html.fx-no-flex-gap .market-modal-head > * + *{margin-left:15px !important;margi
     padding: 10px 14px;
   }
 }
+
+/* Marketplace empty/loading/error states are rendered by FXStates, not .market-empty. */
+.market-grid > .fx-state-card {
+  grid-column: 1 / -1 !important;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+}
+.market-grid > .fx-state-card .fx-state-copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
