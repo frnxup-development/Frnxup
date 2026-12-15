@@ -1,86 +1,100 @@
-/* Messages: Frnxup Circle heading, bright square profile photos and reliable carousel controls. */
+/* Messages: horizontally movable Your Frnxup Circle rail. */
 .messages-page .people-suggestions{
-  width:100%;max-width:100%;min-width:0;overflow:hidden;box-sizing:border-box;
-  padding:20px 0 18px;margin:8px 0 5px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+  display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;
+  overflow:hidden!important;box-sizing:border-box!important;padding:18px 0 16px!important;
+  border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:8px 0 5px!important;
 }
 .messages-page .suggestions-heading{
-  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;
-  min-width:0;padding:0 16px 15px;
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:9px!important;min-width:0!important;padding:0 14px 13px!important;
 }
-.messages-page .fx-home-circle-intro{display:flex;align-items:center;gap:11px;flex:1 1 205px;min-width:0;}
-.messages-page .fx-home-circle-emblem{
-  display:grid;place-items:center;flex:0 0 52px;width:52px;height:52px;border-radius:50%;
-  border:2px solid #A98BCB;background:var(--surface-2,#251B2A);color:#C7A1EA;
-  box-shadow:inset 0 0 0 3px rgba(169,139,203,.15);box-sizing:border-box;
+.messages-page .suggestions-heading h2{
+  display:flex!important;align-items:center!important;gap:7px!important;min-width:0!important;
+  margin:0!important;color:var(--text)!important;font-size:clamp(16px,4.7vw,20px)!important;
+  line-height:1.25!important;font-weight:800!important;white-space:nowrap!important;
 }
-.messages-page .fx-home-circle-emblem svg{display:block;width:41px;height:41px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
-.messages-page .fx-home-circle-emblem svg path{fill:#A98BCB;stroke:#D7C0EE;stroke-width:1.2}
-.messages-page .fx-home-circle-emblem svg circle:last-child{fill:#D7C0EE;stroke:none}
-.messages-page .fx-home-circle-copy{display:grid;gap:3px;min-width:0}
-.messages-page .fx-home-circle-copy h2{display:block!important;margin:0;color:var(--text,#F8F5FA);font:800 clamp(16px,2.2vw,21px)/1.2 Manrope,'DM Sans',Arial,sans-serif;letter-spacing:-.35px}
-.messages-page .fx-home-circle-copy h2 span{display:inline!important;place-items:initial!important;width:auto!important;height:auto!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#C7A1EA!important;font:inherit!important;letter-spacing:.02em!important;line-height:inherit!important;vertical-align:baseline!important}
-.messages-page .fx-home-circle-copy small{color:var(--muted,#B6AABF);font:500 12px/1.4 'DM Sans',Arial,sans-serif}
-.messages-page .suggestion-heading-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex:0 0 auto;margin-left:auto}
+.messages-page .suggestions-heading h2 span{
+  display:inline-grid!important;place-items:center!important;flex:0 0 17px!important;
+  width:17px!important;height:17px!important;border-radius:50%!important;
+  background:var(--muted)!important;color:var(--surface)!important;font-size:11px!important;
+}
+.messages-page .suggestion-heading-actions{
+  display:flex!important;align-items:center!important;justify-content:flex-end!important;
+  flex:0 0 auto!important;gap:6px!important;min-width:0!important;
+}
+.messages-page .suggestion-heading-actions a{
+  display:inline-flex!important;align-items:center!important;color:var(--accent,var(--purple,#7B4BA1))!important;
+  font-size:12px!important;font-weight:800!important;text-decoration:none!important;white-space:nowrap!important;
+  margin-right:1px!important;
+}
 .messages-page .suggestion-heading-actions button{
-  display:grid!important;place-items:center!important;width:30px;height:30px;padding:0;border-radius:50%;
-  border:1px solid #8054A6;background:#34213F;color:#E5D2F7;font:700 23px/1 Arial,sans-serif;
-  cursor:pointer;touch-action:manipulation;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  flex:0 0 32px!important;width:32px!important;min-width:32px!important;height:32px!important;
+  padding:0!important;border:1px solid var(--line,#4A3656)!important;border-radius:50%!important;
+  background:var(--surface-2,#2B2031)!important;color:var(--text,#FFF)!important;
+  font:700 24px/1 system-ui,sans-serif!important;cursor:pointer!important;
+  opacity:1!important;visibility:visible!important;box-shadow:none!important;
 }
-.messages-page .suggestion-heading-actions button:disabled{opacity:.4;cursor:default}
-.messages-page .suggestion-heading-actions button:focus-visible{outline:2px solid #C7A1EA;outline-offset:2px}
-.messages-page .suggestion-heading-actions a{color:#C7A1EA;font-size:12px;font-weight:800;text-decoration:none;white-space:nowrap;padding:4px 0 4px 3px}
-.messages-page .suggestion-track-wrap{display:block;width:100%;max-width:100%;min-width:0;overflow:hidden;touch-action:pan-x pan-y;}
+.messages-page .suggestion-heading-actions button:disabled{
+  opacity:.38!important;cursor:default!important;
+}
+.messages-page .suggestion-track-wrap{
+  display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;
+  overflow:hidden!important;touch-action:pan-y!important;
+}
 .messages-page .suggestion-track{
-  display:flex!important;flex-flow:row nowrap!important;align-items:stretch;width:100%;max-width:100%;min-width:0;
-  box-sizing:border-box;overflow-x:auto!important;overflow-y:hidden!important;gap:13px;
-  padding:0 16px 8px;scroll-snap-type:x mandatory;scroll-padding-inline:16px;
-  overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;scroll-snap-type:none!important;
-  scrollbar-width:none;cursor:grab;user-select:none;-webkit-user-select:none;
+  display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:stretch!important;
+  justify-content:flex-start!important;width:100%!important;max-width:100%!important;min-width:0!important;
+  box-sizing:border-box!important;overflow-x:scroll!important;overflow-y:hidden!important;
+  gap:13px!important;padding:0 14px 9px!important;margin:0!important;
+  scroll-snap-type:x mandatory!important;scroll-snap-stop:always!important;scroll-padding-inline:14px!important;
+  overscroll-behavior-x:contain!important;-webkit-overflow-scrolling:touch!important;
+  touch-action:pan-y!important;scrollbar-width:none!important;cursor:grab!important;
 }
-.messages-page .suggestion-track.is-dragging,.messages-page .suggestion-track:active{cursor:grabbing}
-.messages-page .suggestion-track::-webkit-scrollbar{display:none;width:0;height:0}
-.messages-page .suggestion-card::before,.messages-page .suggestion-card::after{display:none!important;content:none!important;opacity:0!important;box-shadow:none!important}
+.messages-page .suggestion-track.is-dragging{cursor:grabbing!important;user-select:none!important}
+.messages-page .suggestion-track::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
 .messages-page .suggestion-card{
-  position:relative;display:flex;flex:0 0 clamp(220px,76vw,254px);flex-direction:column;align-items:stretch;
-  min-width:0;max-width:calc(100vw - 48px);min-height:0;padding:0 12px 14px;overflow:hidden;
-  border:1px solid var(--line);border-radius:16px;background:var(--surface,#211923);
-  box-sizing:border-box;scroll-snap-align:start;scroll-snap-stop:always;
+  position:relative!important;display:flex!important;flex:0 0 clamp(220px,76vw,254px)!important;
+  flex-direction:column!important;align-items:center!important;min-width:220px!important;
+  max-width:calc(100vw - 48px)!important;min-height:0!important;box-sizing:border-box!important;
+  padding:0 12px 14px!important;margin:0!important;overflow:hidden!important;
+  border:1px solid var(--line)!important;border-radius:16px!important;background:var(--surface)!important;
+  scroll-snap-align:start!important;scroll-snap-stop:always!important;box-shadow:none!important;
 }
 .messages-page .suggestion-avatar{
   position:relative!important;display:block!important;flex:0 0 auto!important;
-  width:calc(100% + 24px)!important;height:clamp(204px,76vw,254px)!important;aspect-ratio:1/1;
+  width:calc(100% + 24px)!important;height:clamp(196px,calc(76vw - 24px),230px)!important;
   min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;
   margin:0 -12px 12px!important;padding:0!important;overflow:hidden!important;
-  border:0!important;border-radius:15px 15px 0 0!important;background:#E9DDF2!important;
-  box-shadow:none!important;filter:none!important;opacity:1!important;background-image:none!important;text-decoration:none!important;
+  border:0!important;border-radius:14px 14px 0 0!important;background:#EDE4F5!important;
+  box-shadow:none!important;filter:none!important;opacity:1!important;
 }
-.messages-page .suggestion-avatar::before,.messages-page .suggestion-avatar::after{display:none!important;content:none!important;opacity:0!important;box-shadow:none!important}
 .messages-page .suggestion-avatar img{
   position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;
-  min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;
-  object-fit:cover!important;object-position:center!important;border:0!important;border-radius:0!important;
-  box-shadow:none!important;filter:none!important;opacity:1!important;mix-blend-mode:normal!important;z-index:2!important;
-  -webkit-user-drag:none;user-select:none;-webkit-user-select:none;
+  max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center!important;
+  border:0!important;border-radius:0!important;box-shadow:none!important;filter:none!important;
+  opacity:1!important;mix-blend-mode:normal!important;
 }
-.messages-page .suggestion-avatar *{filter:none!important;opacity:1!important;box-shadow:none!important;mix-blend-mode:normal!important}
 .messages-page .suggestion-avatar-fallback{
   position:absolute!important;inset:0!important;display:grid!important;place-items:center!important;
-  width:100%!important;height:100%!important;margin:0!important;padding:0!important;border:0!important;
-  border-radius:0!important;background:linear-gradient(145deg,#D9C3EC,#9B70C1)!important;
-  color:#fff!important;font:850 34px/1 Manrope,'DM Sans',sans-serif!important;box-shadow:none!important;z-index:1!important;
+  width:100%!important;height:100%!important;border-radius:0!important;background:#EDE4F5!important;
+  color:#68458A!important;font-weight:800!important;z-index:1!important;
 }
-.messages-page .suggestion-name{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;color:var(--text);font-size:16px;line-height:1.35}
-.messages-page .suggestion-mutual{display:block;margin-top:5px;color:var(--muted);font-size:12px;text-align:center;white-space:nowrap}
-.messages-page .suggestion-add{width:100%;min-height:44px;margin-top:13px;padding:10px 8px;border:0;border-radius:9px;background:var(--message-selected-bg);color:var(--message-selected-text);font-weight:800;font-size:14px;cursor:pointer}
-.messages-page .suggestion-add:disabled{opacity:.75;cursor:default}
-.messages-page .suggestion-dismiss{position:absolute;z-index:4;right:9px;top:9px;display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:rgba(28,20,34,.68);color:#fff;font-size:23px;line-height:1;cursor:pointer}
-.messages-page .suggestion-dismiss:focus-visible{outline:2px solid #fff;outline-offset:2px}
-@media(min-width:760px){.messages-page .suggestion-card{flex-basis:254px}}
-@media(max-width:390px){
-  .messages-page .fx-home-circle-emblem{flex-basis:45px;width:45px;height:45px}
-  .messages-page .fx-home-circle-emblem svg{width:35px;height:35px}
-  .messages-page .fx-home-circle-copy h2{font-size:15px}
-  .messages-page .fx-home-circle-copy small{font-size:10px}
-  .messages-page .suggestion-heading-actions button{width:27px;height:27px}
-  .messages-page .suggestion-heading-actions a{font-size:10px}
+.messages-page .suggestion-name{
+  display:block!important;max-width:100%!important;margin:0!important;color:var(--text)!important;
+  text-align:center!important;font-size:16px!important;font-weight:800!important;
+  overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+}
+.messages-page .suggestion-mutual{
+  margin-top:7px!important;color:var(--muted)!important;font-size:12px!important;white-space:nowrap!important;
+}
+.messages-page .suggestion-add{
+  display:block!important;width:100%!important;margin-top:14px!important;padding:11px 8px!important;
+  border:0!important;border-radius:9px!important;background:var(--message-selected-bg)!important;
+  color:var(--message-selected-text)!important;font-weight:800!important;cursor:pointer!important;
+}
+.messages-page .suggestion-dismiss{z-index:3!important}
+@media(min-width:760px){
+  .messages-page .suggestion-card{flex-basis:254px!important}
+  .messages-page .suggestion-avatar{height:230px!important}
 }
