@@ -241,8 +241,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         });
     }
     function setupSuggestionCarousel(root) {
-        var section = root === null || root === void 0 ? void 0 : root.querySelector('.people-suggestions');
-        var track = section === null || section === void 0 ? void 0 : section.querySelector('.suggestion-track');
+        var section = root && root.querySelector('.people-suggestions');
+        var track = section && section.querySelector('.suggestion-track');
         if (!section || !track || track.dataset.carouselReady === 'true')
             return;
         track.dataset.carouselReady = 'true';
@@ -250,34 +250,200 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         section.setAttribute('aria-roledescription', 'carousel');
         section.setAttribute('aria-label', 'Your Frnxup Circle');
         track.setAttribute('role', 'list');
-        track.setAttribute('aria-label', 'Swipe left or right across the screen to see more friend suggestions');
+        track.setAttribute('aria-label', 'Swipe left or right to explore Your Frnxup Circle');
         track.setAttribute('tabindex', '0');
+        track.style.display = 'flex';
+        track.style.flexWrap = 'nowrap';
         track.style.overflowX = 'auto';
         track.style.overflowY = 'hidden';
         track.style.webkitOverflowScrolling = 'touch';
         track.style.touchAction = 'pan-x pan-y';
         track.style.overscrollBehaviorX = 'contain';
-        track.style.scrollSnapType = 'x mandatory';
+        /* Use explicit JS positioning; mandatory native snapping can cancel end-of-rail autoplay. */
+        track.style.scrollSnapType = 'none';
+        track.style.scrollBehavior = 'auto';
+
+        var paused = false;
+        var direction = 1;
+        var animationFrame = null;
+        var resumeTimer = null;
+        var touchStartX = 0;
+        var touchStartY = 0;
+        var touchStartScroll = 0;
+        var touchIsHorizontal = false;
+        var mouseDragging = false;
+        var mouseStartX = 0;
+        var mouseStartScroll = 0;
+
+        function maxScroll() {
+            return Math.max(0, track.scrollWidth - track.clientWidth);
+        }
+        function stopAnimation() {
+            if (animationFrame !== null && window.cancelAnimationFrame) {
+                window.cancelAnimationFrame(animationFrame);
+                animationFrame = null;
+            }
+        }
+        function animateTo(target, duration) {
+            var max = maxScroll();
+            target = Math.max(0, Math.min(max, target));
+            stopAnimation();
+            var start = track.scrollLeft;
+            var distance = target - start;
+            if (Math.abs(distance) < 2)
+                return;
+            if (!window.requestAnimationFrame) {
+                track.scrollLeft = target;
+                return;
+            }
+            var startedAt = null;
+            function frame(now) {
+                if (startedAt === null)
+                    startedAt = now;
+                var progress = Math.min(1, (now - startedAt) / (duration || 520));
+                var eased = progress < 0.5 ? 2 * progress * progress : 1 - Math.pow(-2 * progress + 2, 2) / 2;
+                track.scrollLeft = start + distance * eased;
+                if (progress < 1)
+                    animationFrame = window.requestAnimationFrame(frame);
+                else
+                    animationFrame = null;
+            }
+            animationFrame = window.requestAnimationFrame(frame);
+        }
+        function stepSize() {
+            var first = track.querySelector('.suggestion-card');
+            var computed = window.getComputedStyle ? window.getComputedStyle(track) : null;
+            var gap = computed ? (parseFloat(computed.columnGap || computed.gap || '13') || 13) : 13;
+            var width = first ? first.getBoundingClientRect().width : Math.max(220, track.clientWidth * 0.76);
+            return width + gap;
+        }
+        function moveOne(stepDirection) {
+            var max = maxScroll();
+            if (max < 2)
+                return;
+            var current = track.scrollLeft;
+            var target = current + stepDirection * stepSize();
+            if (stepDirection > 0 && current >= max - 4)
+                target = 0;
+            else if (stepDirection < 0 && current <= 4)
+                target = max;
+            else
+                target = Math.max(0, Math.min(max, target));
+            animateTo(target, 480);
+        }
+        function pauseAndResume() {
+            paused = true;
+            if (resumeTimer)
+                window.clearTimeout(resumeTimer);
+            resumeTimer = window.setTimeout(function () {
+                paused = false;
+            }, 2600);
+        }
         function updateState() {
-            var canMove = track.scrollWidth > track.clientWidth + 2;
+            var canMove = maxScroll() > 2;
             section.classList.toggle('suggestions-can-slide', canMove);
-            track.setAttribute('aria-label', canMove ? 'Swipe left or right across the screen to see more friend suggestions' : 'Friend suggestions');
+            track.setAttribute('aria-label', canMove ? 'Swipe left or right to explore more people in Your Frnxup Circle' : 'Your Frnxup Circle');
+            var controls = section.querySelectorAll('[data-suggestion-scroll]');
+            for (var i = 0; i < controls.length; i++) {
+                controls[i].disabled = !canMove;
+                controls[i].setAttribute('aria-disabled', canMove ? 'false' : 'true');
+            }
+        }
+
+        var controls = section.querySelectorAll('[data-suggestion-scroll]');
+        for (var c = 0; c < controls.length; c++) {
+            controls[c].addEventListener('click', function () {
+                pauseAndResume();
+                stopAnimation();
+                moveOne(this.getAttribute('data-suggestion-scroll') === 'prev' ? -1 : 1);
+            });
         }
         track.addEventListener('scroll', updateState, { passive: true });
         track.addEventListener('keydown', function (event) {
-            if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+            if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')
+                return;
             event.preventDefault();
-            var first = track.querySelector('.suggestion-card');
-            var gap = parseFloat(getComputedStyle(track).gap || '13') || 13;
-            var step = (first ? first.getBoundingClientRect().width : 254) + gap;
-            track.scrollBy({ left: event.key === 'ArrowRight' ? step : -step, behavior: 'smooth' });
+            pauseAndResume();
+            moveOne(event.key === 'ArrowRight' ? 1 : -1);
         });
         track.addEventListener('wheel', function (event) {
-            if (Math.abs(event.deltaY) > Math.abs(event.deltaX) && track.scrollWidth > track.clientWidth + 2) {
+            if (Math.abs(event.deltaY) > Math.abs(event.deltaX) && maxScroll() > 2) {
+                pauseAndResume();
                 track.scrollLeft += event.deltaY;
-                event.preventDefault();
+                if (event.cancelable)
+                    event.preventDefault();
             }
         }, { passive: false });
+
+        /* Explicit touch handling keeps horizontal swipes reliable on mobile browsers
+           that do not consistently scroll nested overflow rails with touch snapping. */
+        track.addEventListener('touchstart', function (event) {
+            if (!event.touches || !event.touches.length)
+                return;
+            stopAnimation();
+            pauseAndResume();
+            touchStartX = event.touches[0].clientX;
+            touchStartY = event.touches[0].clientY;
+            touchStartScroll = track.scrollLeft;
+            touchIsHorizontal = false;
+        }, { passive: true });
+        track.addEventListener('touchmove', function (event) {
+            if (!event.touches || !event.touches.length || maxScroll() < 2)
+                return;
+            var dx = event.touches[0].clientX - touchStartX;
+            var dy = event.touches[0].clientY - touchStartY;
+            if (!touchIsHorizontal && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy))
+                touchIsHorizontal = true;
+            if (touchIsHorizontal) {
+                if (event.cancelable)
+                    event.preventDefault();
+                track.scrollLeft = touchStartScroll - dx;
+            }
+        }, { passive: false });
+        track.addEventListener('touchend', function () {
+            if (touchIsHorizontal) {
+                var nearest = Math.round(track.scrollLeft / stepSize()) * stepSize();
+                track.scrollLeft = Math.max(0, Math.min(maxScroll(), nearest));
+            }
+            pauseAndResume();
+            touchIsHorizontal = false;
+        }, { passive: true });
+        track.addEventListener('touchcancel', function () {
+            touchIsHorizontal = false;
+            pauseAndResume();
+        }, { passive: true });
+
+        /* Mouse dragging for desktop; touch remains handled by native touch events above. */
+        track.addEventListener('pointerdown', function (event) {
+            if (event.pointerType !== 'mouse' || event.button !== 0 || event.target.closest('button,a'))
+                return;
+            mouseDragging = true;
+            mouseStartX = event.clientX;
+            mouseStartScroll = track.scrollLeft;
+            stopAnimation();
+            pauseAndResume();
+            track.classList.add('is-dragging');
+            if (track.setPointerCapture)
+                track.setPointerCapture(event.pointerId);
+        });
+        track.addEventListener('pointermove', function (event) {
+            if (!mouseDragging)
+                return;
+            track.scrollLeft = mouseStartScroll - (event.clientX - mouseStartX);
+            if (event.cancelable)
+                event.preventDefault();
+        });
+        function finishMouseDrag() {
+            if (!mouseDragging)
+                return;
+            mouseDragging = false;
+            track.classList.remove('is-dragging');
+            pauseAndResume();
+        }
+        track.addEventListener('pointerup', finishMouseDrag);
+        track.addEventListener('pointercancel', finishMouseDrag);
+        track.addEventListener('lostpointercapture', finishMouseDrag);
+
         if ('ResizeObserver' in window) {
             var observer = new ResizeObserver(updateState);
             observer.observe(track);
@@ -285,7 +451,28 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         } else {
             window.addEventListener('resize', updateState, { passive: true });
         }
-        window.requestAnimationFrame(updateState);
+        track.querySelectorAll('img').forEach(function (img) {
+            if (!img.complete)
+                img.addEventListener('load', updateState, { once: true });
+        });
+        if (window.requestAnimationFrame)
+            window.requestAnimationFrame(updateState);
+        else
+            window.setTimeout(updateState, 80);
+
+        /* Auto-sweep one card at a time, reverse at either end, and pause for use. */
+        window.setInterval(function () {
+            var max = maxScroll();
+            if (paused || document.hidden || max < 2)
+                return;
+            var current = track.scrollLeft;
+            if (direction > 0 && current >= max - 4)
+                direction = -1;
+            else if (direction < 0 && current <= 4)
+                direction = 1;
+            var next = Math.max(0, Math.min(max, current + direction * stepSize()));
+            animateTo(next, 720);
+        }, 4200);
     }
     function loadSuggestions() {
         return __awaiter(this, void 0, void 0, function () {
@@ -325,7 +512,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             }); }))];
                     case 3:
                         rows = _b.sent();
-                        return [2 /*return*/, "<section class=\"people-suggestions fx-home-suggestions-panel fx-home-circle-panel\" aria-label=\"Your Frnxup Circle\">\n      <div class=\"fx-home-suggestions-heading suggestions-heading fx-home-circle-heading\"><div class=\"fx-home-circle-intro\"><span class=\"fx-home-circle-emblem\" aria-hidden=\"true\"><svg viewBox=\"0 0 64 64\" focusable=\"false\"><circle cx=\"32\" cy=\"32\" r=\"27\"></circle><path d=\"M43 17 36 38 17 47l8-20 18-10Z\"></path><circle cx=\"32\" cy=\"32\" r=\"3.5\"></circle></svg></span><span class=\"fx-home-circle-copy\"><h2>Your <span>Frnxup</span> Circle</h2><small>Discover people and grow your circle.</small></span></div><div class=\"suggestion-heading-actions fx-home-suggestions-tools fx-home-circle-tools\"><button type=\"button\" class=\"fx-home-suggestions-arrow\" data-suggestion-scroll=\"prev\" data-home-suggestions-scroll=\"prev\" aria-label=\"Scroll suggestions left\" title=\"Previous people\">‹</button><button type=\"button\" class=\"fx-home-suggestions-arrow\" data-suggestion-scroll=\"next\" data-home-suggestions-scroll=\"next\" aria-label=\"Scroll suggestions right\" title=\"Next people\">›</button><a href=\"/Friends/suggestions.html\" aria-label=\"See all suggestions\">See all <span aria-hidden=\"true\">→</span></a></div></div>\n      <div class=\"suggestion-track-wrap\"><div class=\"suggestion-track fx-home-suggestions-track\" tabindex=\"0\" aria-label=\"Swipe left or right to discover people in your Frnxup Circle\">".concat(rows.map(function (person) {
+                        return [2 /*return*/, "<section class=\"people-suggestions\">\n      <div class=\"suggestions-heading\">\n        <div class=\"fx-home-circle-intro\">\n          <span class=\"fx-home-circle-emblem\" aria-hidden=\"true\"><svg viewBox=\"0 0 64 64\" focusable=\"false\"><circle cx=\"32\" cy=\"32\" r=\"27\"></circle><path d=\"M43 17 36 38 17 47l8-20 18-10Z\"></path><circle cx=\"32\" cy=\"32\" r=\"3.5\"></circle></svg></span>\n          <span class=\"fx-home-circle-copy\"><h2>Your <span>Frnxup</span> Circle</h2><small>Discover people and grow your circle.</small></span>\n        </div>\n        <div class=\"suggestion-heading-actions\">\n          <button type=\"button\" data-suggestion-scroll=\"prev\" aria-label=\"Scroll friend suggestions left\">‹</button>\n          <button type=\"button\" data-suggestion-scroll=\"next\" aria-label=\"Scroll friend suggestions right\">›</button>\n          <a href=\"/Friends/suggestions.html\" aria-label=\"See all suggestions\">See all <span aria-hidden=\"true\">›</span></a>\n        </div>\n      </div>\n      <div class=\"suggestion-track-wrap\"><div class=\"suggestion-track\" tabindex=\"0\" aria-label=\"Swipe left or right to explore Your Frnxup Circle\">".concat(rows.map(function (person) {
                                 var name = person.display_name || person.username || 'Frnxup member';
                                 var count = Number(person.mutual_count || person.mutual_friends || 0);
                                 return "<article class=\"suggestion-card\" data-suggestion=\"".concat(person.id, "\">\n          <button class=\"suggestion-dismiss\" data-dismiss-suggestion=\"").concat(person.id, "\" type=\"button\" aria-label=\"Hide suggestion\">\u00D7</button>\n          <a class=\"avatar suggestion-avatar\" href=\"/Dashboard/profile.html?id=").concat(encodeURIComponent(person.id), "\" aria-label=\"View ").concat(FX.esc(name), " profile\"><span class=\"suggestion-avatar-fallback\">").concat(FX.esc(name.trim().slice(0, 2).toUpperCase()), "</span>").concat(person.avatar_url ? "<img src=\"".concat(FX.esc(person.avatar_url), "\" alt=\"").concat(FX.esc(name), " profile picture\" loading=\"lazy\" decoding=\"async\" onerror=\"this.remove()\">") : '', "</a>\n          <b class=\"suggestion-name\">").concat(FX.esc(name), "</b>\n          <small class=\"suggestion-mutual\">").concat(count, " mutual friend").concat(count === 1 ? '' : 's', "</small>\n          <button class=\"suggestion-add\" data-add-person=\"").concat(person.id, "\" type=\"button\">\uFF0B Add Friend</button>\n        </article>");
@@ -415,8 +602,9 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             FXStates.loaded(host);
                         }
                         else {
-                            FXStates.empty(host, { title: 'Your inbox is empty', message: 'New conversations and friend suggestions will appear here.' });
+                            FXStates.empty(host, { title: 'No conversations yet', message: 'Start a private message with a friend or create a group chat.' });
                         }
+                        setupSuggestionCarousel(host);
                         return [2 /*return*/];
                 }
             });
