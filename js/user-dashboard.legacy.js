@@ -289,12 +289,12 @@ var __values = (this && this.__values) || function(o) {
     }
     function loadOwnPosts() {
         return __awaiter(this, void 0, void 0, function () {
-            var host, _a, data, error, ids, _b, rows, mediaError, byPost, all, urls, urlMap;
+            var host, _a, data, error, ids, _b, mediaResult, actionCounts, rows, mediaError, byPost, all, urls, urlMap;
             return __generator(this, function (_c) {
                 switch (_c.label) {
                     case 0:
                         host = $('#fx-own-posts');
-                        return [4 /*yield*/, FX.client.from('posts').select('id,body,media_path,media_type,created_at')
+                        return [4 /*yield*/, FX.client.from('posts').select('id,user_id,body,media_path,media_type,created_at,comments_enabled')
                                 .eq('user_id', FX.user.id).is('page_id', null).eq('status', 'published').order('created_at', { ascending: false }).limit(3)];
                     case 1:
                         _a = _c.sent(), data = _a.data, error = _a.error;
@@ -307,9 +307,13 @@ var __values = (this && this.__values) || function(o) {
                             return [2 /*return*/];
                         }
                         ids = data.map(function (post) { return post.id; });
-                        return [4 /*yield*/, FX.client.from('post_media').select('post_id,media_path,media_type,sort_order').in('post_id', ids).order('sort_order', { ascending: true })];
+                        return [4 /*yield*/, Promise.all([
+                                FX.client.from('post_media').select('post_id,media_path,media_type,sort_order').in('post_id', ids).order('sort_order', { ascending: true }),
+                                window.FXPostReactions && window.FXPostReactions.loadCounts ? window.FXPostReactions.loadCounts(ids) : Promise.resolve(new Map())
+                            ])];
                     case 2:
-                        _b = _c.sent(), rows = _b.data, mediaError = _b.error;
+                        _b = __read.apply(void 0, [_c.sent(), 2]), mediaResult = _b[0], actionCounts = _b[1];
+                        rows = mediaResult.data, mediaError = mediaResult.error;
                         if (mediaError) {
                             FXStates.fail(host, mediaError, { retry: loadOwnPosts, title: 'Your post photos and videos could not be loaded' });
                             return [2 /*return*/];
@@ -325,15 +329,36 @@ var __values = (this && this.__values) || function(o) {
                         urls = _c.sent();
                         urlMap = new Map(all.map(function (item, index) { return [item.media_path, urls[index]]; }));
                         host.innerHTML = data.map(function (post) {
-                            var _a;
+                            var _a, stats, actions, myReaction;
                             var media = (byPost.get(post.id) || []).map(function (item) { var _a; return ({ url: urlMap.get(item.media_path), type: item.media_type, name: "frnxup-".concat(post.id, "-").concat(item.sort_order, ".").concat((((_a = item.media_path) === null || _a === void 0 ? void 0 : _a.split('.').pop()) || (item.media_type === 'video' ? 'mp4' : 'jpg')).toLowerCase()) }); }).filter(function (item) { return item.url; });
                             var collage = ((_a = window.FXMediaTools) === null || _a === void 0 ? void 0 : _a.collage(media, "dashboard-".concat(post.id), 'Your post media')) || '';
-                            return "<article class=\"fx-own-post\"><div class=\"fx-own-post-head\"><span class=\"avatar\">".concat(esc(initials((ownProfile === null || ownProfile === void 0 ? void 0 : ownProfile.display_name) || (ownProfile === null || ownProfile === void 0 ? void 0 : ownProfile.username))), "</span><div><b>").concat(esc((ownProfile === null || ownProfile === void 0 ? void 0 : ownProfile.display_name) || (ownProfile === null || ownProfile === void 0 ? void 0 : ownProfile.username) || 'You'), "</b><small>").concat(esc(FX.relative(post.created_at)), "</small></div></div>").concat(post.body ? "<div class=\"fx-own-post-body\">".concat(esc(post.body), "</div>") : '').concat(collage, "</article>");
+                            stats = (actionCounts && actionCounts.get(post.id)) || {};
+                            myReaction = stats.liked ? 'like' : '';
+                            actions = window.FXPostReactions && window.FXPostReactions.markup
+                                ? window.FXPostReactions.markup(post.id, [], Number(stats.comments || stats.comments_count || 0), stats, post.comments_enabled !== false)
+                                : '';
+                            return '<article class="fx-own-post post-card" data-post="' + esc(post.id) + '" data-owner="' + esc(post.user_id || '') + '" data-my-reaction="' + myReaction + '" data-comments-enabled="' + (post.comments_enabled === false ? '0' : '1') + '"><div class="fx-own-post-head"><span class="avatar">' + esc(initials((ownProfile && (ownProfile.display_name || ownProfile.username)) || 'You')) + '</span><div><b>' + esc((ownProfile && (ownProfile.display_name || ownProfile.username)) || 'You') + '</b><small>' + esc(FX.relative(post.created_at)) + '</small></div></div>' + (post.body ? '<div class="fx-own-post-body">' + esc(post.body) + '</div>' : '') + collage + actions + '</article>';
                         }).join('');
                         FXStates.loaded(host);
                         return [2 /*return*/];
                 }
             });
+        });
+    }
+    function bindOwnPostComments() {
+        var host = $('#fx-own-posts');
+        if (!host || host.getAttribute('data-fx-comments-bound') === '1')
+            return;
+        host.setAttribute('data-fx-comments-bound', '1');
+        host.addEventListener('click', function (event) {
+            var button = event.target && event.target.closest ? event.target.closest('[data-comment]') : null;
+            if (!button || !host.contains(button))
+                return;
+            event.preventDefault();
+            if (window.FrnxupComments && window.FrnxupComments.openModal)
+                window.FrnxupComments.openModal({ type: 'post', contextId: button.getAttribute('data-comment'), title: 'Comments' });
+            else
+                FX.toast('Comments are not available right now.');
         });
     }
     function updateProfileImage(kind, file) {
@@ -600,6 +625,7 @@ var __values = (this && this.__values) || function(o) {
                         // Avoid a second redirect here, which can create a login bounce during a session refresh.
                         if (!FX.user)
                             return [2 /*return*/];
+                        bindOwnPostComments();
                         pageModeId = FX.activePageId();
                         if (!pageModeId) return [3 /*break*/, 4];
                         return [4 /*yield*/, FX.client.from('frnxup_pages').select('id,name,slug').eq('id', pageModeId).eq('owner_user_id', FX.user.id).eq('status', 'active').maybeSingle()];

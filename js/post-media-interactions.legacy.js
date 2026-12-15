@@ -441,7 +441,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
         var scroller = viewer.querySelector('[data-fx-media-scroll]');
         var slide = scroller && scroller.querySelector('[data-fx-media-slide="' + index + '"]');
         if (slide)
-            scroller.scrollTop = index * Math.max(1, scroller.clientHeight || scroller.offsetHeight);
+            scroller.scrollTop = slide.offsetTop;
         active.index = index;
         updateHeader();
     }
@@ -463,7 +463,17 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
         viewer.classList.add('open');
         viewer.setAttribute('aria-hidden', 'false');
         document.body.classList.add('fx-media-viewer-open');
-        scrollToIndex(active.index);
+        var openedKey = active.key;
+        var initialIndex = active.index;
+        var positionInitialSlide = function () {
+            if (!viewer || !active || active.key !== openedKey || !viewer.classList.contains('open'))
+                return;
+            scrollToIndex(initialIndex);
+        };
+        if (window.requestAnimationFrame)
+            window.requestAnimationFrame(positionInitialSlide);
+        else
+            window.setTimeout(positionInitialSlide, 0);
     }
     function openById(mediaId) {
         var found = null;
