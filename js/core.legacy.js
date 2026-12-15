@@ -1073,6 +1073,153 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         }
     };
     window.FX = FX;
+  // Shared Frnxup profile fallback. It only fills user-avatar slots that have
+  // no uploaded image; it does not touch suggestion rails or their swipe logic.
+  (function (FX) {
+    if (!FX || window.__FRNXUP_DEFAULT_AVATAR_INSTALLED) return;
+    window.__FRNXUP_DEFAULT_AVATAR_INSTALLED = true;
+    var avatarAsset = '/Asset/frnxup-default-avatar.jpg?v=20261216-square-default-avatar-v2';
+    var selectors = [
+      '.fx-story-initial', '.fx-home-suggestion-photo', '.fx-person-suggestion-avatar',
+      '.suggestion-avatar', '.fx-friend-avatar', '.fx-unified-avatar', '.fx-comment-avatar',
+      '.fx-notification-avatar', '.fx-birthday-avatar', '.fx-profile-avatar',
+      '.fx-profile-reels-avatar', '.fx-facebook-match-avatar', '.fx-composer-friend-avatar',
+      '.fx-reels-creator-avatar', '.fx-page-supporter-avatar', '.fx-page-invite-avatar',
+      '.pa-member-avatar', '.market-seller-avatar',
+      '.fx-identity-row[data-fx-identity-kind="account"] .fx-identity-avatar',
+      '.fx-am-account-card .fx-am-avatar', '.fx-am-saved-card .fx-am-avatar',
+      '.fx-own-post-head .avatar', '.post-header .avatar', '.fx-top-user .avatar',
+      '.fx-room-ownerline .avatar', '.fx-room-composer-avatar',
+      '.fx-create-post-identity .avatar', '.fx-room-member .avatar', '.message-row .avatar',
+      '.chat-friend-row .avatar', '.fx-facebook-avatar', '.fx-account-avatar',
+      '.fx-home-composer-avatar', '#composer-avatar', '#composer-modal-avatar',
+      '#dash-avatar', '#profile-avatar', '#fx-top-avatar', '#fx-sidebar-avatar',
+      '#fx-composer-avatar', '#chat-avatar', '#fx-edit-avatar-preview'
+    ].join(',');
+
+    function hasPhoto(node) {
+      if (!node || !node.querySelectorAll) return false;
+      if (node.style && /url\s*\(/i.test(node.style.backgroundImage || '')) return true;
+      var images = node.querySelectorAll('img');
+      for (var i = 0; i < images.length; i++) {
+        if (!images[i].classList.contains('fx-default-avatar-image')) return true;
+      }
+      return false;
+    }
+
+    function removeMarker(node) {
+      if (!node || !node.classList) return;
+      var defaults = node.querySelectorAll ? node.querySelectorAll('.fx-default-avatar-image') : [];
+      for (var i = 0; i < defaults.length; i++) {
+        if (defaults[i].parentNode) defaults[i].parentNode.removeChild(defaults[i]);
+      }
+      node.classList.remove('fx-has-default-avatar');
+      if (node.getAttribute('data-fx-default-avatar-applied') === '1') {
+        node.removeAttribute('data-fx-default-avatar-applied');
+      }
+    }
+
+    function hasExcludedAncestor(node) {
+      var current = node;
+      while (current && current !== document) {
+        if (current.classList && (current.classList.contains('fx-sponsored-ad') || current.hasAttribute('data-ad-card'))) return true;
+        current = current.parentNode;
+      }
+      return false;
+    }
+
+    function applyOne(node) {
+      if (!node || node.nodeType !== 1 || !document.documentElement.contains(node)) return;
+      // Some renderers use the image element itself as the avatar slot. Never
+      // replace an uploaded image or try to append children to an IMG element.
+      if (String(node.tagName || '').toLowerCase() === 'img') return;
+      if (hasExcludedAncestor(node)) return;
+      if (hasPhoto(node)) {
+        removeMarker(node);
+        return;
+      }
+      if (node.querySelector && node.querySelector('.fx-default-avatar-image')) {
+        node.classList.add('fx-has-default-avatar');
+        return;
+      }
+      var image = document.createElement('img');
+      image.className = 'fx-default-avatar-image';
+      image.src = avatarAsset;
+      image.alt = '';
+      image.setAttribute('aria-hidden', 'true');
+      image.setAttribute('draggable', 'false');
+      node.innerHTML = '';
+      node.appendChild(image);
+      node.classList.add('fx-has-default-avatar');
+      node.setAttribute('data-fx-default-avatar-applied', '1');
+    }
+
+    function scan(root) {
+      if (!root) return;
+      if (root.nodeType === 1 && root.matches && root.matches(selectors)) applyOne(root);
+      if (!root.querySelectorAll) return;
+      var found = root.querySelectorAll(selectors);
+      for (var i = 0; i < found.length; i++) applyOne(found[i]);
+    }
+
+    FX.defaultAvatarUrl = avatarAsset;
+    FX.defaultAvatarMarkup = function () {
+      return '<img class="fx-default-avatar-image" src="' + avatarAsset + '" alt="" aria-hidden="true" draggable="false">';
+    };
+    FX.applyDefaultAvatars = scan;
+
+    var styles = document.createElement('link');
+    styles.rel = 'stylesheet';
+    styles.href = '/Css/frnxup-default-avatar.css?v=20261216-square-default-avatar-v1';
+    document.head.appendChild(styles);
+
+    scan(document);
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', function () { scan(document); });
+    }
+    document.addEventListener('error', function (event) {
+      var failed = event.target;
+      if (!failed || String(failed.tagName || '').toLowerCase() !== 'img' || failed.classList.contains('fx-default-avatar-image')) return;
+      if (failed.classList.contains('fx-story-avatar') && failed.parentNode) {
+        var storyFallback = document.createElement('span');
+        storyFallback.className = (failed.className || 'fx-story-avatar') + ' fx-has-default-avatar';
+        storyFallback.innerHTML = FX.defaultAvatarMarkup();
+        failed.parentNode.replaceChild(storyFallback, failed);
+        return;
+      }
+      if (failed.matches && failed.matches(selectors) && failed.parentNode) {
+        var directFallback = document.createElement('span');
+        directFallback.className = (failed.className || 'avatar') + ' fx-has-default-avatar';
+        directFallback.innerHTML = FX.defaultAvatarMarkup();
+        failed.parentNode.replaceChild(directFallback, failed);
+        return;
+      }
+      var parent = failed.parentNode;
+      while (parent && parent !== document) {
+        if (parent.nodeType === 1 && parent.matches && parent.matches(selectors)) {
+          if (failed.parentNode) failed.parentNode.removeChild(failed);
+          scan(parent);
+          return;
+        }
+        parent = parent.parentNode;
+      }
+    }, true);
+
+    if (window.MutationObserver && document.documentElement) {
+      var observer = new MutationObserver(function (records) {
+        for (var i = 0; i < records.length; i++) {
+          scan(records[i].target);
+          var added = records[i].addedNodes || [];
+          for (var j = 0; j < added.length; j++) {
+            if (added[j].nodeType === 1) scan(added[j]);
+          }
+        }
+      });
+      observer.observe(document.documentElement, { childList: true, subtree: true });
+      window.__FRNXUP_DEFAULT_AVATAR_OBSERVER = observer;
+    }
+  })(window.FX);
+
     // A saved-account switch in another tab must not leave this tab operating
     // under the previous member's in-memory session.
     try {
