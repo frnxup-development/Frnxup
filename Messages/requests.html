@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script src="/js/frnxup-legacy-compat.js?v=20261215-message-requests-v1"></script>
+  <script src="/js/frnxup-legacy-compat.legacy.js?v=20261215-message-requests-v1"></script>
+  <script src="/js/theme.legacy.js?v=20261215-message-requests-v1"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#252426">
+  <title>Message requests · Frnxup</title>
+  <link rel="stylesheet" href="../Css/app.legacy.css?v=20261215-message-requests-v1">
+  <link rel="stylesheet" href="../Css/messages-suggestions-swipe.legacy.css?v=20261215-message-requests-v1">
+  <link rel="stylesheet" href="../Css/message-requests.legacy.css?v=20261215-message-requests-v1">
+</head>
+<body class="messages-page fx-message-requests-page">
+  <div data-frnxup-shell></div>
+  <main class="fx-requests-screen">
+    <header class="fx-requests-titlebar">
+      <a href="/Messages/index.html" aria-label="Back to Messages">‹</a>
+      <h1>Message requests</h1>
+    </header>
+    <nav class="fx-request-tabs" aria-label="Message request folders">
+      <button class="active" type="button" data-request-box="inbox">You may know</button>
+      <button type="button" data-request-box="spam">Spam</button>
+    </nav>
+    <p class="fx-requests-explainer" id="request-explainer">Open a request to review the first message and the sender's profile. They cannot send another message until you accept.</p>
+    <section id="message-request-list" class="fx-request-list" aria-live="polite">
+      <div class="empty">Sign in to see message requests.</div>
+    </section>
+    <p class="fx-requests-settings">Control who can send you requests in <a href="/Dashboard/privacy.html">Message privacy settings</a>.</p>
+  </main>
+  <div id="fx-toast" class="toast"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+  <script src="../js/config.legacy.js?v=20261215-message-requests-v1"></script>
+  <script src="../js/core.legacy.js?v=20261215-message-requests-v1"></script>
+  <script src="../js/layout.legacy.js?v=20261215-message-requests-v1"></script>
+  <script src="../js/frnxup-prompts.legacy.js?v=20261215-message-requests-v1"></script>
+  <script src="../js/message-requests.legacy.js?v=20261215-message-requests-v1"></script>
+</body>
+</html>

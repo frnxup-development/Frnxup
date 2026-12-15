@@ -37,6 +37,7 @@
   <title>Messages · Frnxup</title>
   <link rel="stylesheet" href="../Css/app.legacy.css?v=20261204-support-purple-v1">
   <link rel="stylesheet" href="../Css/messages-suggestions-swipe.legacy.css?v=20261215-message-rail-v2">
+  <link rel="stylesheet" href="../Css/message-requests.legacy.css?v=20261215-message-requests-v1">
 <link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
 <link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
 <link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
@@ -59,6 +60,7 @@
     <section id="conversation-list" class="messages-list" aria-label="Your conversations">
       <div class="empty">Sign in to see your conversations.</div>
     </section>
+    <a class="room-chat-link fx-message-requests-link" href="/Messages/requests.html"><span class="room-chat-icon">✉</span><span><b>Message requests</b><small>Review messages from people outside your Frnxup Circle.</small></span><span id="message-request-count" class="fx-message-request-badge" hidden>0</span><span class="room-chat-arrow">›</span></a>
     <a class="room-chat-link" href="/Rooms/index.html"><span class="room-chat-icon">#</span><span><b>Room chat</b><small>Join conversations with members of your communities.</small></span><span class="room-chat-arrow">›</span></a>
   </main>
 
@@ -66,13 +68,13 @@
     <div class="modal chat-start-modal">
       <div class="modal-head"><h2>Start a conversation</h2><button class="close" id="close-chat-modal" type="button" aria-label="Close">×</button></div>
       <div class="chat-mode-picker">
-        <button type="button" class="chat-mode-option active" data-chat-kind="dm"><span class="chat-mode-icon">↗</span><span><b>One-to-one message</b><small>Private conversation with one friend.</small></span></button>
+        <button type="button" class="chat-mode-option active" data-chat-kind="dm"><span class="chat-mode-icon">↗</span><span><b>One-to-one message</b><small>Private conversation with a Frnxup Circle friend or send a first-contact request.</small></span></button>
         <button type="button" class="chat-mode-option" data-chat-kind="group"><span class="chat-mode-icon">G</span><span><b>Group chat</b><small>Private group conversation with selected friends.</small></span></button>
       </div>
       <div class="field" id="group-name-wrap" hidden><label for="group-name">Group name</label><input id="group-name" maxlength="80" placeholder="Name your group"></div>
-      <div class="field"><label for="chat-friend-search">Find friends</label><input id="chat-friend-search" type="search" placeholder="Search by name or username" autocomplete="off"></div>
+      <div class="field"><label for="chat-friend-search">Find people</label><input id="chat-friend-search" type="search" placeholder="Search by name or username" autocomplete="off"></div>
       <div id="selected-friends" class="selected-friends" aria-live="polite"></div>
-      <div id="chat-friend-results" class="chat-friend-results"><div class="empty">Your friends will appear here.</div></div>
+      <div id="chat-friend-results" class="chat-friend-results"><div class="empty">Search for Frnxup members.</div></div>
       <div class="chat-start-actions">
         <button class="button primary full" id="start-dm" type="button">Start private message</button>
         <button class="button primary full" id="start-group" type="button" hidden>Create group chat</button>
@@ -84,6 +86,7 @@
   <script src="../js/config.legacy.js?v=20261204-support-purple-v1"></script>
   <script src="../js/core.legacy.js?v=20261211-multi-account-v1"></script>
   <script src="../js/layout.legacy.js?v=20261209-lavender-menu-trigger-v1"></script>
-  <script src="../js/chat.legacy.js?v=20261215-message-rail-v2"></script>
-<script src="/js/frnxup-prompts.legacy.js?v=20261209-branded-prompts-v1"></script></body>
+  <script src="../js/chat.legacy.js?v=20261215-message-requests-v1"></script>
+<script src="/js/frnxup-prompts.legacy.js?v=20261209-branded-prompts-v1"></script>
+  <script src="../js/message-requests.legacy.js?v=20261215-message-requests-v1"></script></body>
 </html>
