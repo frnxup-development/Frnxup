@@ -24,6 +24,77 @@
     if (!select) return;
     select.innerHTML = `<option value="">${esc(firstLabel)}</option>` + values.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');
   }
+  // Marketplace must not wait forever for the site's optional profile/MFA bootstrap.
+  function settleWithin(task, milliseconds) {
+    return new Promise(resolve => {
+      let finished = false;
+      const timer = setTimeout(() => { if (!finished) { finished = true; resolve(null); } }, milliseconds);
+      Promise.resolve(task).then(value => {
+        if (finished) return; finished = true; clearTimeout(timer); resolve(value);
+      }).catch(() => {
+        if (finished) return; finished = true; clearTimeout(timer); resolve(null);
+      });
+    });
+  }
+  function withTimeout(task, milliseconds, message) {
+    return new Promise((resolve, reject) => {
+      let finished = false;
+      const timer = setTimeout(() => { if (!finished) { finished = true; reject(new Error(message || 'Marketplace request timed out. Check your connection and try again.')); } }, milliseconds);
+      Promise.resolve(task).then(value => {
+        if (finished) return; finished = true; clearTimeout(timer); resolve(value);
+      }).catch(error => {
+        if (finished) return; finished = true; clearTimeout(timer); reject(error);
+      });
+    });
+  }
+  async function getVerifiedMarketUser() {
+    if (!FX.client?.auth) throw new Error('Frnxup sign-in is unavailable. Refresh the page and try again.');
+    // Read the active Supabase session once. The database RLS policies are the
+    // authority for seller identity; the submitted seller_id and storage path
+    // both use this exact session UUID, so a separate getUser network request
+    // only adds another point where mobile publishing can stall.
+    const sessionResult = await withTimeout(FX.client.auth.getSession(), 10000, 'Your secure sign-in check timed out. Check your connection and try again.');
+    if (sessionResult?.error) throw sessionResult.error;
+    const session = sessionResult?.data?.session;
+    const user = session?.user;
+    if (!user?.id || !session.access_token) return null;
+    FX.user = user;
+    FX.sessionPresent = true;
+    return user;
+  }
+  async function uploadMarketplacePhoto(file, sellerId) {
+    const sessionResult = await withTimeout(FX.client.auth.getSession(), 9000, 'Your secure session expired before the photo could upload. Please sign in again.');
+    const session = sessionResult?.data?.session;
+    if (sessionResult?.error || !session?.access_token || String(session.user?.id || '') !== String(sellerId)) {
+      throw new Error('Your Frnxup sign-in changed before the photo upload. Please sign in again and retry.');
+    }
+    const extension = (String(file.name || '').split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+    const uuid = window.FRNXUP_BROWSER_COMPAT?.uuid
+      ? window.FRNXUP_BROWSER_COMPAT.uuid()
+      : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+    const path = `${sellerId}/market/${Date.now()}-${uuid}.${extension}`;
+    const bucketName = window.FRNXUP_CONFIG?.MEDIA_BUCKET || 'frnxup-media';
+    const { error } = await FX.client.storage.from(bucketName).upload(path, file, {
+      upsert: false,
+      contentType: file.type || 'application/octet-stream',
+      cacheControl: '3600'
+    });
+    if (error) throw error;
+    return path;
+  }
+  function marketplacePublishError(error) {
+    const message = String(error?.message || error || 'Unknown Marketplace error');
+    if (/latitude|longitude|country_code|state_region|district_area|town_city|column .* does not exist|schema cache/i.test(message)) {
+      return new Error(`${message} — Marketplace database setup is incomplete. Run Supabase/migrations/20261215_frnxup_market_publish_reliability.sql in the Supabase SQL Editor, then retry.`);
+    }
+    if (/row-level security|permission denied|not authorized|JWT|auth\.uid|unauthorized|401/i.test(message)) {
+      return new Error(`${message} — Frnxup could not verify permission for this account. Sign out, sign in again, and retry. If it continues, check the Marketplace INSERT and media-upload policies in Supabase.`);
+    }
+    if (/bucket.*not found|no such bucket/i.test(message)) {
+      return new Error(`${message} — The Supabase frnxup-media storage bucket is missing or unavailable.`);
+    }
+    return error instanceof Error ? error : new Error(message);
+  }
   function checkEnabled() {
     if (FX.settings?.market_enabled === false) {
       const main = $('main');
@@ -95,13 +166,17 @@
       await loadInbox(); return;
     }
     $('#market-main-results').hidden = false; $('#market-inbox-panel').hidden = true;
-    const {data:user,error:userError} = await FX.client.auth.getUser();
-    if (userError) { FXStates.fail(host,userError,{retry:loadBrowse,title:'Marketplace sign-in status could not be checked'}); return; }
-    // Keep the shared uploader aligned with the live Supabase account. FX.upload
-    // builds storage paths from FX.user.id; a stale cached identity causes RLS
-    // to reject Marketplace photo uploads even when auth.getUser() succeeds.
-    if (user?.user) FX.user = user.user;
-    if ((mine || saved) && !user?.user) { FXStates.render(host,'auth',{title:mine?'Sign in to manage your listings':'Sign in to view saved items',message:'Your Marketplace account is needed to open this collection.',href:'/Auth/index.html?next='+encodeURIComponent(location.pathname+location.search)}); return; }
+    // Public browsing does not need an auth round-trip. A stalled auth/MFA request
+    // must never prevent visitors from loading public listings or using search.
+    let user = null;
+    if (mine || saved) {
+      let userResult;
+      try { userResult = await withTimeout(FX.client.auth.getUser(), 9000, 'Your Marketplace sign-in check timed out. Please sign in again.'); }
+      catch (userError) { FXStates.fail(host,userError,{retry:loadBrowse,title:'Marketplace sign-in status could not be checked'}); return; }
+      if (userResult?.error) { FXStates.fail(host,userResult.error,{retry:loadBrowse,title:'Marketplace sign-in status could not be checked'}); return; }
+      user = userResult?.data?.user || null;
+    }
+    if ((mine || saved) && !user) { FXStates.render(host,'auth',{title:mine?'Sign in to manage your listings':'Sign in to view saved items',message:'Your Marketplace account is needed to open this collection.',href:'/Auth/index.html?next='+encodeURIComponent(location.pathname+location.search)}); return; }
     if (mine) $('#market-section-title').textContent = 'My listings';
     else if (saved) $('#market-section-title').textContent = 'Saved items';
     const q = $('#market-q')?.value.trim() || '';
@@ -109,8 +184,8 @@
     const locationText = $('#market-location')?.value.trim() || '';
     const condition = $('#market-condition')?.value || '';
     let request = FX.client.from('market_listings').select('id,seller_id,title,description,category,price,condition,location_name,status,featured_until,created_at,view_count').order('featured_until',{ascending:false,nullsFirst:false}).order('created_at',{ascending:false}).limit(100);
-    if (mine) request=request.eq('seller_id',user.user.id);
-    else if(saved){const {data:savedRows,error:savedError}=await FX.client.from('market_saved_listings').select('listing_id').eq('user_id',user.user.id);if(savedError){FXStates.fail(host,savedError,{retry:loadBrowse});return}const ids=(savedRows||[]).map(x=>x.listing_id);if(!ids.length){FXStates.empty(host,{title:'No saved Marketplace items',message:'Items you save will appear in this collection.'});$('#market-result-count').textContent='0 items';return}request=request.in('id',ids).eq('status','published')}
+    if (mine) request=request.eq('seller_id',user.id);
+    else if(saved){const {data:savedRows,error:savedError}=await FX.client.from('market_saved_listings').select('listing_id').eq('user_id',user.id);if(savedError){FXStates.fail(host,savedError,{retry:loadBrowse});return}const ids=(savedRows||[]).map(x=>x.listing_id);if(!ids.length){FXStates.empty(host,{title:'No saved Marketplace items',message:'Items you save will appear in this collection.'});$('#market-result-count').textContent='0 items';return}request=request.in('id',ids).eq('status','published')}
     else request=request.eq('status','published');
     if (category) request=request.eq('category',category);
     if (condition) request=request.eq('condition',condition);
@@ -119,13 +194,21 @@
     const sort=$('#market-sort')?.value||'recent';
     if (sort==='price_asc') request=request.order('price',{ascending:true});
     if (sort==='price_desc') request=request.order('price',{ascending:false});
-    const {data,error}=await request;
+    let result;
+    try {
+      result = await withTimeout(request, 15000, 'Marketplace is taking too long to respond. Check your connection and tap Retry.');
+    } catch (browseError) {
+      FXStates.fail(host,browseError,{retry:loadBrowse,title:'Marketplace could not load listings'});
+      $('#market-result-count').textContent='Marketplace data is not available';
+      return;
+    }
+    const {data,error}=result;
     if(error){FXStates.fail(host,error,{retry:loadBrowse});$('#market-result-count').textContent='Marketplace data is not available';return}
     const rows=data||[]; $('#market-result-count').textContent=`${rows.length} item${rows.length===1?'':'s'} found`;
     if(!rows.length){FXStates.empty(host,{title:mine?'You have not listed anything yet':'No matching items found',message:mine?'Create your first Marketplace listing to get started.':'Try another category, search term or location.'});return}
     // Retrieve all listing photos in one table query and sign them in small batches.
     // Marketplace listings remain usable if the optional media table or a photo is unavailable.
-    const mediaByListing=await fetchMediaForListings(rows);
+    const mediaByListing=await withTimeout(fetchMediaForListings(rows),12000,'Marketplace photos took too long to load.').catch(mediaError=>{console.warn(mediaError);return new Map();});
     host.innerHTML=rows.map(row=>cardMarkup(row,mediaByListing.get(row.id)||[],mine)).join('');
     FXStates.loaded(host);
     if(FX.user) FX.trackActivity('market_browse','market','/Market/index.html',{mine,category,condition,location:locationText});
@@ -190,14 +273,9 @@
     setTimeout(()=>map.invalidateSize(),220);
   }
   async function initSell() {
-    // Use Supabase's live authenticated identity, not FX's fast cached user,
-    // so seller_id always matches auth.uid() when the listing is inserted.
-    const {data:authData,error:authError}=await FX.client.auth.getUser();
-    const user=authData?.user||null;
-    if(authError||!user){FX.showAuthNotice('Your secure sign-in could not be verified. Please sign in again to list an item.');$('#market-publish').disabled=true;return}
-    // FX.upload uses FX.user to create the first folder in the storage path.
-    // Set it from the verified Supabase identity, not a possibly stale cache.
-    FX.user = user;
+    // Wire the form immediately. Authentication and database requests happen
+    // only when a member submits, so a slow session refresh cannot freeze the
+    // Sell page or prevent photo previews/location controls from responding.
     fillSelect($('#listing-category'),CATEGORIES,'Choose a category');fillSelect($('#listing-condition'),CONDITIONS,'Choose condition');
     initMap();
     $('#listing-photos').addEventListener('change',()=>{const files=[...$('#listing-photos').files];if(files.length>10||files.some(f=>!f.type.startsWith('image/')||f.size>15*1024*1024)){toast('Choose up to 10 images, each no larger than 15 MB.');$('#listing-photos').value='';renderPhotoPreview([]);return}renderPhotoPreview(files)});
@@ -220,25 +298,29 @@
 
       const originalLabel=button.textContent;
       button.disabled=true;button.textContent='Publishing…';
-      message.textContent='Preparing your listing…';let uploaded=[],listingId=null;
+      message.textContent='Checking your secure Frnxup session…';let uploaded=[],listingId=null,sellerId=null;
       try{
+        const activeUser = await getVerifiedMarketUser();
+        if (!activeUser) throw new Error('Sign in to your Frnxup account before publishing a Marketplace item.');
+        sellerId = activeUser.id;
+        message.textContent='Preparing your listing…';
         const {data:listing,error}=await FX.client.from('market_listings').insert({
-          seller_id:user.id,title,description,category:$('#listing-category').value,price,
+          seller_id:sellerId,title,description,category:$('#listing-category').value,price,
           condition:$('#listing-condition').value,location_name:locationName,country_code:$('#market-location-country-code').value||null,country_name:$('#market-location-country-name').value||null,state_code:$('#market-location-state-code').value||null,state_region:$('#market-location-state-name').value||null,district_code:$('#market-location-district-code').value||null,district_area:$('#market-location-district-name').value||null,town_code:$('#market-location-town-code').value||null,town_city:$('#market-location-town-name').value||null,street_address:$('#market-location-street-value').value||null,latitude,longitude,status:'draft'
         }).select('id').single();
         if(error)throw error;listingId=listing.id;
         for(let i=0;i<files.length;i++){
           message.textContent=`Uploading photograph ${i+1} of ${files.length}…`;
           button.textContent=`Uploading ${i+1}/${files.length}`;
-          const path=await FX.upload(files[i],'market');uploaded.push(path);
+          const path=await uploadMarketplacePhoto(files[i],sellerId);uploaded.push(path);
         }
         message.textContent='Saving photographs to your listing…';
-        const records=uploaded.map((path,i)=>({listing_id:listingId,seller_id:user.id,storage_path:path,sort_order:i+1}));
+        const records=uploaded.map((path,i)=>({listing_id:listingId,seller_id:sellerId,storage_path:path,sort_order:i+1}));
         const {error:mediaError}=await FX.client.from('market_listing_media').insert(records);
         if(mediaError)throw mediaError;
         message.textContent='Publishing your item…';
         const {data:published,error:publishError}=await FX.client.from('market_listings').update({status:'published'})
-          .eq('id',listingId).eq('seller_id',user.id).select('id,status').single();
+          .eq('id',listingId).eq('seller_id',sellerId).select('id,status').single();
         if(publishError)throw publishError;
         if(!published||published.status!=='published')throw new Error('Frnxup could not confirm that your item was published. Please check My listings before trying again.');
         toast('Your item is now listed on Frnxup-Market.');
@@ -249,18 +331,18 @@
         let cleanupIssue='';
         if(listingId){
           try {
-            const cleanup=await FX.client.from('market_listings').delete().eq('id',listingId).eq('seller_id',user.id);
+            const cleanup=await FX.client.from('market_listings').delete().eq('id',listingId).eq('seller_id',sellerId);
             if(cleanup.error)cleanupIssue=cleanup.error.message;
           } catch(cleanupError) { cleanupIssue=cleanupError.message || 'Draft listing cleanup failed.'; }
         }
         if(uploaded.length){
           try {
-            const removal=await FX.client.storage.from('frnxup-media').remove(uploaded);
+            const removal=await FX.client.storage.from(window.FRNXUP_CONFIG?.MEDIA_BUCKET || 'frnxup-media').remove(uploaded);
             if(removal.error)cleanupIssue=[cleanupIssue,removal.error.message].filter(Boolean).join(' · ');
           } catch(removalError) { cleanupIssue=[cleanupIssue,removalError.message || 'Photo cleanup failed.'].filter(Boolean).join(' · '); }
         }
         if(cleanupIssue)console.warn('Marketplace failed-listing cleanup needs review:',cleanupIssue);
-        FXStates.failUpload(message,err,{
+        FXStates.failUpload(message,marketplacePublishError(err),{
           title:'Your Marketplace item could not be published',
           message:cleanupIssue?'The listing failed and Frnxup could not remove every temporary upload. Please contact support before retrying.':'Your listing was not published. Check the details below, then retry.',
           showDetail:true,
@@ -308,7 +390,10 @@
 
   document.addEventListener('DOMContentLoaded',async()=>{
     try {
-      await FX.loadUser(); await FX.loadSettings();
+      // Core profile/MFA hydration is shared with every Frnxup page. Keep it from
+      // blocking Marketplace controls indefinitely when the network is slow.
+      await settleWithin(FX.loadUser(), 6500);
+      await settleWithin(FX.loadSettings(), 3500);
       const page=document.body.dataset.marketPage;
       if(page==='browse'){if(checkEnabled())await bindBrowse()}
       else if(page==='sell'){if(checkEnabled())await initSell()}

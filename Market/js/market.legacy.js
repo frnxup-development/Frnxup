@@ -102,6 +102,122 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             return;
         select.innerHTML = "<option value=\"\">".concat(esc(firstLabel), "</option>") + values.map(function (v) { return "<option value=\"".concat(esc(v), "\">").concat(esc(v), "</option>"); }).join('');
     }
+    // Marketplace must not wait forever for the site's optional profile/MFA bootstrap.
+    function settleWithin(task, milliseconds) {
+        return new Promise(function (resolve) {
+            var finished = false;
+            var timer = setTimeout(function () { if (!finished) {
+                finished = true;
+                resolve(null);
+            } }, milliseconds);
+            Promise.resolve(task).then(function (value) {
+                if (finished)
+                    return;
+                finished = true;
+                clearTimeout(timer);
+                resolve(value);
+            }).catch(function () {
+                if (finished)
+                    return;
+                finished = true;
+                clearTimeout(timer);
+                resolve(null);
+            });
+        });
+    }
+    function withTimeout(task, milliseconds, message) {
+        return new Promise(function (resolve, reject) {
+            var finished = false;
+            var timer = setTimeout(function () { if (!finished) {
+                finished = true;
+                reject(new Error(message || 'Marketplace request timed out. Check your connection and try again.'));
+            } }, milliseconds);
+            Promise.resolve(task).then(function (value) {
+                if (finished)
+                    return;
+                finished = true;
+                clearTimeout(timer);
+                resolve(value);
+            }).catch(function (error) {
+                if (finished)
+                    return;
+                finished = true;
+                clearTimeout(timer);
+                reject(error);
+            });
+        });
+    }
+    function getVerifiedMarketUser() {
+        return __awaiter(this, void 0, void 0, function () {
+            var sessionResult, session, user;
+            var _a, _b;
+            return __generator(this, function (_c) {
+                switch (_c.label) {
+                    case 0:
+                        if (!((_a = FX.client) === null || _a === void 0 ? void 0 : _a.auth))
+                            throw new Error('Frnxup sign-in is unavailable. Refresh the page and try again.');
+                        return [4 /*yield*/, withTimeout(FX.client.auth.getSession(), 10000, 'Your secure sign-in check timed out. Check your connection and try again.')];
+                    case 1:
+                        sessionResult = _c.sent();
+                        if (sessionResult === null || sessionResult === void 0 ? void 0 : sessionResult.error)
+                            throw sessionResult.error;
+                        session = (_b = sessionResult === null || sessionResult === void 0 ? void 0 : sessionResult.data) === null || _b === void 0 ? void 0 : _b.session;
+                        user = session === null || session === void 0 ? void 0 : session.user;
+                        if (!(user === null || user === void 0 ? void 0 : user.id) || !session.access_token)
+                            return [2 /*return*/, null];
+                        FX.user = user;
+                        FX.sessionPresent = true;
+                        return [2 /*return*/, user];
+                }
+            });
+        });
+    }
+    function uploadMarketplacePhoto(file, sellerId) {
+        return __awaiter(this, void 0, void 0, function () {
+            var sessionResult, session, extension, uuid, path, bucketName, error;
+            var _a, _b, _c, _d;
+            return __generator(this, function (_e) {
+                switch (_e.label) {
+                    case 0: return [4 /*yield*/, withTimeout(FX.client.auth.getSession(), 9000, 'Your secure session expired before the photo could upload. Please sign in again.')];
+                    case 1:
+                        sessionResult = _e.sent();
+                        session = (_a = sessionResult === null || sessionResult === void 0 ? void 0 : sessionResult.data) === null || _a === void 0 ? void 0 : _a.session;
+                        if ((sessionResult === null || sessionResult === void 0 ? void 0 : sessionResult.error) || !(session === null || session === void 0 ? void 0 : session.access_token) || String(((_b = session.user) === null || _b === void 0 ? void 0 : _b.id) || '') !== String(sellerId)) {
+                            throw new Error('Your Frnxup sign-in changed before the photo upload. Please sign in again and retry.');
+                        }
+                        extension = (String(file.name || '').split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+                        uuid = ((_c = window.FRNXUP_BROWSER_COMPAT) === null || _c === void 0 ? void 0 : _c.uuid)
+                            ? window.FRNXUP_BROWSER_COMPAT.uuid()
+                            : "".concat(Date.now().toString(36), "-").concat(Math.random().toString(36).slice(2), "-").concat(Math.random().toString(36).slice(2));
+                        path = "".concat(sellerId, "/market/").concat(Date.now(), "-").concat(uuid, ".").concat(extension);
+                        bucketName = ((_d = window.FRNXUP_CONFIG) === null || _d === void 0 ? void 0 : _d.MEDIA_BUCKET) || 'frnxup-media';
+                        return [4 /*yield*/, FX.client.storage.from(bucketName).upload(path, file, {
+                                upsert: false,
+                                contentType: file.type || 'application/octet-stream',
+                                cacheControl: '3600'
+                            })];
+                    case 2:
+                        error = (_e.sent()).error;
+                        if (error)
+                            throw error;
+                        return [2 /*return*/, path];
+                }
+            });
+        });
+    }
+    function marketplacePublishError(error) {
+        var message = String((error === null || error === void 0 ? void 0 : error.message) || error || 'Unknown Marketplace error');
+        if (/latitude|longitude|country_code|state_region|district_area|town_city|column .* does not exist|schema cache/i.test(message)) {
+            return new Error("".concat(message, " \u2014 Marketplace database setup is incomplete. Run Supabase/migrations/20261215_frnxup_market_publish_reliability.sql in the Supabase SQL Editor, then retry."));
+        }
+        if (/row-level security|permission denied|not authorized|JWT|auth\.uid|unauthorized|401/i.test(message)) {
+            return new Error("".concat(message, " \u2014 Frnxup could not verify permission for this account. Sign out, sign in again, and retry. If it continues, check the Marketplace INSERT and media-upload policies in Supabase."));
+        }
+        if (/bucket.*not found|no such bucket/i.test(message)) {
+            return new Error("".concat(message, " \u2014 The Supabase frnxup-media storage bucket is missing or unavailable."));
+        }
+        return error instanceof Error ? error : new Error(message);
+    }
     function checkEnabled() {
         var _a;
         if (((_a = FX.settings) === null || _a === void 0 ? void 0 : _a.market_enabled) === false) {
@@ -226,10 +342,10 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function loadBrowse() {
         return __awaiter(this, void 0, void 0, function () {
-            var host, mine, saved, inbox, _a, user, userError, q, category, locationText, condition, request, _b, savedRows, savedError, ids, safe, sort, _c, data, error, rows, mediaByListing;
-            var _d, _e, _f, _g, _h;
-            return __generator(this, function (_j) {
-                switch (_j.label) {
+            var host, mine, saved, inbox, user, userResult, userError_1, q, category, locationText, condition, request, _a, savedRows, savedError, ids, safe, sort, result, browseError_1, data, error, rows, mediaByListing;
+            var _b, _c, _d, _e, _f, _g;
+            return __generator(this, function (_h) {
+                switch (_h.label) {
                     case 0:
                         host = $('#market-listing-grid');
                         if (!FX.client) {
@@ -248,23 +364,34 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         $('#market-section-title').textContent = 'Marketplace inbox';
                         return [4 /*yield*/, loadInbox()];
                     case 1:
-                        _j.sent();
+                        _h.sent();
                         return [2 /*return*/];
                     case 2:
                         $('#market-main-results').hidden = false;
                         $('#market-inbox-panel').hidden = true;
-                        return [4 /*yield*/, FX.client.auth.getUser()];
+                        user = null;
+                        if (!(mine || saved)) return [3 /*break*/, 7];
+                        userResult = void 0;
+                        _h.label = 3;
                     case 3:
-                        _a = _j.sent(), user = _a.data, userError = _a.error;
-                        if (userError) {
-                            FXStates.fail(host, userError, { retry: loadBrowse, title: 'Marketplace sign-in status could not be checked' });
+                        _h.trys.push([3, 5, , 6]);
+                        return [4 /*yield*/, withTimeout(FX.client.auth.getUser(), 9000, 'Your Marketplace sign-in check timed out. Please sign in again.')];
+                    case 4:
+                        userResult = _h.sent();
+                        return [3 /*break*/, 6];
+                    case 5:
+                        userError_1 = _h.sent();
+                        FXStates.fail(host, userError_1, { retry: loadBrowse, title: 'Marketplace sign-in status could not be checked' });
+                        return [2 /*return*/];
+                    case 6:
+                        if (userResult === null || userResult === void 0 ? void 0 : userResult.error) {
+                            FXStates.fail(host, userResult.error, { retry: loadBrowse, title: 'Marketplace sign-in status could not be checked' });
                             return [2 /*return*/];
                         }
-                        // Keep the shared uploader aligned with the live Supabase account.
-                        // FX.upload builds storage paths from FX.user.id; stale cache can fail Storage RLS.
-                        if (user && user.user)
-                            FX.user = user.user;
-                        if ((mine || saved) && !(user === null || user === void 0 ? void 0 : user.user)) {
+                        user = ((_b = userResult === null || userResult === void 0 ? void 0 : userResult.data) === null || _b === void 0 ? void 0 : _b.user) || null;
+                        _h.label = 7;
+                    case 7:
+                        if ((mine || saved) && !user) {
                             FXStates.render(host, 'auth', { title: mine ? 'Sign in to manage your listings' : 'Sign in to view saved items', message: 'Your Marketplace account is needed to open this collection.', href: '/Auth/index.html?next=' + encodeURIComponent(location.pathname + location.search) });
                             return [2 /*return*/];
                         }
@@ -272,19 +399,19 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             $('#market-section-title').textContent = 'My listings';
                         else if (saved)
                             $('#market-section-title').textContent = 'Saved items';
-                        q = ((_d = $('#market-q')) === null || _d === void 0 ? void 0 : _d.value.trim()) || '';
-                        category = ((_e = $('#market-category')) === null || _e === void 0 ? void 0 : _e.value) || '';
-                        locationText = ((_f = $('#market-location')) === null || _f === void 0 ? void 0 : _f.value.trim()) || '';
-                        condition = ((_g = $('#market-condition')) === null || _g === void 0 ? void 0 : _g.value) || '';
+                        q = ((_c = $('#market-q')) === null || _c === void 0 ? void 0 : _c.value.trim()) || '';
+                        category = ((_d = $('#market-category')) === null || _d === void 0 ? void 0 : _d.value) || '';
+                        locationText = ((_e = $('#market-location')) === null || _e === void 0 ? void 0 : _e.value.trim()) || '';
+                        condition = ((_f = $('#market-condition')) === null || _f === void 0 ? void 0 : _f.value) || '';
                         request = FX.client.from('market_listings').select('id,seller_id,title,description,category,price,condition,location_name,status,featured_until,created_at,view_count').order('featured_until', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false }).limit(100);
-                        if (!mine) return [3 /*break*/, 4];
-                        request = request.eq('seller_id', user.user.id);
-                        return [3 /*break*/, 7];
-                    case 4:
-                        if (!saved) return [3 /*break*/, 6];
-                        return [4 /*yield*/, FX.client.from('market_saved_listings').select('listing_id').eq('user_id', user.user.id)];
-                    case 5:
-                        _b = _j.sent(), savedRows = _b.data, savedError = _b.error;
+                        if (!mine) return [3 /*break*/, 8];
+                        request = request.eq('seller_id', user.id);
+                        return [3 /*break*/, 11];
+                    case 8:
+                        if (!saved) return [3 /*break*/, 10];
+                        return [4 /*yield*/, FX.client.from('market_saved_listings').select('listing_id').eq('user_id', user.id)];
+                    case 9:
+                        _a = _h.sent(), savedRows = _a.data, savedError = _a.error;
                         if (savedError) {
                             FXStates.fail(host, savedError, { retry: loadBrowse });
                             return [2 /*return*/];
@@ -296,11 +423,11 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             return [2 /*return*/];
                         }
                         request = request.in('id', ids).eq('status', 'published');
-                        return [3 /*break*/, 7];
-                    case 6:
+                        return [3 /*break*/, 11];
+                    case 10:
                         request = request.eq('status', 'published');
-                        _j.label = 7;
-                    case 7:
+                        _h.label = 11;
+                    case 11:
                         if (category)
                             request = request.eq('category', category);
                         if (condition)
@@ -311,14 +438,25 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             safe = q.replace(/[(),.%]/g, ' ').slice(0, 80);
                             request = request.or("title.ilike.%".concat(safe, "%,description.ilike.%").concat(safe, "%"));
                         }
-                        sort = ((_h = $('#market-sort')) === null || _h === void 0 ? void 0 : _h.value) || 'recent';
+                        sort = ((_g = $('#market-sort')) === null || _g === void 0 ? void 0 : _g.value) || 'recent';
                         if (sort === 'price_asc')
                             request = request.order('price', { ascending: true });
                         if (sort === 'price_desc')
                             request = request.order('price', { ascending: false });
-                        return [4 /*yield*/, request];
-                    case 8:
-                        _c = _j.sent(), data = _c.data, error = _c.error;
+                        _h.label = 12;
+                    case 12:
+                        _h.trys.push([12, 14, , 15]);
+                        return [4 /*yield*/, withTimeout(request, 15000, 'Marketplace is taking too long to respond. Check your connection and tap Retry.')];
+                    case 13:
+                        result = _h.sent();
+                        return [3 /*break*/, 15];
+                    case 14:
+                        browseError_1 = _h.sent();
+                        FXStates.fail(host, browseError_1, { retry: loadBrowse, title: 'Marketplace could not load listings' });
+                        $('#market-result-count').textContent = 'Marketplace data is not available';
+                        return [2 /*return*/];
+                    case 15:
+                        data = result.data, error = result.error;
                         if (error) {
                             FXStates.fail(host, error, { retry: loadBrowse });
                             $('#market-result-count').textContent = 'Marketplace data is not available';
@@ -330,9 +468,9 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             FXStates.empty(host, { title: mine ? 'You have not listed anything yet' : 'No matching items found', message: mine ? 'Create your first Marketplace listing to get started.' : 'Try another category, search term or location.' });
                             return [2 /*return*/];
                         }
-                        return [4 /*yield*/, fetchMediaForListings(rows)];
-                    case 9:
-                        mediaByListing = _j.sent();
+                        return [4 /*yield*/, withTimeout(fetchMediaForListings(rows), 12000, 'Marketplace photos took too long to load.').catch(function (mediaError) { console.warn(mediaError); return new Map(); })];
+                    case 16:
+                        mediaByListing = _h.sent();
                         host.innerHTML = rows.map(function (row) { return cardMarkup(row, mediaByListing.get(row.id) || [], mine); }).join('');
                         FXStates.loaded(host);
                         if (FX.user)
@@ -621,194 +759,183 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function initSell() {
         return __awaiter(this, void 0, void 0, function () {
-            var user, userResult;
             var _this = this;
             return __generator(this, function (_a) {
-                switch (_a.label) {
-                    case 0: return [4 /*yield*/, FX.client.auth.getUser()];
-                    case 1:
-                        userResult = _a.sent();
-                        user = userResult && userResult.data ? userResult.data.user : null;
-                        if (userResult && userResult.error) {
-                            FX.showAuthNotice('Your secure sign-in could not be verified. Please sign in again to list an item.');
-                            $('#market-publish').disabled = true;
-                            return [2 /*return*/];
-                        }
-                        if (user)
-                            FX.user = user;
-                        if (!user) {
-                            FX.showAuthNotice('Sign in to list an item for sale.');
-                            $('#market-publish').disabled = true;
-                            return [2 /*return*/];
-                        }
-                        fillSelect($('#listing-category'), CATEGORIES, 'Choose a category');
-                        fillSelect($('#listing-condition'), CONDITIONS, 'Choose condition');
-                        initMap();
-                        $('#listing-photos').addEventListener('change', function () { var files = __spreadArray([], __read($('#listing-photos').files), false); if (files.length > 10 || files.some(function (f) { return !f.type.startsWith('image/') || f.size > 15 * 1024 * 1024; })) {
-                            toast('Choose up to 10 images, each no larger than 15 MB.');
-                            $('#listing-photos').value = '';
-                            renderPhotoPreview([]);
-                            return;
-                        } renderPhotoPreview(files); });
-                        $('#listing-photo-preview').addEventListener('click', function (e) { var btn = e.target.closest('[data-remove-photo]'); if (!btn)
-                            return; var dt = new DataTransfer(); __spreadArray([], __read($('#listing-photos').files), false).forEach(function (f, i) { if (i !== Number(btn.dataset.removePhoto))
-                            dt.items.add(f); }); $('#listing-photos').files = dt.files; renderPhotoPreview(__spreadArray([], __read(dt.files), false)); });
-                        $('#market-sell-form').addEventListener('submit', function (e) { return __awaiter(_this, void 0, void 0, function () {
-                            var files, message, button, title, description, price, locationName, latitude, longitude, failValidation, originalLabel, uploaded, listingId, _a, listing, error, i, path, records, mediaError, _b, published, publishError, err_3, cleanupIssue, cleanup, cleanupError_1, removal, removalError_1;
-                            return __generator(this, function (_c) {
-                                switch (_c.label) {
-                                    case 0:
-                                        e.preventDefault();
-                                        files = __spreadArray([], __read($('#listing-photos').files), false), message = $('#market-sell-message'), button = $('#market-publish');
-                                        title = $('#listing-title').value.trim(), description = $('#listing-description').value.trim();
-                                        price = Number($('#listing-price').value), locationName = $('#listing-location').value.trim();
-                                        latitude = $('#listing-latitude').value ? Number($('#listing-latitude').value) : null, longitude = $('#listing-longitude').value ? Number($('#listing-longitude').value) : null;
-                                        failValidation = function (text) { message.textContent = text; message.dataset.kind = 'error'; };
-                                        if (title.length < 4 || title.length > 120) {
-                                            failValidation('Item title must contain between 4 and 120 characters.');
-                                            return [2 /*return*/];
-                                        }
-                                        if (description.length < 10 || description.length > 5000) {
-                                            failValidation('Description must contain between 10 and 5,000 characters.');
-                                            return [2 /*return*/];
-                                        }
-                                        if (!Number.isFinite(price) || price <= 0) {
-                                            failValidation('Enter a valid price greater than zero.');
-                                            return [2 /*return*/];
-                                        }
-                                        if (files.length < 2 || files.length > 10) {
-                                            failValidation('Please select at least 2 and no more than 10 item photographs.');
-                                            return [2 /*return*/];
-                                        }
-                                        if (files.some(function (file) { return !file.type.startsWith('image/') || file.size > 15 * 1024 * 1024; })) {
-                                            failValidation('Use JPG, PNG, WEBP or GIF images, each no larger than 15 MB.');
-                                            return [2 /*return*/];
-                                        }
-                                        if (!locationName || !$('#market-location-country-code').value || !$('#market-location-state-name').value || !$('#market-location-district-name').value || !$('#market-location-town-name').value) {
-                                            failValidation('Choose the country, state or region, district and town from the location dropdowns before publishing.');
-                                            return [2 /*return*/];
-                                        }
-                                        if (!FX.enabled('market_enabled')) {
-                                            failValidation('Frnxup-Market is temporarily disabled by administrators.');
-                                            return [2 /*return*/];
-                                        }
-                                        if (!FX.enabled('uploads_enabled')) {
-                                            failValidation('Marketplace photo uploads are currently disabled by administrators. Please contact the Frnxup team.');
-                                            return [2 /*return*/];
-                                        }
-                                        originalLabel = button.textContent;
-                                        button.disabled = true;
-                                        button.textContent = 'Publishing…';
-                                        message.textContent = 'Preparing your listing…';
-                                        uploaded = [], listingId = null;
-                                        _c.label = 1;
-                                    case 1:
-                                        _c.trys.push([1, 9, 18, 19]);
-                                        return [4 /*yield*/, FX.client.from('market_listings').insert({
-                                                seller_id: user.id,
-                                                title: title,
-                                                description: description,
-                                                category: $('#listing-category').value,
-                                                price: price,
-                                                condition: $('#listing-condition').value, location_name: locationName,
-                                                country_code: $('#market-location-country-code').value || null, country_name: $('#market-location-country-name').value || null,
-                                                state_code: $('#market-location-state-code').value || null, state_region: $('#market-location-state-name').value || null,
-                                                district_code: $('#market-location-district-code').value || null, district_area: $('#market-location-district-name').value || null,
-                                                town_code: $('#market-location-town-code').value || null, town_city: $('#market-location-town-name').value || null,
-                                                street_address: $('#market-location-street-value').value || null,
-                                                latitude: latitude, longitude: longitude, status: 'draft'
-                                            }).select('id').single()];
-                                    case 2:
-                                        _a = _c.sent(), listing = _a.data, error = _a.error;
-                                        if (error)
-                                            throw error;
-                                        listingId = listing.id;
-                                        i = 0;
-                                        _c.label = 3;
-                                    case 3:
-                                        if (!(i < files.length)) return [3 /*break*/, 6];
-                                        message.textContent = "Uploading photograph ".concat(i + 1, " of ").concat(files.length, "\u2026");
-                                        button.textContent = "Uploading ".concat(i + 1, "/").concat(files.length);
-                                        return [4 /*yield*/, FX.upload(files[i], 'market')];
-                                    case 4:
-                                        path = _c.sent();
-                                        uploaded.push(path);
-                                        _c.label = 5;
-                                    case 5:
-                                        i++;
-                                        return [3 /*break*/, 3];
-                                    case 6:
-                                        message.textContent = 'Saving photographs to your listing…';
-                                        records = uploaded.map(function (path, i) { return ({ listing_id: listingId, seller_id: user.id, storage_path: path, sort_order: i + 1 }); });
-                                        return [4 /*yield*/, FX.client.from('market_listing_media').insert(records)];
-                                    case 7:
-                                        mediaError = (_c.sent()).error;
-                                        if (mediaError)
-                                            throw mediaError;
-                                        message.textContent = 'Publishing your item…';
-                                        return [4 /*yield*/, FX.client.from('market_listings').update({ status: 'published' })
-                                                .eq('id', listingId).eq('seller_id', user.id).select('id,status').single()];
-                                    case 8:
-                                        _b = _c.sent(), published = _b.data, publishError = _b.error;
-                                        if (publishError)
-                                            throw publishError;
-                                        if (!published || published.status !== 'published')
-                                            throw new Error('Frnxup could not confirm that your item was published. Please check My listings before trying again.');
-                                        toast('Your item is now listed on Frnxup-Market.');
-                                        location.href = "/Market/item.html?id=".concat(encodeURIComponent(listingId));
-                                        return [3 /*break*/, 19];
-                                    case 9:
-                                        err_3 = _c.sent();
-                                        cleanupIssue = '';
-                                        if (!listingId) return [3 /*break*/, 13];
-                                        _c.label = 10;
-                                    case 10:
-                                        _c.trys.push([10, 12, , 13]);
-                                        return [4 /*yield*/, FX.client.from('market_listings').delete().eq('id', listingId).eq('seller_id', user.id)];
-                                    case 11:
-                                        cleanup = _c.sent();
-                                        if (cleanup.error)
-                                            cleanupIssue = cleanup.error.message;
-                                        return [3 /*break*/, 13];
-                                    case 12:
-                                        cleanupError_1 = _c.sent();
-                                        cleanupIssue = cleanupError_1.message || 'Draft listing cleanup failed.';
-                                        return [3 /*break*/, 13];
-                                    case 13:
-                                        if (!uploaded.length) return [3 /*break*/, 17];
-                                        _c.label = 14;
-                                    case 14:
-                                        _c.trys.push([14, 16, , 17]);
-                                        return [4 /*yield*/, FX.client.storage.from('frnxup-media').remove(uploaded)];
-                                    case 15:
-                                        removal = _c.sent();
-                                        if (removal.error)
-                                            cleanupIssue = [cleanupIssue, removal.error.message].filter(Boolean).join(' · ');
-                                        return [3 /*break*/, 17];
-                                    case 16:
-                                        removalError_1 = _c.sent();
-                                        cleanupIssue = [cleanupIssue, removalError_1.message || 'Photo cleanup failed.'].filter(Boolean).join(' · ');
-                                        return [3 /*break*/, 17];
-                                    case 17:
-                                        if (cleanupIssue)
-                                            console.warn('Marketplace failed-listing cleanup needs review:', cleanupIssue);
-                                        FXStates.failUpload(message, err_3, {
-                                            title: 'Your Marketplace item could not be published',
-                                            message: cleanupIssue ? 'The listing failed and Frnxup could not remove every temporary upload. Please contact support before retrying.' : 'Your listing was not published. Check the details below, then retry.',
-                                            showDetail: true,
-                                            retry: cleanupIssue ? null : function () { return $('#market-sell-form').requestSubmit(); }
-                                        });
-                                        return [3 /*break*/, 19];
-                                    case 18:
-                                        button.disabled = false;
-                                        button.textContent = originalLabel;
-                                        return [7 /*endfinally*/];
-                                    case 19: return [2 /*return*/];
+                // Wire the form immediately. Authentication and database requests happen
+                // only when a member submits, so a slow session refresh cannot freeze the
+                // Sell page or prevent photo previews/location controls from responding.
+                fillSelect($('#listing-category'), CATEGORIES, 'Choose a category');
+                fillSelect($('#listing-condition'), CONDITIONS, 'Choose condition');
+                initMap();
+                $('#listing-photos').addEventListener('change', function () { var files = __spreadArray([], __read($('#listing-photos').files), false); if (files.length > 10 || files.some(function (f) { return !f.type.startsWith('image/') || f.size > 15 * 1024 * 1024; })) {
+                    toast('Choose up to 10 images, each no larger than 15 MB.');
+                    $('#listing-photos').value = '';
+                    renderPhotoPreview([]);
+                    return;
+                } renderPhotoPreview(files); });
+                $('#listing-photo-preview').addEventListener('click', function (e) { var btn = e.target.closest('[data-remove-photo]'); if (!btn)
+                    return; var dt = new DataTransfer(); __spreadArray([], __read($('#listing-photos').files), false).forEach(function (f, i) { if (i !== Number(btn.dataset.removePhoto))
+                    dt.items.add(f); }); $('#listing-photos').files = dt.files; renderPhotoPreview(__spreadArray([], __read(dt.files), false)); });
+                $('#market-sell-form').addEventListener('submit', function (e) { return __awaiter(_this, void 0, void 0, function () {
+                    var files, message, button, title, description, price, locationName, latitude, longitude, failValidation, originalLabel, uploaded, listingId, sellerId, activeUser, _a, listing, error, i, path, records, mediaError, _b, published, publishError, err_3, cleanupIssue, cleanup, cleanupError_1, removal, removalError_1;
+                    var _c;
+                    return __generator(this, function (_d) {
+                        switch (_d.label) {
+                            case 0:
+                                e.preventDefault();
+                                files = __spreadArray([], __read($('#listing-photos').files), false), message = $('#market-sell-message'), button = $('#market-publish');
+                                title = $('#listing-title').value.trim(), description = $('#listing-description').value.trim();
+                                price = Number($('#listing-price').value), locationName = $('#listing-location').value.trim();
+                                latitude = $('#listing-latitude').value ? Number($('#listing-latitude').value) : null, longitude = $('#listing-longitude').value ? Number($('#listing-longitude').value) : null;
+                                failValidation = function (text) { message.textContent = text; message.dataset.kind = 'error'; };
+                                if (title.length < 4 || title.length > 120) {
+                                    failValidation('Item title must contain between 4 and 120 characters.');
+                                    return [2 /*return*/];
                                 }
-                            });
-                        }); });
-                        return [2 /*return*/];
-                }
+                                if (description.length < 10 || description.length > 5000) {
+                                    failValidation('Description must contain between 10 and 5,000 characters.');
+                                    return [2 /*return*/];
+                                }
+                                if (!Number.isFinite(price) || price <= 0) {
+                                    failValidation('Enter a valid price greater than zero.');
+                                    return [2 /*return*/];
+                                }
+                                if (files.length < 2 || files.length > 10) {
+                                    failValidation('Please select at least 2 and no more than 10 item photographs.');
+                                    return [2 /*return*/];
+                                }
+                                if (files.some(function (file) { return !file.type.startsWith('image/') || file.size > 15 * 1024 * 1024; })) {
+                                    failValidation('Use JPG, PNG, WEBP or GIF images, each no larger than 15 MB.');
+                                    return [2 /*return*/];
+                                }
+                                if (!locationName || !$('#market-location-country-code').value || !$('#market-location-state-name').value || !$('#market-location-district-name').value || !$('#market-location-town-name').value) {
+                                    failValidation('Choose the country, state or region, district and town from the location dropdowns before publishing.');
+                                    return [2 /*return*/];
+                                }
+                                if (!FX.enabled('market_enabled')) {
+                                    failValidation('Frnxup-Market is temporarily disabled by administrators.');
+                                    return [2 /*return*/];
+                                }
+                                if (!FX.enabled('uploads_enabled')) {
+                                    failValidation('Marketplace photo uploads are currently disabled by administrators. Please contact the Frnxup team.');
+                                    return [2 /*return*/];
+                                }
+                                originalLabel = button.textContent;
+                                button.disabled = true;
+                                button.textContent = 'Publishing…';
+                                message.textContent = 'Checking your secure Frnxup session…';
+                                uploaded = [], listingId = null, sellerId = null;
+                                _d.label = 1;
+                            case 1:
+                                _d.trys.push([1, 10, 19, 20]);
+                                return [4 /*yield*/, getVerifiedMarketUser()];
+                            case 2:
+                                activeUser = _d.sent();
+                                if (!activeUser)
+                                    throw new Error('Sign in to your Frnxup account before publishing a Marketplace item.');
+                                sellerId = activeUser.id;
+                                message.textContent = 'Preparing your listing…';
+                                return [4 /*yield*/, FX.client.from('market_listings').insert({
+                                        seller_id: sellerId,
+                                        title: title,
+                                        description: description,
+                                        category: $('#listing-category').value,
+                                        price: price,
+                                        condition: $('#listing-condition').value, location_name: locationName, country_code: $('#market-location-country-code').value || null, country_name: $('#market-location-country-name').value || null, state_code: $('#market-location-state-code').value || null, state_region: $('#market-location-state-name').value || null, district_code: $('#market-location-district-code').value || null, district_area: $('#market-location-district-name').value || null, town_code: $('#market-location-town-code').value || null, town_city: $('#market-location-town-name').value || null, street_address: $('#market-location-street-value').value || null,
+                                        latitude: latitude,
+                                        longitude: longitude,
+                                        status: 'draft'
+                                    }).select('id').single()];
+                            case 3:
+                                _a = _d.sent(), listing = _a.data, error = _a.error;
+                                if (error)
+                                    throw error;
+                                listingId = listing.id;
+                                i = 0;
+                                _d.label = 4;
+                            case 4:
+                                if (!(i < files.length)) return [3 /*break*/, 7];
+                                message.textContent = "Uploading photograph ".concat(i + 1, " of ").concat(files.length, "\u2026");
+                                button.textContent = "Uploading ".concat(i + 1, "/").concat(files.length);
+                                return [4 /*yield*/, uploadMarketplacePhoto(files[i], sellerId)];
+                            case 5:
+                                path = _d.sent();
+                                uploaded.push(path);
+                                _d.label = 6;
+                            case 6:
+                                i++;
+                                return [3 /*break*/, 4];
+                            case 7:
+                                message.textContent = 'Saving photographs to your listing…';
+                                records = uploaded.map(function (path, i) { return ({ listing_id: listingId, seller_id: sellerId, storage_path: path, sort_order: i + 1 }); });
+                                return [4 /*yield*/, FX.client.from('market_listing_media').insert(records)];
+                            case 8:
+                                mediaError = (_d.sent()).error;
+                                if (mediaError)
+                                    throw mediaError;
+                                message.textContent = 'Publishing your item…';
+                                return [4 /*yield*/, FX.client.from('market_listings').update({ status: 'published' })
+                                        .eq('id', listingId).eq('seller_id', sellerId).select('id,status').single()];
+                            case 9:
+                                _b = _d.sent(), published = _b.data, publishError = _b.error;
+                                if (publishError)
+                                    throw publishError;
+                                if (!published || published.status !== 'published')
+                                    throw new Error('Frnxup could not confirm that your item was published. Please check My listings before trying again.');
+                                toast('Your item is now listed on Frnxup-Market.');
+                                location.href = "/Market/item.html?id=".concat(encodeURIComponent(listingId));
+                                return [3 /*break*/, 20];
+                            case 10:
+                                err_3 = _d.sent();
+                                cleanupIssue = '';
+                                if (!listingId) return [3 /*break*/, 14];
+                                _d.label = 11;
+                            case 11:
+                                _d.trys.push([11, 13, , 14]);
+                                return [4 /*yield*/, FX.client.from('market_listings').delete().eq('id', listingId).eq('seller_id', sellerId)];
+                            case 12:
+                                cleanup = _d.sent();
+                                if (cleanup.error)
+                                    cleanupIssue = cleanup.error.message;
+                                return [3 /*break*/, 14];
+                            case 13:
+                                cleanupError_1 = _d.sent();
+                                cleanupIssue = cleanupError_1.message || 'Draft listing cleanup failed.';
+                                return [3 /*break*/, 14];
+                            case 14:
+                                if (!uploaded.length) return [3 /*break*/, 18];
+                                _d.label = 15;
+                            case 15:
+                                _d.trys.push([15, 17, , 18]);
+                                return [4 /*yield*/, FX.client.storage.from(((_c = window.FRNXUP_CONFIG) === null || _c === void 0 ? void 0 : _c.MEDIA_BUCKET) || 'frnxup-media').remove(uploaded)];
+                            case 16:
+                                removal = _d.sent();
+                                if (removal.error)
+                                    cleanupIssue = [cleanupIssue, removal.error.message].filter(Boolean).join(' · ');
+                                return [3 /*break*/, 18];
+                            case 17:
+                                removalError_1 = _d.sent();
+                                cleanupIssue = [cleanupIssue, removalError_1.message || 'Photo cleanup failed.'].filter(Boolean).join(' · ');
+                                return [3 /*break*/, 18];
+                            case 18:
+                                if (cleanupIssue)
+                                    console.warn('Marketplace failed-listing cleanup needs review:', cleanupIssue);
+                                FXStates.failUpload(message, marketplacePublishError(err_3), {
+                                    title: 'Your Marketplace item could not be published',
+                                    message: cleanupIssue ? 'The listing failed and Frnxup could not remove every temporary upload. Please contact support before retrying.' : 'Your listing was not published. Check the details below, then retry.',
+                                    showDetail: true,
+                                    retry: cleanupIssue ? null : function () { return $('#market-sell-form').requestSubmit(); }
+                                });
+                                return [3 /*break*/, 20];
+                            case 19:
+                                button.disabled = false;
+                                button.textContent = originalLabel;
+                                return [7 /*endfinally*/];
+                            case 20: return [2 /*return*/];
+                        }
+                    });
+                }); });
+                return [2 /*return*/];
             });
         });
     }
@@ -1050,10 +1177,14 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             switch (_a.label) {
                 case 0:
                     _a.trys.push([0, 11, , 12]);
-                    return [4 /*yield*/, FX.loadUser()];
+                    // Core profile/MFA hydration is shared with every Frnxup page. Keep it from
+                    // blocking Marketplace controls indefinitely when the network is slow.
+                    return [4 /*yield*/, settleWithin(FX.loadUser(), 6500)];
                 case 1:
+                    // Core profile/MFA hydration is shared with every Frnxup page. Keep it from
+                    // blocking Marketplace controls indefinitely when the network is slow.
                     _a.sent();
-                    return [4 /*yield*/, FX.loadSettings()];
+                    return [4 /*yield*/, settleWithin(FX.loadSettings(), 3500)];
                 case 2:
                     _a.sent();
                     page = document.body.dataset.marketPage;
