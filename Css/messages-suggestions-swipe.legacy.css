@@ -1,35 +1,13 @@
-/* Messages: full-width square friend photos with touch swipe and auto carousel. */
-.messages-page .people-suggestions{width:100%;max-width:100%;min-width:0;overflow:hidden;box-sizing:border-box;padding:20px 0 18px;margin:8px 0 5px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.messages-page .suggestions-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 18px 14px;min-width:0}
-.messages-page .suggestions-heading h2{margin:0;color:var(--text);font-size:clamp(17px,4.4vw,21px);font-weight:800;display:flex;align-items:center;gap:7px}
-.messages-page .suggestions-heading h2 span{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--muted);color:var(--surface);font:800 11px Arial,sans-serif}
-.messages-page .suggestion-heading-actions{display:flex;align-items:center;gap:7px;flex:0 0 auto}
-.messages-page .suggestion-heading-actions a{color:var(--accent,var(--purple,#A879D0));font-size:13px;font-weight:800;text-decoration:none;white-space:nowrap;margin-right:3px}
-.messages-page .suggestion-heading-actions button{display:inline-grid;place-items:center;width:30px;height:30px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--surface-2,#24182B);color:var(--text);font-size:22px;line-height:1;cursor:pointer}
-.messages-page .suggestion-heading-actions button:disabled{opacity:.35;cursor:default}
-.messages-page .suggestion-track-wrap{display:block;width:100%;max-width:100%;min-width:0;overflow:hidden;touch-action:pan-x pan-y}
-.messages-page .suggestion-track{display:flex;flex-wrap:nowrap;align-items:stretch;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:auto;overflow-y:hidden;gap:13px;padding:0 16px 9px;scroll-snap-type:x mandatory;scroll-padding-inline:16px;scroll-behavior:smooth;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;scrollbar-width:none;cursor:grab}
-.messages-page .suggestion-track:active{cursor:grabbing}
-.messages-page .suggestion-track::-webkit-scrollbar{display:none;width:0;height:0}
-.messages-page .suggestion-card{position:relative;flex:0 0 clamp(220px,72vw,270px);width:clamp(220px,72vw,270px);max-width:calc(100vw - 48px);min-height:0;padding:0;display:flex;flex-direction:column;align-items:stretch;overflow:hidden;box-sizing:border-box;scroll-snap-align:start;scroll-snap-stop:always;border:1px solid var(--line);border-radius:17px;background:var(--surface,#1D1722)}
-.messages-page .suggestion-avatar{position:relative;display:block;flex:0 0 auto;width:100%;height:clamp(220px,72vw,270px);min-width:0;min-height:0;margin:0;padding:0;overflow:hidden;border:0;border-radius:0;background:linear-gradient(145deg,#E9DDF5,#9D79BC);text-decoration:none;box-sizing:border-box}
-.messages-page .suggestion-avatar img{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;object-position:center;border:0;border-radius:0;z-index:2}
-.messages-page .suggestion-avatar-fallback{position:absolute;inset:0;display:grid;place-items:center;width:100%;height:100%;color:#fff;font-size:clamp(42px,11vw,64px);font-weight:800;letter-spacing:.02em;border-radius:0;z-index:1}
-.messages-page .suggestion-photo-caption{position:absolute;z-index:3;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:5px;padding:38px 13px 13px;background:linear-gradient(180deg,transparent 0%,rgba(15,9,21,.78) 80%,rgba(15,9,21,.9) 100%);text-align:center;box-sizing:border-box}
-.messages-page .suggestion-name{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;font-size:17px;font-weight:800;line-height:1.25;text-shadow:0 1px 3px rgba(0,0,0,.4)}
-.messages-page .suggestion-mutual{display:block;margin:0;color:#F0E7F6;font-size:12px;line-height:1.25;white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.4)}
-.messages-page .suggestion-dismiss{position:absolute;z-index:5;right:9px;top:9px;display:grid;place-items:center;width:31px;height:31px;padding:0;border:1px solid rgba(255,255,255,.25);border-radius:50%;background:rgba(19,13,25,.55);color:#fff;font-size:23px;line-height:1;cursor:pointer}
-.messages-page .suggestion-add{flex:0 0 auto;width:calc(100% - 24px);margin:11px 12px 12px;padding:12px 9px;border:0;border-radius:10px;background:var(--message-selected-bg,#3B2948);color:var(--message-selected-text,#F5ECFC);font-size:15px;font-weight:800;cursor:pointer;transition:filter .18s ease,transform .18s ease}
-.messages-page .suggestion-add:active{transform:scale(.98)}
-.messages-page .suggestion-add:disabled{opacity:.75;cursor:default}
-.messages-page .suggestion-add.sent{color:#522C6D;background:#EBE1F3}
-@media(min-width:760px){.messages-page .suggestion-card{flex-basis:254px;width:254px}.messages-page .suggestion-avatar{height:254px}}
-@media(prefers-reduced-motion:reduce){.messages-page .suggestion-track{scroll-behavior:auto!important}.messages-page .suggestion-add{transition:none!important}}
-
-/* Messages: match the Home Feed's branded "Your Frnxup Circle" heading. */
+/* Frnxup Messages — square-photo suggestion cards and native horizontal rail. */
+.messages-page .people-suggestions{
+  display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;
+  box-sizing:border-box!important;overflow:hidden!important;margin:14px 0 10px!important;
+  padding:0 0 12px!important;border-top:1px solid var(--line,#3C3044)!important;
+  border-bottom:1px solid var(--line,#3C3044)!important;background:transparent!important;
+}
 .messages-page .people-suggestions .fx-home-circle-heading{
   display:flex!important;align-items:center!important;justify-content:space-between!important;
-  gap:10px!important;padding:14px 16px 15px!important;
+  gap:10px!important;min-width:0!important;padding:14px 16px 13px!important;
 }
 .messages-page .people-suggestions .fx-home-circle-intro{
   display:flex!important;align-items:center!important;gap:11px!important;min-width:0!important;flex:1 1 auto!important;
@@ -48,39 +26,114 @@
   fill:var(--frnxup-purple,#A98BCB)!important;stroke:var(--frnxup-purple-dark,#684A89)!important;stroke-width:1.2!important;
 }
 .messages-page .people-suggestions .fx-home-circle-emblem svg circle:last-child{fill:var(--frnxup-purple-dark,#B99BD5)!important;stroke:none!important}
-.messages-page .people-suggestions .fx-home-circle-copy{display:grid!important;gap:3px!important;min-width:0!important}
+.messages-page .people-suggestions .fx-home-circle-copy{display:grid!important;gap:4px!important;min-width:0!important}
 .messages-page .people-suggestions .fx-home-circle-copy h2{
-  margin:0!important;color:var(--text,#F8F5FA)!important;font:800 clamp(17px,4.2vw,21px)/1.16 Manrope,'DM Sans',sans-serif!important;
+  margin:0!important;color:var(--text,#F8F5FA)!important;
+  font:800 clamp(17px,4.2vw,21px)/1.16 Manrope,'DM Sans',sans-serif!important;
   letter-spacing:-.35px!important;white-space:normal!important;
 }
 .messages-page .people-suggestions .fx-home-circle-copy h2 span{color:#B99BD5!important;letter-spacing:.06em!important}
-.messages-page .people-suggestions .fx-home-circle-copy small{color:var(--muted,#B6AABF)!important;font:500 11px/1.35 'DM Sans',sans-serif!important}
-.messages-page .people-suggestions .fx-home-circle-tools{display:flex!important;align-items:center!important;gap:6px!important;flex:0 0 auto!important}
+.messages-page .people-suggestions .fx-home-circle-copy small{
+  color:var(--muted,#B6AABF)!important;font:500 11px/1.35 'DM Sans',sans-serif!important;
+}
+.messages-page .people-suggestions .fx-home-circle-tools{
+  display:flex!important;align-items:center!important;gap:6px!important;flex:0 0 auto!important;
+}
 .messages-page .people-suggestions .fx-home-circle-tools>a{
   display:inline-flex!important;align-items:center!important;gap:2px!important;margin:0 0 0 2px!important;
-  color:var(--frnxup-purple,#C19AE7)!important;font-size:12px!important;font-weight:850!important;text-decoration:none!important;white-space:nowrap!important;
+  color:var(--frnxup-purple,#C19AE7)!important;font-size:12px!important;font-weight:850!important;
+  text-decoration:none!important;white-space:nowrap!important;
 }
-.messages-page .people-suggestions .fx-home-circle-tools>a span{font-size:18px!important}
-/* Override the shared discovery stylesheet, which intentionally hides its old
-   Messages arrows. These are now the visible manual left/right controls. */
-.messages-page .people-suggestions .suggestion-heading-actions button,
+.messages-page .people-suggestions .fx-home-circle-tools>a span{font-size:18px!important;line-height:1!important}
 .messages-page .people-suggestions .fx-home-suggestions-arrow{
-  display:inline-grid!important;place-items:center!important;visibility:visible!important;opacity:1!important;
-  flex:0 0 31px!important;width:31px!important;height:31px!important;min-width:31px!important;min-height:31px!important;
-  margin:0!important;padding:0!important;border:1px solid var(--line,#594568)!important;border-radius:50%!important;
+  appearance:none!important;-webkit-appearance:none!important;display:inline-grid!important;place-items:center!important;
+  visibility:visible!important;opacity:1!important;flex:0 0 31px!important;width:31px!important;height:31px!important;
+  min-width:31px!important;min-height:31px!important;margin:0!important;padding:0!important;
+  border:1px solid var(--line,#594568)!important;border-radius:50%!important;
   background:var(--message-selected-bg,#3B2948)!important;color:#F8F2FC!important;
-  font:700 22px/1 Arial,sans-serif!important;cursor:pointer!important;
+  font:700 22px/1 Arial,sans-serif!important;cursor:pointer!important;pointer-events:auto!important;
 }
-.messages-page .people-suggestions .fx-home-suggestions-arrow:disabled{opacity:.38!important;cursor:default!important}
-.messages-page .people-suggestions .suggestion-track{
-  display:flex!important;flex-wrap:nowrap!important;width:100%!important;min-width:0!important;max-width:100%!important;
-  overflow-x:auto!important;overflow-y:hidden!important;scroll-snap-type:x mandatory!important;
-  scroll-behavior:smooth!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-x pan-y!important;
-  overscroll-behavior-x:contain!important;cursor:grab!important;scrollbar-width:thin!important;
+.messages-page .people-suggestions .fx-home-suggestions-arrow:disabled{
+  opacity:.38!important;cursor:default!important;
 }
-.messages-page .people-suggestions .suggestion-track.is-dragging{cursor:grabbing!important;user-select:none!important}
-.messages-page .people-suggestions .suggestion-track.is-dragging *{user-select:none!important}
+.messages-page .suggestion-track-wrap{
+  display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;
+  overflow:hidden!important;touch-action:pan-x pan-y!important;
+}
+.messages-page .suggestion-track{
+  display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:stretch!important;
+  width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;
+  gap:13px!important;padding:0 16px 9px!important;margin:0!important;
+  overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-x:contain!important;
+  scroll-snap-type:x mandatory!important;scroll-padding-inline:16px!important;scroll-behavior:smooth!important;
+  -webkit-overflow-scrolling:touch!important;touch-action:pan-x pan-y!important;
+  scrollbar-width:thin!important;scrollbar-color:#A98BCB transparent!important;cursor:grab!important;
+}
+.messages-page .suggestion-track::-webkit-scrollbar{height:5px!important}
+.messages-page .suggestion-track::-webkit-scrollbar-thumb{background:#A98BCB!important;border-radius:20px!important}
+.messages-page .suggestion-track.is-dragging{cursor:grabbing!important;user-select:none!important}
+.messages-page .suggestion-track.is-dragging *{user-select:none!important}
+.messages-page .suggestion-card{
+  position:relative!important;display:flex!important;flex:0 0 clamp(220px,72vw,270px)!important;
+  flex-direction:column!important;align-items:stretch!important;width:clamp(220px,72vw,270px)!important;
+  max-width:calc(100vw - 48px)!important;min-width:0!important;min-height:0!important;
+  margin:0!important;padding:0!important;overflow:hidden!important;box-sizing:border-box!important;
+  scroll-snap-align:start!important;scroll-snap-stop:normal!important;
+  border:1px solid var(--line,#594568)!important;border-radius:17px!important;
+  background:var(--surface,#1D1722)!important;color:var(--text,#F8F5FA)!important;
+}
+.messages-page .suggestion-avatar{
+  position:relative!important;display:block!important;flex:0 0 auto!important;width:100%!important;
+  height:clamp(220px,72vw,270px)!important;min-width:0!important;min-height:0!important;
+  margin:0!important;padding:0!important;overflow:hidden!important;border:0!important;border-radius:0!important;
+  background:linear-gradient(145deg,#E9DDF5,#9D79BC)!important;text-decoration:none!important;box-sizing:border-box!important;
+}
+.messages-page .suggestion-avatar img{
+  position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;
+  max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center!important;
+  border:0!important;border-radius:0!important;z-index:2!important;
+}
+.messages-page .suggestion-avatar-fallback{
+  position:absolute!important;inset:0!important;display:grid!important;place-items:center!important;
+  width:100%!important;height:100%!important;color:#fff!important;
+  font-size:clamp(42px,11vw,64px)!important;font-weight:800!important;letter-spacing:.02em!important;
+  border-radius:0!important;z-index:1!important;
+}
+.messages-page .suggestion-name{
+  display:block!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;
+  white-space:nowrap!important;color:#fff!important;font-size:17px!important;font-weight:800!important;
+  line-height:1.25!important;text-align:center!important;text-shadow:0 1px 3px rgba(0,0,0,.4)!important;
+}
+.messages-page .suggestion-mutual{
+  display:block!important;margin:0!important;color:#F0E7F6!important;font-size:12px!important;
+  line-height:1.25!important;text-align:center!important;white-space:nowrap!important;text-shadow:0 1px 3px rgba(0,0,0,.4)!important;
+}
+.messages-page .suggestion-photo-caption{
+  position:absolute!important;z-index:3!important;left:0!important;right:0!important;bottom:0!important;
+  display:flex!important;flex-direction:column!important;gap:5px!important;padding:38px 13px 13px!important;
+  background:linear-gradient(180deg,transparent 0%,rgba(15,9,21,.78) 80%,rgba(15,9,21,.9) 100%)!important;
+  text-align:center!important;box-sizing:border-box!important;
+}
+.messages-page .suggestion-dismiss{
+  position:absolute!important;z-index:5!important;right:9px!important;top:9px!important;
+  display:grid!important;place-items:center!important;width:31px!important;height:31px!important;
+  padding:0!important;border:1px solid rgba(255,255,255,.25)!important;border-radius:50%!important;
+  background:rgba(19,13,25,.55)!important;color:#fff!important;font-size:23px!important;line-height:1!important;cursor:pointer!important;
+}
+.messages-page .suggestion-add{
+  flex:0 0 auto!important;width:calc(100% - 24px)!important;margin:11px 12px 12px!important;
+  padding:12px 9px!important;border:0!important;border-radius:10px!important;
+  background:var(--message-selected-bg,#3B2948)!important;color:var(--message-selected-text,#F5ECFC)!important;
+  font-size:15px!important;font-weight:800!important;cursor:pointer!important;
+}
+.messages-page .suggestion-add:active{transform:scale(.98)!important}
+.messages-page .suggestion-add:disabled{opacity:.75!important;cursor:default!important}
+.messages-page .suggestion-add.sent{color:#522C6D!important;background:#EBE1F3!important}
 .dark .messages-page .people-suggestions .fx-home-circle-emblem{background:var(--surface-2,#251E2A)!important}
+@media(min-width:760px){
+  .messages-page .suggestion-card{flex-basis:254px!important;width:254px!important}
+  .messages-page .suggestion-avatar{height:254px!important}
+}
 @media(max-width:390px){
   .messages-page .people-suggestions .fx-home-circle-heading{padding-right:12px!important;padding-left:12px!important;gap:7px!important}
   .messages-page .people-suggestions .fx-home-circle-intro{gap:8px!important}
@@ -92,5 +145,5 @@
   .messages-page .people-suggestions .fx-home-circle-tools .fx-home-suggestions-arrow{flex-basis:27px!important;width:27px!important;height:27px!important;min-width:27px!important;min-height:27px!important}
 }
 @media(prefers-reduced-motion:reduce){
-  .messages-page .people-suggestions .suggestion-track{scroll-behavior:auto!important}
+  .messages-page .suggestion-track{scroll-behavior:auto!important}
 }
