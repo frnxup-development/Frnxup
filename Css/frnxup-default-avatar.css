@@ -1,0 +1,37 @@
+/* Frnxup default member avatar — soft lavender, square, theme-aware. */
+.fx-has-default-avatar {
+  position: relative !important;
+  overflow: hidden !important;
+  border-radius: 14% !important;
+  background: linear-gradient(145deg, #F8F3FC 0%, #E8DDF2 54%, #DCC9EA 100%) !important;
+  color: transparent !important;
+  box-shadow: 0 2px 9px rgba(105, 67, 137, .13) !important;
+}
+.fx-has-default-avatar > .fx-default-avatar-image,
+.fx-has-default-avatar .fx-default-avatar-image {
+  position: absolute !important;
+  top: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: inherit !important;
+  object-fit: cover !important;
+  object-position: center !important;
+  pointer-events: none !important;
+}
+.dark .fx-has-default-avatar {
+  background: linear-gradient(145deg, #31223D 0%, #463052 54%, #5A3C6A 100%) !important;
+  border-color: rgba(202, 174, 225, .42) !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .24) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-has-default-avatar { transition: none !important; }
+}
