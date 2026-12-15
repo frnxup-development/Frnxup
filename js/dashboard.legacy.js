@@ -401,7 +401,7 @@ var __values = (this && this.__values) || function(o) {
                             $('#profile-add').hidden = $('#profile-message').hidden = $('#profile-block').hidden = true;
                             return [2 /*return*/];
                         }
-                        return [4 /*yield*/, FX.client.from('profiles').select('id,username,display_name,bio,avatar_path,cover_path,profile_visibility,account_status,is_verified,created_at').eq('id', id).maybeSingle()];
+                        return [4 /*yield*/, FX.client.from('profiles').select('id,username,display_name,bio,avatar_path,cover_path,profile_visibility,account_status,is_verified,message_policy,created_at').eq('id', id).maybeSingle()];
                     case 1:
                         _a = _s.sent(), p = _a.data, error = _a.error;
                         if (error) {
@@ -541,18 +541,79 @@ var __values = (this && this.__values) || function(o) {
                             $('#profile-add').onclick = sendRequest;
                         }
                         pendingRequestId_1 = null;
-                        $('#profile-message').onclick = function () { return __awaiter(_this, void 0, void 0, function () { var _a, data, error; return __generator(this, function (_b) {
-                            switch (_b.label) {
-                                case 0: return [4 /*yield*/, FX.client.rpc('create_conversation', { p_kind: 'dm', p_title: null, p_member_ids: [id] })];
-                                case 1:
-                                    _a = _b.sent(), data = _a.data, error = _a.error;
-                                    if (error)
-                                        FX.toast(error.message);
-                                    else
-                                        location.href = '/Messages/chat.html?id=' + data;
-                                    return [2 /*return*/];
+                        var profileMessageButton = $('#profile-message');
+                        profileMessageButton.disabled = false;
+                        profileMessageButton.textContent = 'Message';
+                        profileMessageButton.removeAttribute('title');
+                        if (!friends && p.message_policy !== 'everyone') {
+                            profileMessageButton.disabled = true;
+                            profileMessageButton.textContent = 'Friends only';
+                            profileMessageButton.title = 'This member accepts messages from Frnxup Circle friends only.';
+                        }
+                        else if (!friends) {
+                            // Do not expose a clickable request action until the server confirms
+                            // that this member has not already received a pending request.
+                            profileMessageButton.disabled = true;
+                            profileMessageButton.textContent = 'Checking…';
+                            FX.client.rpc('frnxup_message_request_status', { p_peer_id: id }).then(function (statusResult) {
+                                if (!document.documentElement.contains(profileMessageButton)) return;
+                                if (!statusResult.error && statusResult.data === 'pending') {
+                                    profileMessageButton.textContent = 'Request sent';
+                                    profileMessageButton.disabled = true;
+                                }
+                                else {
+                                    profileMessageButton.textContent = 'Message';
+                                    profileMessageButton.disabled = false;
+                                }
+                            }).catch(function () {
+                                if (document.documentElement.contains(profileMessageButton)) {
+                                    profileMessageButton.textContent = 'Message';
+                                    profileMessageButton.disabled = false;
+                                }
+                            });
+                        }
+                        profileMessageButton.onclick = function () {
+                            if (profileMessageButton.disabled) return;
+                            if (friends) {
+                                profileMessageButton.disabled = true;
+                                FX.client.rpc('create_conversation', { p_kind: 'dm', p_title: null, p_member_ids: [id] }).then(function (result) {
+                                    if (result.error) throw result.error;
+                                    location.href = '/Messages/chat.html?id=' + encodeURIComponent(result.data);
+                                }).catch(function (messageError) { profileMessageButton.disabled = false; FX.toast(messageError.message || 'The conversation could not be opened.'); });
+                                return;
                             }
-                        }); }); };
+                            if (p.message_policy !== 'everyone') {
+                                FX.toast('This member only accepts messages from Frnxup Circle friends.');
+                                return;
+                            }
+                            if (!window.FrnxupPrompts || !window.FrnxupPrompts.prompt) {
+                                FX.toast('The message composer is unavailable. Please refresh and try again.');
+                                return;
+                            }
+                            window.FrnxupPrompts.prompt('Your first message will be sent as a request. They can review your profile and accept before you can continue chatting.', '', {
+                                title: 'Message ' + (p.display_name || p.username || 'this member'),
+                                multiline: true,
+                                placeholder: 'Write your message… (up to 1,000 characters)',
+                                confirmText: 'Send request'
+                            }).then(function (body) {
+                                body = String(body || '').trim();
+                                if (!body) return;
+                                if (body.length > 1000) {
+                                    FX.toast('Your first message must be 1,000 characters or fewer.');
+                                    return;
+                                }
+                                profileMessageButton.disabled = true;
+                                return FX.client.rpc('frnxup_send_message_request', { p_receiver_id: id, p_body: body }).then(function (result) {
+                                    if (result.error) throw result.error;
+                                    profileMessageButton.textContent = 'Request sent';
+                                    FX.toast('Message request sent. You can continue chatting after they accept.');
+                                });
+                            }).catch(function (messageError) {
+                                profileMessageButton.disabled = false;
+                                profileMessageButton.textContent = 'Message';
+                                FX.toast(messageError.message || 'The message request could not be sent.');
+                            });
+                        };
                         $('#profile-block').onclick = function () { return __awaiter(_this, void 0, void 0, function () { var error; return __generator(this, function (_a) {
                             switch (_a.label) {
                                 case 0: return [4 /*yield*/, window.FrnxupPrompts.confirm('Block this member? They will no longer be able to contact you or see your protected content.')];
