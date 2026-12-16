@@ -22,6 +22,10 @@ Deno.serve(async(req)=>{
     if(deleteError) throw deleteError;
     return json({ok:true});
   } catch(error) {
-    return json({error:error instanceof Error?error.message:"Unable to delete this account."},400);
+    const message=error instanceof Error?error.message:String((error as any)?.message||'Unable to delete this account.');
+    if(/database error deleting user|foreign key constraint/i.test(message)){
+      return json({error:'Frnxup could not delete this account because one or more database records still depend on it. Please contact Frnxup support so the account references can be safely detached. No account deletion was completed.',code:'ACCOUNT_DELETE_BLOCKED_BY_DATABASE'},409);
+    }
+    return json({error:message||'Unable to delete this account.'},400);
   }
 });
