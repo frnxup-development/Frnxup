@@ -299,8 +299,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             FXStates.empty(host, { title: 'No members to show', message: 'Room members will appear here after people join.' });
                             return [2 /*return*/];
                         }
-                        canModerate = (currentMembership === null || currentMembership === void 0 ? void 0 : currentMembership.status) === 'active'
-                            && (['owner', 'moderator'].includes(currentMembership.role) || ['owner', 'admin'].includes((_b = FX.profile) === null || _b === void 0 ? void 0 : _b.role));
+                        canModerate = false; // Member management is handled by the scoped, permission-checked People page.
                         host.innerHTML = members.map(function (member) {
                             var _a;
                             var profile = member.profiles || {};
@@ -739,9 +738,9 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                         joinButton = $('#join-room');
                                         isActive = (membership === null || membership === void 0 ? void 0 : membership.status) === 'active';
                                         if (joinButton) {
-                                            joinButton.disabled = isActive || (membership === null || membership === void 0 ? void 0 : membership.status) === 'pending' || (membership === null || membership === void 0 ? void 0 : membership.status) === 'banned';
+                                            joinButton.disabled = (membership === null || membership === void 0 ? void 0 : membership.status) === 'pending' || (membership === null || membership === void 0 ? void 0 : membership.status) === 'banned';
                                             if (isActive)
-                                                joinButton.textContent = '✓ Joined';
+                                                joinButton.textContent = 'Leave Room';
                                             else if ((membership === null || membership === void 0 ? void 0 : membership.status) === 'pending')
                                                 joinButton.textContent = 'Request pending';
                                             else if ((membership === null || membership === void 0 ? void 0 : membership.status) === 'banned')
@@ -757,8 +756,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                         return [4 /*yield*/, loadRoomMessages()];
                                     case 5:
                                         _e.sent();
-                                        canModerate = ['owner', 'moderator'].includes(membership.role)
-                                            || ['owner', 'admin'].includes((_d = FX.profile) === null || _d === void 0 ? void 0 : _d.role);
+                                        canModerate = membership.role === 'owner' && isOwner;
                                         $('#invite-member').hidden = !canModerate;
                                         $('#room-moderation').hidden = !canModerate;
                                         if (!canModerate) return [3 /*break*/, 7];
@@ -1163,72 +1161,64 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function handleModeration(event) {
         return __awaiter(this, void 0, void 0, function () {
-            var button, approveId, declineId, banId, removeId, targetId, error, error, isBan, error, error_5;
+            var button, approveId, declineId, banId, removeId, targetId, action, result, error;
             return __generator(this, function (_a) {
                 switch (_a.label) {
                     case 0:
                         button = event.target.closest('button');
-                        if (!button)
-                            return [2 /*return*/];
+                        if (!button) return [2 /*return*/];
                         approveId = button.dataset.roomApprove;
                         declineId = button.dataset.roomDecline;
                         banId = button.dataset.roomBan;
                         removeId = button.dataset.roomRemove;
                         targetId = approveId || declineId || banId || removeId;
-                        if (!targetId)
-                            return [2 /*return*/];
+                        if (!targetId) return [2 /*return*/];
+                        action = approveId ? 'approve' : declineId ? 'decline' : banId ? 'ban' : 'remove';
                         _a.label = 1;
                     case 1:
-                        _a.trys.push([1, 10, , 11]);
+                        _a.trys.push([1, 5, , 6]);
                         button.disabled = true;
-                        if (!approveId) return [3 /*break*/, 3];
-                        return [4 /*yield*/, FX.client.from('room_members').update({ status: 'active' }).eq('room_id', roomId).eq('user_id', approveId)];
-                    case 2:
-                        error = (_a.sent()).error;
-                        if (error)
-                            throw error;
-                        FX.toast('Member approved.');
-                        return [3 /*break*/, 8];
-                    case 3:
-                        if (!declineId) return [3 /*break*/, 5];
-                        return [4 /*yield*/, FX.client.from('room_members').delete().eq('room_id', roomId).eq('user_id', declineId)];
-                    case 4:
-                        error = (_a.sent()).error;
-                        if (error)
-                            throw error;
-                        FX.toast('Join request declined.');
-                        return [3 /*break*/, 8];
-                    case 5:
-                        if (!(banId || removeId)) return [3 /*break*/, 8];
-                        isBan = Boolean(banId);
-                        return [4 /*yield*/, window.FrnxupPrompts.confirm(isBan ? 'Ban this member from the Room?' : 'Remove this member from the Room?')];
-                    case 6:
-                        if (!(_a.sent())) {
+                        if ((action === 'ban' || action === 'remove') && !confirm(action === 'ban' ? 'Ban this member from the Room?' : 'Remove this member from the Room?')) {
                             button.disabled = false;
                             return [2 /*return*/];
                         }
-                        return [4 /*yield*/, FX.client.from('room_members')
-                                .update({ status: isBan ? 'banned' : 'removed' })
-                                .eq('room_id', roomId)
-                                .eq('user_id', targetId)];
-                    case 7:
-                        error = (_a.sent()).error;
-                        if (error)
-                            throw error;
-                        FX.toast(isBan ? 'Member banned.' : 'Member removed.');
-                        _a.label = 8;
-                    case 8: return [4 /*yield*/, loadRoom()];
-                    case 9:
+                        if (action === 'approve' || action === 'decline') {
+                            return [4 /*yield*/, FX.client.rpc('frnxup_room_review_join_request', { p_room_id: roomId, p_user_id: targetId, p_action: action })];
+                        }
+                        else {
+                            return [4 /*yield*/, FX.client.rpc('frnxup_room_member_action', { p_room_id: roomId, p_user_id: targetId, p_action: action })];
+                        }
+                    case 2:
+                        result = _a.sent();
+                        if (result.error) throw result.error;
+                        FX.toast(action === 'approve' ? 'Member approved.' : action === 'decline' ? 'Join request declined.' : action === 'ban' ? 'Member banned.' : 'Member removed.');
+                        return [4 /*yield*/, loadRoom()];
+                    case 3:
                         _a.sent();
-                        return [3 /*break*/, 11];
-                    case 10:
-                        error_5 = _a.sent();
+                        return [3 /*break*/, 6];
+                    case 5:
+                        error = _a.sent();
                         button.disabled = false;
-                        FX.toast(error_5.message || 'Room moderation could not be completed.');
-                        return [3 /*break*/, 11];
-                    case 11: return [2 /*return*/];
+                        FX.toast((error && error.message) || 'Room moderation could not be completed.');
+                        return [3 /*break*/, 6];
+                    case 6: return [2 /*return*/];
                 }
             });
+        });
+    }
+    function leaveRoom() {
+        var button = $('#join-room');
+        if (!button || !roomId || !FX.client) return;
+        button.disabled = true;
+        button.textContent = 'Leaving…';
+        FX.client.rpc('frnxup_room_leave', { p_room_id: roomId }).then(function (result) {
+            if (result.error) throw result.error;
+            FX.toast('You have left this Room.');
+            return loadRoom();
+        }).catch(function (error) {
+            button.disabled = false;
+            button.textContent = 'Leave Room';
+            FX.toast((error && error.message) || 'Could not leave this Room.');
         });
     }
     function reportRoom() {
@@ -1319,7 +1309,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
         var roomComposerEditor = $('#room-post-modal');
         if (roomComposerEditor && roomId) roomComposerEditor.setAttribute('data-fx-room-id', roomId);
-        (_a = $('#join-room')) === null || _a === void 0 ? void 0 : _a.addEventListener('click', joinRoom);
+        (_a = $('#join-room')) === null || _a === void 0 ? void 0 : _a.addEventListener('click', function () { if (currentMembership && currentMembership.status === 'active' && currentMembership.role !== 'owner') leaveRoom(); else joinRoom(); });
         (_b = $('#room-composer-open')) === null || _b === void 0 ? void 0 : _b.addEventListener('click', function () {
             var _a, _b;
             if ((currentMembership === null || currentMembership === void 0 ? void 0 : currentMembership.status) !== 'active') {

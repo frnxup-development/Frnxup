@@ -733,7 +733,7 @@ var _this = this;
                         roomIds = __spreadArray([], __read(new Set((membershipResult.data || []).map(function (row) { return row.room_id; }).filter(Boolean))), false);
                         if (!roomIds.length)
                             return [2 /*return*/, []];
-                        return [4 /*yield*/, FX.client.from('room_messages').select('id,room_id,user_id,body,status,created_at').in('room_id', roomIds).eq('status', 'published').order('created_at', { ascending: false }).limit(40)];
+                        return [4 /*yield*/, FX.client.from('room_messages').select('id,room_id,user_id,body,status,live_feed_status,created_at').in('room_id', roomIds).eq('status', 'published').eq('live_feed_status', 'approved').order('created_at', { ascending: false }).limit(40)];
                     case 3:
                         messageResult = _c.sent();
                         if (messageResult.error) {
@@ -1128,7 +1128,7 @@ var _this = this;
                                             gallery = annotateFeedMediaMarkup(gallery, media);
                                             isReel = contentType === 'reel';
                                             shouldCollapseCaption = isReel || contentType === 'image' || contentType === 'video';
-                                            postCaption = p.body ? (isReel ? captionMarkup(p.body, 'reel') : shouldCollapseCaption ? captionMarkup(p.body) : "<div class=\"post-text\">".concat(FX.esc(p.body), "</div>")) : '';
+                                            postCaption = p.body ? captionMarkup(p.body, isReel ? 'reel' : 'post') : '';
                                             myReaction = ((_k = (_j = p.post_reactions) === null || _j === void 0 ? void 0 : _j.find(function (reaction) { return reaction.user_id === FX.user.id; })) === null || _k === void 0 ? void 0 : _k.reaction) || '';
                                             actions = ((_l = window.FXPostReactions) === null || _l === void 0 ? void 0 : _l.markup(p.id, p.post_reactions || [], commentCounts.get(p.id) || 0, actionCounts.get(p.id) || {})) || "<div class=\"post-actions\"><button data-comment=\"".concat(p.id, "\">Comments</button></div>");
                                             visibleActions = actions;

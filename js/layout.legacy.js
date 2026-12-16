@@ -76,6 +76,20 @@ var _this = this;
         prefCss.href = new URL('Css/frnxup-preferences.css?v=20261209-page-identity-creators-v2', appRootUrl).href;
         document.head.appendChild(prefCss);
     }
+    if (!document.getElementById('fx-feed-text-expand-css')) {
+        var expandCss = document.createElement('link');
+        expandCss.id = 'fx-feed-text-expand-css';
+        expandCss.rel = 'stylesheet';
+        expandCss.href = new URL('Css/feed-text-expand.legacy.css?v=20261216-room-governance-v1', appRootUrl).href;
+        document.head.appendChild(expandCss);
+    }
+    if (!document.querySelector('script[data-frnxup-feed-text-expand]')) {
+        var expandScript = document.createElement('script');
+        expandScript.src = new URL('js/feed-text-expand.legacy.js?v=20261216-room-governance-v1', appRootUrl).href;
+        expandScript.async = false;
+        expandScript.dataset.frnxupFeedTextExpand = '';
+        document.body.appendChild(expandScript);
+    }
     if (!document.getElementById('fx-second-header-layout-css')) {
         var headerCss = document.createElement('link');
         headerCss.id = 'fx-second-header-layout-css';
