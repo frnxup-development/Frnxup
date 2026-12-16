@@ -37,6 +37,9 @@
   <title>Your Dashboard · Frnxup</title>
   <link rel="stylesheet" href="../Css/app.legacy.css?v=20261204-support-purple-v1">
   <link rel="stylesheet" href="../Css/dashboard.legacy.css?v=20261215-dashboard-timeline-reactions-v1">
+  <link rel="stylesheet" href="../Css/post-composer.legacy.css?v=20261216-dashboard-composer-v1">
+  <link rel="stylesheet" href="../Css/post-composer-grid.legacy.css?v=20261216-page-room-dashboard-composer-v1">
+  <link rel="stylesheet" href="../Css/music-library.legacy.css?v=20261216-dashboard-composer-v1">
   <link rel="stylesheet" href="../Css/post-action-bar.legacy.css?v=20261215-dashboard-timeline-reactions-v1">
   <link rel="stylesheet" href="../Css/comments.legacy.css?v=20261215-dashboard-timeline-reactions-v1">
   <link rel="stylesheet" href="../Css/social-life.legacy.css?v=20261204-support-purple-v1">
@@ -161,13 +164,54 @@
     </div>
   </div>
 
-  <div class="fx-modal-backdrop" id="fx-post-modal" aria-hidden="true">
-    <form class="fx-post-modal card" id="fx-post-form">
-      <div class="fx-modal-heading"><div><h2>Create a post</h2><p>Share something with your Frnxup community.</p></div><button type="button" id="fx-close-modal" aria-label="Close">×</button></div>
-      <textarea id="fx-post-body" maxlength="5000" placeholder="What's on your mind?" rows="5"></textarea>
-      <div class="fx-modal-fields"><label class="fx-file-label">Add photo or video<input type="file" id="fx-post-file" accept="image/*,video/*" multiple></label><select id="fx-post-visibility" aria-label="Post audience"><option value="public">Public</option><option value="friends">Friends</option><option value="only_me">Only me</option></select></div>
-      <p id="fx-post-message" class="fx-post-message" aria-live="polite"></p>
-      <button class="fx-complete-button fx-publish-button" type="submit" id="fx-publish-post">Publish Post</button>
+  <div class="fx-modal-backdrop fx-create-post-backdrop" id="fx-post-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="fx-post-title">
+    <form class="fx-post-modal card fx-create-post-modal" id="fx-post-form">
+      <header class="fx-create-post-header">
+        <button type="button" class="fx-create-post-back" id="fx-close-modal" aria-label="Close create post">‹</button>
+        <div><span class="fx-create-post-kicker">FRNXUP</span><h2 id="fx-post-title">Create post</h2></div>
+      </header>
+      <div class="fx-create-post-identity">
+        <div class="avatar" id="fx-post-modal-avatar">F</div>
+        <div class="fx-create-post-identity-copy"><b id="fx-post-modal-name">Your profile</b><label class="fx-create-post-audience"><span>Who can see this post?</span><select id="fx-post-visibility" aria-label="Who can see this post?"><option value="public">🌐 Public</option><option value="friends">👥 Friends</option><option value="only_me">🔒 Only me</option></select></label></div>
+        <button type="button" class="fx-create-post-dismiss" id="fx-close-modal-dismiss" aria-label="Close">×</button>
+      </div>
+      <div class="fx-create-post-scroll">
+        <div class="fx-create-post-text-wrap"><label class="sr-only" for="fx-post-body">What's on your mind?</label><textarea id="fx-post-body" data-fx-composer-text maxlength="5000" placeholder="Share a highlight from your day..." rows="5"></textarea><span class="fx-composer-visually-hidden" id="fx-post-content-count" data-fx-composer-counter>0</span></div>
+        <div class="fx-create-post-actions fx-create-post-feature-grid" role="group" aria-label="Post creation options">
+<button type="button" class="fx-create-post-action fx-create-post-grid-card" data-fx-composer-action="photo" aria-label="Photos/Videos"><span class="fx-tool-icon is-photo"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.6"/><path d="m4 17 5-5 3.2 3.2 2.3-2.3L20 18"/></svg></span><span class="fx-create-post-action-label">Photos/Videos</span></button>
+<button type="button" class="fx-create-post-action fx-create-post-grid-card" data-fx-composer-action="music" aria-label="Music"><span class="fx-tool-icon is-music"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 18V5l11-2v13"/><path d="M9 8l11-2"/><ellipse cx="6" cy="18.5" rx="3" ry="2.5"/><ellipse cx="17" cy="16.5" rx="3" ry="2.5"/></svg></span><span class="fx-create-post-action-label">Music</span></button>
+<button type="button" class="fx-create-post-action fx-create-post-grid-card" data-fx-composer-action="tag" aria-label="Tag people"><span class="fx-tool-icon is-tag"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.4-3.3 2.6-5.2 6-5.2s5.5 1.9 6 5.2"/><path d="M18 8v8M14 12h8"/></svg></span><span class="fx-create-post-action-label">Tag people</span></button>
+<button type="button" class="fx-create-post-action fx-create-post-grid-card" data-fx-composer-action="location" aria-label="Add location"><span class="fx-tool-icon is-location"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 10.1c0 5-7 11-7 11s-7-6-7-11a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.4"/></svg></span><span class="fx-create-post-action-label">Add location</span></button>
+<button type="button" class="fx-create-post-action fx-create-post-grid-card" data-fx-composer-action="feeling" aria-label="Feeling/activity"><span class="fx-tool-icon is-feeling"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M8 14.2s1.3 2.2 4 2.2 4-2.2 4-2.2"/><path d="M8.5 9.5h.01M15.5 9.5h.01"/></svg></span><span class="fx-create-post-action-label">Feeling/activity</span></button>
+<button type="button" class="fx-create-post-action fx-create-post-grid-card" data-fx-composer-action="event" aria-label="Create Event"><span class="fx-tool-icon is-event"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M16 3v4M8 3v4M3 10h18M8 14h3M8 17h3M15 14h2"/></svg></span><span class="fx-create-post-action-label">Create Event</span></button>
+</div>
+        <div class="fx-create-post-details" data-fx-composer-details hidden>
+      <div class="fx-composer-detail-panel" data-fx-composer-panel="music" hidden><b>Frnxup Music Library</b><p>Browse licensed tracks, preview a song, and attach it to this post.</p></div>
+      <div class="fx-composer-detail-panel" data-fx-composer-panel="tag" hidden>
+        <div class="fx-composer-panel-heading"><b>Tag friends</b><span>Choose up to 20 people</span></div>
+        <input type="search" maxlength="80" placeholder="Search your friends…" data-fx-friend-search autocomplete="off">
+        <small class="fx-composer-tag-count" data-fx-tag-count>0 selected</small>
+        <div class="fx-composer-friends-list" data-fx-friends-list><div class="fx-composer-friends-empty">Your accepted friends will appear here.</div></div>
+        <div class="fx-composer-tags" data-fx-tag-list><span class="fx-composer-tag-empty">No one selected yet.</span></div>
+      </div>
+      <div class="fx-composer-detail-panel fx-composer-location-panel" data-fx-composer-panel="location" hidden>
+        <b>Choose a location</b>
+        <div class="fx-location-search-row"><input id="dashboard-location-label" type="text" maxlength="120" placeholder="Selected location appears here" data-fx-location-input readonly></div>
+        <div class="fx-location-selected" data-fx-location-selected><span>No location selected.</span></div>
+        <div class="fx-location-search-field"><input type="search" maxlength="120" placeholder="Search places…" data-fx-location-search><button type="button" data-fx-location-search-button>Search</button></div>
+        <div class="fx-location-results" data-fx-location-results></div>
+        <div class="fx-location-map" data-fx-location-map aria-label="Searchable map. Tap to pin a location"></div>
+        <small class="fx-location-attribution">Map data © OpenStreetMap contributors. Search powered by Photon.</small>
+      </div>
+      <div class="fx-composer-detail-panel" data-fx-composer-panel="feeling" hidden><b>How are you feeling?</b><div class="fx-feeling-options"><button type="button" data-fx-feeling="😊 Feeling happy">😊 Happy</button><button type="button" data-fx-feeling="❤️ Feeling loved">❤️ Loved</button><button type="button" data-fx-feeling="🙏 Feeling grateful">🙏 Grateful</button><button type="button" data-fx-feeling="🎉 Celebrating">🎉 Celebrating</button><button type="button" data-fx-feeling="💪 Feeling motivated">💪 Motivated</button></div></div>
+      <div class="fx-composer-detail-panel" data-fx-composer-panel="event" hidden><b>Add event details to your post</b><input type="text" maxlength="100" placeholder="Event name" data-fx-event-title><input type="datetime-local" data-fx-event-date><input type="text" maxlength="120" placeholder="Event location (optional)" data-fx-event-location><button type="button" data-fx-add-event>Add event details</button></div>
+    </div>
+        <div class="fx-create-post-palette" role="group" aria-label="Post background colour"><button type="button" class="fx-palette-swatch is-active" style="--swatch:#FBF8FE" data-post-bg="#FBF8FE" aria-label="Soft lavender"></button><button type="button" class="fx-palette-swatch" style="--swatch:#F3ECFA" data-post-bg="#F3ECFA" aria-label="Pale lilac"></button><button type="button" class="fx-palette-swatch" style="--swatch:#EDE3F7" data-post-bg="#EDE3F7" aria-label="Light purple"></button><button type="button" class="fx-palette-swatch" style="--swatch:#F8F0F6" data-post-bg="#F8F0F6" aria-label="Soft mauve"></button></div>
+        <div class="fx-composer-file-control"><input type="file" id="fx-post-file" data-fx-composer-media accept="image/*,video/*" multiple></div>
+        <div id="fx-dashboard-post-preview" class="fx-upload-preview" hidden></div>
+        <p id="fx-post-message" class="fx-post-message fx-create-post-status" aria-live="polite"></p>
+        <div class="fx-create-post-submit-stack"><button class="fx-create-post-publish" type="submit" id="fx-publish-post">Publish</button></div>
+      </div>
     </form>
   </div>
 
@@ -180,6 +224,8 @@
   <script src="../js/media-tools.legacy.js?v=20261204-support-purple-v1"></script>
   <script src="../js/post-reactions.legacy.js?v=20261215-dashboard-timeline-reactions-v1"></script>
   <script src="../js/comment-system.legacy.js?v=20261215-dashboard-timeline-reactions-v1"></script>
-  <script src="../js/user-dashboard.legacy.js?v=20261215-dashboard-timeline-reactions-v1"></script>
+  <script src="../js/music-library.legacy.js?v=20261216-dashboard-composer-v1"></script>
+  <script src="../js/post-composer-tools.legacy.js?v=20261216-dashboard-composer-v1"></script>
+  <script src="../js/user-dashboard.legacy.js?v=20261216-fullscreen-composer-v1"></script>
 <script src="/js/frnxup-prompts.legacy.js?v=20261209-branded-prompts-v1"></script></body>
 </html>
