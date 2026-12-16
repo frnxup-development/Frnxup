@@ -149,6 +149,7 @@ var __values = (this && this.__values) || function(o) {
             return;
         modal.hidden = false;
         document.body.classList.add('fx-page-modal-open');
+        if (id === 'page-post-modal') document.body.classList.add('fx-create-post-open');
         var focusable = $('input:not([type=hidden]),textarea,select,button', modal);
         focusable === null || focusable === void 0 ? void 0 : focusable.focus({ preventScroll: true });
     }
@@ -156,6 +157,7 @@ var __values = (this && this.__values) || function(o) {
         if (!modal)
             return;
         modal.hidden = true;
+        if (modal.id === 'page-post-modal') document.body.classList.remove('fx-create-post-open');
         if (!$('.fx-page-modal-backdrop:not([hidden])'))
             document.body.classList.remove('fx-page-modal-open');
     }
@@ -1349,7 +1351,7 @@ var __values = (this && this.__values) || function(o) {
     }
     function createPost(event) {
         return __awaiter(this, void 0, void 0, function () {
-            var text, pollActive, pollQuestion, pollOptions, pageLocation, musicTrackId, files, message, submit, topSubmit, uploaded, postId, files_1, files_1_1, file, path, e_1_1, first, _a, post, error, uploaded_1, uploaded_1_1, item, mediaError, e_2_1, musicError, expiresAt, pollError, url, error_12;
+            var text, pollActive, pollQuestion, pollOptions, pageLocation, locationMeta, musicTrackId, files, message, submit, topSubmit, uploaded, postId, files_1, files_1_1, file, path, e_1_1, first, _a, post, error, uploaded_1, uploaded_1_1, item, mediaError, e_2_1, musicError, expiresAt, pollError, url, error_12;
             var e_1, _b, e_2, _c;
             var _d, _e, _f;
             return __generator(this, function (_g) {
@@ -1360,7 +1362,8 @@ var __values = (this && this.__values) || function(o) {
                         pollActive = !!$('#poll-builder') && !$('#poll-builder').hidden;
                         pollQuestion = $('#poll-question') ? $('#poll-question').value.trim() : '';
                         pollOptions = Array.from(document.querySelectorAll('.poll-option')).map(function (input) { return input.value.trim(); }).filter(Boolean);
-                        pageLocation = ((_d = $('#page-post-modal [data-fx-location-input]')) === null || _d === void 0 ? void 0 : _d.value.trim()) || '';
+                        locationMeta = window.FXComposerTools ? window.FXComposerTools.selectedLocation($('#page-post-modal')) : { label: '', lat: null, lon: null };
+                        pageLocation = (locationMeta && locationMeta.label) || ((_d = $('#page-post-modal [data-fx-location-input]')) === null || _d === void 0 ? void 0 : _d.value.trim()) || '';
                         musicTrackId = ((_e = window.FXMusicLibrary) === null || _e === void 0 ? void 0 : _e.selectedId($('#page-post-modal'))) || '';
                         files = __spreadArray([], __read($('#page-post-media').files), false);
                         message = $('#page-post-message');
@@ -1419,13 +1422,20 @@ var __values = (this && this.__values) || function(o) {
                         return [4 /*yield*/, FX.client.from('posts').insert({
                                 user_id: FX.user.id, page_id: page.id, body: text || pollQuestion || (musicTrackId ? 'Shared a soundtrack' : ''),
                                 media_path: (first === null || first === void 0 ? void 0 : first.media_path) || null, media_type: (first === null || first === void 0 ? void 0 : first.media_type) || null,
-                                visibility: 'public', status: 'published', location_label: pageLocation || null
+                                visibility: 'public', status: 'published', location_label: pageLocation || null,
+                                location_lat: locationMeta && locationMeta.lat, location_lon: locationMeta && locationMeta.lon
                             }).select('id').single()];
                     case 10:
                         _a = _g.sent(), post = _a.data, error = _a.error;
                         if (error)
                             throw error;
                         postId = post.id;
+                        if (window.FXComposerTools) {
+                            var pageTaggedFriends = window.FXComposerTools.selectedFriends($('#page-post-modal'));
+                            if (pageTaggedFriends.length) window.FXComposerTools.savePostTags(post.id, pageTaggedFriends).catch(function (tagError) {
+                                showToast('Your Page post was published, but friend tags could not be saved: ' + (tagError.message || 'Please try again.'));
+                            });
+                        }
                         _g.label = 11;
                     case 11:
                         _g.trys.push([11, 16, 17, 18]);
@@ -1474,6 +1484,7 @@ var __values = (this && this.__values) || function(o) {
                     case 22:
                         closeModal($('#page-post-modal'));
                         $('#page-post-form').reset();
+                        if (window.FXComposerTools) window.FXComposerTools.reset($('#page-post-modal'));
                         (_f = window.FXMusicLibrary) === null || _f === void 0 ? void 0 : _f.clear($('#page-post-modal'));
                         $('#page-post-preview').innerHTML = '';
                         showToast(pollActive ? 'Your Page poll has been published.' : 'Your Page post has been published.');
