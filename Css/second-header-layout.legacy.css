@@ -93,3 +93,23 @@
   .action-link svg { width: 23px !important; height: 23px !important; }
   .action-link .fx-nav-badge { top: 1px !important; left: calc(50% + 5px) !important; min-width: 15px !important; height: 15px !important; font-size: 8px !important; }
 }
+
+
+/* Shake the notification bell while unread notifications remain. */
+.action-link svg.fx-notification-bell-shake {
+  transform-origin: 50% 14%;
+  animation: fx-notification-bell-shake .82s ease-in-out infinite;
+}
+@keyframes fx-notification-bell-shake {
+  0%, 100% { transform: rotate(0deg); }
+  12% { transform: rotate(-13deg); }
+  24% { transform: rotate(12deg); }
+  36% { transform: rotate(-9deg); }
+  48% { transform: rotate(7deg); }
+  60% { transform: rotate(-4deg); }
+  72% { transform: rotate(2deg); }
+  84% { transform: rotate(0deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .action-link svg.fx-notification-bell-shake { animation: none !important; }
+}
