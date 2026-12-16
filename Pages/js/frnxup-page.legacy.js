@@ -1526,10 +1526,11 @@ var __values = (this && this.__values) || function(o) {
             showToast('This post is no longer available. Refresh the Page.');
             return;
         }
-        $('#edit-post-id').value = post.id;
-        $('#edit-post-text').value = post.body || '';
-        $('#page-post-edit-message').textContent = '';
-        showModal('page-post-edit-modal');
+        var editUrl = new URL('/post-edit.html', location.origin);
+        editUrl.searchParams.set('id', post.id);
+        editUrl.searchParams.set('page_id', page.id);
+        editUrl.searchParams.set('return', location.pathname + location.search + location.hash);
+        location.href = editUrl.toString();
     }
     function saveEditedPost(event) {
         return __awaiter(this, void 0, void 0, function () {
