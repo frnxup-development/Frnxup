@@ -428,16 +428,33 @@ var __values = (this && this.__values) || function(o) {
         var modal = $('#fx-post-modal');
         modal.classList.add('open');
         modal.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('fx-create-post-open');
         $('#fx-post-body').focus();
     }
     function closePostModal() {
         var modal = $('#fx-post-modal');
         modal.classList.remove('open');
         modal.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('fx-create-post-open');
+    }
+    function persistDashboardPostExtras(postId, editor, musicTrackId) {
+        var tasks = [];
+        if (musicTrackId) {
+            tasks.push(FX.client.from('post_music').insert({ post_id: postId, track_id: musicTrackId, added_by: FX.user.id }).then(function (result) {
+                if (result.error) FX.toast('Your post was published, but the music could not be attached: ' + result.error.message);
+            }));
+        }
+        if (window.FXComposerTools) {
+            var friends = window.FXComposerTools.selectedFriends(editor);
+            if (friends.length) tasks.push(window.FXComposerTools.savePostTags(postId, friends).catch(function (error) {
+                FX.toast('Your post was published, but friend tags could not be saved: ' + (error.message || 'Please try again.'));
+            }));
+        }
+        return Promise.all(tasks);
     }
     function createPost(event) {
         return __awaiter(this, void 0, void 0, function () {
-            var body, files, videos, submit, uploaded, postId, files_1, files_1_1, file, path, e_1_1, first, _a, post, error, uploaded_1, uploaded_1_1, item, mediaError, e_2_1, error_2;
+            var body, files, videos, submit, uploaded, postId, musicTrackId, locationMeta, files_1, files_1_1, file, path, e_1_1, first, _a, post, error, uploaded_1, uploaded_1_1, item, mediaError, e_2_1, error_2;
             var e_1, _b, e_2, _c;
             var _d;
             return __generator(this, function (_e) {
@@ -448,8 +465,10 @@ var __values = (this && this.__values) || function(o) {
                             return [2 /*return*/, showError('Posting is temporarily disabled by Frnxup administrators.')];
                         body = $('#fx-post-body').value.trim();
                         files = __spreadArray([], __read(($('#fx-post-file').files || [])), false);
-                        if (!body && !files.length)
-                            return [2 /*return*/, showError('Write something or attach a photo/video.')];
+                        musicTrackId = window.FXMusicLibrary && window.FXMusicLibrary.selectedId($('#fx-post-modal')) || '';
+                        locationMeta = window.FXComposerTools ? window.FXComposerTools.selectedLocation($('#fx-post-modal')) : { label: '', lat: null, lon: null };
+                        if (!body && !files.length && !musicTrackId)
+                            return [2 /*return*/, showError('Write something, attach media or choose music.')];
                         videos = files.filter(function (file) { return file.type.startsWith('video/'); });
                         if (files.length > 20 || files.some(function (file) { return !file.type.startsWith('image/') && !file.type.startsWith('video/'); }) || videos.length > 1 || (videos.length && files.length > 1)) {
                             return [2 /*return*/, showError('Choose up to 20 photos OR one video. Do not mix them in one post.')];
@@ -493,15 +512,22 @@ var __values = (this && this.__values) || function(o) {
                         first = uploaded[0] || null;
                         return [4 /*yield*/, FX.client.from('posts').insert({
                                 user_id: FX.user.id, page_id: FX.activePageId(),
-                                body: body,
+                                body: body || (musicTrackId ? 'Shared a soundtrack' : ''),
                                 media_path: (first === null || first === void 0 ? void 0 : first.media_path) || null,
-                                media_type: (first === null || first === void 0 ? void 0 : first.media_type) || null, visibility: $('#fx-post-visibility').value
+                                media_type: (first === null || first === void 0 ? void 0 : first.media_type) || null,
+                                location_label: (locationMeta && locationMeta.label) || null,
+                                location_lat: locationMeta && locationMeta.lat,
+                                location_lon: locationMeta && locationMeta.lon,
+                                visibility: $('#fx-post-visibility').value
                             }).select('id').single()];
                     case 10:
                         _a = _e.sent(), post = _a.data, error = _a.error;
                         if (error)
                             throw error;
                         postId = post.id;
+                        persistDashboardPostExtras(post.id, $('#fx-post-modal'), musicTrackId).catch(function (extrasError) {
+                            FX.toast('Your post was published, but some optional details could not be saved: ' + (extrasError.message || 'Please try again.'));
+                        });
                         _e.label = 11;
                     case 11:
                         _e.trys.push([11, 16, 17, 18]);
@@ -535,6 +561,8 @@ var __values = (this && this.__values) || function(o) {
                         $('#fx-post-file').value = '';
                         $('#fx-post-visibility').value = 'public';
                         (_d = document.querySelector('.fx-upload-preview[data-for="fx-post-file"]')) === null || _d === void 0 ? void 0 : _d.replaceChildren();
+                        if (window.FXComposerTools) window.FXComposerTools.reset($('#fx-post-modal'));
+                        if (window.FXMusicLibrary) window.FXMusicLibrary.clear($('#fx-post-modal'));
                         closePostModal();
                         FX.toast(uploaded.length > 1 ? 'Your photo collage has been published.' : 'Your post has been published.');
                         showError('');
@@ -646,6 +674,7 @@ var __values = (this && this.__values) || function(o) {
                         $('#dash-name').textContent = name;
                         $('#dash-handle').textContent = '@' + (ownProfile.username || 'member');
                         $('#fx-bio').textContent = ownProfile.bio || 'Connect · Share · Grow Together';
+                        if ($('#fx-post-modal-name')) $('#fx-post-modal-name').textContent = name;
                         $('#fx-verified').hidden = !ownProfile.is_verified;
                         $('#fx-account-status').textContent = ownProfile.account_status === 'active' ? 'Active Account' : 'Account Restricted';
                         if (!ownProfile.cover_path) return [3 /*break*/, 6];
@@ -663,6 +692,7 @@ var __values = (this && this.__values) || function(o) {
                                 setAvatar($('#dash-avatar'), ownProfile.avatar_path, name),
                                 setAvatar($('#fx-top-avatar'), ownProfile.avatar_path, name),
                                 setAvatar($('#fx-composer-avatar'), ownProfile.avatar_path, name),
+                                setAvatar($('#fx-post-modal-avatar'), ownProfile.avatar_path, name),
                                 loadStats(), loadActivity(), loadTrending(), loadOwnPosts(), loadCompletion(ownProfile), loadBirthdayCelebration()
                             ])];
                     case 8:
@@ -690,6 +720,7 @@ var __values = (this && this.__values) || function(o) {
                         $('#fx-change-avatar').addEventListener('click', function () { return $('#fx-avatar-file').click(); });
                         $('#fx-avatar-file').addEventListener('change', function (event) { return profileUploadPreview('avatar', event.target.files[0]); });
                         $('#fx-close-modal').addEventListener('click', closePostModal);
+                        if ($('#fx-close-modal-dismiss')) $('#fx-close-modal-dismiss').addEventListener('click', closePostModal);
                         $('#fx-post-modal').addEventListener('click', function (event) { if (event.target.id === 'fx-post-modal')
                             closePostModal(); });
                         $('#fx-post-form').addEventListener('submit', createPost);

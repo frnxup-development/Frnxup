@@ -944,7 +944,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function sendRoomMessage(event) {
         return __awaiter(this, void 0, void 0, function () {
-            var input, body, roomLocation, musicTrackId, mediaInput, files, button, topButton, uploaded, messageId, files_1, files_1_1, file, path, e_2_1, _a, message, error, musicError, rows, mediaError, roomLocationInput, roomEditor, messageText, error_3, _3, _4, composerTrigger;
+            var input, body, roomLocation, roomLocationMeta, musicTrackId, mediaInput, files, button, topButton, uploaded, messageId, files_1, files_1_1, file, path, e_2_1, _a, message, error, musicError, rows, mediaError, roomLocationInput, roomEditor, messageText, error_3, _3, _4, composerTrigger;
             var e_2, _b;
             var _c, _d, _e, _f, _g;
             return __generator(this, function (_h) {
@@ -956,6 +956,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         input = $('#room-message');
                         body = input.value.trim();
                         roomLocation = safeSearchTerm(((_d = $('#room-post-modal [data-fx-location-input]')) === null || _d === void 0 ? void 0 : _d.value) || '');
+                        roomLocationMeta = window.FXComposerTools ? window.FXComposerTools.selectedLocation($('#room-post-modal')) : { label: roomLocation, lat: null, lon: null };
                         musicTrackId = ((_e = window.FXMusicLibrary) === null || _e === void 0 ? void 0 : _e.selectedId($('#room-post-modal'))) || '';
                         if (roomLocation)
                             body = (body ? body + '\n' : '') + '⌖ ' + roomLocation;
@@ -1010,13 +1011,19 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         finally { if (e_2) throw e_2.error; }
                         return [7 /*endfinally*/];
                     case 9: return [4 /*yield*/, FX.client.from('room_messages')
-                            .insert({ room_id: roomId, user_id: FX.user.id, body: body || (files.length ? 'Shared photos and videos' : 'Shared a soundtrack') })
+                            .insert({ room_id: roomId, user_id: FX.user.id, body: body || (files.length ? 'Shared photos and videos' : 'Shared a soundtrack'), location_label: (roomLocationMeta && roomLocationMeta.label) || null, location_lat: roomLocationMeta && roomLocationMeta.lat, location_lon: roomLocationMeta && roomLocationMeta.lon })
                             .select('id').single()];
                     case 10:
                         _a = _h.sent(), message = _a.data, error = _a.error;
                         if (error)
                             throw error;
                         messageId = message.id;
+                        if (window.FXComposerTools) {
+                            var roomTaggedFriends = window.FXComposerTools.selectedFriends($('#room-post-modal'));
+                            if (roomTaggedFriends.length) window.FXComposerTools.saveRoomTags(messageId, roomTaggedFriends).catch(function (tagError) {
+                                FX.toast('Room post published, but friend tags could not be saved: ' + (tagError.message || 'Please try again.'));
+                            });
+                        }
                         if (!musicTrackId) return [3 /*break*/, 12];
                         return [4 /*yield*/, FX.client.from('room_message_music').insert({ room_message_id: messageId, track_id: musicTrackId, added_by: FX.user.id })];
                     case 11:
@@ -1045,6 +1052,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             $('#room-media-preview').innerHTML = '';
                         roomEditor = $('#room-post-modal');
                         if (roomEditor) {
+                            if (window.FXComposerTools) window.FXComposerTools.reset(roomEditor);
                             roomEditor.querySelectorAll('[data-fx-composer-panel]').forEach(function (panel) { panel.hidden = true; });
                             (_g = roomEditor.querySelector('[data-fx-composer-details]')) === null || _g === void 0 ? void 0 : _g.setAttribute('hidden', '');
                             roomEditor.querySelectorAll('[data-fx-tag-list]').forEach(function (host) { host.innerHTML = ''; });
@@ -1309,6 +1317,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function bindRoomView() {
         var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
+        var roomComposerEditor = $('#room-post-modal');
+        if (roomComposerEditor && roomId) roomComposerEditor.setAttribute('data-fx-room-id', roomId);
         (_a = $('#join-room')) === null || _a === void 0 ? void 0 : _a.addEventListener('click', joinRoom);
         (_b = $('#room-composer-open')) === null || _b === void 0 ? void 0 : _b.addEventListener('click', function () {
             var _a, _b;
