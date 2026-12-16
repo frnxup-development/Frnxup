@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   if (window.FXMusicLibrary) return;
-  var cachedTracks = null, cachedAt = 0, activeEditor = null, selectedTrack = null;
+  var cachedTracks = null, cachedAt = 0, activeEditor = null, selectedTrack = null, activeStoryCallback = null;
   var overlay = null, previewAudio = null, playingPreviewId = null, postAudio = null, playingPostId = null, playingPostNode = null, mutedPostVideos = [];
   function esc(value) { return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function signedUrl(path, seconds) { if (!path || !window.FX || !FX.client) return Promise.resolve(''); return FX.client.storage.from('frnxup-music').createSignedUrl(path, seconds || 900).then(function (result) { if (result.error) throw result.error; return result.data && result.data.signedUrl || ''; }); }
@@ -87,23 +87,26 @@
     var remove=host.querySelector('[data-fx-remove-music]'); remove.addEventListener('click', function () { ensureMeta(editor).value=''; renderSelection(editor,null); selectedTrack=null; });
   }
   function attach() {
-    if (!activeEditor || !selectedTrack) return;
-    ensureMeta(activeEditor).value=selectedTrack.id; renderSelection(activeEditor,selectedTrack);
+    if (!selectedTrack) return;
+    if (activeStoryCallback) { var callback=activeStoryCallback, track={id:selectedTrack.id,title:selectedTrack.title,artist:selectedTrack.artist,cover_url:selectedTrack.cover_url}; activeStoryCallback=null; callback(track); }
+    else { if (!activeEditor) return; ensureMeta(activeEditor).value=selectedTrack.id; renderSelection(activeEditor,selectedTrack); toast('Music attached to your post.'); }
     if (previewAudio) { previewAudio.pause(); previewAudio=null; playingPreviewId=null; }
-    overlay.classList.remove('is-open'); document.body.classList.remove('fx-music-library-open');
-    toast('Music attached to your post.');
+    overlay.classList.remove('is-open'); document.body.classList.remove('fx-music-library-open'); activeEditor=null; selectedTrack=null;
   }
-  function open(editor) {
-    if (!editor) return;
+  function openLibrary(editor, storyCallback) {
+    if (!editor && !storyCallback) return;
     if (!window.FX || !FX.client) { toast('Sign in to browse the Frnxup Music Library.'); return; }
-    activeEditor=editor; selectedTrack=null;
-    var existing=ensureMeta(editor), existingTrackId=existing.value;
+    activeEditor=editor||null; activeStoryCallback=storyCallback||null; selectedTrack=null;
+    var existingTrackId=editor ? ensureMeta(editor).value : '';
     var o=ensureOverlay(); o.classList.add('is-open'); document.body.classList.add('fx-music-library-open');
-    o.querySelector('[data-music-search]').value=''; o.querySelector('[data-music-selected-label]').textContent='Select a track to attach it to your post'; o.querySelector('[data-music-add]').disabled=true;
+    o.querySelector('[data-music-add]').textContent=storyCallback ? 'Add to story' : 'Add to post';
+    o.querySelector('[data-music-search]').value=''; o.querySelector('[data-music-selected-label]').textContent=storyCallback?'Select a track to attach it to your story':'Select a track to attach it to your post'; o.querySelector('[data-music-add]').disabled=true;
     o.querySelector('[data-music-track-list]').innerHTML='<div class="fx-music-empty">Loading licensed music…</div>';
     loadCatalogue(false).then(function () { renderCategories(); renderTracks(''); if(existingTrackId){ var current=(cachedTracks.tracks||[]).filter(function(t){return t.id===existingTrackId;})[0]; if(current)choose(existingTrackId); else o.querySelector('[data-music-selected-label]').textContent='A previously attached track is no longer active. Choose another track or close to keep the current attachment.'; } }).catch(function (error) { o.querySelector('[data-music-track-list]').innerHTML='<div class="fx-music-empty"><b>Music could not be loaded</b><p>' + esc(error.message || 'Please try again.') + '</p><button type="button" data-music-retry>Try again</button></div>'; });
   }
-  function close() { if (previewAudio) { previewAudio.pause(); previewAudio=null; playingPreviewId=null; } if (overlay) overlay.classList.remove('is-open'); document.body.classList.remove('fx-music-library-open'); }
+  function open(editor) { openLibrary(editor,null); }
+  function openForStory(callback) { openLibrary(null,callback); }
+  function close() { if (previewAudio) { previewAudio.pause(); previewAudio=null; playingPreviewId=null; } if (overlay) overlay.classList.remove('is-open'); document.body.classList.remove('fx-music-library-open'); activeStoryCallback=null; activeEditor=null; selectedTrack=null; }
   function markup(track) {
     if (!track || !track.id) return '';
     var cover=track.cover_url || '';
@@ -167,7 +170,7 @@
     enrich('post',posts); enrich('room',rooms);
   }
   function startObserver(){scan(document);if(window.MutationObserver){var observer=new MutationObserver(function(records){records.forEach(function(record){Array.prototype.forEach.call(record.addedNodes,function(node){if(node.nodeType===1)scan(node);});});});observer.observe(document.body,{childList:true,subtree:true});}}
-  window.FXMusicLibrary={open:open,close:close,selectedId:function(editor){var f=editor&&editor.querySelector('[data-fx-meta-music-track-id]');return f&&f.value||'';},clear:function(editor){if(editor){var f=editor.querySelector('[data-fx-meta-music-track-id]');if(f)f.value='';renderSelection(editor,null);}}};
+  window.FXMusicLibrary={open:open,openForStory:openForStory,close:close,selectedId:function(editor){var f=editor&&editor.querySelector('[data-fx-meta-music-track-id]');return f&&f.value||'';},clear:function(editor){if(editor){var f=editor.querySelector('[data-fx-meta-music-track-id]');if(f)f.value='';renderSelection(editor,null);}}};
   window.FXMusicPlayback={markup:markup,scan:scan,stop:function(){if(postAudio){postAudio.pause();postAudio=null;playingPostId=null;restorePostVideoAudio();syncPlaybackButtons();}}};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startObserver);else startObserver();
 })();

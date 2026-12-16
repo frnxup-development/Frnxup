@@ -258,7 +258,7 @@ var _this = this;
                         }
                         if (!host.querySelector('.fx-story-row'))
                             FXStates.loading(host, { title: 'Loading stories and status', message: 'Checking for new updates from your community.' });
-                        return [4 /*yield*/, FX.client.from('statuses').select('id,user_id,text,media_path,media_type,created_at,expires_at,profiles!statuses_user_id_fkey(username,display_name,avatar_path)').gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(60)];
+                        return [4 /*yield*/, FX.client.from('statuses').select('id,user_id,text,media_path,media_type,background_color,background_photo,music_track_id,created_at,expires_at,profiles!statuses_user_id_fkey(username,display_name,avatar_path)').gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(60)];
                     case 1:
                         _a = _j.sent(), data = _a.data, error = _a.error;
                         if (error) {
@@ -299,7 +299,7 @@ var _this = this;
                         _j.label = 9;
                     case 9:
                         avatar = _d;
-                        background = media && latest.media_type === 'image' ? " style=\"background-image:linear-gradient(0deg,#170F20CC,transparent 65%),url('".concat(FX.esc(media), "')\"") : '';
+                        background = media && latest.media_type === 'image' ? " style=\"background-image:linear-gradient(0deg,#170F20CC,transparent 65%),url('".concat(FX.esc(media), "')\"") : !media && latest.background_color ? " style=\"background:".concat(FX.esc(latest.background_color), "\"") : '';
                         cards.push("<button type=\"button\" class=\"fx-story-card\" data-story-user=\"".concat(FX.esc(userId), "\"").concat(background, ">").concat(latest.media_type === 'video' && media ? '<span class="fx-story-play">▶</span>' : '', "<span class=\"fx-story-count\">").concat(rows.length, "</span>").concat(avatar ? "<img class=\"fx-story-avatar\" src=\"".concat(FX.esc(avatar), "\" alt=\"\">") : "<span class=\"fx-story-avatar fx-story-initial\">".concat(FX.esc(name_1.slice(0, 1).toUpperCase()), "</span>"), "<span class=\"fx-story-name\">").concat(FX.esc(name_1), "</span></button>"));
                         _j.label = 10;
                     case 10:
@@ -321,7 +321,8 @@ var _this = this;
                         FXStates.loaded(host);
                         host.onclick = function (event) {
                             if (event.target.closest('[data-add-status]')) {
-                                $('#status-modal').classList.add('open');
+                                if (window.FXStoryCreator) window.FXStoryCreator.openPersonal();
+                                else $('#status-modal').classList.add('open');
                                 return;
                             }
                             var card = event.target.closest('[data-story-user]');
@@ -329,47 +330,42 @@ var _this = this;
                                 return;
                             var rows = groups.get(card.dataset.storyUser) || [];
                             var index = 0;
-                            var show = function () { return __awaiter(_this, void 0, void 0, function () {
-                                var row, url, _a, modal, owner;
-                                var _b, _c, _d;
-                                return __generator(this, function (_e) {
-                                    switch (_e.label) {
-                                        case 0:
-                                            row = rows[index];
-                                            if (!row.media_path) return [3 /*break*/, 2];
-                                            return [4 /*yield*/, FX.mediaUrl(row.media_path)];
-                                        case 1:
-                                            _a = _e.sent();
-                                            return [3 /*break*/, 3];
-                                        case 2:
-                                            _a = '';
-                                            _e.label = 3;
-                                        case 3:
-                                            url = _a;
-                                            modal = document.querySelector('.fx-story-viewer');
-                                            if (!modal) {
-                                                modal = document.createElement('div');
-                                                modal.className = 'fx-story-viewer';
-                                                document.body.append(modal);
-                                            }
-                                            owner = ((_b = row.profiles) === null || _b === void 0 ? void 0 : _b.display_name) || ((_c = row.profiles) === null || _c === void 0 ? void 0 : _c.username) || 'Frnxup member';
-                                            modal.innerHTML = "<section class=\"fx-story-panel\"><header><b>".concat(FX.esc(owner), "</b><small>").concat(FX.esc(FX.relative(row.created_at)), "</small><button class=\"fx-story-close\" type=\"button\">\u00D7</button></header><div class=\"fx-story-content\">").concat(row.text ? "<p>".concat(FX.esc(row.text), "</p>") : '').concat(url ? (row.media_type === 'video' ? "<video src=\"".concat(FX.esc(url), "\" controls autoplay playsinline></video>") : "<img src=\"".concat(FX.esc(url), "\" alt=\"Status photo\">")) : '', "</div><footer><span>").concat(index + 1, " / ").concat(rows.length, "</span>").concat(url ? '<button type="button" class="fx-story-save">↓ Save to device</button>' : '', "<button type=\"button\" class=\"fx-story-prev\" ").concat(index === 0 ? 'disabled' : '', ">Previous</button><button type=\"button\" class=\"fx-story-next\" ").concat(index >= rows.length - 1 ? 'disabled' : '', ">Next</button></footer><small class=\"fx-story-expiry\">Expires ").concat(FX.time(row.expires_at), "</small></section>");
-                                            modal.classList.add('open');
-                                            modal.querySelector('.fx-story-close').onclick = function () { return modal.classList.remove('open'); };
-                                            modal.querySelector('.fx-story-prev').onclick = function () { if (index > 0) {
-                                                index--;
-                                                show();
-                                            } };
-                                            modal.querySelector('.fx-story-next').onclick = function () { if (index < rows.length - 1) {
-                                                index++;
-                                                show();
-                                            } };
-                                            (_d = modal.querySelector('.fx-story-save')) === null || _d === void 0 ? void 0 : _d.addEventListener('click', function () { var _a, _b; return (_a = window.FXMediaTools) === null || _a === void 0 ? void 0 : _a.save(url, "frnxup-status-".concat(row.id, ".").concat((((_b = row.media_path) === null || _b === void 0 ? void 0 : _b.split('.').pop()) || (row.media_type === 'video' ? 'mp4' : 'jpg')).toLowerCase())); });
-                                            return [2 /*return*/];
+                            var show = function () {
+                                var row = rows[index];
+                                var mediaPromise = row.media_path ? FX.mediaUrl(row.media_path) : Promise.resolve('');
+                                var trackPromise = row.music_track_id
+                                    ? FX.client.from('music_tracks').select('id,title,artist').eq('id', row.music_track_id).maybeSingle().then(function (result) { return result.error ? null : result.data; }).catch(function () { return null; })
+                                    : Promise.resolve(null);
+                                Promise.all([mediaPromise, trackPromise]).then(function (parts) {
+                                    var url = parts[0] || '';
+                                    var track = parts[1];
+                                    var modal = document.querySelector('.fx-story-viewer');
+                                    if (!modal) {
+                                        modal = document.createElement('div');
+                                        modal.className = 'fx-story-viewer';
+                                        document.body.append(modal);
                                     }
-                                });
-                            }); };
+                                    var owner = (row.profiles && (row.profiles.display_name || row.profiles.username)) || 'Frnxup member';
+                                    var textHtml = row.text ? '<p>' + FX.esc(row.text) + '</p>' : '';
+                                    var mediaHtml = url ? '<div class="fx-story-viewer-media">' + (row.media_type === 'video'
+                                        ? '<video src="' + FX.esc(url) + '" controls autoplay playsinline></video>'
+                                        : '<img src="' + FX.esc(url) + '" alt="Status photo">') + (row.text ? '<div class="fx-story-media-caption">' + FX.esc(row.text) + '</div>' : '') + '</div>' : '';
+                                    var musicHtml = track ? '<div class="fx-story-attached-music"><button type="button" data-fx-track-play="' + FX.esc(track.id) + '" aria-label="Play story music" aria-pressed="false">♫</button><span><b>' + FX.esc(track.title || 'Frnxup Music') + '</b><br><small>' + FX.esc(track.artist || 'Frnxup Music Library') + '</small></span></div>' : '';
+                                    var contentStyle = (!url && row.background_color) ? ' style="background:' + FX.esc(row.background_color) + ';background-position:center;background-size:cover"' : '';
+                                    modal.innerHTML = '<section class="fx-story-panel"><header><b>' + FX.esc(owner) + '</b><small>' + FX.esc(FX.relative(row.created_at)) + '</small><button class="fx-story-close" type="button">×</button></header><div class="fx-story-content"' + contentStyle + '>' + (url ? mediaHtml : textHtml) + musicHtml + '</div><footer><span>' + (index + 1) + ' / ' + rows.length + '</span>' + (url ? '<button type="button" class="fx-story-save">↓ Save to device</button>' : '') + '<button type="button" class="fx-story-prev" ' + (index === 0 ? 'disabled' : '') + '>Previous</button><button type="button" class="fx-story-next" ' + (index >= rows.length - 1 ? 'disabled' : '') + '>Next</button></footer><small class="fx-story-expiry">Expires ' + FX.time(row.expires_at) + '</small></section>';
+                                    modal.classList.add('open');
+                                    modal.querySelector('.fx-story-close').onclick = function () { modal.classList.remove('open'); };
+                                    modal.querySelector('.fx-story-prev').onclick = function () { if (index > 0) { index--; show(); } };
+                                    modal.querySelector('.fx-story-next').onclick = function () { if (index < rows.length - 1) { index++; show(); } };
+                                    var saveButton = modal.querySelector('.fx-story-save');
+                                    if (saveButton) saveButton.addEventListener('click', function () {
+                                        var ext = (row.media_path && row.media_path.split('.').pop()) || (row.media_type === 'video' ? 'mp4' : 'jpg');
+                                        if (window.FXMediaTools) FXMediaTools.save(url, 'frnxup-status-' + row.id + '.' + String(ext).toLowerCase());
+                                    });
+                                }).catch(function () { if (window.FX && FX.toast) FX.toast('This story could not be loaded. Please try again.'); });
+                            };
                             show();
+
                         };
                         return [2 /*return*/];
                 }
@@ -1526,8 +1522,7 @@ var _this = this;
                         $('#publish-post-top').onclick = createPost;
                     $('#add-poll-option').onclick = function () { var fields = document.querySelectorAll('.poll-option'); if (fields.length >= 6)
                         return FX.toast('A poll can have up to six options.'); var input = document.createElement('input'); input.className = 'poll-option'; input.maxLength = 80; input.placeholder = "Option ".concat(fields.length + 1); $('#poll-options').append(input); };
-                    $('#add-status').onclick = function () { if (!FX.user)
-                        return location.href = '/Auth/index.html'; $('#status-modal').classList.add('open'); };
+                    $('#add-status').onclick = function () { if (!FX.user) return location.href = '/Auth/index.html'; if (window.FXStoryCreator) window.FXStoryCreator.openPersonal(); else $('#status-modal').classList.add('open'); };
                     $('#publish-post').onclick = createPost;
                     $('#publish-status').onclick = createStatus;
                     FX.qsa('[data-close]').forEach(function (b) { return b.onclick = function () { document.getElementById(b.dataset.close).classList.remove('open'); document.body.classList.remove('fx-create-post-open'); }; });
