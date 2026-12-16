@@ -80,7 +80,7 @@ var _this = this;
         var headerCss = document.createElement('link');
         headerCss.id = 'fx-second-header-layout-css';
         headerCss.rel = 'stylesheet';
-        headerCss.href = new URL('Css/second-header-layout.css?v=20261216-second-header-icons-v1', appRootUrl).href;
+        headerCss.href = new URL('Css/second-header-layout.css?v=20261207-second-header-edge-v1', appRootUrl).href;
         document.head.appendChild(headerCss);
     }
     var loadSharedScript = function (marker, file) {
@@ -133,6 +133,8 @@ var _this = this;
         friendsHeart: '<path d="M12 20s-7-4.3-7-9.1A4 4 0 0 1 12 8a4 4 0 0 1 7 2.9C19 15.7 12 20 12 20Z"/><path d="M4 4h4M6 2v4M18 3h3M19.5 1.5v3"/>',
         education: '<path d="m3 9 9-5 9 5-9 5-9-5Z"/><path d="M7 11v5c3.2 2.5 6.8 2.5 10 0v-5M21 9v6"/>',
         privacy: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>',
+        language: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+        font: '<path d="M3 19 9 5l6 14M5.5 13h7M16 8h5M18.5 8v11M16 19h5"/>',
         help: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.3 1.8c-1.2 1.1-1.9 1.4-1.9 3M12 17h.01"/>',
         theme: '<path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z"/>',
         logout: '<path d="M10 17l5-5-5-5M15 12H3M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/>',
@@ -267,6 +269,8 @@ var _this = this;
         '<a href="' + appHref('/Dashboard/privacy.html') + '">' + icon('privacy') + '<span>Privacy &amp; security</span></a>',
         '<a href="' + appHref('/Dashboard/security.html') + '">' + icon('settings') + '<span>Security settings</span></a>',
         '<a href="' + appHref('/Account/account-management.html') + '">' + icon('profile') + '<span>Account management</span></a>',
+        '<a href="' + appHref('/language.html') + '">' + icon('language') + '<span>Language</span></a>',
+        '<a href="' + appHref('/Dashboard/page-settings.html') + '">' + icon('font') + '<span>Font size &amp; style</span></a>',
         '<button type="button" class="fx-menu-theme-button" data-theme-toggle aria-pressed="false">' + icon('theme') + '<span>Switch appearance</span></button>',
         '</div></details>',
         '<details class="fx-menu-accordion"><summary>' + icon('help') + '<span>Help &amp; support</span><span class="fx-menu-accordion-chevron"></span></summary><div class="fx-menu-accordion-content">',
