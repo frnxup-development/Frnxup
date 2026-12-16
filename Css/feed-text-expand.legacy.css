@@ -1,0 +1,34 @@
+/* Shared collapsed preview for long post text. */
+.fx-expandable-text .fx-expand-copy {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.fx-expandable-text.is-collapsed .fx-expand-copy {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  overflow: hidden;
+}
+.fx-expandable-text.is-expanded .fx-expand-copy {
+  display: block;
+  overflow: visible;
+}
+.fx-expand-toggle {
+  display: inline-flex;
+  align-items: center;
+  margin: 5px 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary, #76519a);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.dark .fx-expand-toggle,
+[data-theme="dark"] .fx-expand-toggle {
+  color: var(--primary-light, #c6a7e5);
+}

@@ -49,14 +49,14 @@
 /* Long image/video captions: compact preview with an accessible See all toggle. */
 .fx-post-caption{min-width:0;max-width:100%}
 .fx-post-caption .fx-caption-text{white-space:pre-wrap;overflow-wrap:anywhere}
-.fx-post-caption.is-collapsed .fx-caption-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
+.fx-post-caption.is-collapsed .fx-caption-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;line-clamp:4;overflow:hidden}
 .fx-post-caption.is-expanded .fx-caption-text{display:block;overflow:visible}
 .fx-post-caption .fx-caption-toggle{display:inline-flex;align-items:center;min-height:28px;margin:4px 0 0;padding:2px 0;border:0;background:transparent;color:#482760;font:800 calc(13px * var(--fx-font-scale, 1)) Manrope,sans-serif;text-decoration:none;cursor:pointer}
 .fx-post-caption .fx-caption-toggle[hidden]{display:none!important}
 .dark .fx-post-caption .fx-caption-toggle{color:#AF85CD}
 .fx-feed-reel-caption{max-width:100%;pointer-events:auto}
-.fx-feed-reel-caption .fx-caption-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;max-height:none}
-.fx-feed-reel-caption.is-expanded .fx-caption-text{display:block;max-height:24vh;max-height:24svh;overflow-y:auto;padding-right:3px}
+.fx-feed-reel-caption .fx-caption-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;line-clamp:4;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;max-height:none}
+.fx-feed-reel-caption.is-expanded .fx-caption-text{display:block;max-height:none;overflow:visible;padding-right:0}
 .fx-feed-reel-caption .fx-caption-toggle{display:inline-flex;align-items:center;min-height:24px;padding:2px 0;border:0;background:transparent;color:#fff;font:900 calc(12px * var(--fx-font-scale, 1)) Manrope,sans-serif;text-decoration:underline;text-shadow:0 1px 5px #000;cursor:pointer;pointer-events:auto}
 .fx-feed-reel-caption .fx-caption-toggle[hidden]{display:none!important}
 html.fx-no-flex-gap .fx-feed-heading > * + *{margin-left:12px !important;margin-top:12px !important}
