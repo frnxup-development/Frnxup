@@ -80,7 +80,7 @@ var _this = this;
         var headerCss = document.createElement('link');
         headerCss.id = 'fx-second-header-layout-css';
         headerCss.rel = 'stylesheet';
-        headerCss.href = new URL('Css/second-header-layout.css?v=20261207-second-header-edge-v1', appRootUrl).href;
+        headerCss.href = new URL('Css/second-header-layout.css?v=20261216-second-header-icons-v1', appRootUrl).href;
         document.head.appendChild(headerCss);
     }
     var loadSharedScript = function (marker, file) {
