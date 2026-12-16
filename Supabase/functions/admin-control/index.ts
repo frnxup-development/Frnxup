@@ -312,9 +312,20 @@ Deno.serve(async(req)=>{
     if(target.account_status==='banned')await rememberBannedIdentities(target.id,target);
     const {data:appeals}=await admin.from('account_appeals').select('evidence_paths').eq('user_id',body.user_id);
     const evidencePaths=(appeals||[]).flatMap((appeal:any)=>Array.isArray(appeal.evidence_paths)?appeal.evidence_paths.map((doc:any)=>doc?.path).filter(Boolean):[]);
-    if(evidencePaths.length){const {error:storageError}=await admin.storage.from('account-appeals').remove(evidencePaths);if(storageError)throw storageError;}
+    // Delete the Auth identity first. Do not remove appeal evidence until the
+    // database has accepted deletion, otherwise a blocked FK could destroy
+    // supporting documents while leaving the account active.
     const {error:deleteError}=await admin.auth.admin.deleteUser(body.user_id);
-    if(deleteError)throw deleteError;
+    if(deleteError){
+      const message=String(deleteError.message||'');
+      if(/database error deleting user|foreign key constraint/i.test(message)){
+        throw new Error('Frnxup could not delete this account because one or more database records still depend on it. Apply the 20261216_frnxup_user_deletion_fk_repair.sql migration, then retry. No account deletion was completed.');
+      }
+      throw deleteError;
+    }
+    // Evidence cleanup is best-effort after account deletion. Historical appeal
+    // rows and audit records remain available for administrative review.
+    if(evidencePaths.length){try{await admin.storage.from('account-appeals').remove(evidencePaths);}catch(_){/* Storage cleanup must not reverse a completed Auth deletion. */}}
     await log('delete_member','profile',body.user_id,{username:target.username,was_banned:target.account_status==='banned',ban_identifiers_retained:target.account_status==='banned'});
     result={ok:true,ban_identifiers_retained:target.account_status==='banned'};break;
    }
