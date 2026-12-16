@@ -226,15 +226,11 @@
       });
     }
     if (actionName === 'edit') {
-      return FX.client.from('posts').select('body').eq('id', postId).eq('user_id', FX.user.id).maybeSingle().then(function (result) {
-        if (result.error) throw result.error; if (!result.data) throw new Error('You can only edit your own post.');
-        return Promise.resolve(window.FrnxupPrompts.prompt('Edit your post', result.data.body || ''));
-      }).then(function (body) {
-        if (body === null || body === undefined) return;
-        return FX.client.from('posts').update({ body: body.trim(), updated_at: new Date().toISOString() }).eq('id', postId).eq('user_id', FX.user.id).then(function (result) {
-          if (result.error) throw result.error; toast('Post updated.'); location.reload();
-        });
-      });
+      var editUrl = new URL('/post-edit.html', location.origin);
+      editUrl.searchParams.set('id', postId);
+      editUrl.searchParams.set('return', location.pathname + location.search + location.hash);
+      location.href = editUrl.toString();
+      return Promise.resolve();
     }
     if (actionName === 'save') {
       return FX.client.from('bookmarks').insert({ user_id: FX.user.id, post_id: postId }).then(function (result) {

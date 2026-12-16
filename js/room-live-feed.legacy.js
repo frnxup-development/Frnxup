@@ -41,7 +41,8 @@
       '<header class="post-header"><a class="avatar" href="/Dashboard/profile.html?id=' + encodeURIComponent(message.user_id) + '">' + avatar + '</a>' +
       '<div class="post-head-copy"><div class="fx-post-author-line"><b><a href="/Dashboard/profile.html?id=' + encodeURIComponent(message.user_id) + '">' + esc(author) + '</a></b>' +
       (message.is_announcement ? '<span class="fx-room-feed-announcement-badge">Room announcement</span>' : '') + '</div>' +
-      '<small>Posted in <a href="/Rooms/view.html?id=' + encodeURIComponent(room.id) + '">' + esc(room.name) + '</a> · ' + esc(FX.relative(message.created_at)) + '</small></div></header>' +
+      '<small>Posted in <a href="/Rooms/view.html?id=' + encodeURIComponent(room.id) + '">' + esc(room.name) + '</a> · ' + esc(FX.relative(message.created_at)) + '</small></div>' +
+      (message.user_id === FX.user.id ? '<button type="button" class="fx-room-edit-post" data-room-edit="' + esc(message.id) + '" data-room-id="' + esc(room.id) + '">Edit post</button>' : '') + '</header>' +
       (message.body ? '<div class="post-text">' + esc(message.body) + '</div>' : '') + mediaMarkup(media, mediaUrls, message.id) + actions + '</article>';
   }
   function loadRoomStream() {
@@ -137,6 +138,16 @@
     observer.observe(host, { childList: true, subtree: true });
     loadRoomStream();
   }
+  document.addEventListener('click', function (event) {
+    var edit = event.target && event.target.closest ? event.target.closest('[data-room-edit]') : null;
+    if (!edit) return;
+    event.preventDefault();
+    var url = new URL('/post-edit.html', location.origin);
+    url.searchParams.set('kind', 'room'); url.searchParams.set('id', edit.getAttribute('data-room-edit'));
+    url.searchParams.set('room_id', edit.getAttribute('data-room-id') || '');
+    url.searchParams.set('return', location.pathname + location.search + location.hash);
+    location.href = url.toString();
+  });
   document.addEventListener('click', function (event) {
     var button = event.target && event.target.closest ? event.target.closest('[data-room-comment]') : null;
     if (!button || !button.closest('.fx-room-feed-card')) return;

@@ -533,6 +533,34 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
         else
             toast('Camera access is not available on this device. Use Photos/Videos instead.');
     }
+    function openTagPeoplePage(editor) {
+        var token = 'tag-' + String(new Date().getTime()) + '-' + String(Math.floor(Math.random() * 1000000));
+        var context = { selected: parseSelected(editor), roomId: editor.getAttribute('data-fx-room-id') || '', createdAt: new Date().getTime() };
+        try { localStorage.setItem('frnxup-post-tag-context-' + token, JSON.stringify(context)); }
+        catch (_) { toast('Your browser could not open the friend selector. Check storage permissions and try again.'); return; }
+        editor.setAttribute('data-fx-tag-context', token);
+        var target = window.open('/tag-people.html?context=' + encodeURIComponent(token), '_blank');
+        if (!target) {
+            editor.removeAttribute('data-fx-tag-context');
+            try { localStorage.removeItem('frnxup-post-tag-context-' + token); } catch (_) { }
+            toast('Allow pop-ups from Frnxup to open the full Tag People page. Your post draft has not been changed.');
+        }
+    }
+    window.addEventListener('message', function (event) {
+        if (event.origin !== window.location.origin || !event.data || event.data.type !== 'frnxup-tag-people-result') return;
+        var token = String(event.data.context || ''), selected = Array.isArray(event.data.selected) ? event.data.selected : [];
+        if (!token) return;
+        var editors = document.querySelectorAll('.fx-create-post-modal[data-fx-tag-context]');
+        Array.prototype.forEach.call(editors, function (editor) {
+            if (editor.getAttribute('data-fx-tag-context') !== token) return;
+            ensureHidden(editor, 'tagged-people').value = JSON.stringify(selected.slice(0, 20));
+            editor.removeAttribute('data-fx-tag-context');
+            renderSelected(editor);
+            toast(selected.length ? selected.length + ' friend' + (selected.length === 1 ? '' : 's') + ' selected for your post.' : 'Friend tags cleared.');
+        });
+        try { localStorage.removeItem('frnxup-post-tag-context-' + token); } catch (_) { }
+    });
+
     function openAction(editor, action) {
         if (action === 'photo') {
             chooseMedia(editor, 'all');
@@ -577,9 +605,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
             return;
         }
         if (action === 'tag') {
-            var tagPanel = showPanel(editor, 'tag');
-            if (tagPanel)
-                loadFriends(editor);
+            openTagPeoplePage(editor);
             return;
         }
         if (action === 'feeling') {

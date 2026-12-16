@@ -477,7 +477,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                                         }
                                                         roomActions = ((_a = window.FXPostReactions) === null || _a === void 0 ? void 0 : _a.roomMarkup(message.id, roomId, roomCounts.get(message.id) || {})) || '';
                                                         visibleRoomActions = roomActions;
-                                                        return [2 /*return*/, "\n            <article class=\"fx-room-message\" id=\"room-message-".concat(esc(message.id), "\" data-room-post=\"").concat(esc(message.id), "\">\n              <b class=\"fx-room-message-author\">").concat(esc(author), "</b>\n              <div class=\"fx-room-message-body\">").concat(esc(message.body), "</div>\n              ").concat(mediaBlock, "\n              <div class=\"fx-room-message-tools\">\n                <time datetime=\"").concat(esc(message.created_at), "\" title=\"").concat(esc(time), "\">").concat(esc(FX.relative(message.created_at)), "</time>\n              </div>\n              ").concat(visibleRoomActions, "\n            </article>")];
+                                                        return [2 /*return*/, "\n            <article class=\"fx-room-message\" id=\"room-message-".concat(esc(message.id), "\" data-room-post=\"").concat(esc(message.id), "\">\n              <b class=\"fx-room-message-author\">").concat(esc(author), "</b>\n              <div class=\"fx-room-message-body\">").concat(esc(message.body), "</div>\n              ").concat(mediaBlock, "\n              <div class=\"fx-room-message-tools\">\n                <time datetime=\"").concat(esc(message.created_at), "\" title=\"").concat(esc(time), "\">").concat(esc(FX.relative(message.created_at)), "</time>\n                ").concat(message.user_id === FX.user.id ? "<button type=\"button\" class=\"fx-room-edit-post\" data-room-edit=\"".concat(esc(message.id), "\" data-room-id=\"").concat(esc(roomId), "\">Edit post</button>") : "", "\n              </div>\n              ").concat(visibleRoomActions, "\n            </article>")];
                                                 }
                                             });
                                         }); }))];
@@ -1316,7 +1316,9 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     function bindRoomView() {
         var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
         var roomComposerEditor = $('#room-post-modal');
+        var roomComposerForm = $('#room-message-form');
         if (roomComposerEditor && roomId) roomComposerEditor.setAttribute('data-fx-room-id', roomId);
+        if (roomComposerForm && roomId) roomComposerForm.setAttribute('data-fx-room-id', roomId);
         (_a = $('#join-room')) === null || _a === void 0 ? void 0 : _a.addEventListener('click', function () { if (currentMembership && currentMembership.status === 'active' && currentMembership.role !== 'owner') leaveRoom(); else joinRoom(); });
         (_b = $('#room-composer-open')) === null || _b === void 0 ? void 0 : _b.addEventListener('click', function () {
             var _a, _b;
@@ -1341,13 +1343,17 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         (_j = $('#room-moderation')) === null || _j === void 0 ? void 0 : _j.addEventListener('click', handleModeration);
         (_k = $('#report-room')) === null || _k === void 0 ? void 0 : _k.addEventListener('click', reportRoom);
         (_l = $('#room-messages')) === null || _l === void 0 ? void 0 : _l.addEventListener('click', function (event) {
-            var button = event.target.closest('[data-room-comment]');
-            if (!button)
-                return;
-            if (!window.FrnxupComments) {
-                FX.toast('Room comments are unavailable. Refresh and try again.');
-                return;
+            var edit = event.target.closest('[data-room-edit]');
+            if (edit) {
+                var editUrl = new URL('/post-edit.html', location.origin);
+                editUrl.searchParams.set('kind', 'room'); editUrl.searchParams.set('id', edit.getAttribute('data-room-edit'));
+                editUrl.searchParams.set('room_id', edit.getAttribute('data-room-id') || roomId);
+                editUrl.searchParams.set('return', location.pathname + location.search + location.hash);
+                location.href = editUrl.toString(); return;
             }
+            var button = event.target.closest('[data-room-comment]');
+            if (!button) return;
+            if (!window.FrnxupComments) { FX.toast('Room comments are unavailable. Refresh and try again.'); return; }
             window.FrnxupComments.openModal({ type: 'room', contextId: button.dataset.roomComment, title: 'Room comments' });
         });
     }
