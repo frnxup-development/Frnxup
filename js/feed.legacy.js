@@ -90,7 +90,7 @@ var _this = this;
     function homeSuggestionCard(profile, photoUrl) {
         var name = profile.display_name || profile.username || 'Frnxup member';
         var mutual = Number(profile.mutual_friends || 0), shared = Number(profile.shared_interests || 0);
-        var detail = mutual ? "".concat(mutual, " mutual ").concat(mutual === 1 ? 'friend' : 'friends') : shared ? "".concat(shared, " shared ").concat(shared === 1 ? 'interest' : 'interests') : 'Suggested for you';
+        var detail = mutual ? "".concat(mutual, " communal ").concat(mutual === 1 ? 'friend' : 'friends') : shared ? "".concat(shared, " shared ").concat(shared === 1 ? 'interest' : 'interests') : 'Suggested for you';
         var initials = (name.trim().slice(0, 2) || 'F').toUpperCase();
         var profileUrl = "/Dashboard/profile.html?id=".concat(encodeURIComponent(profile.id));
         // Keep a hidden square fallback beside the image; never stack initials over a real photo.

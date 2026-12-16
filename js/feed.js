@@ -3,7 +3,7 @@ const $=FX.qs; const isCreatorFeed=!!(document.body&&(document.body.getAttribute
 function homeSuggestionCard(profile, photoUrl){
  const name=profile.display_name||profile.username||'Frnxup member';
  const mutual=Number(profile.mutual_friends||0),shared=Number(profile.shared_interests||0);
- const detail=mutual?`${mutual} mutual ${mutual===1?'friend':'friends'}`:shared?`${shared} shared ${shared===1?'interest':'interests'}`:'Suggested for you';
+ const detail=mutual?`${mutual} communal ${mutual===1?'friend':'friends'}`:shared?`${shared} shared ${shared===1?'interest':'interests'}`:'Suggested for you';
  const initials=(name.trim().slice(0,2)||'F').toUpperCase();
  const profileUrl=`/Dashboard/profile.html?id=${encodeURIComponent(profile.id)}`;
  return `<article class="fx-home-suggestion-card"><a class="fx-home-suggestion-photo" href="${profileUrl}" aria-label="View ${FX.esc(name)}’s profile"><span class="fx-home-suggestion-fallback">${FX.esc(initials)}</span>${photoUrl?`<img src="${FX.esc(photoUrl)}" alt="${FX.esc(name)} profile picture" loading="lazy" decoding="async" onerror="this.remove()">`:''}</a><div class="fx-home-suggestion-content"><a class="fx-home-suggestion-name" href="${profileUrl}">${FX.esc(name)}</a><small class="fx-home-suggestion-username">@${FX.esc(profile.username||'member')}</small><small class="fx-home-suggestion-detail">${FX.esc(detail)}</small><button class="button primary fx-home-suggestion-add" type="button" data-home-add-friend="${FX.esc(profile.id)}">＋ Add friend</button></div></article>`;

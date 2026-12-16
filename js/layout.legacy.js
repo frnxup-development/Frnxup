@@ -94,7 +94,7 @@ var _this = this;
         var headerCss = document.createElement('link');
         headerCss.id = 'fx-second-header-layout-css';
         headerCss.rel = 'stylesheet';
-        headerCss.href = new URL('Css/second-header-layout.css?v=20261207-second-header-edge-v1', appRootUrl).href;
+        headerCss.href = new URL('Css/second-header-layout.css?v=20261216-notification-bell-shake-v1', appRootUrl).href;
         document.head.appendChild(headerCss);
     }
     var loadSharedScript = function (marker, file) {
@@ -477,12 +477,17 @@ var _this = this;
     });
     function setBadge(elementId, count, description) {
         var node = document.getElementById(elementId);
-        if (!node)
-            return;
+        if (!node) return;
         var value = Number(count || 0);
         node.textContent = value > 99 ? '99+' : String(value);
         node.hidden = value < 1;
-        node.setAttribute('aria-label', value ? "".concat(value, " unread ").concat(description) : "No unread ".concat(description));
+        node.setAttribute('aria-label', value ? "".concat(value, " unread ".concat(description)) : "No unread ".concat(description));
+        if (elementId === 'fx-nav-notifications-badge') {
+            var link = node.closest ? node.closest('.action-link') : node.parentNode;
+            var bell = link && link.querySelector ? link.querySelector('svg') : null;
+            if (bell && bell.classList) bell.classList.toggle('fx-notification-bell-shake', value > 0);
+            if (link) link.setAttribute('aria-label', value ? "Notifications, ".concat(value, " unread") : 'Notifications');
+        }
     }
     function setTopCount(elementId, count) {
         var node = document.getElementById(elementId);
@@ -663,6 +668,9 @@ var _this = this;
             window.clearTimeout(headerBadgeTimer);
         headerBadgeTimer = window.setTimeout(refreshHeaderBadges, 250);
     };
+    window.addEventListener('frnxup:notifications-updated', scheduleHeaderBadgeRefresh);
+    window.addEventListener('focus', scheduleHeaderBadgeRefresh);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) scheduleHeaderBadgeRefresh(); });
     function refreshHeaderBadges() {
         return __awaiter(this, void 0, void 0, function () {
             var _4, uid, _a, friendCount, notificationCount, messageCount;

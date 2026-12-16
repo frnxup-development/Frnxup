@@ -96,7 +96,7 @@
       try { photo = profile.avatar_path ? await FX.mediaUrl(profile.avatar_path) : ''; } catch (_) { photo = ''; }
       const mutual = Number(profile.mutual_friends || 0);
       const shared = Number(profile.shared_interests || profile.shared_count || 0);
-      const detail = [mutual ? `${mutual} mutual ${mutual === 1 ? 'friend' : 'friends'}` : '', shared ? `${shared} shared ${shared === 1 ? 'interest' : 'interests'}` : ''].filter(Boolean).join(' · ');
+      const detail = [mutual ? `${mutual} communal ${mutual === 1 ? 'friend' : 'friends'}` : '', shared ? `${shared} shared ${shared === 1 ? 'interest' : 'interests'}` : ''].filter(Boolean).join(' · ');
       const profileUrl = `/Dashboard/profile.html?id=${encodeURIComponent(profile.id)}`;
       const pending = requestByMember.get(profile.id);
       let action = '<button class="button primary" data-add="'+FX.esc(profile.id)+'" type="button">Add friend</button>';

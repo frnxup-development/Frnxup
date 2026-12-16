@@ -180,6 +180,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             .update({ read_at: new Date().toISOString() })
             .eq('id', id).eq('user_id', FX.user.id).is('read_at', null);
           if (updateError) console.warn('Could not mark notification as read:', updateError.message);
+          try { window.dispatchEvent(new Event('frnxup:notifications-updated')); } catch (_) {}
         } catch (updateError) {
           console.warn('Could not mark notification as read:', updateError);
         }
@@ -215,6 +216,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       FX.toast('Could not mark notifications as read. Please try again.');
       console.error('Mark all notifications as read failed:', error);
     } else {
+      try { window.dispatchEvent(new Event('frnxup:notifications-updated')); } catch (_) {}
       FX.toast('Notifications marked as read.');
       await load();
     }

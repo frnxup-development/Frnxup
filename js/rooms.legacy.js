@@ -83,13 +83,21 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
 };
 (function () {
     'use strict';
+    function getRoomPreviewFallback(roomId, primaryError) {
+        return FX.client.from('rooms').select('*').eq('id', roomId).maybeSingle().then(function (fallback) {
+            if (fallback.error || !fallback.data) return { data: null, error: fallback.error || primaryError || new Error('Room details are unavailable.') };
+            return { data: [fallback.data], error: null };
+        }).catch(function (fallbackError) {
+            return { data: null, error: fallbackError || primaryError || new Error('Room details are unavailable.') };
+        });
+    }
     function getRoomPreview(roomId) {
         return FX.client.rpc('frnxup_room_preview', { p_room_id: roomId }).then(function (primary) {
-            if (!primary.error && primary.data) return primary;
-            return FX.client.from('rooms').select('*').eq('id', roomId).maybeSingle().then(function (fallback) {
-                if (fallback.error || !fallback.data) return { data: null, error: fallback.error || primary.error };
-                return { data: [fallback.data], error: null };
-            });
+            if (primary && !primary.error && primary.data) return primary;
+            return getRoomPreviewFallback(roomId, primary && primary.error);
+        }).catch(function (primaryError) {
+            console.warn('Room preview RPC failed; using the direct Room lookup.', primaryError && (primaryError.message || primaryError));
+            return getRoomPreviewFallback(roomId, primaryError);
         });
     }
     // Keep Room message retrieval independent of PostgREST's optional profiles
@@ -756,7 +764,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                         return [4 /*yield*/, loadRoomMessages()];
                                     case 5:
                                         _e.sent();
-                                        canModerate = membership.role === 'owner' && isOwner;
+                                        canModerate = membership.role === 'owner' || room.created_by === FX.user.id;
                                         $('#invite-member').hidden = !canModerate;
                                         $('#room-moderation').hidden = !canModerate;
                                         if (!canModerate) return [3 /*break*/, 7];
@@ -1369,7 +1377,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         error_7 = _b.sent();
                         host = $('#rooms-list') || $('#room-messages');
                         if (host)
-                            FXStates.fail(host, error_7, { retry: function () { return location.reload(); }, title: 'Rooms could not be initialized' });
+                            FXStates.fail(host, error_7, { retry: function () { return location.reload(); }, title: 'Rooms could not be initialized', showDetail: true });
                         return [2 /*return*/];
                     case 6:
                         if (FX.settings.rooms_enabled === false) {
@@ -1440,7 +1448,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         initialize().catch(function (error) {
             var host = $('#rooms-list') || $('#room-messages');
             if (host)
-                FXStates.fail(host, error, { retry: function () { return location.reload(); }, title: 'Rooms could not be initialized' });
+                FXStates.fail(host, error, { retry: function () { return location.reload(); }, title: 'Rooms could not be initialized', showDetail: true });
             else
                 FX.toast(error.message || 'Rooms could not be initialized.');
         });

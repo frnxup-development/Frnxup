@@ -199,6 +199,7 @@ document.addEventListener('DOMContentLoaded', function () { return __awaiter(_th
                                         updateError = (_a.sent()).error;
                                         if (updateError)
                                             console.warn('Could not mark notification as read:', updateError.message);
+                                        try { var notificationEvent = document.createEvent('Event'); notificationEvent.initEvent('frnxup:notifications-updated', false, false); window.dispatchEvent(notificationEvent); } catch (_) { }
                                         return [3 /*break*/, 4];
                                     case 3:
                                         updateError_1 = _a.sent();
@@ -375,6 +376,7 @@ document.addEventListener('DOMContentLoaded', function () { return __awaiter(_th
                                     console.error('Mark all notifications as read failed:', error);
                                     return [3 /*break*/, 4];
                                 case 2:
+                                    try { var notificationEvent = document.createEvent('Event'); notificationEvent.initEvent('frnxup:notifications-updated', false, false); window.dispatchEvent(notificationEvent); } catch (_) { }
                                     FX.toast('Notifications marked as read.');
                                     return [4 /*yield*/, load()];
                                 case 3:

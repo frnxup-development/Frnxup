@@ -20,7 +20,7 @@
     const headerCss = document.createElement('link');
     headerCss.id = 'fx-second-header-layout-css';
     headerCss.rel = 'stylesheet';
-    headerCss.href = new URL('Css/second-header-layout.css?v=20261216-second-header-icons-v1', appRootUrl).href;
+    headerCss.href = new URL('Css/second-header-layout.css?v=20261216-notification-bell-shake-v1', appRootUrl).href;
     document.head.appendChild(headerCss);
   }
   const loadSharedScript = (marker,file) => {
@@ -331,6 +331,12 @@
     node.textContent = value > 99 ? '99+' : String(value);
     node.hidden = value < 1;
     node.setAttribute('aria-label', value ? `${value} unread ${description}` : `No unread ${description}`);
+    if (elementId === 'fx-nav-notifications-badge') {
+      const link = node.closest?.('.action-link') || node.parentElement;
+      const bell = link?.querySelector('svg');
+      bell?.classList.toggle('fx-notification-bell-shake', value > 0);
+      if (link) link.setAttribute('aria-label', value ? `Notifications, ${value} unread` : 'Notifications');
+    }
   }
 
   function setTopCount(elementId, count) {
@@ -399,6 +405,9 @@
     if (headerBadgeTimer) window.clearTimeout(headerBadgeTimer);
     headerBadgeTimer = window.setTimeout(refreshHeaderBadges, 250);
   };
+  window.addEventListener('frnxup:notifications-updated', scheduleHeaderBadgeRefresh);
+  window.addEventListener('focus', scheduleHeaderBadgeRefresh);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) scheduleHeaderBadgeRefresh(); });
 
   async function refreshHeaderBadges() {
     if (!window.FX?.client) {

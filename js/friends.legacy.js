@@ -322,7 +322,7 @@ var __read = (this && this.__read) || function (o, n) {
                                         case 6:
                                             mutual = Number(profile.mutual_friends || 0);
                                             shared = Number(profile.shared_interests || profile.shared_count || 0);
-                                            detail = [mutual ? "".concat(mutual, " mutual ").concat(mutual === 1 ? 'friend' : 'friends') : '', shared ? "".concat(shared, " shared ").concat(shared === 1 ? 'interest' : 'interests') : ''].filter(Boolean).join(' · ');
+                                            detail = [mutual ? "".concat(mutual, " communal ").concat(mutual === 1 ? 'friend' : 'friends') : '', shared ? "".concat(shared, " shared ").concat(shared === 1 ? 'interest' : 'interests') : ''].filter(Boolean).join(' · ');
                                             profileUrl = "/Dashboard/profile.html?id=".concat(encodeURIComponent(profile.id));
                                             pending = requestByMember.get(profile.id);
                                             action = '<button class="button primary" data-add="' + FX.esc(profile.id) + '" type="button">Add friend</button>';
