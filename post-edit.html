@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#F6F0FB">
   <title>Edit post · Frnxup</title>
-  <script src="/js/frnxup-legacy-compat.legacy.js?v=20261216-post-tools-v1"></script>
-  <script src="/js/theme.legacy.js?v=20261216-post-tools-v1"></script>
-  <link rel="stylesheet" href="/Css/app.legacy.css?v=20261216-post-tools-v1">
-  <link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261216-post-tools-v1">
-  <link rel="stylesheet" href="/Css/post-edit.css?v=20261216-post-tools-v1">
+  <script src="/js/frnxup-legacy-compat.legacy.js?v=20261216-post-tools-v2"></script>
+  <script src="/js/theme.legacy.js?v=20261216-post-tools-v2"></script>
+  <link rel="stylesheet" href="/Css/app.legacy.css?v=20261216-post-tools-v2">
+  <link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261216-post-tools-v2">
+  <link rel="stylesheet" href="/Css/post-edit.css?v=20261216-post-tools-v2">
 </head>
 <body class="fx-post-edit-page">
   <main class="fx-edit-shell">
@@ -21,7 +21,7 @@
     <section class="fx-edit-identity">
       <div class="fx-edit-avatar" id="fx-edit-avatar">F</div>
       <div class="fx-edit-identity-copy"><b id="fx-edit-author">Your Frnxup post</b><small id="fx-edit-context">Edit your post before sharing it again.</small></div>
-      <span class="fx-edit-status-pill">Editing</span>
+      <span class="fx-edit-status-pill" id="fx-edit-state">Editing</span>
     </section>
     <section class="fx-edit-compose-card">
       <div class="fx-edit-compose-top"><span class="fx-edit-dot"></span><span>POST CONTENT</span><span class="fx-edit-counter" id="fx-edit-counter">0 / 5000</span></div>
@@ -40,11 +40,12 @@
   </main>
 
   <div class="fx-edit-abandon-backdrop" id="fx-edit-abandon" hidden>
-    <section class="fx-edit-abandon-sheet" role="dialog" aria-modal="true" aria-labelledby="fx-edit-abandon-title">
+    <section class="fx-edit-abandon-sheet" role="dialog" aria-modal="true" aria-labelledby="fx-edit-abandon-title" aria-describedby="fx-edit-abandon-description">
       <div class="fx-edit-sheet-handle" aria-hidden="true"></div>
-      <div class="fx-edit-abandon-symbol" aria-hidden="true">✦</div>
-      <h2 id="fx-edit-abandon-title">Frnxup says: Are you sure you want to abandon edits?</h2>
-      <p>Continue editing to save the changes you made on this post. Abandon won't save it.</p>
+      <div class="fx-edit-abandon-symbol" aria-hidden="true">!</div>
+      <div class="fx-edit-prompt-brand">Frnxup says:</div>
+      <h2 id="fx-edit-abandon-title">Are you sure you want to abandon edits?</h2>
+      <p id="fx-edit-abandon-description">Continue editing to save the changes you made on this post, abandon won't save it.</p>
       <div class="fx-edit-abandon-options">
         <button type="button" class="fx-edit-option" id="fx-edit-continue"><span class="fx-edit-option-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m4 16.5-.8 4.3 4.3-.8L20 7.5 16.5 4 4 16.5Z"/><path d="m14.8 5.7 3.5 3.5"/></svg></span><span><b>Continue editing</b><small>Go back to your post and save your changes.</small></span><span class="fx-edit-option-arrow">›</span></button>
         <button type="button" class="fx-edit-option" id="fx-edit-report"><span class="fx-edit-option-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 21V4m0 0c5-4 9 4 15 0v11c-6 4-10-4-15 0Z"/><path d="M10 9h5"/></svg></span><span><b>Report problem to Frnxup</b><small>Tell our support team about an editing issue.</small></span><span class="fx-edit-option-arrow">›</span></button>
@@ -54,8 +55,8 @@
   </div>
   <div id="fx-toast" class="toast" role="status" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
-  <script src="/js/config.legacy.js?v=20261216-post-tools-v1"></script>
-  <script src="/js/core.legacy.js?v=20261216-post-tools-v1"></script>
-  <script src="/js/post-edit.legacy.js?v=20261216-post-tools-v1"></script>
+  <script src="/js/config.legacy.js?v=20261216-post-tools-v2"></script>
+  <script src="/js/core.legacy.js?v=20261216-post-tools-v2"></script>
+  <script src="/js/post-edit.legacy.js?v=20261216-post-tools-v2"></script>
 </body>
 </html>
