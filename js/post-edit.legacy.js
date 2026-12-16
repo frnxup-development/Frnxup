@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   var params = new URLSearchParams(location.search), id = params.get('id') || '', kind = params.get('kind') || 'post', pageId = params.get('page_id') || '', roomId = params.get('room_id') || '';
-  var returnTo = params.get('return') || '/index.html', editorUrl = location.href, originalBody = '', currentRecord = null, busy = false, hasMedia = false, guardAdded = false;
+  var returnTo = params.get('return') || '/index.html', editorUrl = location.href, originalBody = '', currentRecord = null, busy = false, hasMedia = false, guardAdded = false, pendingExitUrl = '';
   var $ = function (selector) { return document.querySelector(selector); };
   function esc(value) { return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
   function toast(message) { if (window.FX && FX.toast) FX.toast(message); else $('#fx-edit-message').textContent = message; }
@@ -9,8 +9,57 @@
   function safeReturn(value) { if (!value || value.charAt(0) !== '/' || value.indexOf('//') === 0) return '/index.html'; return value; }
   returnTo = safeReturn(returnTo);
   function dirty() { return !!currentRecord && ($('#fx-edit-body').value !== originalBody); }
-  function leave() { location.replace(returnTo); }
-  function requestExit() { if (dirty()) { $('#fx-edit-abandon').hidden = false; $('#fx-edit-continue').focus(); } else leave(); }
+  function updateDirtyState() {
+    var pill = $('#fx-edit-state');
+    if (!pill) return;
+    pill.textContent = dirty() ? 'Unsaved changes' : 'Editing';
+    if (dirty()) pill.classList.add('is-dirty');
+    else pill.classList.remove('is-dirty');
+  }
+  function closeAbandon() {
+    var dialog = $('#fx-edit-abandon');
+    if (!dialog || dialog.hidden) return;
+    dialog.hidden = true;
+    document.body.classList.remove('fx-edit-abandon-open');
+    $('#fx-edit-body').focus();
+  }
+  function showAbandon() {
+    var dialog = $('#fx-edit-abandon');
+    if (!dialog) return;
+    dialog.hidden = false;
+    document.body.classList.add('fx-edit-abandon-open');
+    $('#fx-edit-continue').focus();
+  }
+  function safeExitTarget(value) {
+    if (!value) return '';
+    try {
+      var target = new URL(value, location.href);
+      if (target.origin !== location.origin || target.href === editorUrl) return '';
+      return target.href;
+    } catch (_) { return ''; }
+  }
+  function leave() {
+    var target = pendingExitUrl;
+    pendingExitUrl = '';
+    document.body.classList.remove('fx-edit-abandon-open');
+    if (target) location.href = target;
+    else location.replace(returnTo);
+  }
+  function requestExit(target) {
+    pendingExitUrl = safeExitTarget(target);
+    if (dirty()) showAbandon();
+    else leave();
+  }
+  function trapDialogFocus(event) {
+    var dialog = $('#fx-edit-abandon');
+    if (!dialog || dialog.hidden || event.key !== 'Tab') return;
+    var items = dialog.querySelectorAll('button:not([disabled])');
+    if (!items.length) return;
+    var first = items[0], last = items[items.length - 1];
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+  }
+
   function renderMedia(rows) {
     var host = $('#fx-edit-media-grid'), wrap = $('#fx-edit-attachments');
     if (!rows || !rows.length) { wrap.hidden = true; return Promise.resolve(); }
@@ -56,6 +105,7 @@
       $('#fx-edit-body').disabled = false;
       $('#fx-edit-body').maxLength = kind === 'room' ? 3000 : 5000;
       $('#fx-edit-counter').textContent = originalBody.length + ' / ' + (kind === 'room' ? '3000' : '5000');
+      updateDirtyState();
       $('#fx-edit-author').textContent = (FX.profile && (FX.profile.display_name || FX.profile.username)) || 'Your Frnxup post';
       $('#fx-edit-context').textContent = kind === 'room' ? 'Room post · Your text and attached media' : (pageId ? 'Page post · Your Page community' : 'Live Feed, Creator Feed or profile post');
       var avatarPath = FX.profile && FX.profile.avatar_path;
@@ -92,19 +142,42 @@
     var subject = encodeURIComponent('Frnxup post editing problem');
     var body = encodeURIComponent('I encountered a problem while editing a Frnxup post.\n\nPost ID: ' + id + '\nPost type: ' + kind + '\nPage ID: ' + pageId + '\nRoom ID: ' + roomId + '\n\nPlease help me.');
     var link = document.createElement('a'); link.href = 'mailto:frnxup@gmail.com?subject=' + subject + '&body=' + body; link.target = '_blank'; link.rel = 'noopener'; document.body.appendChild(link); link.click(); link.parentNode.removeChild(link);
-    $('#fx-edit-abandon').hidden = true; $('#fx-edit-body').focus();
+    pendingExitUrl = ''; closeAbandon();
   }
   function init() {
     $('#fx-edit-exit').addEventListener('click', requestExit);
     $('#fx-edit-cancel').addEventListener('click', requestExit);
     $('#fx-edit-save').addEventListener('click', save);
     $('#fx-edit-save-top').addEventListener('click', save);
-    $('#fx-edit-continue').addEventListener('click', function () { $('#fx-edit-abandon').hidden = true; $('#fx-edit-body').focus(); });
+    $('#fx-edit-continue').addEventListener('click', function () { pendingExitUrl = ''; closeAbandon(); });
     $('#fx-edit-report').addEventListener('click', reportProblem);
     $('#fx-edit-abandon-confirm').addEventListener('click', leave);
-    $('#fx-edit-body').addEventListener('input', function () { $('#fx-edit-counter').textContent = this.value.length + ' / ' + this.maxLength; });
-    document.addEventListener('keydown', function (event) { if (event.key === 'Escape') { if (!$('#fx-edit-abandon').hidden) $('#fx-edit-abandon').hidden = true; else requestExit(); } });
-    window.addEventListener('popstate', function () { if (dirty()) { history.pushState({ fxEditGuard: true }, '', editorUrl); requestExit(); } });
+    $('#fx-edit-body').addEventListener('input', function () {
+      $('#fx-edit-counter').textContent = this.value.length + ' / ' + this.maxLength;
+      updateDirtyState();
+    });
+    document.addEventListener('click', function (event) {
+      var anchor = event.target && event.target.closest ? event.target.closest('a[href]') : null;
+      if (!anchor || anchor.hasAttribute('download') || anchor.target === '_blank' || anchor.getAttribute('href').indexOf('mailto:') === 0 || anchor.getAttribute('href').indexOf('tel:') === 0) return;
+      var target = safeExitTarget(anchor.href);
+      if (!target || !dirty()) return;
+      event.preventDefault();
+      event.stopPropagation();
+      requestExit(target);
+    }, true);
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') {
+        if (!$('#fx-edit-abandon').hidden) { pendingExitUrl = ''; closeAbandon(); }
+        else requestExit();
+      }
+      trapDialogFocus(event);
+    });
+    window.addEventListener('popstate', function () {
+      if (dirty()) {
+        history.pushState({ fxEditGuard: true }, '', editorUrl);
+        requestExit(returnTo);
+      }
+    });
     if (!guardAdded) { history.pushState({ fxEditGuard: true }, '', location.href); guardAdded = true; }
     window.addEventListener('beforeunload', function (event) { if (dirty() && !busy) { event.preventDefault(); event.returnValue = ''; return ''; } });
     FX.loadUser().then(function (user) {
