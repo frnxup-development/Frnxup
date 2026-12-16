@@ -93,3 +93,18 @@
   .action-link svg { width: 23px !important; height: 23px !important; }
   .action-link .fx-nav-badge { top: 1px !important; left: calc(50% + 5px) !important; min-width: 15px !important; height: 15px !important; font-size: 8px !important; }
 }
+
+
+/* Slightly larger, bolder six-icon shortcut row on Home and Creator feeds. */
+body.fx-home-page .action-link svg {
+  width: clamp(26px, 3vw, 32px) !important;
+  height: clamp(26px, 3vw, 32px) !important;
+  stroke-width: 2.35 !important;
+}
+@media (max-width: 520px) {
+  body.fx-home-page .action-link svg {
+    width: 26px !important;
+    height: 26px !important;
+    stroke-width: 2.35 !important;
+  }
+}
