@@ -8,3 +8,19 @@
 @media(max-width:600px){.fx-edit-shell{padding-right:13px;padding-left:13px}.fx-edit-header{margin-right:-13px;margin-left:-13px;padding-right:13px;padding-left:13px}.fx-edit-header h1{font-size:19px}.fx-edit-identity{margin-top:15px;padding:12px}.fx-edit-compose-card textarea{min-height:52vh;padding:14px;font-size:16px}.fx-edit-footer{padding-right:13px;padding-left:13px}.fx-edit-abandon-sheet{padding-right:19px;padding-left:19px}.fx-edit-abandon-sheet h2{font-size:19px}.fx-edit-option-icon{width:49px;height:49px;flex-basis:49px}}
 html.dark .fx-post-edit-page,body.dark.fx-post-edit-page{background:linear-gradient(145deg,#211A29,#2A2033 55%,#211A29);color:#F5EFF8}.dark .fx-edit-header,.dark .fx-edit-footer{background:rgba(35,27,44,.96);border-color:#493957}.dark .fx-edit-header h1,.dark .fx-edit-identity-copy b{color:#F4EDF8}.dark .fx-edit-identity,.dark .fx-edit-compose-card{background:#2B2134;border-color:#4A3958}.dark .fx-edit-status-pill{background:#3A2B46;border-color:#584467;color:#D9C6E8}.dark .fx-edit-compose-card textarea{background:#2D2337;color:#F5EFF8}.dark .fx-edit-compose-card textarea::placeholder,.dark .fx-edit-identity-copy small{color:#B4A6C0}.dark .fx-edit-attachments{background:#291F32;border-color:#493858}.dark .fx-edit-cancel{background:#403448;color:#F0E8F5}.dark .fx-edit-abandon-sheet{background:linear-gradient(150deg,#2C2235,#241B2D)}.dark .fx-edit-abandon-sheet h2,.dark .fx-edit-option b{color:#F5EFF8}.dark .fx-edit-abandon-sheet>p,.dark .fx-edit-option small{color:#B6A8C2}.dark .fx-edit-option,.dark .fx-edit-abandon-options{border-color:#493957}.dark .fx-edit-option-icon{background:#42324F;color:#D9C6E8}
 @media(prefers-reduced-motion:reduce){.fx-edit-abandon-sheet{animation:none}}
+
+/* v2: stronger unsaved-change confirmation and keyboard-safe modal */
+.fx-edit-status-pill.is-dirty{background:#E9DDF4;border-color:#B99ACF;color:#63358D;box-shadow:0 3px 10px rgba(104,62,145,.10)}
+.fx-edit-abandon-symbol{width:58px;height:58px;border-radius:19px;background:linear-gradient(145deg,#E6D3F5,#D6BDED);color:#6B2E9B;font-size:34px;font-weight:950;box-shadow:0 7px 18px rgba(108,54,151,.16)}
+.fx-edit-prompt-brand{margin:0 0 4px;color:#7644A1;font-size:15px;font-weight:950;letter-spacing:.01em}
+.fx-edit-abandon-sheet h2{font-size:21px;letter-spacing:-.02em}
+.fx-edit-option{min-height:78px;padding:14px 2px}
+.fx-edit-option-icon{flex-basis:58px;width:58px;height:58px;border-radius:18px;background:linear-gradient(145deg,#F1E5FA,#E2D0F1);color:#713CA0;box-shadow:0 6px 16px rgba(105,57,147,.14)}
+.fx-edit-option-icon svg{width:34px;height:34px;stroke-width:2.2}
+.fx-edit-option b{font-size:16px;color:#4A2B63}
+.fx-edit-option small{font-size:11px;color:#887393}
+.fx-edit-option-danger .fx-edit-option-icon{background:linear-gradient(145deg,#EBDDF5,#DCC8ED);color:#6A3298}
+.fx-edit-abandon-open{overflow:hidden}
+.fx-edit-abandon-sheet{max-height:calc(100vh - 24px);overflow-y:auto;overscroll-behavior:contain}
+.fx-edit-option:focus-visible,.fx-edit-back:focus-visible,.fx-edit-save:focus-visible,.fx-edit-cancel:focus-visible{outline:3px solid #A77BC8;outline-offset:3px}
+@media(max-width:600px){.fx-edit-abandon-sheet{padding-top:12px}.fx-edit-abandon-symbol{width:54px;height:54px}.fx-edit-option{min-height:74px}.fx-edit-option-icon{width:54px;height:54px;flex-basis:54px}}
