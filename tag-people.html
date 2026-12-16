@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#F6F0FB">
+  <title>Tag people · Frnxup</title>
+  <script src="/js/frnxup-legacy-compat.legacy.js?v=20261216-post-tools-v1"></script>
+  <script src="/js/theme.legacy.js?v=20261216-post-tools-v1"></script>
+  <link rel="stylesheet" href="/Css/app.legacy.css?v=20261216-post-tools-v1">
+  <link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261216-post-tools-v1">
+  <link rel="stylesheet" href="/Css/post-tag-people.css?v=20261216-post-tools-v1">
+</head>
+<body class="fx-tag-people-page">
+  <main class="fx-tag-shell">
+    <header class="fx-tag-header">
+      <button type="button" class="fx-tag-back" id="fx-tag-cancel" aria-label="Close Tag People">‹</button>
+      <div><span class="fx-tag-eyebrow">FRNXUP CONNECTIONS</span><h1>Tag people</h1></div>
+      <button type="button" class="fx-tag-header-done" id="fx-tag-done-top">Done</button>
+    </header>
+    <section class="fx-tag-intro">
+      <div class="fx-tag-intro-mark" aria-hidden="true">♧</div>
+      <div><b>Bring your friends into the moment</b><p>Choose friends to tag in this post. You can select up to 20 people.</p></div>
+    </section>
+    <label class="fx-tag-search-wrap" for="fx-tag-search">
+      <span aria-hidden="true">⌕</span><input id="fx-tag-search" type="search" placeholder="Search friends or Frnxup users" autocomplete="off" aria-label="Search friends or Frnxup users">
+      <button type="button" id="fx-tag-search-clear" aria-label="Clear search" hidden>×</button>
+    </label>
+    <div class="fx-tag-section-head"><div><span class="fx-tag-overline">YOUR PEOPLE</span><h2 id="fx-tag-list-title">Suggestions</h2></div><span class="fx-tag-total" id="fx-tag-result-count">Loading…</span></div>
+    <div class="fx-tag-selected-wrap" id="fx-tag-selected-wrap" hidden><div class="fx-tag-selected-heading"><b>Selected</b><span id="fx-tag-selected-count">0 / 20</span></div><div class="fx-tag-selected-chips" id="fx-tag-selected-chips"></div></div>
+    <section class="fx-tag-friends-list" id="fx-tag-friends-list" aria-live="polite"><div class="fx-tag-loading"><span class="fx-tag-spinner"></span><b>Finding your friends…</b><small>Your accepted Frnxup friends will appear here.</small></div></section>
+    <footer class="fx-tag-footer"><div><b id="fx-tag-footer-count">0 people selected</b><small>Tags will be attached to your post.</small></div><button type="button" id="fx-tag-done">Done <span aria-hidden="true">✓</span></button></footer>
+    <p class="fx-tag-status" id="fx-tag-status" role="status" aria-live="polite"></p>
+  </main>
+  <div id="fx-toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+  <script src="/js/config.legacy.js?v=20261216-post-tools-v1"></script>
+  <script src="/js/core.legacy.js?v=20261216-post-tools-v1"></script>
+  <script src="/js/post-tag-people.legacy.js?v=20261216-post-tools-v1"></script>
+</body>
+</html>
