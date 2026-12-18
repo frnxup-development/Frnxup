@@ -2,7 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
-const PROJECT_URL = Deno.env.get("SUPABASE_URL") || "https://jsjlcunuvkizbeeoewsk.supabase.co";
+const PROJECT_URL = Deno.env.get("SUPABASE_URL") || "https://khdlqqchxjtkzcvzzuud.supabase.co";
 function serviceKey() {
   const map = Deno.env.get("SUPABASE_SECRET_KEYS");
   if (map) { try { const parsed = JSON.parse(map); if (parsed.default) return String(parsed.default); } catch (_) {} }
