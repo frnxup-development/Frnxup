@@ -1,7 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 // This function must run in the same Supabase project as js/config.js.
-const FRNXUP_PROJECT_REF = "jsjlcunuvkizbeeoewsk";
+const FRNXUP_PROJECT_REF = "khdlqqchxjtkzcvzzuud";
 const FRNXUP_PROJECT_URL = `https://${FRNXUP_PROJECT_REF}.supabase.co`;
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS"};
 const json=(body:any,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,'Content-Type':'application/json'}});
@@ -46,7 +46,7 @@ Deno.serve(async(req)=>{
   const deployedProjectRef = deploymentId ? deploymentId.split('_')[0] : null;
   if (configuredProjectRef !== FRNXUP_PROJECT_REF || (deployedProjectRef && deployedProjectRef !== FRNXUP_PROJECT_REF)) {
     return json({
-      error: 'The admin-control function is not running in the Frnxup Supabase project. Deploy it to project jsjlcunuvkizbeeoewsk.',
+      error: 'The admin-control function is not running in the Frnxup Supabase project. Deploy it to project khdlqqchxjtkzcvzzuud.',
       code: 'SUPABASE_PROJECT_MISMATCH',
       expected_project_ref: FRNXUP_PROJECT_REF,
       configured_project_ref: configuredProjectRef,
@@ -69,7 +69,7 @@ Deno.serve(async(req)=>{
   const {data:authData,error:authError}=await admin.auth.getUser(token);
   if(authError||!authData.user) {
     return json({
-      error: 'The Frnxup session could not be verified by the admin-control function. Confirm the deployed project secret key belongs to jsjlcunuvkizbeeoewsk and sign in again.',
+      error: 'The Frnxup session could not be verified by the admin-control function. Confirm the deployed project secret key belongs to khdlqqchxjtkzcvzzuud and sign in again.',
       code: 'ADMIN_AUTH_VALIDATION_FAILED',
       project_ref: FRNXUP_PROJECT_REF,
       auth_error: authError?.message || 'No authenticated user was returned.'
