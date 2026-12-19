@@ -1,0 +1,70 @@
+project_id = "khdlqqchxjtkzcvzzuud"
+
+[functions.account-appeal]
+verify_jwt = false
+
+[functions.admin-control]
+verify_jwt = true
+
+[functions.delete-account]
+verify_jwt = true
+
+[functions.edu-afrika-generate-questions]
+verify_jwt = true
+
+[functions.frnxup-ads-media-cleanup]
+verify_jwt = false
+
+[functions.frnxup-ads-paystack-initialize]
+verify_jwt = true
+
+[functions.frnxup-ads-paystack-webhook]
+verify_jwt = false
+
+[functions.frnxup-daily-celebrations]
+verify_jwt = false
+
+[functions.frnxup-facebook-friends]
+verify_jwt = true
+
+[functions.frnxup-music-source-import]
+verify_jwt = true
+
+[functions.frnxup-music-source-search]
+verify_jwt = true
+
+[functions.profile-email-remove]
+verify_jwt = true
+
+[functions.profile-email-start]
+verify_jwt = true
+
+[functions.profile-email-verify]
+verify_jwt = true
+
+[functions.profile-security-finish]
+verify_jwt = true
+
+[functions.profile-security-start]
+verify_jwt = true
+
+[functions.signup-complete]
+verify_jwt = false
+
+[functions.signup-email-complete]
+verify_jwt = false
+
+[functions.signup-email-start]
+verify_jwt = false
+
+[functions.signup-email-verify]
+verify_jwt = false
+
+[functions.signup-start]
+verify_jwt = false
+
+[functions.signup-verify]
+verify_jwt = false
+
+[functions.username-login]
+verify_jwt = false
