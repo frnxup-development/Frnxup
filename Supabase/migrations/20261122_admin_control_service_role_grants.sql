@@ -1,5 +1,5 @@
 -- Frnxup Admin Control: service-role privileges for admin-only records.
--- Run this migration in the Supabase SQL Editor for project jsjlcunuvkizbeeoewsk.
+-- Run this migration in the Supabase SQL Editor for project khdlqqchxjtkzcvzzuud.
 -- The admin-control Edge Function uses the service_role key after authenticating
 -- and authorizing the signed-in owner/admin. RLS remains enabled for browser users.
 
