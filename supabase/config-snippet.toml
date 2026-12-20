@@ -1,0 +1,2 @@
+[functions.signup-email-start]
+verify_jwt = false
