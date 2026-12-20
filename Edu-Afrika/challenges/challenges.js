@@ -71,11 +71,17 @@
     try{
       state.user=await FX.loadUser();
       if(!state.user){
-        // On slower mobile devices the first auth hydration can finish after
-        // this page's DOM is ready. Retry the same signed-in session once
-        // before showing a sign-in message; never redirect to login here.
+        // On slower mobile devices auth hydration or token refresh can finish
+        // after this page's DOM is ready. Retry the session, then refresh with
+        // the stored refresh token before treating the member as signed out.
         await new Promise(resolve=>setTimeout(resolve,900));
         try{const {data}=await FX.client.auth.getSession();state.user=data?.session?.user||null;}catch(_){}
+        if(!state.user){
+          try{const refreshed=await FX.client.auth.refreshSession();state.user=refreshed?.data?.session?.user||null;}catch(_){}
+        }
+        if(!state.user){
+          try{const verified=await FX.client.auth.getUser();state.user=verified?.data?.user||null;}catch(_){}
+        }
       }
       if(state.user){
         // Keep the shared Frnxup auth helper in sync when this retry restores

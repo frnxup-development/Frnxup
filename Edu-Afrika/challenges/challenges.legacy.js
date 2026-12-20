@@ -262,44 +262,70 @@ var __values = (this && this.__values) || function(o) {
     }
     function init() {
         return __awaiter(this, void 0, void 0, function () {
-            var _a, data, _1, _2, _3, profile, portal, error_1, error_2;
-            var _b, _c;
-            return __generator(this, function (_d) {
-                switch (_d.label) {
+            var _a, data, _1, refreshed, _2, verified, _3, _4, _5, profile, portal, error_1, error_2;
+            var _b, _c, _d, _e, _f;
+            return __generator(this, function (_g) {
+                switch (_g.label) {
                     case 0:
                         if (!(FX === null || FX === void 0 ? void 0 : FX.configured) || !(FX === null || FX === void 0 ? void 0 : FX.client)) {
                             showGlobal('Frnxup is not connected to Supabase. Check js/config.js and reload this page.');
                             return [2 /*return*/];
                         }
-                        _d.label = 1;
+                        _g.label = 1;
                     case 1:
-                        _d.trys.push([1, 22, , 23]);
+                        _g.trys.push([1, 30, , 31]);
                         _a = state;
                         return [4 /*yield*/, FX.loadUser()];
                     case 2:
-                        _a.user = _d.sent();
-                        if (!!state.user) return [3 /*break*/, 7];
-                        // On slower mobile devices the first auth hydration can finish after
-                        // this page's DOM is ready. Retry the same signed-in session once
-                        // before showing a sign-in message; never redirect to login here.
+                        _a.user = _g.sent();
+                        if (!!state.user) return [3 /*break*/, 15];
+                        // On slower mobile devices auth hydration or token refresh can finish
+                        // after this page's DOM is ready. Retry the session, then refresh with
+                        // the stored refresh token before treating the member as signed out.
                         return [4 /*yield*/, new Promise(function (resolve) { return setTimeout(resolve, 900); })];
                     case 3:
-                        // On slower mobile devices the first auth hydration can finish after
-                        // this page's DOM is ready. Retry the same signed-in session once
-                        // before showing a sign-in message; never redirect to login here.
-                        _d.sent();
-                        _d.label = 4;
+                        // On slower mobile devices auth hydration or token refresh can finish
+                        // after this page's DOM is ready. Retry the session, then refresh with
+                        // the stored refresh token before treating the member as signed out.
+                        _g.sent();
+                        _g.label = 4;
                     case 4:
-                        _d.trys.push([4, 6, , 7]);
+                        _g.trys.push([4, 6, , 7]);
                         return [4 /*yield*/, FX.client.auth.getSession()];
                     case 5:
-                        data = (_d.sent()).data;
+                        data = (_g.sent()).data;
                         state.user = ((_b = data === null || data === void 0 ? void 0 : data.session) === null || _b === void 0 ? void 0 : _b.user) || null;
                         return [3 /*break*/, 7];
                     case 6:
-                        _1 = _d.sent();
+                        _1 = _g.sent();
                         return [3 /*break*/, 7];
                     case 7:
+                        if (!!state.user) return [3 /*break*/, 11];
+                        _g.label = 8;
+                    case 8:
+                        _g.trys.push([8, 10, , 11]);
+                        return [4 /*yield*/, FX.client.auth.refreshSession()];
+                    case 9:
+                        refreshed = _g.sent();
+                        state.user = ((_d = (_c = refreshed === null || refreshed === void 0 ? void 0 : refreshed.data) === null || _c === void 0 ? void 0 : _c.session) === null || _d === void 0 ? void 0 : _d.user) || null;
+                        return [3 /*break*/, 11];
+                    case 10:
+                        _2 = _g.sent();
+                        return [3 /*break*/, 11];
+                    case 11:
+                        if (!!state.user) return [3 /*break*/, 15];
+                        _g.label = 12;
+                    case 12:
+                        _g.trys.push([12, 14, , 15]);
+                        return [4 /*yield*/, FX.client.auth.getUser()];
+                    case 13:
+                        verified = _g.sent();
+                        state.user = ((_e = verified === null || verified === void 0 ? void 0 : verified.data) === null || _e === void 0 ? void 0 : _e.user) || null;
+                        return [3 /*break*/, 15];
+                    case 14:
+                        _3 = _g.sent();
+                        return [3 /*break*/, 15];
+                    case 15:
                         if (state.user) {
                             // Keep the shared Frnxup auth helper in sync when this retry restores
                             // a session that its first fast-read did not see.
@@ -311,33 +337,33 @@ var __values = (this && this.__values) || function(o) {
                             showGlobal('Your Frnxup sign-in could not be restored in this tab. Open Frnxup, confirm that you are signed in, then reopen the competition link. Your EDU-AFRIKA account has not been changed.');
                             return [2 /*return*/];
                         }
-                        _d.label = 8;
-                    case 8:
-                        _d.trys.push([8, 10, , 11]);
+                        _g.label = 16;
+                    case 16:
+                        _g.trys.push([16, 18, , 19]);
                         return [4 /*yield*/, FX.loadProfile()];
-                    case 9:
-                        _d.sent();
-                        return [3 /*break*/, 11];
-                    case 10:
-                        _2 = _d.sent();
-                        return [3 /*break*/, 11];
-                    case 11:
-                        _d.trys.push([11, 13, , 14]);
+                    case 17:
+                        _g.sent();
+                        return [3 /*break*/, 19];
+                    case 18:
+                        _4 = _g.sent();
+                        return [3 /*break*/, 19];
+                    case 19:
+                        _g.trys.push([19, 21, , 22]);
                         return [4 /*yield*/, FX.verifyAccountStatus()];
-                    case 12:
-                        _d.sent();
-                        return [3 /*break*/, 14];
-                    case 13:
-                        _3 = _d.sent();
-                        return [3 /*break*/, 14];
-                    case 14:
+                    case 20:
+                        _g.sent();
+                        return [3 /*break*/, 22];
+                    case 21:
+                        _5 = _g.sent();
+                        return [3 /*break*/, 22];
+                    case 22:
                         profile = FX.profile || {};
                         state.profile = profile;
-                        state.displayName = profile.display_name || profile.username || ((_c = state.user.user_metadata) === null || _c === void 0 ? void 0 : _c.display_name) || 'Student';
+                        state.displayName = profile.display_name || profile.username || ((_f = state.user.user_metadata) === null || _f === void 0 ? void 0 : _f.display_name) || 'Student';
                         $('eca-user-chip').textContent = state.displayName;
                         return [4 /*yield*/, rpc('edu_portal_status')];
-                    case 15:
-                        portal = _d.sent();
+                    case 23:
+                        portal = _g.sent();
                         if (!portal || typeof portal.registered !== 'boolean')
                             throw new Error('EDU-AFRIKA could not confirm your registration. Your account has not been changed. Please refresh and try again.');
                         if (!portal.registered) {
@@ -348,29 +374,29 @@ var __values = (this && this.__values) || function(o) {
                             $('eca-auth-panel').hidden = false;
                             return [2 /*return*/];
                         }
-                        _d.label = 16;
-                    case 16:
-                        _d.trys.push([16, 20, , 21]);
+                        _g.label = 24;
+                    case 24:
+                        _g.trys.push([24, 28, , 29]);
                         return [4 /*yield*/, restoreStudentSession()];
-                    case 17:
-                        if (!_d.sent()) return [3 /*break*/, 19];
+                    case 25:
+                        if (!_g.sent()) return [3 /*break*/, 27];
                         return [4 /*yield*/, openArena()];
-                    case 18:
-                        _d.sent();
+                    case 26:
+                        _g.sent();
                         return [2 /*return*/];
-                    case 19: return [3 /*break*/, 21];
-                    case 20:
-                        error_1 = _d.sent();
+                    case 27: return [3 /*break*/, 29];
+                    case 28:
+                        error_1 = _g.sent();
                         showGlobal("Your saved EDU-AFRIKA session could not be checked: ".concat(displayError(error_1), ". Your session has been retained; retry the page or sign in below."));
-                        return [3 /*break*/, 21];
-                    case 21:
+                        return [3 /*break*/, 29];
+                    case 29:
                         $('eca-auth-panel').hidden = false;
-                        return [3 /*break*/, 23];
-                    case 22:
-                        error_2 = _d.sent();
+                        return [3 /*break*/, 31];
+                    case 30:
+                        error_2 = _g.sent();
                         showGlobal(displayError(error_2));
-                        return [3 /*break*/, 23];
-                    case 23: return [2 /*return*/];
+                        return [3 /*break*/, 31];
+                    case 31: return [2 /*return*/];
                 }
             });
         });
@@ -978,7 +1004,7 @@ var __values = (this && this.__values) || function(o) {
     }
     function createChallenge() {
         return __awaiter(this, void 0, void 0, function () {
-            var exam, subjects, programme, selected, scheduledInput, scheduledDate, instant, prepared, preview, error_10, _4;
+            var exam, subjects, programme, selected, scheduledInput, scheduledDate, instant, prepared, preview, error_10, _6;
             var _a, _b, _c, _d;
             return __generator(this, function (_e) {
                 switch (_e.label) {
@@ -1058,7 +1084,7 @@ var __values = (this && this.__values) || function(o) {
                         _e.sent();
                         return [3 /*break*/, 10];
                     case 9:
-                        _4 = _e.sent();
+                        _6 = _e.sent();
                         return [3 /*break*/, 10];
                     case 10:
                         state.pendingCreation = null;
@@ -1118,7 +1144,7 @@ var __values = (this && this.__values) || function(o) {
     }
     function finalizePreparedChallenge(subjectMarks) {
         return __awaiter(this, void 0, void 0, function () {
-            var pending, finalizeButton, marks, error_11, _5;
+            var pending, finalizeButton, marks, error_11, _7;
             return __generator(this, function (_a) {
                 switch (_a.label) {
                     case 0:
@@ -1209,7 +1235,7 @@ var __values = (this && this.__values) || function(o) {
                         _a.sent();
                         return [3 /*break*/, 16];
                     case 15:
-                        _5 = _a.sent();
+                        _7 = _a.sent();
                         return [3 /*break*/, 16];
                     case 16:
                         state.pendingCreation = null;
@@ -1485,7 +1511,7 @@ var __values = (this && this.__values) || function(o) {
     }
     function copyCode() {
         return __awaiter(this, void 0, void 0, function () {
-            var _6;
+            var _8;
             return __generator(this, function (_a) {
                 switch (_a.label) {
                     case 0:
@@ -1500,7 +1526,7 @@ var __values = (this && this.__values) || function(o) {
                         feedback('eca-create-feedback', 'Challenge code copied.', 'success');
                         return [3 /*break*/, 4];
                     case 3:
-                        _6 = _a.sent();
+                        _8 = _a.sent();
                         window.prompt('Copy your challenge code:', state.challengeCode);
                         return [3 /*break*/, 4];
                     case 4: return [2 /*return*/];
@@ -1570,7 +1596,7 @@ var __values = (this && this.__values) || function(o) {
     }
     function hydrateMatchAvatars(challenge) {
         return __awaiter(this, void 0, void 0, function () {
-            var challengeId, cached, meName_1, opponentName_1, myId, opponentId, ids, profiles, _a, data, error, error_17, byId, mine, opponent, meName, opponentName, meUrl, opponentUrl, _7, _8, meNameNode, opponentNameNode;
+            var challengeId, cached, meName_1, opponentName_1, myId, opponentId, ids, profiles, _a, data, error, error_17, byId, mine, opponent, meName, opponentName, meUrl, opponentUrl, _9, _10, meNameNode, opponentNameNode;
             var _b, _c, _d, _e;
             return __generator(this, function (_f) {
                 switch (_f.label) {
@@ -1627,7 +1653,7 @@ var __values = (this && this.__values) || function(o) {
                         _f.label = 7;
                     case 7: return [3 /*break*/, 9];
                     case 8:
-                        _7 = _f.sent();
+                        _9 = _f.sent();
                         return [3 /*break*/, 9];
                     case 9:
                         _f.trys.push([9, 12, , 13]);
@@ -1638,7 +1664,7 @@ var __values = (this && this.__values) || function(o) {
                         _f.label = 11;
                     case 11: return [3 /*break*/, 13];
                     case 12:
-                        _8 = _f.sent();
+                        _10 = _f.sent();
                         return [3 /*break*/, 13];
                     case 13:
                         if (((_e = state.challenge) === null || _e === void 0 ? void 0 : _e.id) !== challengeId)
