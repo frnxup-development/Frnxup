@@ -172,12 +172,9 @@ var _this = this;
     // The home feed uses the compact six-destination shortcut row. The dashboard
     // has its own search/action bar, so its legacy header is not injected (this
     // also prevents duplicate hamburger IDs and duplicate menu buttons).
-    // A selected Page identity is a persistent app mode, not a property of the
-    // current URL. Keep Page-mode navigation active on every section until the
-    // member explicitly switches back to their personal account.
+    // Page identity is an app-wide mode, not a property of the current URL.
     var savedPageMode = false;
-    try { savedPageMode = !!((window.FX && FX.activePageId && FX.activePageId()) || localStorage.getItem('frnxup_active_page_id')); }
-    catch (_) { }
+    try { savedPageMode = !!((window.FX && FX.activePageId && FX.activePageId()) || localStorage.getItem('frnxup_active_page_id')); } catch (_) { }
     var creatorHeaderMode = document.body.dataset.fxCreatorsFeed === '1' || document.body.dataset.fxCreatorAnalytics === '1' || savedPageMode;
     var homeDestination = creatorHeaderMode ? '/Pages/creators-feed.html' : '/index.html';
     var headerLinks = [
@@ -600,33 +597,26 @@ var _this = this;
         }
     }
     function refreshMenuMode() {
-        if (!window.FX || !FX.client || !FX.user) {
-            applyMenuMode(null, null);
+        var activeId = window.FX && FX.activePageId ? FX.activePageId() : null;
+        var profile = window.FX && FX.profile || {};
+        if (!activeId) {
+            applyMenuMode(null, profile);
             return;
         }
-        var activeId = FX.activePageId ? FX.activePageId() : null;
-        if (!activeId) {
-            applyMenuMode(null, FX.profile || {});
+        // Keep Page mode visible while auth or the Page lookup is still loading.
+        // An API error or empty response is not a user-requested identity change.
+        var fallbackPage = { id: activeId, name: 'Your Frnxup Page' };
+        if (!window.FX || !FX.client || !FX.user) {
+            applyMenuMode(fallbackPage, profile);
             return;
         }
         FX.client.from('frnxup_pages').select('id,name,avatar_path,owner_user_id,status').eq('id', activeId).eq('owner_user_id', FX.user.id).eq('status', 'active').maybeSingle().then(function (result) {
-            if (result.error) {
-                // Keep the selected Page mode during temporary API/network errors.
-                applyMenuMode({ id: activeId, name: 'Your Frnxup Page' }, FX.profile || {});
-                return;
-            }
-            if (!result.data) {
-                // Only a successful lookup proving the Page is unavailable may
-                // clear a stale identity.
-                try { FX.setActivePage(null); } catch (_) {}
-                applyMenuMode(null, FX.profile || {});
+            if (result.error || !result.data) {
+                applyMenuMode(fallbackPage, FX.profile || {});
                 return;
             }
             applyMenuMode(result.data, FX.profile || {});
-        }).catch(function () {
-            // A rejected lookup is not evidence that the member switched accounts.
-            applyMenuMode({ id: activeId, name: 'Your Frnxup Page' }, FX.profile || {});
-        });
+        }).catch(function () { applyMenuMode(fallbackPage, FX.profile || {}); });
     }
     function updateSidebarAuthState(isSignedIn) {
         var login = document.getElementById('fx-sidebar-login');
@@ -792,17 +782,13 @@ var _this = this;
                     return [4 /*yield*/, FX.client.from('frnxup_pages').select('id,name').eq('id', activeId).eq('owner_user_id', FX.user.id).eq('status', 'active').maybeSingle()];
                 case 8:
                     pageLookup = _b.sent();
-                    // Keep the Page selection on temporary API/network errors.
-                    if (pageLookup.error) return [2 /*return*/];
+                    if (pageLookup.error || !pageLookup.data) return [2 /*return*/];
                     activePage = pageLookup.data;
-                    if (!activePage) {
-                        FX.setActivePage(null);
-                        return [2 /*return*/];
-                    }
+                    if (!activePage) return [2 /*return*/];
                     banner = document.createElement('div');
                     banner.className = 'fx-active-page-banner';
                     banner.innerHTML = "<span>Posting as <b>".concat(FX.esc(activePage.name), "</b></span><a href=\"").concat(appHref('/Pages/dashboard.html'), "?id=").concat(encodeURIComponent(activePage.id), "\">Open Page</a><button type=\"button\">Switch to personal account</button>");
-                    banner.querySelector('button').addEventListener('click', function () { FX.setActivePage(null); location.reload(); });
+                    banner.querySelector('button').addEventListener('click', function () { FX.setActivePage(null, true); location.reload(); });
                     shell.insertAdjacentElement('afterend', banner);
                     return [3 /*break*/, 10];
                 case 9:

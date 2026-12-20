@@ -82,11 +82,9 @@
   // The home feed uses the compact six-destination shortcut row. The dashboard
   // has its own search/action bar, so its legacy header is not injected (this
   // also prevents duplicate hamburger IDs and duplicate menu buttons).
-  // A selected Page identity is a persistent app mode, not a property of the
-  // current URL. Keep Page-mode navigation active on every section until the
-  // member explicitly switches back to their personal account.
+  // Page identity is an app-wide mode, not a property of the current URL.
   let savedPageMode = false;
-  try { savedPageMode = !!(window.FX?.activePageId?.() || localStorage.getItem('frnxup_active_page_id')); } catch (_) {}
+  try { savedPageMode = !!((window.FX && typeof FX.activePageId === 'function' && FX.activePageId()) || localStorage.getItem('frnxup_active_page_id')); } catch (_) {}
   const creatorHeaderMode = document.body.dataset.fxCreatorsFeed === '1' || document.body.dataset.fxCreatorAnalytics === '1' || savedPageMode;
   const homeDestination = creatorHeaderMode ? '/Pages/creators-feed.html' : '/index.html';
   const headerLinks = [
@@ -476,16 +474,12 @@
       const activeId = FX.activePageId?.();
       if (!FX.user || !activeId || !shell || document.body.dataset.fxCreatorsFeed === '1' || document.body.dataset.fxCreatorAnalytics === '1') return;
       const pageLookup = await FX.client.from('frnxup_pages').select('id,name').eq('id', activeId).eq('owner_user_id', FX.user.id).eq('status', 'active').maybeSingle();
-      // A transient PostgREST/network error must never change the selected
-      // identity. Clear it only when the lookup succeeded and confirmed that
-      // this Page is no longer available to the signed-in owner.
-      if (pageLookup.error) return;
+      if (pageLookup.error || !pageLookup.data) return;
       const activePage = pageLookup.data;
-      if (!activePage) { FX.setActivePage(null); return; }
       const banner = document.createElement('div');
       banner.className = 'fx-active-page-banner';
       banner.innerHTML = `<span>Posting as <b>${FX.esc(activePage.name)}</b></span><a href="${appHref('/Pages/dashboard.html')}?id=${encodeURIComponent(activePage.id)}">Open Page</a><button type="button">Switch to personal account</button>`;
-      banner.querySelector('button').addEventListener('click', () => { FX.setActivePage(null); location.reload(); });
+      banner.querySelector('button').addEventListener('click', () => { FX.setActivePage(null, true); location.reload(); });
       shell.insertAdjacentElement('afterend', banner);
     } catch (_) { /* A navigation helper must never block the page. */ }
   });

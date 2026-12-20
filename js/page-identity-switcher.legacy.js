@@ -212,7 +212,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
             return;
         row.disabled = true;
         if (row.dataset.fxIdentityKind === 'account') {
-            FX.setActivePage(null);
+            FX.setActivePage(null, true);
             close();
             window.location.assign('/index.html');
             return;

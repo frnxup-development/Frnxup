@@ -246,7 +246,18 @@
     // core.js is the single source of truth for protected-route redirects.
     // Avoid a second redirect here, which can create a login bounce during a session refresh.
     if (!FX.user) return;
-    const pageModeId=FX.activePageId();if(pageModeId){const {data:activePage}=await FX.client.from('frnxup_pages').select('id,name,slug').eq('id',pageModeId).eq('owner_user_id',FX.user.id).eq('status','active').maybeSingle();const card=$('#fx-page-mode-card');if(activePage&&card){card.hidden=false;card.innerHTML=`<div class="fx-page-mode-title">Posting as page</div><b>${esc(activePage.name)}</b><a href="/Pages/dashboard.html?id=${activePage.id}">Open page dashboard</a><button type="button" id="fx-page-mode-clear">Switch to personal account</button>`;$('#fx-page-mode-clear').onclick=()=>{FX.setActivePage(null);location.reload()};}else FX.setActivePage(null);} 
+    const pageModeId = FX.activePageId();
+    if (pageModeId) {
+      let pageLookup = null;
+      try { pageLookup = await FX.client.from('frnxup_pages').select('id,name,slug').eq('id', pageModeId).eq('owner_user_id', FX.user.id).eq('status', 'active').maybeSingle(); } catch (_) {}
+      const activePage = pageLookup && !pageLookup.error ? pageLookup.data : null;
+      const card = $('#fx-page-mode-card');
+      if (card) {
+        card.hidden = false;
+        card.innerHTML = `<div class="fx-page-mode-title">Page identity active</div><b>${esc(activePage?.name || 'Your selected Frnxup Page')}</b>${activePage ? `<a href="/Pages/dashboard.html?id=${encodeURIComponent(activePage.id)}">Open Page dashboard</a>` : '<p>Your Page identity is being retained while Page details reconnect.</p>'}<button type="button" id="fx-page-mode-clear">Switch to personal account</button>`;
+        $('#fx-page-mode-clear').onclick = () => { FX.setActivePage(null, true); location.reload(); };
+      }
+    }
 
     ownProfile = FX.profile || {};
     const name = ownProfile.display_name || ownProfile.username || 'Frnxup member';

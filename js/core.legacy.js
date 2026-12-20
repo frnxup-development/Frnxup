@@ -540,7 +540,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                 if (!saved || !saved.refresh_token || !saved.user || String(saved.user.id) !== String(id)) return false;
                 localStorage.setItem(ACTIVE_ACCOUNT_KEY, String(id));
                 clearLegacyAuthStorage(authStorageKey);
-                this.setActivePage(null);
+                this.setActivePage(null, true);
                 var records = readSavedAccountIndex();
                 for (var i = 0; i < records.length; i++) if (String(records[i].id) === String(id)) records[i].last_used_at = new Date().toISOString();
                 writeSavedAccountIndex(records);
@@ -575,7 +575,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             catch (_) { }
             clearLegacyAuthStorage(authStorageKey);
             try { sessionStorage.removeItem('frnxup_active_page_id'); } catch (_) { }
-            this.setActivePage(null);
+            this.setActivePage(null, true);
             return true;
         },
         prepareForAnotherAccountLogin: function () {
@@ -611,7 +611,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             clearLegacyAuthStorage(authStorageKey);
                             _a.label = 5;
                         case 5:
-                            this.setActivePage(null);
+                            this.setActivePage(null, true);
                             this.user = null;
                             this.profile = null;
                             this.sessionPresent = false;
@@ -1041,13 +1041,16 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         catch (_) {
             return null;
         } },
-        setActivePage: function (pageId) { try {
-            if (pageId)
+        setActivePage: function (pageId, intentionalClear) { try {
+            if (pageId) {
                 localStorage.setItem('frnxup_active_page_id', String(pageId));
-            else
-                localStorage.removeItem('frnxup_active_page_id');
+                return true;
+            }
+            if (intentionalClear !== true) return false;
+            localStorage.removeItem('frnxup_active_page_id');
+            return true;
         }
-        catch (_) { } },
+        catch (_) { return false; } },
         setMessage: function (element, message, kind) {
             if (kind === void 0) { kind = 'info'; }
             if (typeof element === 'string')

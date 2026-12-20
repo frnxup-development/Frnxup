@@ -633,7 +633,7 @@ var __values = (this && this.__values) || function(o) {
     }
     function init() {
         return __awaiter(this, void 0, void 0, function () {
-            var host, pageModeId, activePage, card, name, coverUrl, _a;
+            var host, pageModeId, pageLookup, activePage, card, name, coverUrl, _a;
             return __generator(this, function (_b) {
                 switch (_b.label) {
                     case 0:
@@ -658,15 +658,14 @@ var __values = (this && this.__values) || function(o) {
                         if (!pageModeId) return [3 /*break*/, 4];
                         return [4 /*yield*/, FX.client.from('frnxup_pages').select('id,name,slug').eq('id', pageModeId).eq('owner_user_id', FX.user.id).eq('status', 'active').maybeSingle()];
                     case 3:
-                        activePage = (_b.sent()).data;
+                        pageLookup = _b.sent();
+                        activePage = pageLookup && !pageLookup.error ? pageLookup.data : null;
                         card = $('#fx-page-mode-card');
-                        if (activePage && card) {
+                        if (card) {
                             card.hidden = false;
-                            card.innerHTML = "<div class=\"fx-page-mode-title\">Posting as page</div><b>".concat(esc(activePage.name), "</b><a href=\"/Pages/dashboard.html?id=").concat(activePage.id, "\">Open page dashboard</a><button type=\"button\" id=\"fx-page-mode-clear\">Switch to personal account</button>");
-                            $('#fx-page-mode-clear').onclick = function () { FX.setActivePage(null); location.reload(); };
+                            card.innerHTML = "<div class=\"fx-page-mode-title\">Page identity active</div><b>".concat(esc(activePage && activePage.name || 'Your selected Frnxup Page'), "</b>", activePage ? "<a href=\"/Pages/dashboard.html?id=".concat(encodeURIComponent(activePage.id), "\">Open Page dashboard</a>") : '<p>Your Page identity is being retained while Page details reconnect.</p>', "<button type=\"button\" id=\"fx-page-mode-clear\">Switch to personal account</button>");
+                            $('#fx-page-mode-clear').onclick = function () { FX.setActivePage(null, true); location.reload(); };
                         }
-                        else
-                            FX.setActivePage(null);
                         _b.label = 4;
                     case 4:
                         ownProfile = FX.profile || {};

@@ -273,7 +273,7 @@
         if (!saved?.refresh_token || saved?.user?.id !== id) return false;
         localStorage.setItem(ACTIVE_ACCOUNT_KEY, String(id));
         clearLegacyAuthStorage(authStorageKey);
-        this.setActivePage(null);
+        this.setActivePage(null, true);
         const records = readSavedAccountIndex();
         records.forEach(record => { if (String(record.id) === String(id)) record.last_used_at = new Date().toISOString(); });
         writeSavedAccountIndex(records);
@@ -297,7 +297,7 @@
         for (let i = localStorage.length - 1; i >= 0; i--) { const key = localStorage.key(i); if (key && key.indexOf(SAVED_SESSION_PREFIX) === 0) localStorage.removeItem(key); }
         localStorage.removeItem(SAVED_ACCOUNTS_KEY); localStorage.removeItem(ACTIVE_ACCOUNT_KEY);
       } catch (_) {}
-      clearLegacyAuthStorage(authStorageKey); this.setActivePage(null);
+      clearLegacyAuthStorage(authStorageKey); this.setActivePage(null, true);
       return true;
     },
     async prepareForAnotherAccountLogin() {
@@ -316,7 +316,7 @@
         if (result?.error) throw result.error;
         clearLegacyAuthStorage(authStorageKey);
       }
-      this.setActivePage(null);
+      this.setActivePage(null, true);
       this.user = null; this.profile = null; this.sessionPresent = false; this._fastSessionReady = false; this._profileLoadedUserId = null;
       return true;
     },
@@ -546,7 +546,14 @@
     },
     async profileLink(id) { return `../Dashboard/profile.html?id=${encodeURIComponent(id)}`; },
     activePageId() { try { return localStorage.getItem('frnxup_active_page_id') || null; } catch (_) { return null; } },
-    setActivePage(pageId) { try { if (pageId) localStorage.setItem('frnxup_active_page_id', String(pageId)); else localStorage.removeItem('frnxup_active_page_id'); } catch (_) {} },
+    setActivePage(pageId, intentionalClear = false) {
+      try {
+        if (pageId) { localStorage.setItem('frnxup_active_page_id', String(pageId)); return true; }
+        if (intentionalClear !== true) return false;
+        localStorage.removeItem('frnxup_active_page_id');
+        return true;
+      } catch (_) { return false; }
+    },
     setMessage(element, message, kind = 'info') { if (typeof element === 'string') element = document.querySelector(element); if (element) { element.textContent = message; element.dataset.kind = kind; } },
     async admin(action, params = {}) { let staffToken = null; try { staffToken = sessionStorage.getItem('frnxup_admin_staff_session'); } catch (_) {} return this.invoke('admin-control', { ...params, action, staff_session_token: staffToken }); }
   };
