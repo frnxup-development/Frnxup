@@ -191,14 +191,9 @@ Deno.serve(async (req: Request) => {
       countSince(admin, "email", email, since),
       countSince(admin, "ip_hash", ipHash, since),
     ]);
-    if (emailCount >= 3 || ipCount >= 10) return json({ error: "Too many registration attempts. Please wait before trying again." }, 429);
+    if (emailCount >= 10 || ipCount >= 30) return json({ error: "Too many confirmation requests were made. Please try again later." }, 429);
 
-    const { data: last, error: lastError } = await admin.from("frnxup_secure_signup_challenges")
-      .select("created_at").eq("email", email).order("created_at", { ascending: false }).limit(1).maybeSingle();
-    if (lastError) throw lastError;
-    if (last && Date.now() - new Date(last.created_at).getTime() < 60000) {
-      return json({ error: "Please wait 60 seconds before requesting another confirmation link." }, 429);
-    }
+    // No fixed 60-second resend cooldown. Supabase Auth and the email provider still enforce their own delivery limits.
 
     const now = new Date().toISOString();
     const { error: cleanupError } = await admin.from("frnxup_secure_signup_challenges")
