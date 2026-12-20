@@ -22,8 +22,8 @@
     messageHost.textContent = text || '';
     messageHost.style.color = isError ? '#b54758' : '';
   }
-  function setActivePage(id) {
-    if (window.FX && typeof FX.setActivePage === 'function') FX.setActivePage(id || null);
+  function setActivePage(id, intentionalClear) {
+    if (window.FX && typeof FX.setActivePage === 'function') FX.setActivePage(id || null, intentionalClear === true);
   }
   function accountAvatar(path, name) {
     var fallback = esc((String(name || 'F').trim().charAt(0) || 'F').toUpperCase());
@@ -60,7 +60,7 @@
         : '<button type="button" id="fx-am-current-save" class="fx-am-button secondary">Save this account</button>';
     accountHost.innerHTML = '<div class="fx-am-account-card ' + (!pageActive ? 'is-active' : '') + '">' + accountAvatar(avatar, name) + '<span class="fx-am-identity-copy"><b>' + esc(name) + '</b><small>' + esc(profile && profile.username ? '@' + profile.username : user.email || 'Personal Frnxup account') + '</small>' + (!pageActive ? '<span class="fx-am-status">' + (saved ? 'Current personal account · quick switching enabled' : 'Current personal account · not saved for quick switching') + '</span>' : '<span class="fx-am-status">Personal account</span>') + '</span>' + action + '</div>';
     var useAccount = document.getElementById('fx-am-use-account');
-    if (useAccount) useAccount.addEventListener('click', function () { useAccount.disabled = true; setActivePage(null); location.assign('/index.html'); });
+    if (useAccount) useAccount.addEventListener('click', function () { useAccount.disabled = true; setActivePage(null, true); location.assign('/index.html'); });
     var saveAccount = document.getElementById('fx-am-current-save');
     if (saveAccount) saveAccount.addEventListener('click', function () { saveCurrentAccount(saveAccount); });
   }
@@ -144,7 +144,7 @@
     if (!user) { location.assign('/Auth/index.html?next=' + encodeURIComponent('/Account/account-management.html')); return; }
     function continueToLogin() {
       if (otherAccountButton) { otherAccountButton.disabled = true; otherAccountButton.textContent = 'Signing out securely…'; }
-      setActivePage(null);
+      setActivePage(null, true);
       Promise.resolve(FX.prepareForAnotherAccountLogin()).then(function () {
         location.assign('/Auth/index.html?next=' + encodeURIComponent('/Account/account-management.html'));
       }).catch(function (error) {
