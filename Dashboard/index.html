@@ -47,6 +47,7 @@
 <link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
 <link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
 <link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
+<link rel="stylesheet" href="../Css/profile-media-viewer.legacy.css?v=20261220-profile-media-v1">
 </head>
 <body class="user-dashboard">
   <div data-frnxup-shell></div>
@@ -72,16 +73,17 @@
 
       <main class="fx-dashboard-content">
         <section class="fx-profile-hero card fx-welcome-hero" aria-label="Your profile overview">
-          <div class="fx-cover" id="fx-cover">
+          <div class="fx-cover" id="fx-cover" data-fx-profile-media="cover" role="button" tabindex="0" aria-label="Open full cover photo">
             <div class="fx-cover-shade"></div>
             <button class="fx-cover-change" id="fx-change-cover" type="button">📷 <span>Change Cover</span></button>
             <input type="file" id="fx-cover-file" accept="image/*" hidden>
           </div>
           <div class="fx-profile-bar">
             <div class="fx-avatar-holder">
-              <div class="fx-profile-avatar avatar lg" id="dash-avatar">F</div>
+              <div class="fx-profile-avatar avatar lg" id="dash-avatar" data-fx-profile-media="avatar" role="button" tabindex="0" aria-label="Open full profile photo">F</div>
               <button class="fx-avatar-camera" id="fx-change-avatar" type="button" aria-label="Change profile photo" title="Change profile photo">📷</button>
               <input type="file" id="fx-avatar-file" accept="image/*" hidden>
+              <input type="file" id="fx-avatar-secondary-file" accept="image/*" hidden>
             </div>
             <div class="fx-profile-copy">
               <span class="fx-welcome-kicker">WELCOME BACK</span><h1><span id="dash-name">Your profile</span><span class="fx-verified" id="fx-verified" hidden title="Verified account">✓</span></h1>
@@ -227,6 +229,7 @@
   <script src="../js/music-library.legacy.js?v=20261216-dashboard-composer-v1"></script>
   <script src="../js/post-composer-tools.legacy.js?v=20261216-fullscreen-tag-selector-v1"></script>
   <script src="../js/user-dashboard.legacy.js?v=20261220-page-mode-stability-v3"></script>
+  <script src="../js/profile-media-viewer.legacy.js?v=20261220-profile-media-v1"></script>
   <script src="../js/post-actions.legacy.js?v=20261216-fullscreen-post-editor-v1"></script>
 <script src="/js/frnxup-prompts.legacy.js?v=20261209-branded-prompts-v1"></script></body>
 </html>
