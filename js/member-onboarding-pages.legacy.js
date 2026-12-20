@@ -32,7 +32,7 @@
       return Promise.all([
         FX.client.from('frnxup_member_onboarding').select('profile_photo_skipped,profile_photo_completed,welcome_seen,completed_at').eq('user_id', user.id).maybeSingle(),
         FX.client.from('site_settings').select('key,value').in('key', ['member_profile_photo_onboarding_enabled','member_welcome_enabled','member_welcome_message']),
-        FX.client.from('profiles').select('avatar_path,avatar_url').eq('id', user.id).maybeSingle()
+        FX.client.from('profiles').select('avatar_path').eq('id', user.id).maybeSingle()
       ]);
     }).then(function (results) {
       if (!results) return null;
@@ -49,7 +49,7 @@
   function initPhoto() {
     loadContext().then(function (profile) {
       if (!profile) return;
-      var done = row.profile_photo_completed === true || row.profile_photo_skipped === true || !!(profile.avatar_path || profile.avatar_url);
+      var done = row.profile_photo_completed === true || row.profile_photo_skipped === true || !!profile.avatar_path;
       if (done || !settings.member_profile_photo_onboarding_enabled) {
         return complete(!!row.profile_photo_skipped, false, done || !settings.member_profile_photo_onboarding_enabled).then(goWelcome);
       }
