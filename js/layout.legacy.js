@@ -172,7 +172,13 @@ var _this = this;
     // The home feed uses the compact six-destination shortcut row. The dashboard
     // has its own search/action bar, so its legacy header is not injected (this
     // also prevents duplicate hamburger IDs and duplicate menu buttons).
-    var creatorHeaderMode = document.body.dataset.fxCreatorsFeed === '1' || document.body.dataset.fxCreatorAnalytics === '1';
+    // A selected Page identity is a persistent app mode, not a property of the
+    // current URL. Keep Page-mode navigation active on every section until the
+    // member explicitly switches back to their personal account.
+    var savedPageMode = false;
+    try { savedPageMode = !!((window.FX && FX.activePageId && FX.activePageId()) || localStorage.getItem('frnxup_active_page_id')); }
+    catch (_) { }
+    var creatorHeaderMode = document.body.dataset.fxCreatorsFeed === '1' || document.body.dataset.fxCreatorAnalytics === '1' || savedPageMode;
     var homeDestination = creatorHeaderMode ? '/Pages/creators-feed.html' : '/index.html';
     var headerLinks = [
         ['Home', homeDestination, 'home'],
@@ -604,13 +610,23 @@ var _this = this;
             return;
         }
         FX.client.from('frnxup_pages').select('id,name,avatar_path,owner_user_id,status').eq('id', activeId).eq('owner_user_id', FX.user.id).eq('status', 'active').maybeSingle().then(function (result) {
-            if (result.error || !result.data) {
+            if (result.error) {
+                // Keep the selected Page mode during temporary API/network errors.
+                applyMenuMode({ id: activeId, name: 'Your Frnxup Page' }, FX.profile || {});
+                return;
+            }
+            if (!result.data) {
+                // Only a successful lookup proving the Page is unavailable may
+                // clear a stale identity.
                 try { FX.setActivePage(null); } catch (_) {}
                 applyMenuMode(null, FX.profile || {});
                 return;
             }
             applyMenuMode(result.data, FX.profile || {});
-        }).catch(function () { applyMenuMode(null, FX.profile || {}); });
+        }).catch(function () {
+            // A rejected lookup is not evidence that the member switched accounts.
+            applyMenuMode({ id: activeId, name: 'Your Frnxup Page' }, FX.profile || {});
+        });
     }
     function updateSidebarAuthState(isSignedIn) {
         var login = document.getElementById('fx-sidebar-login');
@@ -733,7 +749,7 @@ var _this = this;
         document.head.appendChild(badgeStyle);
     }
     document.addEventListener('DOMContentLoaded', function () { return __awaiter(_this, void 0, void 0, function () {
-        var _5, activeId, activePage, banner, _6;
+        var _5, activeId, activePage, pageLookup, banner, _6;
         var _a;
         return __generator(this, function (_b) {
             switch (_b.label) {
@@ -775,7 +791,10 @@ var _this = this;
                         return [2 /*return*/];
                     return [4 /*yield*/, FX.client.from('frnxup_pages').select('id,name').eq('id', activeId).eq('owner_user_id', FX.user.id).eq('status', 'active').maybeSingle()];
                 case 8:
-                    activePage = (_b.sent()).data;
+                    pageLookup = _b.sent();
+                    // Keep the Page selection on temporary API/network errors.
+                    if (pageLookup.error) return [2 /*return*/];
+                    activePage = pageLookup.data;
                     if (!activePage) {
                         FX.setActivePage(null);
                         return [2 /*return*/];

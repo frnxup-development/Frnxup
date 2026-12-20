@@ -82,7 +82,12 @@
   // The home feed uses the compact six-destination shortcut row. The dashboard
   // has its own search/action bar, so its legacy header is not injected (this
   // also prevents duplicate hamburger IDs and duplicate menu buttons).
-  const creatorHeaderMode = document.body.dataset.fxCreatorsFeed === '1' || document.body.dataset.fxCreatorAnalytics === '1';
+  // A selected Page identity is a persistent app mode, not a property of the
+  // current URL. Keep Page-mode navigation active on every section until the
+  // member explicitly switches back to their personal account.
+  let savedPageMode = false;
+  try { savedPageMode = !!(window.FX?.activePageId?.() || localStorage.getItem('frnxup_active_page_id')); } catch (_) {}
+  const creatorHeaderMode = document.body.dataset.fxCreatorsFeed === '1' || document.body.dataset.fxCreatorAnalytics === '1' || savedPageMode;
   const homeDestination = creatorHeaderMode ? '/Pages/creators-feed.html' : '/index.html';
   const headerLinks = [
     ['Home', homeDestination, 'home'],
@@ -470,7 +475,12 @@
 
       const activeId = FX.activePageId?.();
       if (!FX.user || !activeId || !shell || document.body.dataset.fxCreatorsFeed === '1' || document.body.dataset.fxCreatorAnalytics === '1') return;
-      const { data: activePage } = await FX.client.from('frnxup_pages').select('id,name').eq('id', activeId).eq('owner_user_id', FX.user.id).eq('status', 'active').maybeSingle();
+      const pageLookup = await FX.client.from('frnxup_pages').select('id,name').eq('id', activeId).eq('owner_user_id', FX.user.id).eq('status', 'active').maybeSingle();
+      // A transient PostgREST/network error must never change the selected
+      // identity. Clear it only when the lookup succeeded and confirmed that
+      // this Page is no longer available to the signed-in owner.
+      if (pageLookup.error) return;
+      const activePage = pageLookup.data;
       if (!activePage) { FX.setActivePage(null); return; }
       const banner = document.createElement('div');
       banner.className = 'fx-active-page-banner';
