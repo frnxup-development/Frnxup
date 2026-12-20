@@ -1,4 +1,4 @@
-/* Frnxup secure email-OTP registration v3. ES5-compatible for legacy Edge browsers. */
+/* Frnxup secure Supabase email-link registration. ES5-compatible for legacy Edge browsers. */
 (function () {
   'use strict';
   var form = document.getElementById('signup-form');
@@ -7,9 +7,7 @@
   var byId = function (id) { return document.getElementById(id); };
   var status = byId('signup-msg');
   var submit = byId('signup');
-  var codeStep = byId('signup-email-otp-step');
-  var codeInput = byId('signup-email-code');
-  var verifyButton = byId('signup-verify-email');
+  var confirmationStep = byId('signup-email-link-step');
   var resendButton = byId('signup-resend-email');
   var countrySelect = byId('signup-country-code');
   var stateSelect = byId('signup-state');
@@ -18,7 +16,7 @@
   var locationCatalogue = null;
   var selectedPlace = null;
   var challengeId = null;
-  var registrationTicket = null;
+  var signupEmail = '';
   var busy = false;
   var supabaseClient = null;
   var settings = { member_minimum_age: 10, member_password_min_length: 12, member_terms_current_version: '2026-12-13-v1', member_terms_checksum: 'a0c620bbedb9198715f036e38477a23a4cc93012a183f1d1ab67fbdabefeab66', member_terms_required: true, member_require_phone_on_signup: false };
@@ -77,6 +75,10 @@
   }
   function safeClient() {
     if (supabaseClient) return Promise.resolve(supabaseClient);
+    if (window.FRNXUP_SIGNUP_SUPABASE_CLIENT && window.FRNXUP_SIGNUP_SUPABASE_CLIENT.auth) {
+      supabaseClient = window.FRNXUP_SIGNUP_SUPABASE_CLIENT;
+      return Promise.resolve(supabaseClient);
+    }
     return new Promise(function (resolve, reject) {
       var started = Date.now();
       var timer = window.setInterval(function () {
@@ -85,7 +87,7 @@
           window.clearInterval(timer);
           try {
             supabaseClient = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, {
-              auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+              auth: { flowType: 'implicit', persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
             });
             resolve(supabaseClient);
           } catch (e) { reject(e); }
@@ -289,7 +291,7 @@
   function setLocked(locked) {
     var nodes = form.querySelectorAll('input,select,textarea,button');
     Array.prototype.forEach.call(nodes, function (node) {
-      if (node === verifyButton || node === resendButton || node === submit || node === codeInput) return;
+      if (node === resendButton || node === submit) return;
       if (node.id === 'remember-device' || node.id === 'signup-retry') return;
       if (node.type === 'hidden') return;
       node.disabled = !!locked;
@@ -318,13 +320,62 @@
   }
   function startSignup(client, data) {
     var body = {};
-    Object.keys(data).forEach(function (key) { if (key !== 'password' && key !== 'confirm_password') body[key] = data[key]; });
+    Object.keys(data).forEach(function (key) {
+      if (key !== 'password' && key !== 'confirm_password') body[key] = data[key];
+    });
     return invoke(client, 'signup-email-start', body);
   }
-  function sendCode() {
+  function emailRedirectUrl() {
+    return window.location.origin + '/Auth/confirmed.html';
+  }
+  function makeSignupMetadata(data, id) {
+    return {
+      username: data.username,
+      display_name: data.username,
+      first_name: data.first_name,
+      surname: data.surname,
+      other_name: data.other_name || '',
+      birth_date: data.birth_date,
+      country_code: data.country_code,
+      country_name: data.country_name,
+      state: data.state,
+      local_government_area: data.local_government_area,
+      town: data.town,
+      street: data.street || '',
+      address_formatted: data.address_formatted || [data.street, data.town, data.local_government_area, data.state, data.country_name].filter(Boolean).join(', '),
+      location_provider: 'frnxup-static-v1',
+      location_place_id: data.location_place_id,
+      state_code: data.state_code,
+      local_government_code: data.local_government_code,
+      town_code: data.town_code,
+      location_lat: '',
+      location_lon: '',
+      location_verified: true,
+      contact_phone: data.phone_e164 || '',
+      terms_accepted: true,
+      terms_version: data.terms_version,
+      terms_checksum: data.terms_checksum,
+      terms_accepted_at: new Date().toISOString(),
+      frnxup_signup_flow: 'member_signup_v2',
+      frnxup_email_verification_method: 'supabase_email_link',
+      registration_challenge_id: id
+    };
+  }
+  function showConfirmationSent(email) {
+    signupEmail = email;
+    if (byId('signup-confirmation-email')) byId('signup-confirmation-email').textContent = email;
+    if (confirmationStep) confirmationStep.hidden = false;
+    setLocked(true);
+    setButton(submit, false, 'Confirmation email sent');
+    setButton(resendButton, true, 'Resend confirmation link');
+    message('A confirmation link has been sent to ' + email + '. Open the email and tap Confirm email. Your account cannot sign in until the address is confirmed.', 'success');
+  }
+  function sendConfirmation() {
     if (busy) return;
     var data;
-    busy = true; setButton(submit, false, 'Sending verification code…'); message('Checking your details and sending a secure email code…', 'info');
+    busy = true;
+    setButton(submit, false, 'Preparing email confirmation…');
+    message('Checking your registration details…', 'info');
     safeClient().then(loadSettings).then(function (loaded) {
       settings = loaded;
       if (!locationCatalogue) return loadLocationCatalogue().then(function () { return settings; });
@@ -333,61 +384,74 @@
       data = validate();
       data.terms_version = String(settings.member_terms_current_version || '2026-12-13-v1');
       data.terms_checksum = String(settings.member_terms_checksum || 'a0c620bbedb9198715f036e38477a23a4cc93012a183f1d1ab67fbdabefeab66').toLowerCase();
-      data.password = byId('new-password').value; data.confirm_password = byId('confirm-new-password').value;
+      data.password = byId('new-password').value;
+      data.confirm_password = byId('confirm-new-password').value;
       return startSignup(supabaseClient, data);
-    }).then(function (result) {
-      challengeId = result.challenge_id;
-      if (!challengeId) throw new Error('Frnxup did not return an email verification request. Please try again.');
-      byId('signup-otp-email').textContent = data.email;
-      codeStep.hidden = false;
-      setLocked(true);
-      setButton(submit, false, 'Verification code sent');
-      setButton(verifyButton, true, 'Verify email and create account');
-      setButton(resendButton, true, 'Resend code');
-      message('A verification code was sent to ' + data.email + '. Your Frnxup account does not exist until the code is verified and the password passes security checks.', 'success');
-      if (codeInput) codeInput.focus();
-    }).catch(function (e) { message(e.message || 'Could not start email verification.', 'error'); setButton(submit, true, 'Send verification code'); }).then(function () { busy = false; });
-  }
-  function verifyAndCreate() {
-    if (busy) return;
-    var code = field('signup-email-code');
-    if (!/^\d{6}$/.test(code)) { message('Enter the six-digit code sent to your email.', 'error'); if (codeInput) codeInput.focus(); return; }
-    busy = true; setButton(verifyButton, false, 'Verifying…'); message('Verifying your email code…', 'info');
-    invoke(supabaseClient, 'signup-email-verify', { challenge_id: challengeId, email_code: code }).then(function (verified) {
-      registrationTicket = verified.registration_ticket;
-      if (!registrationTicket) throw new Error('Email verification did not return a secure registration ticket.');
-      setButton(verifyButton, false, 'Creating account…');
-      return invoke(supabaseClient, 'signup-email-complete', {
-        registration_ticket: registrationTicket,
-        password: byId('new-password').value,
-        confirm_password: byId('confirm-new-password').value
+    }).then(function (challenge) {
+      challengeId = challenge.challenge_id;
+      if (!challengeId) throw new Error('Frnxup could not validate your registration request. Please try again.');
+      message('Your details are validated. Creating your secure account and requesting the confirmation email…', 'info');
+      return supabaseClient.auth.signUp({
+        email: data.email,
+        password: data.password,
+        options: {
+          data: makeSignupMetadata(data, challengeId),
+          emailRedirectTo: emailRedirectUrl()
+        }
       });
     }).then(function (result) {
-      if (!result.ok) throw new Error(result.error || 'Frnxup could not complete your registration.');
+      if (result.error) throw result.error;
+      if (!result.data || !result.data.user) throw new Error('Supabase did not return an account registration result. Please try again.');
+      if (result.data.session) {
+        message('Supabase created a signed-in session instead of requiring email confirmation. Enable Confirm email in Supabase Authentication settings, then retry with a new email address.', 'error');
+        setButton(submit, true, 'Try registration again');
+        return;
+      }
       try { if (window.sessionStorage) window.sessionStorage.removeItem(WIZARD_DRAFT_KEY); } catch (clearDraftError) {}
-      message('Your email is verified and your Frnxup account has been created. Sign in to add an optional profile picture and see your welcome greeting.', 'success');
-      setButton(verifyButton, false, 'Account created');
-      var link = document.createElement('a'); link.href = '/Auth/index.html?registered=1'; link.className = 'button primary full'; link.textContent = 'Continue to sign in';
-      codeStep.appendChild(link);
-      var all = form.querySelectorAll('input,select,textarea,button'); Array.prototype.forEach.call(all, function (node) { node.disabled = true; });
-    }).catch(function (e) { message(e.message || 'Email verification or account creation failed. Your account was not created unless Frnxup confirms success.', 'error'); setButton(verifyButton, true, 'Verify email and create account'); }).then(function () { busy = false; });
+      showConfirmationSent(data.email);
+    }).catch(function (e) {
+      challengeId = null;
+      message(e.message || 'Could not start email-link verification. Please try again.', 'error');
+      setButton(submit, true, 'Send confirmation link');
+    }).then(function () { busy = false; });
+  }
+  function resendConfirmation() {
+    if (busy || !signupEmail) return;
+    busy = true;
+    setButton(resendButton, false, 'Sending…');
+    safeClient().then(function (client) {
+      return client.auth.resend({
+        type: 'signup',
+        email: signupEmail,
+        options: { emailRedirectTo: emailRedirectUrl() }
+      });
+    }).then(function (result) {
+      if (result.error) throw result.error;
+      message('A new confirmation link has been requested for ' + signupEmail + '. Check your inbox and spam folder.', 'success');
+    }).catch(function (e) {
+      message(e.message || 'Could not resend the confirmation link. Please try again shortly.', 'error');
+    }).then(function () {
+      setButton(resendButton, true, 'Resend confirmation link');
+      busy = false;
+    });
   }
   if (form) form.addEventListener('submit', function (event) {
     event.preventDefault();
     if (event.stopImmediatePropagation) event.stopImmediatePropagation();
     else event.stopPropagation();
-    if (challengeId) { message('Use the verification code below or request a new code.', 'info'); return; }
-    sendCode();
+    if (signupEmail) {
+      message('Check your inbox for the confirmation link. Use Resend confirmation link if it has not arrived.', 'info');
+      return;
+    }
+    sendConfirmation();
   }, true);
-  if (verifyButton) verifyButton.addEventListener('click', verifyAndCreate);
-  if (resendButton) resendButton.addEventListener('click', function () {
-    if (busy) return;
-    // A fresh challenge invalidates the previous code. The form data stays in the browser only.
-    setLocked(false); codeStep.hidden = true; challengeId = null; sendCode();
-  });
+  if (resendButton) resendButton.addEventListener('click', resendConfirmation);
   var pass = byId('new-password');
   if (pass) pass.addEventListener('input', function () { passwordStrength(pass.value); });
-  safeClient().then(loadSettings).then(function () { return locationCatalogue ? locationCatalogue : loadLocationCatalogue(); }).then(function () { message('Complete your details, choose your country and location from Frnxup’s built-in dropdowns, accept the Terms, then verify your email. Street details are optional.', 'info'); }).catch(function (e) {
+  safeClient().then(loadSettings).then(function () { return locationCatalogue ? locationCatalogue : loadLocationCatalogue(); }).then(function () {
+    message('Complete your details, choose your country and location from Frnxup’s built-in dropdowns, accept the Terms, then confirm your email using the link we send. Street details are optional.', 'info');
+    setButton(submit, true, 'Send confirmation link');
+  }).catch(function (e) {
     message(e.message || 'Registration settings could not be loaded. Check your connection and retry.', 'error');
   });
 })();
