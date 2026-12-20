@@ -1,0 +1,82 @@
+/* Large, clickable Frnxup profile media and full-screen media viewer. */
+.fx-profile-photo-open{overflow:hidden}
+.user-dashboard .fx-cover{height:238px;min-height:238px;cursor:zoom-in;transition:filter .18s ease}
+.user-dashboard .fx-cover:hover{filter:brightness(.96)}
+.user-dashboard .fx-profile-avatar{width:144px!important;height:144px!important;cursor:zoom-in;transform-style:preserve-3d;animation:fx-profile-coin 7.6s ease-in-out infinite}
+.user-dashboard .fx-avatar-secondary{display:block;width:126px!important;height:126px!important;margin:0 0 0 -10px;border:5px solid #fff;box-shadow:0 4px 18px #301a4024;cursor:zoom-in;transform-style:preserve-3d;animation:fx-profile-coin 7.6s ease-in-out infinite;animation-delay:1.1s}
+.user-dashboard .fx-avatar-secondary[hidden]{display:none!important}
+.user-dashboard .fx-avatar-secondary img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.user-dashboard .fx-avatar-holder{display:flex;align-items:flex-end;gap:0;min-width:144px;position:relative}
+.user-dashboard .fx-profile-presence{position:absolute;z-index:8;left:126px;bottom:8px;width:17px;height:17px;border:3px solid #fff;border-radius:50%;box-shadow:0 2px 8px #180c2433}
+.user-dashboard .fx-profile-presence.is-online,.fx-online-dot.is-online{background:#4d176d}
+.user-dashboard .fx-profile-presence.is-offline,.fx-online-dot.is-offline{background:#92909a}
+.user-dashboard .fx-avatar-camera{left:108px!important;right:auto!important;bottom:4px!important}
+.user-dashboard .fx-add-second-avatar{position:absolute;z-index:7;right:-5px;top:-9px;width:30px;height:30px;border:2px solid #fff;border-radius:50%;background:#4d176d;color:#fff;font-size:21px;line-height:24px;box-shadow:0 3px 10px #25143233;cursor:pointer}
+.user-dashboard .fx-add-second-avatar:disabled{opacity:.65}
+.user-dashboard .fx-cover-change{z-index:2}
+.user-dashboard .fx-cover-shade{pointer-events:none}
+.fx-public-cover{height:clamp(205px,34vw,290px)!important;cursor:zoom-in;background-position:center!important;background-size:cover!important}
+.fx-public-avatar-pair{display:flex;align-items:flex-end;gap:9px;margin-top:-62px;margin-bottom:10px;position:relative;width:max-content;max-width:100%}
+#profile-avatar{display:block;flex:none;cursor:zoom-in;transform-style:preserve-3d;animation:fx-profile-coin 7.6s ease-in-out infinite}
+#fx-secondary-profile-avatar.fx-public-avatar-secondary{display:block;flex:none;width:120px;height:120px;margin-bottom:2px;border:5px solid var(--surface);box-shadow:0 4px 18px #2414322b;cursor:zoom-in;transform-style:preserve-3d;animation:fx-profile-coin 7.6s ease-in-out infinite;animation-delay:1.1s}
+#fx-secondary-profile-avatar img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.fx-public-avatar-pair .fx-profile-presence{position:absolute;z-index:3;left:126px;bottom:12px;width:18px;height:18px;border:3px solid var(--surface);border-radius:50%;box-shadow:0 2px 8px #180c2433}
+.fx-profile-presence[hidden],.fx-online-dot[hidden]{display:none!important}
+@keyframes fx-profile-coin{0%,22%{transform:perspective(700px) rotateY(0deg)}37%,52%{transform:perspective(700px) rotateY(180deg)}72%,100%{transform:perspective(700px) rotateY(360deg)}}
+.fx-profile-photo-viewer{display:none;position:fixed;z-index:2147483000;inset:0;overflow:auto;background:rgba(9,5,14,.97);color:#fff;padding:clamp(8px,2vw,24px);box-sizing:border-box}
+.fx-profile-photo-viewer.is-open{display:flex;justify-content:center;align-items:flex-start}
+.fx-profile-photo-dialog{width:min(1120px,100%);min-height:calc(100vh - 16px);display:flex;flex-direction:column;background:#150d1d;border:1px solid rgba(255,255,255,.12);border-radius:18px;overflow:hidden;box-shadow:0 20px 80px rgba(0,0,0,.5)}
+.fx-profile-photo-header{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:13px 17px;border-bottom:1px solid rgba(255,255,255,.12)}
+.fx-profile-photo-header strong,.fx-profile-photo-header small{display:block}
+.fx-profile-photo-header strong{font-size:15px;font-weight:800}
+.fx-profile-photo-header small{margin-top:3px;color:#c6b3d4;font-size:12px}
+.fx-profile-photo-header button{width:38px;height:38px;border:0;border-radius:50%;background:#362342;color:#fff;font-size:29px;line-height:1;cursor:pointer}
+.fx-profile-photo-stage{min-height:210px;flex:1;display:flex;align-items:center;justify-content:center;position:relative;padding:10px;background:#09060d}
+.fx-profile-photo-stage img{display:block;max-width:100%;max-height:68vh;width:auto;height:auto;object-fit:contain}
+.fx-photo-stage-label{position:absolute;left:14px;bottom:12px;padding:5px 9px;border-radius:20px;background:rgba(20,10,28,.7);color:#eadcf4;font-size:11px}
+.fx-profile-photo-actions{display:flex;align-items:center;justify-content:space-around;gap:8px;padding:10px 13px;border-bottom:1px solid rgba(255,255,255,.1)}
+.fx-profile-photo-actions button{border:0;background:transparent;color:#e9d9f4;padding:9px 10px;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer}
+.fx-profile-photo-actions button span{margin-left:4px;font-size:12px}
+.fx-profile-photo-actions button b{font-size:11px;margin-left:4px;color:#c1a5d7}
+.fx-profile-photo-actions button.is-liked{background:#422456;color:#ddaaff}
+.fx-profile-photo-actions button:disabled{opacity:.4;cursor:not-allowed}
+.fx-profile-photo-comments{padding:12px 16px 16px;max-height:240px;overflow:auto}
+.fx-photo-comments-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px}
+.fx-photo-comments-head strong{font-size:13px}
+.fx-photo-comments-head small,.fx-photo-comment small{color:#b39dbf;font-size:11px}
+.fx-photo-comment-list{display:grid;gap:8px;max-height:145px;overflow:auto}
+.fx-photo-comment{border-radius:11px;padding:9px 11px;background:#24162f}
+.fx-photo-comment b{font-size:12px;color:#f4eafb}
+.fx-photo-comment p{font-size:13px;line-height:1.45;margin:3px 0 4px;white-space:pre-wrap;overflow-wrap:anywhere}
+.fx-photo-comment-empty{color:#b9a7c5;font-size:12px;padding:6px 0}
+.fx-photo-comment-form{display:flex;gap:8px;margin-top:10px}
+.fx-photo-comment-form input{flex:1;min-width:0;border:1px solid #513666;border-radius:24px;padding:11px 14px;background:#21152b;color:#fff;outline:none}
+.fx-photo-comment-form input:focus{border-color:#aa7bd1}
+.fx-photo-comment-form button{border:0;border-radius:22px;background:#6d3592;color:#fff;padding:0 18px;font-weight:800}
+.fx-photo-comment-form button:disabled{opacity:.5}
+.fx-photo-comment-note{min-height:15px;color:#c8a8e3;font-size:11px;margin:7px 2px 0}
+.dark #public-profile{background:var(--surface);color:var(--text)}
+.dark .fx-public-avatar-pair #profile-avatar,.dark #fx-secondary-profile-avatar.fx-public-avatar-secondary{border-color:var(--surface)}
+@media(max-width:700px){
+ .user-dashboard .fx-cover{height:208px;min-height:208px}
+ .user-dashboard .fx-profile-bar{align-items:flex-start}
+ .user-dashboard .fx-avatar-holder{margin-top:-48px;min-width:112px;align-items:flex-end}
+ .user-dashboard .fx-profile-avatar{width:112px!important;height:112px!important;border-width:4px}
+ .user-dashboard .fx-avatar-secondary{width:96px!important;height:96px!important;margin-left:-9px;border-width:4px}
+ .user-dashboard .fx-profile-presence{left:96px;bottom:6px;width:15px;height:15px}
+ .user-dashboard .fx-avatar-camera{left:78px!important;bottom:3px!important}
+ .user-dashboard .fx-add-second-avatar{right:-5px;top:-7px;width:27px;height:27px}
+ .fx-public-cover{height:220px!important}
+ .fx-public-avatar-pair{gap:6px;margin-top:-54px}
+ #profile-avatar{width:118px!important;height:118px!important}
+ #fx-secondary-profile-avatar.fx-public-avatar-secondary{width:100px;height:100px}
+ .fx-public-avatar-pair .fx-profile-presence{left:105px;bottom:9px}
+ .fx-profile-photo-viewer{padding:0}
+ .fx-profile-photo-dialog{min-height:100vh;border-radius:0;width:100%}
+ .fx-profile-photo-stage img{max-height:58vh}
+ .fx-profile-photo-comments{max-height:34vh}
+ .fx-profile-photo-actions{gap:2px;padding:8px 4px}
+ .fx-profile-photo-actions button{padding:8px 4px;font-size:13px}
+ .fx-profile-photo-actions button span{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){.user-dashboard .fx-profile-avatar,.user-dashboard .fx-avatar-secondary,#profile-avatar,#fx-secondary-profile-avatar.fx-public-avatar-secondary{animation:none}}
