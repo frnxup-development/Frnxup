@@ -81,7 +81,6 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     return to.concat(ar || Array.prototype.slice.call(from));
 };
-var _this = this;
 (function () {
     var _a;
     var $ = FX.qs;
@@ -93,13 +92,8 @@ var _this = this;
         var detail = mutual ? "".concat(mutual, " communal ").concat(mutual === 1 ? 'friend' : 'friends') : shared ? "".concat(shared, " shared ").concat(shared === 1 ? 'interest' : 'interests') : 'Suggested for you';
         var initials = (name.trim().slice(0, 2) || 'F').toUpperCase();
         var profileUrl = "/Dashboard/profile.html?id=".concat(encodeURIComponent(profile.id));
-        // Keep a hidden square fallback beside the image; never stack initials over a real photo.
-        var photoMarkup = photoUrl
-            ? "<span class=\"fx-home-suggestion-fallback\" hidden>".concat(FX.esc(initials), "</span><img src=\"").concat(FX.esc(photoUrl), "\" alt=\"").concat(FX.esc(name), " profile picture\" loading=\"lazy\" decoding=\"async\" onerror=\"this.previousElementSibling.hidden=false;this.remove()\">")
-            : "<span class=\"fx-home-suggestion-fallback\">".concat(FX.esc(initials), "</span>");
-        return "<article class=\"fx-home-suggestion-card\"><a class=\"fx-home-suggestion-photo\" href=\"".concat(profileUrl, "\" aria-label=\"View ").concat(FX.esc(name), "’s profile\">").concat(photoMarkup, "</a><div class=\"fx-home-suggestion-content\"><a class=\"fx-home-suggestion-name\" href=\"").concat(profileUrl, "\">").concat(FX.esc(name), "</a><small class=\"fx-home-suggestion-username\">@").concat(FX.esc(profile.username || 'member'), "</small><small class=\"fx-home-suggestion-detail\">").concat(FX.esc(detail), "</small><button class=\"button primary fx-home-suggestion-add\" type=\"button\" data-home-add-friend=\"").concat(FX.esc(profile.id), "\">＋ Add friend</button></div></article>");
+        return "<article class=\"fx-home-suggestion-card\"><a class=\"fx-home-suggestion-photo\" href=\"".concat(profileUrl, "\" aria-label=\"View ").concat(FX.esc(name), "\u2019s profile\"><span class=\"fx-home-suggestion-fallback\">").concat(FX.esc(initials), "</span>").concat(photoUrl ? "<img src=\"".concat(FX.esc(photoUrl), "\" alt=\"").concat(FX.esc(name), " profile picture\" loading=\"lazy\" decoding=\"async\" onerror=\"this.remove()\">") : '', "</a><div class=\"fx-home-suggestion-content\"><a class=\"fx-home-suggestion-name\" href=\"").concat(profileUrl, "\">").concat(FX.esc(name), "</a><small class=\"fx-home-suggestion-username\">@").concat(FX.esc(profile.username || 'member'), "</small><small class=\"fx-home-suggestion-detail\">").concat(FX.esc(detail), "</small><button class=\"button primary fx-home-suggestion-add\" type=\"button\" data-home-add-friend=\"").concat(FX.esc(profile.id), "\">\uFF0B Add friend</button></div></article>");
     }
-
     function loadSuggestions() {
         return __awaiter(this, void 0, void 0, function () {
             var host, _a, data, error, ids, _b, profiles, profileError, avatarPaths, cards;
@@ -238,7 +232,7 @@ var _this = this;
     }
     function loadStatuses() {
         return __awaiter(this, void 0, void 0, function () {
-            var host, _a, data, error, groups, cards, groups_1, groups_1_1, _b, userId, rows, latest, media, _c, name_1, avatar, _d, background, e_1_1;
+            var host, _a, data, error, groups, cards, groups_1, groups_1_1, _b, userId, rows, latest, media, _c, name, avatar, _d, background, e_1_1;
             var e_1, _e;
             var _this = this;
             var _f, _g, _h;
@@ -258,7 +252,7 @@ var _this = this;
                         }
                         if (!host.querySelector('.fx-story-row'))
                             FXStates.loading(host, { title: 'Loading stories and status', message: 'Checking for new updates from your community.' });
-                        return [4 /*yield*/, FX.client.from('statuses').select('id,user_id,text,media_path,media_type,background_color,background_photo,music_track_id,created_at,expires_at,profiles!statuses_user_id_fkey(username,display_name,avatar_path)').gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(60)];
+                        return [4 /*yield*/, FX.client.from('statuses').select('id,user_id,text,media_path,media_type,created_at,expires_at,profiles!statuses_user_id_fkey(username,display_name,avatar_path)').gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(60)];
                     case 1:
                         _a = _j.sent(), data = _a.data, error = _a.error;
                         if (error) {
@@ -288,7 +282,7 @@ var _this = this;
                         _j.label = 6;
                     case 6:
                         media = _c;
-                        name_1 = ((_f = latest.profiles) === null || _f === void 0 ? void 0 : _f.display_name) || ((_g = latest.profiles) === null || _g === void 0 ? void 0 : _g.username) || 'Frnxup member';
+                        name = ((_f = latest.profiles) === null || _f === void 0 ? void 0 : _f.display_name) || ((_g = latest.profiles) === null || _g === void 0 ? void 0 : _g.username) || 'Frnxup member';
                         if (!((_h = latest.profiles) === null || _h === void 0 ? void 0 : _h.avatar_path)) return [3 /*break*/, 8];
                         return [4 /*yield*/, FX.mediaUrl(latest.profiles.avatar_path)];
                     case 7:
@@ -299,8 +293,8 @@ var _this = this;
                         _j.label = 9;
                     case 9:
                         avatar = _d;
-                        background = media && latest.media_type === 'image' ? " style=\"background-image:linear-gradient(0deg,#170F20CC,transparent 65%),url('".concat(FX.esc(media), "')\"") : !media && latest.background_color ? " style=\"background:".concat(FX.esc(latest.background_color), "\"") : '';
-                        cards.push("<button type=\"button\" class=\"fx-story-card\" data-story-user=\"".concat(FX.esc(userId), "\"").concat(background, ">").concat(latest.media_type === 'video' && media ? '<span class="fx-story-play">▶</span>' : '', "<span class=\"fx-story-count\">").concat(rows.length, "</span>").concat(avatar ? "<img class=\"fx-story-avatar\" src=\"".concat(FX.esc(avatar), "\" alt=\"\">") : "<span class=\"fx-story-avatar fx-story-initial\">".concat(FX.esc(name_1.slice(0, 1).toUpperCase()), "</span>"), "<span class=\"fx-story-name\">").concat(FX.esc(name_1), "</span></button>"));
+                        background = media && latest.media_type === 'image' ? " style=\"background-image:linear-gradient(0deg,#170F20CC,transparent 65%),url('".concat(FX.esc(media), "')\"") : '';
+                        cards.push("<button type=\"button\" class=\"fx-story-card\" data-story-user=\"".concat(FX.esc(userId), "\"").concat(background, ">").concat(latest.media_type === 'video' && media ? '<span class="fx-story-play">▶</span>' : '', "<span class=\"fx-story-count\">").concat(rows.length, "</span>").concat(avatar ? "<img class=\"fx-story-avatar\" src=\"".concat(FX.esc(avatar), "\" alt=\"\">") : "<span class=\"fx-story-avatar fx-story-initial\">".concat(FX.esc(name.slice(0, 1).toUpperCase()), "</span>"), "<span class=\"fx-story-name\">").concat(FX.esc(name), "</span></button>"));
                         _j.label = 10;
                     case 10:
                         groups_1_1 = groups_1.next();
@@ -321,8 +315,7 @@ var _this = this;
                         FXStates.loaded(host);
                         host.onclick = function (event) {
                             if (event.target.closest('[data-add-status]')) {
-                                if (window.FXStoryCreator) window.FXStoryCreator.openPersonal();
-                                else $('#status-modal').classList.add('open');
+                                $('#status-modal').classList.add('open');
                                 return;
                             }
                             var card = event.target.closest('[data-story-user]');
@@ -330,42 +323,47 @@ var _this = this;
                                 return;
                             var rows = groups.get(card.dataset.storyUser) || [];
                             var index = 0;
-                            var show = function () {
-                                var row = rows[index];
-                                var mediaPromise = row.media_path ? FX.mediaUrl(row.media_path) : Promise.resolve('');
-                                var trackPromise = row.music_track_id
-                                    ? FX.client.from('music_tracks').select('id,title,artist').eq('id', row.music_track_id).maybeSingle().then(function (result) { return result.error ? null : result.data; }).catch(function () { return null; })
-                                    : Promise.resolve(null);
-                                Promise.all([mediaPromise, trackPromise]).then(function (parts) {
-                                    var url = parts[0] || '';
-                                    var track = parts[1];
-                                    var modal = document.querySelector('.fx-story-viewer');
-                                    if (!modal) {
-                                        modal = document.createElement('div');
-                                        modal.className = 'fx-story-viewer';
-                                        document.body.append(modal);
+                            var show = function () { return __awaiter(_this, void 0, void 0, function () {
+                                var row, url, _a, modal, owner;
+                                var _b, _c, _d;
+                                return __generator(this, function (_e) {
+                                    switch (_e.label) {
+                                        case 0:
+                                            row = rows[index];
+                                            if (!row.media_path) return [3 /*break*/, 2];
+                                            return [4 /*yield*/, FX.mediaUrl(row.media_path)];
+                                        case 1:
+                                            _a = _e.sent();
+                                            return [3 /*break*/, 3];
+                                        case 2:
+                                            _a = '';
+                                            _e.label = 3;
+                                        case 3:
+                                            url = _a;
+                                            modal = document.querySelector('.fx-story-viewer');
+                                            if (!modal) {
+                                                modal = document.createElement('div');
+                                                modal.className = 'fx-story-viewer';
+                                                document.body.append(modal);
+                                            }
+                                            owner = ((_b = row.profiles) === null || _b === void 0 ? void 0 : _b.display_name) || ((_c = row.profiles) === null || _c === void 0 ? void 0 : _c.username) || 'Frnxup member';
+                                            modal.innerHTML = "<section class=\"fx-story-panel\"><header><b>".concat(FX.esc(owner), "</b><small>").concat(FX.esc(FX.relative(row.created_at)), "</small><button class=\"fx-story-close\" type=\"button\">\u00D7</button></header><div class=\"fx-story-content\">").concat(row.text ? "<p>".concat(FX.esc(row.text), "</p>") : '').concat(url ? (row.media_type === 'video' ? "<video src=\"".concat(FX.esc(url), "\" controls autoplay playsinline></video>") : "<img src=\"".concat(FX.esc(url), "\" alt=\"Status photo\">")) : '', "</div><footer><span>").concat(index + 1, " / ").concat(rows.length, "</span>").concat(url ? '<button type="button" class="fx-story-save">↓ Save to device</button>' : '', "<button type=\"button\" class=\"fx-story-prev\" ").concat(index === 0 ? 'disabled' : '', ">Previous</button><button type=\"button\" class=\"fx-story-next\" ").concat(index >= rows.length - 1 ? 'disabled' : '', ">Next</button></footer><small class=\"fx-story-expiry\">Expires ").concat(FX.time(row.expires_at), "</small></section>");
+                                            modal.classList.add('open');
+                                            modal.querySelector('.fx-story-close').onclick = function () { return modal.classList.remove('open'); };
+                                            modal.querySelector('.fx-story-prev').onclick = function () { if (index > 0) {
+                                                index--;
+                                                show();
+                                            } };
+                                            modal.querySelector('.fx-story-next').onclick = function () { if (index < rows.length - 1) {
+                                                index++;
+                                                show();
+                                            } };
+                                            (_d = modal.querySelector('.fx-story-save')) === null || _d === void 0 ? void 0 : _d.addEventListener('click', function () { var _a, _b; return (_a = window.FXMediaTools) === null || _a === void 0 ? void 0 : _a.save(url, "frnxup-status-".concat(row.id, ".").concat((((_b = row.media_path) === null || _b === void 0 ? void 0 : _b.split('.').pop()) || (row.media_type === 'video' ? 'mp4' : 'jpg')).toLowerCase())); });
+                                            return [2 /*return*/];
                                     }
-                                    var owner = (row.profiles && (row.profiles.display_name || row.profiles.username)) || 'Frnxup member';
-                                    var textHtml = row.text ? '<p>' + FX.esc(row.text) + '</p>' : '';
-                                    var mediaHtml = url ? '<div class="fx-story-viewer-media">' + (row.media_type === 'video'
-                                        ? '<video src="' + FX.esc(url) + '" controls autoplay playsinline></video>'
-                                        : '<img src="' + FX.esc(url) + '" alt="Status photo">') + (row.text ? '<div class="fx-story-media-caption">' + FX.esc(row.text) + '</div>' : '') + '</div>' : '';
-                                    var musicHtml = track ? '<div class="fx-story-attached-music"><button type="button" data-fx-track-play="' + FX.esc(track.id) + '" aria-label="Play story music" aria-pressed="false">♫</button><span><b>' + FX.esc(track.title || 'Frnxup Music') + '</b><br><small>' + FX.esc(track.artist || 'Frnxup Music Library') + '</small></span></div>' : '';
-                                    var contentStyle = (!url && row.background_color) ? ' style="background:' + FX.esc(row.background_color) + ';background-position:center;background-size:cover"' : '';
-                                    modal.innerHTML = '<section class="fx-story-panel"><header><b>' + FX.esc(owner) + '</b><small>' + FX.esc(FX.relative(row.created_at)) + '</small><button class="fx-story-close" type="button">×</button></header><div class="fx-story-content"' + contentStyle + '>' + (url ? mediaHtml : textHtml) + musicHtml + '</div><footer><span>' + (index + 1) + ' / ' + rows.length + '</span>' + (url ? '<button type="button" class="fx-story-save">↓ Save to device</button>' : '') + '<button type="button" class="fx-story-prev" ' + (index === 0 ? 'disabled' : '') + '>Previous</button><button type="button" class="fx-story-next" ' + (index >= rows.length - 1 ? 'disabled' : '') + '>Next</button></footer><small class="fx-story-expiry">Expires ' + FX.time(row.expires_at) + '</small></section>';
-                                    modal.classList.add('open');
-                                    modal.querySelector('.fx-story-close').onclick = function () { modal.classList.remove('open'); };
-                                    modal.querySelector('.fx-story-prev').onclick = function () { if (index > 0) { index--; show(); } };
-                                    modal.querySelector('.fx-story-next').onclick = function () { if (index < rows.length - 1) { index++; show(); } };
-                                    var saveButton = modal.querySelector('.fx-story-save');
-                                    if (saveButton) saveButton.addEventListener('click', function () {
-                                        var ext = (row.media_path && row.media_path.split('.').pop()) || (row.media_type === 'video' ? 'mp4' : 'jpg');
-                                        if (window.FXMediaTools) FXMediaTools.save(url, 'frnxup-status-' + row.id + '.' + String(ext).toLowerCase());
-                                    });
-                                }).catch(function () { if (window.FX && FX.toast) FX.toast('This story could not be loaded. Please try again.'); });
-                            };
+                                });
+                            }); };
                             show();
-
                         };
                         return [2 /*return*/];
                 }
@@ -575,10 +573,11 @@ var _this = this;
                                 pending.push(path);
                         });
                         store = function (path, url) {
+                            var _a;
                             if (!path || !url)
                                 return;
                             resolved.set(path, url);
-                            if (FX.trackMediaUrl) FX.trackMediaUrl(path, url);
+                            (_a = FX.trackMediaUrl) === null || _a === void 0 ? void 0 : _a.call(FX, path, url);
                             feedMediaUrlCache.set(path, { url: url, expiresAt: Date.now() + 50 * 60 * 1000 });
                         };
                         _loop_1 = function (start) {
@@ -733,7 +732,7 @@ var _this = this;
                         roomIds = __spreadArray([], __read(new Set((membershipResult.data || []).map(function (row) { return row.room_id; }).filter(Boolean))), false);
                         if (!roomIds.length)
                             return [2 /*return*/, []];
-                        return [4 /*yield*/, FX.client.from('room_messages').select('id,room_id,user_id,body,status,live_feed_status,created_at').in('room_id', roomIds).eq('status', 'published').eq('live_feed_status', 'approved').order('created_at', { ascending: false }).limit(40)];
+                        return [4 /*yield*/, FX.client.from('room_messages').select('id,room_id,user_id,body,status,created_at').in('room_id', roomIds).eq('status', 'published').order('created_at', { ascending: false }).limit(40)];
                     case 3:
                         messageResult = _c.sent();
                         if (messageResult.error) {
@@ -859,12 +858,12 @@ var _this = this;
     }
     function loadFeed() {
         return __awaiter(this, void 0, void 0, function () {
-            var host, roomFeedCards, q, _a, fs, friendshipError, ids_1, _b, postRows, error, data, ids, authorIds, _c, authorPagesData, authorPagesError, authorPages, pageById, pageByOwner, memberFollowIds, pageFollowIds, followingMembers, followingPages, result, result, ids2, repostIds, repostAuthors, originals, _d, mediaRowsResult, pollResult, voteResult, commentsResult, actionCounts, mediaByPost, _loop_2, data_1, data_1_1, post, allMedia, pathsToSign, signedUrlMap, authorAvatars, pageAvatars, pageAvatarMap, urlMap, polls, votes, commentCounts, resultRows, _e, r, pollResultsError, pollMap, renderedPostCards, mergedFeedCards;
-            var e_2, _f;
+            var host, roomFeedCards, q, _a, fs, friendshipError, ids_1, _b, postRows, error, data, ids, authorIds, _c, profilesResult, reactionsResult, postMetaResult, profileById, reactionsByPost, postMetaById, _d, authorPagesData, authorPagesError, authorPages, pageById, pageByOwner, memberFollowIds, pageFollowIds, followingMembers, followingPages, result, result, ids2, repostIds, repostAuthors, originals, _e, mediaRowsResult, pollResult, voteResult, commentsResult, actionCounts, mediaByPost, _loop_2, data_1, data_1_1, post, allMedia, pathsToSign, signedUrlMap, authorAvatars, pageAvatars, pageAvatarMap, urlMap, polls, votes, commentCounts, resultRows, _f, r, pollResultsError, pollMap, renderedPostCards, mergedFeedCards;
+            var e_2, _g;
             var _this = this;
-            var _g, _h;
-            return __generator(this, function (_j) {
-                switch (_j.label) {
+            var _h, _j;
+            return __generator(this, function (_k) {
+                switch (_k.label) {
                     case 0:
                         host = $('#feed-list');
                         if (!host)
@@ -881,8 +880,8 @@ var _this = this;
                             FXStates.loading(host, { title: 'Loading your feed', message: 'Fetching the latest posts from your Frnxup community.' });
                         return [4 /*yield*/, loadMemberRoomFeedCards()];
                     case 1:
-                        roomFeedCards = _j.sent();
-                        q = FX.client.from('posts').select('id,user_id,page_id,body,media_path,media_type,content_type,visibility,created_at,profiles!posts_user_id_fkey(username,display_name,avatar_path),post_reactions(user_id,reaction),repost_of').eq('status', 'published').order('created_at', { ascending: false }).limit(40);
+                        roomFeedCards = _k.sent();
+                        q = FX.client.from('posts').select('id,user_id,page_id,body,media_path,media_type,visibility,created_at').eq('status', 'published').order('created_at', { ascending: false }).limit(40);
                         if (isCreatorFeed) { /* Shared Creator Feed: every public Page post. */
                             q = q.not('page_id', 'is', null);
                         }
@@ -894,19 +893,19 @@ var _this = this;
                         if (!(!isCreatorFeed && activeFilter === 'friends')) return [3 /*break*/, 11];
                         return [4 /*yield*/, FX.client.from('friendships').select('user_a,user_b').or("user_a.eq.".concat(FX.user.id, ",user_b.eq.").concat(FX.user.id))];
                     case 2:
-                        _a = _j.sent(), fs = _a.data, friendshipError = _a.error;
+                        _a = _k.sent(), fs = _a.data, friendshipError = _a.error;
                         if (!friendshipError) return [3 /*break*/, 6];
                         if (!roomFeedCards.length) return [3 /*break*/, 4];
                         host.innerHTML = roomFeedCards.sort(function (a, b) { return b.createdAt - a.createdAt; }).map(function (item) { return item.html; }).join('');
                         installFeedMediaRetry(host);
                         return [4 /*yield*/, appendSponsoredAds(host)];
                     case 3:
-                        _j.sent();
+                        _k.sent();
                         FXStates.loaded(host);
                         return [3 /*break*/, 5];
                     case 4:
                         FXStates.fail(host, friendshipError, { retry: loadFeed });
-                        _j.label = 5;
+                        _k.label = 5;
                     case 5: return [2 /*return*/];
                     case 6:
                         ids_1 = (fs || []).map(function (x) { return x.user_a === FX.user.id ? x.user_b : x.user_a; });
@@ -916,31 +915,31 @@ var _this = this;
                         installFeedMediaRetry(host);
                         return [4 /*yield*/, appendSponsoredAds(host)];
                     case 7:
-                        _j.sent();
+                        _k.sent();
                         FXStates.loaded(host);
                         return [3 /*break*/, 9];
                     case 8:
                         FXStates.empty(host, { title: 'Your friends-only feed is empty', message: 'Add friends to see their updates here.' });
-                        _j.label = 9;
+                        _k.label = 9;
                     case 9: return [2 /*return*/];
                     case 10:
                         q = q.in('user_id', ids_1);
-                        _j.label = 11;
+                        _k.label = 11;
                     case 11: return [4 /*yield*/, q];
                     case 12:
-                        _b = _j.sent(), postRows = _b.data, error = _b.error;
+                        _b = _k.sent(), postRows = _b.data, error = _b.error;
                         if (!error) return [3 /*break*/, 16];
                         if (!roomFeedCards.length) return [3 /*break*/, 14];
                         host.innerHTML = roomFeedCards.sort(function (a, b) { return b.createdAt - a.createdAt; }).map(function (item) { return item.html; }).join('');
                         installFeedMediaRetry(host);
                         return [4 /*yield*/, appendSponsoredAds(host)];
                     case 13:
-                        _j.sent();
+                        _k.sent();
                         FXStates.loaded(host);
                         return [3 /*break*/, 15];
                     case 14:
                         FXStates.fail(host, error, { retry: loadFeed });
-                        _j.label = 15;
+                        _k.label = 15;
                     case 15: return [2 /*return*/];
                     case 16:
                         data = postRows || [];
@@ -948,7 +947,7 @@ var _this = this;
                         host.innerHTML = '';
                         return [4 /*yield*/, appendSponsoredAds(host)];
                     case 17:
-                        _j.sent();
+                        _k.sent();
                         if (host.querySelector('[data-ad-card]'))
                             FXStates.loaded(host);
                         else
@@ -958,19 +957,38 @@ var _this = this;
                         if (!!data.length) return [3 /*break*/, 20];
                         host.innerHTML = roomFeedCards.sort(function (a, b) { return b.createdAt - a.createdAt; }).map(function (item) { return item.html; }).join('');
                         installFeedMediaRetry(host);
-                        (_g = window.FXMusicPlayback) === null || _g === void 0 ? void 0 : _g.scan(host);
+                        (_h = window.FXMusicPlayback) === null || _h === void 0 ? void 0 : _h.scan(host);
                         return [4 /*yield*/, appendSponsoredAds(host)];
                     case 19:
-                        _j.sent();
+                        _k.sent();
                         FXStates.loaded(host);
                         observeFeedVideos(host);
                         return [2 /*return*/];
                     case 20:
                         ids = data.map(function (p) { return p.id; });
                         authorIds = __spreadArray([], __read(new Set(data.map(function (p) { return p.user_id; }).filter(Boolean))), false);
-                        return [4 /*yield*/, FX.client.from('frnxup_pages').select('id,owner_user_id,name,slug,avatar_path,status,is_primary,visibility_mode').in('owner_user_id', authorIds).eq('status', 'active').eq('visibility_mode', 'public').order('created_at', { ascending: false })];
+                        return [4 /*yield*/, Promise.all([
+                                authorIds.length ? FX.client.from('profiles').select('id,username,display_name,avatar_path').in('id', authorIds) : Promise.resolve({ data: [], error: null }),
+                                FX.client.from('post_reactions').select('post_id,user_id,reaction').in('post_id', ids),
+                                FX.client.from('posts').select('id,content_type,repost_of').in('id', ids)
+                            ])];
                     case 21:
-                        _c = _j.sent(), authorPagesData = _c.data, authorPagesError = _c.error;
+                        _c = __read.apply(void 0, [_k.sent(), 3]), profilesResult = _c[0], reactionsResult = _c[1], postMetaResult = _c[2];
+                        if (profilesResult === null || profilesResult === void 0 ? void 0 : profilesResult.error)
+                            console.warn('Feed author lookup unavailable; posts will use fallback identities.', profilesResult.error.message || profilesResult.error);
+                        if (reactionsResult === null || reactionsResult === void 0 ? void 0 : reactionsResult.error)
+                            console.warn('Feed reaction lookup unavailable; published posts will still display.', reactionsResult.error.message || reactionsResult.error);
+                        if (postMetaResult === null || postMetaResult === void 0 ? void 0 : postMetaResult.error)
+                            console.warn('Optional post metadata unavailable; default post presentation will be used.', postMetaResult.error.message || postMetaResult.error);
+                        profileById = new Map(((profilesResult === null || profilesResult === void 0 ? void 0 : profilesResult.data) || []).map(function (row) { return [row.id, row]; }));
+                        reactionsByPost = new Map();
+                        ((reactionsResult === null || reactionsResult === void 0 ? void 0 : reactionsResult.data) || []).forEach(function (row) { if (!reactionsByPost.has(row.post_id))
+                            reactionsByPost.set(row.post_id, []); reactionsByPost.get(row.post_id).push(row); });
+                        postMetaById = new Map(((postMetaResult === null || postMetaResult === void 0 ? void 0 : postMetaResult.data) || []).map(function (row) { return [row.id, row]; }));
+                        data.forEach(function (post) { var profile = profileById.get(post.user_id) || null; var meta = postMetaById.get(post.id) || {}; post.profiles = profile; post.post_reactions = reactionsByPost.get(post.id) || []; post.content_type = meta.content_type || 'text'; post.repost_of = meta.repost_of || null; });
+                        return [4 /*yield*/, FX.client.from('frnxup_pages').select('id,owner_user_id,name,slug,avatar_path,status,is_primary,visibility_mode').in('owner_user_id', authorIds).eq('status', 'active').eq('visibility_mode', 'public').order('created_at', { ascending: false })];
+                    case 22:
+                        _d = _k.sent(), authorPagesData = _d.data, authorPagesError = _d.error;
                         authorPages = authorPagesError ? [] : (authorPagesData || []);
                         pageById = new Map((authorPages || []).map(function (x) { return [x.id, x]; }));
                         pageByOwner = new Map();
@@ -978,40 +996,40 @@ var _this = this;
                             pageByOwner.set(x.owner_user_id, x); });
                         memberFollowIds = authorIds.filter(function (id) { return id !== FX.user.id; }), pageFollowIds = __spreadArray([], __read(new Set(data.map(function (post) { return post.page_id; }).filter(Boolean))), false);
                         followingMembers = new Set(), followingPages = new Set();
-                        if (!memberFollowIds.length) return [3 /*break*/, 23];
+                        if (!memberFollowIds.length) return [3 /*break*/, 24];
                         return [4 /*yield*/, FX.client.from('user_follows').select('following_id').eq('follower_id', FX.user.id).in('following_id', memberFollowIds)];
-                    case 22:
-                        result = _j.sent();
+                    case 23:
+                        result = _k.sent();
                         if (!result.error)
                             followingMembers = new Set((result.data || []).map(function (row) { return row.following_id; }));
-                        _j.label = 23;
-                    case 23:
-                        if (!pageFollowIds.length) return [3 /*break*/, 25];
-                        return [4 /*yield*/, FX.client.from('frnxup_page_followers').select('page_id').eq('user_id', FX.user.id).in('page_id', pageFollowIds)];
+                        _k.label = 24;
                     case 24:
-                        result = _j.sent();
+                        if (!pageFollowIds.length) return [3 /*break*/, 26];
+                        return [4 /*yield*/, FX.client.from('frnxup_page_followers').select('page_id').eq('user_id', FX.user.id).in('page_id', pageFollowIds)];
+                    case 25:
+                        result = _k.sent();
                         if (!result.error)
                             followingPages = new Set((result.data || []).map(function (row) { return row.page_id; }));
-                        _j.label = 25;
-                    case 25:
+                        _k.label = 26;
+                    case 26:
                         ids2 = ids;
                         repostIds = __spreadArray([], __read(new Set(data.map(function (p) { return p.repost_of; }).filter(Boolean))), false);
                         repostAuthors = new Map();
-                        if (!repostIds.length) return [3 /*break*/, 27];
+                        if (!repostIds.length) return [3 /*break*/, 28];
                         return [4 /*yield*/, FX.client.from('posts').select('id,profiles!posts_user_id_fkey(username,display_name)').in('id', repostIds)];
-                    case 26:
-                        originals = (_j.sent()).data;
+                    case 27:
+                        originals = (_k.sent()).data;
                         repostAuthors = new Map((originals || []).map(function (x) { return [x.id, x.profiles]; }));
-                        _j.label = 27;
-                    case 27: return [4 /*yield*/, Promise.all([
+                        _k.label = 28;
+                    case 28: return [4 /*yield*/, Promise.all([
                             FX.client.from('post_media').select('id,post_id,media_path,media_type,sort_order').in('post_id', ids).order('sort_order', { ascending: true }),
                             FX.client.from('post_polls').select('post_id,question,options,expires_at').in('post_id', ids),
                             FX.client.from('poll_votes').select('post_id,option_index').eq('user_id', FX.user.id).in('post_id', ids),
                             FX.client.from('post_comments').select('post_id').in('post_id', ids).eq('status', 'published'),
                             Promise.resolve().then(function () { var _a; return ((_a = window.FXPostReactions) === null || _a === void 0 ? void 0 : _a.loadCounts(ids)) || new Map(); }).catch(function () { return new Map(); })
                         ])];
-                    case 28:
-                        _d = __read.apply(void 0, [_j.sent(), 5]), mediaRowsResult = _d[0], pollResult = _d[1], voteResult = _d[2], commentsResult = _d[3], actionCounts = _d[4];
+                    case 29:
+                        _e = __read.apply(void 0, [_k.sent(), 5]), mediaRowsResult = _e[0], pollResult = _e[1], voteResult = _e[2], commentsResult = _e[3], actionCounts = _e[4];
                         mediaByPost = new Map();
                         if (mediaRowsResult === null || mediaRowsResult === void 0 ? void 0 : mediaRowsResult.error)
                             console.warn('Live Feed post_media lookup failed; the primary post media_path fallback will be used.', mediaRowsResult.error.message || mediaRowsResult.error);
@@ -1043,7 +1061,7 @@ var _this = this;
                         catch (e_2_1) { e_2 = { error: e_2_1 }; }
                         finally {
                             try {
-                                if (data_1_1 && !data_1_1.done && (_f = data_1.return)) _f.call(data_1);
+                                if (data_1_1 && !data_1_1.done && (_g = data_1.return)) _g.call(data_1);
                             }
                             finally { if (e_2) throw e_2.error; }
                         }
@@ -1051,8 +1069,8 @@ var _this = this;
                         allMedia = __spreadArray([], __read(mediaByPost.values()), false).flat();
                         pathsToSign = __spreadArray(__spreadArray(__spreadArray([], __read(allMedia.map(function (item) { return item.media_path; })), false), __read(data.map(function (post) { var _a; return ((_a = post.profiles) === null || _a === void 0 ? void 0 : _a.avatar_path) || ''; })), false), __read(authorPages.map(function (page) { return page.avatar_path || ''; })), false);
                         return [4 /*yield*/, resolveFeedMediaUrls(pathsToSign)];
-                    case 29:
-                        signedUrlMap = _j.sent();
+                    case 30:
+                        signedUrlMap = _k.sent();
                         authorAvatars = data.map(function (post) { var _a; return ((_a = post.profiles) === null || _a === void 0 ? void 0 : _a.avatar_path) ? signedUrlMap.get(String(post.profiles.avatar_path).trim()) || '' : ''; });
                         pageAvatars = authorPages.map(function (page) { return page.avatar_path ? signedUrlMap.get(String(page.avatar_path).trim()) || '' : ''; });
                         pageAvatarMap = new Map((authorPages || []).map(function (page, index) { return [page.id, pageAvatars[index]]; }));
@@ -1061,13 +1079,13 @@ var _this = this;
                         commentCounts = new Map();
                         ((commentsResult && !commentsResult.error && commentsResult.data) || []).forEach(function (row) { return commentCounts.set(row.post_id, (commentCounts.get(row.post_id) || 0) + 1); });
                         resultRows = [];
-                        if (!polls.length) return [3 /*break*/, 31];
+                        if (!polls.length) return [3 /*break*/, 32];
                         return [4 /*yield*/, FX.client.rpc('frnxup_poll_results', { p_post_ids: polls.map(function (x) { return x.post_id; }) })];
-                    case 30:
-                        _e = _j.sent(), r = _e.data, pollResultsError = _e.error;
-                        resultRows = pollResultsError ? [] : (r || []);
-                        _j.label = 31;
                     case 31:
+                        _f = _k.sent(), r = _f.data, pollResultsError = _f.error;
+                        resultRows = pollResultsError ? [] : (r || []);
+                        _k.label = 32;
+                    case 32:
                         pollMap = Object.fromEntries(polls.map(function (x) { return [x.post_id, x]; }));
                         return [4 /*yield*/, Promise.all(data.map(function (p, postIndex) { return __awaiter(_this, void 0, void 0, function () {
                                 var mine, pResults, media, galleryKey, page, supportPage, authorName, authorHandle, authorLink, avatarUrl, supportBadge, storedContentType, hasVideo, contentType, gallery, mediaRenderError_1, isPage, followId, following, canFollow, followButton, isReel, shouldCollapseCaption, postCaption, myReaction, actions, visibleActions;
@@ -1128,7 +1146,7 @@ var _this = this;
                                             gallery = annotateFeedMediaMarkup(gallery, media);
                                             isReel = contentType === 'reel';
                                             shouldCollapseCaption = isReel || contentType === 'image' || contentType === 'video';
-                                            postCaption = p.body ? captionMarkup(p.body, isReel ? 'reel' : 'post') : '';
+                                            postCaption = p.body ? (isReel ? captionMarkup(p.body, 'reel') : shouldCollapseCaption ? captionMarkup(p.body) : "<div class=\"post-text\">".concat(FX.esc(p.body), "</div>")) : '';
                                             myReaction = ((_k = (_j = p.post_reactions) === null || _j === void 0 ? void 0 : _j.find(function (reaction) { return reaction.user_id === FX.user.id; })) === null || _k === void 0 ? void 0 : _k.reaction) || '';
                                             actions = ((_l = window.FXPostReactions) === null || _l === void 0 ? void 0 : _l.markup(p.id, p.post_reactions || [], commentCounts.get(p.id) || 0, actionCounts.get(p.id) || {})) || "<div class=\"post-actions\"><button data-comment=\"".concat(p.id, "\">Comments</button></div>");
                                             visibleActions = actions;
@@ -1136,15 +1154,15 @@ var _this = this;
                                     }
                                 });
                             }); }))];
-                    case 32:
-                        renderedPostCards = _j.sent();
+                    case 33:
+                        renderedPostCards = _k.sent();
                         mergedFeedCards = renderedPostCards.concat(roomFeedCards).sort(function (a, b) { return b.createdAt - a.createdAt; });
                         host.innerHTML = mergedFeedCards.map(function (item) { return item.html; }).join('');
                         installFeedMediaRetry(host);
-                        (_h = window.FXMusicPlayback) === null || _h === void 0 ? void 0 : _h.scan(host);
+                        (_j = window.FXMusicPlayback) === null || _j === void 0 ? void 0 : _j.scan(host);
                         return [4 /*yield*/, appendSponsoredAds(host)];
-                    case 33:
-                        _j.sent();
+                    case 34:
+                        _k.sent();
                         FXStates.loaded(host);
                         setupPostCaptions(host);
                         observeFeedVideos(host);
@@ -1215,7 +1233,7 @@ var _this = this;
                         return [7 /*endfinally*/];
                     case 9:
                         first = uploaded[0] || null;
-                        activePageId = isCreatorFeed ? (window.FXCreatorFeedPageId || ((_e = window.FXCreatorPage) === null || _e === void 0 ? void 0 : _e.id)) : FX.activePageId();
+                        activePageId = isCreatorFeed ? (window.FXCreatorFeedPageId || ((_e = window.FXCreatorPage) === null || _e === void 0 ? void 0 : _e.id)) : null;
                         if (isCreatorFeed && !activePageId)
                             throw new Error('Your Creator feed Page is not ready. Refresh the page, choose your Frnxup Page, and try again.');
                         return [4 /*yield*/, FX.client.from('posts').insert({ user_id: FX.user.id, page_id: activePageId, body: body || question || (musicTrackId ? 'Shared a soundtrack' : ''), media_path: (first === null || first === void 0 ? void 0 : first.media_path) || null, media_type: (first === null || first === void 0 ? void 0 : first.media_type) || null, content_type: !uploaded.length ? 'text' : (first === null || first === void 0 ? void 0 : first.media_type) === 'video' ? 'video' : 'image', visibility: visibility, location_label: $('#post-location-label').value.trim() || null }).select('id').single()];
@@ -1395,35 +1413,35 @@ var _this = this;
     }
     document.addEventListener('visibilitychange', function () { if (document.hidden)
         document.querySelectorAll('[data-feed-video]').forEach(function (video) { return video.pause(); }); });
-    document.addEventListener('DOMContentLoaded', function () { return __awaiter(_this, void 0, void 0, function () {
+    document.addEventListener('DOMContentLoaded', function () { return __awaiter(void 0, void 0, void 0, function () {
         var initError_1, creatorPage, composerName, composerInitial, composerAvatarUrl, _6, next_1, openCreatePost;
-        var _this = this;
-        var _a, _b, _c, _d;
-        return __generator(this, function (_e) {
-            switch (_e.label) {
+        var _a, _b, _c;
+        return __generator(this, function (_d) {
+            switch (_d.label) {
                 case 0:
-                    _e.trys.push([0, 4, , 5]);
-                    return [4 /*yield*/, FX.loadUser()];
-                case 1:
-                    _e.sent();
-                    if (!(isCreatorFeed && window.FXCreatorFeedPromise)) return [3 /*break*/, 3];
+                    _d.trys.push([0, 5, , 6]);
+                    if (!(isCreatorFeed && window.FXCreatorFeedPromise)) return [3 /*break*/, 2];
                     return [4 /*yield*/, window.FXCreatorFeedPromise];
-                case 2:
-                    _e.sent();
-                    _e.label = 3;
-                case 3: return [3 /*break*/, 5];
-                case 4:
-                    initError_1 = _e.sent();
+                case 1:
+                    _d.sent();
+                    return [3 /*break*/, 4];
+                case 2: return [4 /*yield*/, FX.loadUser()];
+                case 3:
+                    _d.sent();
+                    _d.label = 4;
+                case 4: return [3 /*break*/, 6];
+                case 5:
+                    initError_1 = _d.sent();
                     ['#suggestions', '#status-list', '#popular-rooms', '#feed-list'].forEach(function (selector) { var host = $(selector); if (host)
                         FXStates.fail(host, initError_1, { retry: function () { return location.reload(); }, title: 'Frnxup feed could not be initialized' }); });
                     return [2 /*return*/];
-                case 5:
+                case 6:
                     if (!FX.client) {
                         ['#suggestions', '#status-list', '#popular-rooms', '#feed-list'].forEach(function (selector) { var host = $(selector); if (host)
                             FXStates.render(host, 'configuration'); });
                         return [2 /*return*/];
                     }
-                    if (!FX.user) return [3 /*break*/, 10];
+                    if (!FX.user) return [3 /*break*/, 11];
                     if (FX.settings.posting_enabled === false) {
                         $('#open-post').disabled = true;
                         $('#open-post').textContent = 'Posting is temporarily disabled';
@@ -1466,19 +1484,19 @@ var _this = this;
                     $('#composer-modal-name').textContent = composerName;
                     $('#composer-modal-avatar').textContent = composerInitial;
                     composerAvatarUrl = isCreatorFeed ? (window.FXCreatorAvatarUrl || '') : '';
-                    if (!(!composerAvatarUrl && !isCreatorFeed && ((_c = FX.profile) === null || _c === void 0 ? void 0 : _c.avatar_path))) return [3 /*break*/, 9];
-                    _e.label = 6;
-                case 6:
-                    _e.trys.push([6, 8, , 9]);
-                    return [4 /*yield*/, FX.mediaUrl(FX.profile.avatar_path)];
+                    if (!(!composerAvatarUrl && !isCreatorFeed && ((_c = FX.profile) === null || _c === void 0 ? void 0 : _c.avatar_path))) return [3 /*break*/, 10];
+                    _d.label = 7;
                 case 7:
-                    composerAvatarUrl = (_e.sent()) || '';
-                    return [3 /*break*/, 9];
+                    _d.trys.push([7, 9, , 10]);
+                    return [4 /*yield*/, FX.mediaUrl(FX.profile.avatar_path)];
                 case 8:
-                    _6 = _e.sent();
-                    composerAvatarUrl = '';
-                    return [3 /*break*/, 9];
+                    composerAvatarUrl = (_d.sent()) || '';
+                    return [3 /*break*/, 10];
                 case 9:
+                    _6 = _d.sent();
+                    composerAvatarUrl = '';
+                    return [3 /*break*/, 10];
+                case 10:
                     if (composerAvatarUrl) {
                         $('#composer-avatar').innerHTML = "<img src=\"".concat(FX.esc(composerAvatarUrl), "\" alt=\"").concat(FX.esc(composerName), " profile photo\">");
                         $('#composer-modal-avatar').innerHTML = "<img src=\"".concat(FX.esc(composerAvatarUrl), "\" alt=\"").concat(FX.esc(composerName), " profile photo\">");
@@ -1486,8 +1504,8 @@ var _this = this;
                     loadSuggestions();
                     loadStatuses();
                     loadFeed();
-                    return [3 /*break*/, 11];
-                case 10:
+                    return [3 /*break*/, 12];
+                case 11:
                     next_1 = '/Auth/index.html?next=' + encodeURIComponent(location.pathname + location.search);
                     [['#suggestions', 'Sign in to see people you may know'], ['#status-list', 'Sign in to see status updates'], ['#feed-list', 'Sign in to see your feed']].forEach(function (_a) {
                         var _b = __read(_a, 2), selector = _b[0], title = _b[1];
@@ -1495,12 +1513,9 @@ var _this = this;
                         if (host)
                             FXStates.render(host, 'auth', { title: title, message: 'This Frnxup feature is available after you sign in.', href: next_1 });
                     });
-                    _e.label = 11;
-                case 11:
+                    _d.label = 12;
+                case 12:
                     loadRooms();
-                    (_d = document.querySelector('.fx-home-suggestions-panel')) === null || _d === void 0 ? void 0 : _d.addEventListener('click', function (event) { var control = event.target.closest('[data-home-suggestions-scroll]'); if (!control)
-                        return; var track = $('#suggestions'); if (!track)
-                        return; var direction = control.dataset.homeSuggestionsScroll === 'prev' ? -1 : 1; track.scrollBy({ left: direction * Math.max(230, track.clientWidth * .78), behavior: 'smooth' }); });
                     openCreatePost = function () { if (!FX.user) {
                         location.href = '/Auth/index.html';
                         return;
@@ -1522,14 +1537,15 @@ var _this = this;
                         $('#publish-post-top').onclick = createPost;
                     $('#add-poll-option').onclick = function () { var fields = document.querySelectorAll('.poll-option'); if (fields.length >= 6)
                         return FX.toast('A poll can have up to six options.'); var input = document.createElement('input'); input.className = 'poll-option'; input.maxLength = 80; input.placeholder = "Option ".concat(fields.length + 1); $('#poll-options').append(input); };
-                    $('#add-status').onclick = function () { if (!FX.user) return location.href = '/Auth/index.html'; if (window.FXStoryCreator) window.FXStoryCreator.openPersonal(); else $('#status-modal').classList.add('open'); };
+                    $('#add-status').onclick = function () { if (!FX.user)
+                        return location.href = '/Auth/index.html'; $('#status-modal').classList.add('open'); };
                     $('#publish-post').onclick = createPost;
                     $('#publish-status').onclick = createStatus;
                     FX.qsa('[data-close]').forEach(function (b) { return b.onclick = function () { document.getElementById(b.dataset.close).classList.remove('open'); document.body.classList.remove('fx-create-post-open'); }; });
                     $('#feed-filter').onchange = function () { activeFilter = $('#feed-filter').value; loadFeed(); };
                     $('#feed-content-filters').addEventListener('click', function (event) { var button = event.target.closest('[data-feed-type]'); if (!button)
                         return; activeContentFilter = button.dataset.feedType; $('#feed-content-filters').querySelectorAll('[data-feed-type]').forEach(function (item) { return item.setAttribute('aria-pressed', String(item === button)); }); $('#feed-list').dataset.feedType = activeContentFilter; loadFeed(); });
-                    $('#feed-list').addEventListener('click', function (e) { return __awaiter(_this, void 0, void 0, function () { var b, caption, expanded, error, url, error, type, url, field, following, kind, id, result, _a, _b, _c, next, video, err_1; var _d, _e, _f; return __generator(this, function (_g) {
+                    $('#feed-list').addEventListener('click', function (e) { return __awaiter(void 0, void 0, void 0, function () { var b, caption, expanded, error, url, error, type, url, field, following, kind, id, result, _a, _b, _c, next, video, err_1; var _d, _e, _f; return __generator(this, function (_g) {
                         switch (_g.label) {
                             case 0:
                                 b = e.target.closest('button');

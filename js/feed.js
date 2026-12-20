@@ -303,7 +303,10 @@ async function loadFeed(){
  const host=$('#feed-list');if(!host)return;if(!FX.client){FXStates.render(host,'configuration');return;}if(!FX.user){FXStates.empty(host,{title:'Sign in to see your feed',message:'Posts from friends and communities will appear here.'});return;}
  if(host.dataset.fxHasContent!=='true')FXStates.loading(host,{title:'Loading your feed',message:'Fetching the latest posts from your Frnxup community.'});
  const roomFeedCards=await loadMemberRoomFeedCards();
- let q=FX.client.from('posts').select('id,user_id,page_id,body,media_path,media_type,content_type,visibility,created_at,profiles!posts_user_id_fkey(username,display_name,avatar_path),post_reactions(user_id,reaction),repost_of').eq('status','published').order('created_at',{ascending:false}).limit(40);
+ // Keep the primary feed query independent of optional PostgREST relationship
+ // metadata. A missing/stale profiles or post_reactions relation must not hide
+ // published posts from every feed surface.
+ let q=FX.client.from('posts').select('id,user_id,page_id,body,media_path,media_type,visibility,created_at').eq('status','published').order('created_at',{ascending:false}).limit(40);
  if(isCreatorFeed){/* Shared Creator Feed: every public Page post. */q=q.not('page_id','is',null);}else{/* General Live Feed: personal posts only. */q=q.is('page_id',null);}
  if(activeContentFilter!=='all')q=q.eq('content_type',activeContentFilter);
  if(!isCreatorFeed&&activeFilter==='friends'){
@@ -319,6 +322,20 @@ async function loadFeed(){
  if(!data.length&&!roomFeedCards.length){host.innerHTML='';await appendSponsoredAds(host);if(host.querySelector('[data-ad-card]'))FXStates.loaded(host);else FXStates.empty(host,{title:'Your feed is waiting for its first post',message:'There are no posts to show right now. Share something or connect with more people.'});return;}
  if(!data.length){host.innerHTML=roomFeedCards.sort((a,b)=>b.createdAt-a.createdAt).map(item=>item.html).join('');installFeedMediaRetry(host);window.FXMusicPlayback?.scan(host);await appendSponsoredAds(host);FXStates.loaded(host);observeFeedVideos(host);return;}
  const ids=data.map(p=>p.id);const authorIds=[...new Set(data.map(p=>p.user_id).filter(Boolean))];
+ // Resolve author names, reactions and newer optional post metadata separately.
+ // If one supporting table is unavailable, render the underlying published post.
+ const [profilesResult,reactionsResult,postMetaResult]=await Promise.all([
+   authorIds.length?FX.client.from('profiles').select('id,username,display_name,avatar_path').in('id',authorIds):Promise.resolve({data:[],error:null}),
+   FX.client.from('post_reactions').select('post_id,user_id,reaction').in('post_id',ids),
+   FX.client.from('posts').select('id,content_type,repost_of').in('id',ids)
+ ]);
+ if(profilesResult?.error)console.warn('Feed author lookup unavailable; posts will use fallback identities.',profilesResult.error.message||profilesResult.error);
+ if(reactionsResult?.error)console.warn('Feed reaction lookup unavailable; published posts will still display.',reactionsResult.error.message||reactionsResult.error);
+ if(postMetaResult?.error)console.warn('Optional post metadata unavailable; default post presentation will be used.',postMetaResult.error.message||postMetaResult.error);
+ const profileById=new Map((profilesResult?.data||[]).map(row=>[row.id,row]));
+ const reactionsByPost=new Map();(reactionsResult?.data||[]).forEach(row=>{if(!reactionsByPost.has(row.post_id))reactionsByPost.set(row.post_id,[]);reactionsByPost.get(row.post_id).push(row);});
+ const postMetaById=new Map((postMetaResult?.data||[]).map(row=>[row.id,row]));
+ data.forEach(post=>{const profile=profileById.get(post.user_id)||null;const meta=postMetaById.get(post.id)||{};post.profiles=profile;post.post_reactions=reactionsByPost.get(post.id)||[];post.content_type=meta.content_type||'text';post.repost_of=meta.repost_of||null;});
  const {data:authorPagesData,error:authorPagesError}=await FX.client.from('frnxup_pages').select('id,owner_user_id,name,slug,avatar_path,status,is_primary,visibility_mode').in('owner_user_id',authorIds).eq('status','active').eq('visibility_mode','public').order('created_at',{ascending:false});
  const authorPages=authorPagesError?[]:(authorPagesData||[]);
  const pageById=new Map((authorPages||[]).map(x=>[x.id,x]));const pageByOwner=new Map();[...(authorPages||[])].sort((a,b)=>Number(!!b.is_primary)-Number(!!a.is_primary)).forEach(x=>{if(!pageByOwner.has(x.owner_user_id))pageByOwner.set(x.owner_user_id,x)});
@@ -411,7 +428,9 @@ async function createPost(){
  try{
    for(const file of files){const path=await FX.upload(file,'posts');uploaded.push({media_path:path,media_type:file.type.startsWith('video/')?'video':'image',sort_order:uploaded.length+1});}
    const first=uploaded[0]||null;
-   const activePageId=isCreatorFeed?(window.FXCreatorFeedPageId||window.FXCreatorPage?.id):FX.activePageId();
+   // General Live Feed posts are always personal posts. A saved/previously
+   // selected Page must never silently route a home-composer post into Creator Feeds.
+   const activePageId=isCreatorFeed?(window.FXCreatorFeedPageId||window.FXCreatorPage?.id):null;
    if(isCreatorFeed&&!activePageId)throw new Error('Your Creator feed Page is not ready. Refresh the page, choose your Frnxup Page, and try again.');
    const {data:post,error}=await FX.client.from('posts').insert({user_id:FX.user.id,page_id:activePageId,body:body||question||(musicTrackId?'Shared a soundtrack':''),media_path:first?.media_path||null,media_type:first?.media_type||null,content_type:!uploaded.length?'text':first?.media_type==='video'?'video':'image',visibility,location_label:$('#post-location-label').value.trim()||null}).select('id').single();
    if(error)throw error;postId=post.id;
@@ -438,10 +457,10 @@ async function createStatus(){const body=$('#status-text').value.trim(),file=$('
 document.addEventListener('visibilitychange',()=>{if(document.hidden)document.querySelectorAll('[data-feed-video]').forEach(video=>video.pause());});
 document.addEventListener('DOMContentLoaded',async()=>{
  try {
-   await FX.loadUser();
-   // The Creator feed context resolves the selected, owned Page asynchronously.
-   // Do not query or publish until that identity is confirmed.
+   // Creator Feed context owns its auth + refresh recovery. Calling loadUser
+   // before awaiting it can abort initialization on the very auth error it repairs.
    if(isCreatorFeed&&window.FXCreatorFeedPromise) await window.FXCreatorFeedPromise;
+   else await FX.loadUser();
  } catch(initError) { ['#suggestions','#status-list','#popular-rooms','#feed-list'].forEach(selector=>{const host=$(selector);if(host)FXStates.fail(host,initError,{retry:()=>location.reload(),title:'Frnxup feed could not be initialized'});}); return; }
  if(!FX.client){['#suggestions','#status-list','#popular-rooms','#feed-list'].forEach(selector=>{const host=$(selector);if(host)FXStates.render(host,'configuration');});return;}
  if(FX.user){if(FX.settings.posting_enabled===false){$('#open-post').disabled=true;$('#open-post').textContent='Posting is temporarily disabled';if($('#post-take-photo'))$('#post-take-photo').disabled=true;if($('#post-record-video'))$('#post-record-video').disabled=true;if($('#publish-post'))$('#publish-post').disabled=true;if($('#publish-post-top'))$('#publish-post-top').disabled=true}if(FX.settings.statuses_enabled===false){$('#add-status').disabled=true;$('#add-status').textContent='Statuses disabled'}
