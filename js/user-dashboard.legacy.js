@@ -289,12 +289,12 @@ var __values = (this && this.__values) || function(o) {
     }
     function loadOwnPosts() {
         return __awaiter(this, void 0, void 0, function () {
-            var host, _a, data, error, ids, _b, mediaResult, actionCounts, rows, mediaError, byPost, all, urls, urlMap;
+            var host, _a, data, error, ids, _b, rows, mediaError, byPost, all, urls, urlMap;
             return __generator(this, function (_c) {
                 switch (_c.label) {
                     case 0:
                         host = $('#fx-own-posts');
-                        return [4 /*yield*/, FX.client.from('posts').select('id,user_id,body,media_path,media_type,created_at,comments_enabled')
+                        return [4 /*yield*/, FX.client.from('posts').select('id,body,media_path,media_type,created_at')
                                 .eq('user_id', FX.user.id).is('page_id', null).eq('status', 'published').order('created_at', { ascending: false }).limit(3)];
                     case 1:
                         _a = _c.sent(), data = _a.data, error = _a.error;
@@ -307,13 +307,9 @@ var __values = (this && this.__values) || function(o) {
                             return [2 /*return*/];
                         }
                         ids = data.map(function (post) { return post.id; });
-                        return [4 /*yield*/, Promise.all([
-                                FX.client.from('post_media').select('post_id,media_path,media_type,sort_order').in('post_id', ids).order('sort_order', { ascending: true }),
-                                window.FXPostReactions && window.FXPostReactions.loadCounts ? window.FXPostReactions.loadCounts(ids) : Promise.resolve(new Map())
-                            ])];
+                        return [4 /*yield*/, FX.client.from('post_media').select('post_id,media_path,media_type,sort_order').in('post_id', ids).order('sort_order', { ascending: true })];
                     case 2:
-                        _b = __read.apply(void 0, [_c.sent(), 2]), mediaResult = _b[0], actionCounts = _b[1];
-                        rows = mediaResult.data, mediaError = mediaResult.error;
+                        _b = _c.sent(), rows = _b.data, mediaError = _b.error;
                         if (mediaError) {
                             FXStates.fail(host, mediaError, { retry: loadOwnPosts, title: 'Your post photos and videos could not be loaded' });
                             return [2 /*return*/];
@@ -329,36 +325,15 @@ var __values = (this && this.__values) || function(o) {
                         urls = _c.sent();
                         urlMap = new Map(all.map(function (item, index) { return [item.media_path, urls[index]]; }));
                         host.innerHTML = data.map(function (post) {
-                            var _a, stats, actions, myReaction;
+                            var _a;
                             var media = (byPost.get(post.id) || []).map(function (item) { var _a; return ({ url: urlMap.get(item.media_path), type: item.media_type, name: "frnxup-".concat(post.id, "-").concat(item.sort_order, ".").concat((((_a = item.media_path) === null || _a === void 0 ? void 0 : _a.split('.').pop()) || (item.media_type === 'video' ? 'mp4' : 'jpg')).toLowerCase()) }); }).filter(function (item) { return item.url; });
                             var collage = ((_a = window.FXMediaTools) === null || _a === void 0 ? void 0 : _a.collage(media, "dashboard-".concat(post.id), 'Your post media')) || '';
-                            stats = (actionCounts && actionCounts.get(post.id)) || {};
-                            myReaction = stats.liked ? 'like' : '';
-                            actions = window.FXPostReactions && window.FXPostReactions.markup
-                                ? window.FXPostReactions.markup(post.id, [], Number(stats.comments || stats.comments_count || 0), stats, post.comments_enabled !== false)
-                                : '';
-                            return '<article class="fx-own-post post-card" data-post="' + esc(post.id) + '" data-owner="' + esc(post.user_id || '') + '" data-my-reaction="' + myReaction + '" data-comments-enabled="' + (post.comments_enabled === false ? '0' : '1') + '"><div class="fx-own-post-head"><span class="avatar">' + esc(initials((ownProfile && (ownProfile.display_name || ownProfile.username)) || 'You')) + '</span><div><b>' + esc((ownProfile && (ownProfile.display_name || ownProfile.username)) || 'You') + '</b><small>' + esc(FX.relative(post.created_at)) + '</small></div></div>' + (post.body ? '<div class="fx-own-post-body">' + esc(post.body) + '</div>' : '') + collage + actions + '</article>';
+                            return "<article class=\"fx-own-post\"><div class=\"fx-own-post-head\"><span class=\"avatar\">".concat(esc(initials((ownProfile === null || ownProfile === void 0 ? void 0 : ownProfile.display_name) || (ownProfile === null || ownProfile === void 0 ? void 0 : ownProfile.username))), "</span><div><b>").concat(esc((ownProfile === null || ownProfile === void 0 ? void 0 : ownProfile.display_name) || (ownProfile === null || ownProfile === void 0 ? void 0 : ownProfile.username) || 'You'), "</b><small>").concat(esc(FX.relative(post.created_at)), "</small></div></div>").concat(post.body ? "<div class=\"fx-own-post-body\">".concat(esc(post.body), "</div>") : '').concat(collage, "</article>");
                         }).join('');
                         FXStates.loaded(host);
                         return [2 /*return*/];
                 }
             });
-        });
-    }
-    function bindOwnPostComments() {
-        var host = $('#fx-own-posts');
-        if (!host || host.getAttribute('data-fx-comments-bound') === '1')
-            return;
-        host.setAttribute('data-fx-comments-bound', '1');
-        host.addEventListener('click', function (event) {
-            var button = event.target && event.target.closest ? event.target.closest('[data-comment]') : null;
-            if (!button || !host.contains(button))
-                return;
-            event.preventDefault();
-            if (window.FrnxupComments && window.FrnxupComments.openModal)
-                window.FrnxupComments.openModal({ type: 'post', contextId: button.getAttribute('data-comment'), title: 'Comments' });
-            else
-                FX.toast('Comments are not available right now.');
         });
     }
     function updateProfileImage(kind, file) {
@@ -379,7 +354,7 @@ var __values = (this && this.__values) || function(o) {
                         }
                         _b.label = 1;
                     case 1:
-                        _b.trys.push([1, 11, , 12]);
+                        _b.trys.push([1, 13, , 14]);
                         return [4 /*yield*/, FX.upload(file, kind === 'cover' ? 'covers' : 'avatars')];
                     case 2:
                         path = _b.sent();
@@ -392,34 +367,40 @@ var __values = (this && this.__values) || function(o) {
                         ownProfile[field] = path;
                         if (FX.profile)
                             FX.profile[field] = path;
-                        if (!(kind === 'cover')) return [3 /*break*/, 5];
-                        return [4 /*yield*/, FX.mediaUrl(path)];
+                        if (!(window.FXProfileMedia && window.FXProfileMedia.syncUploadedPath)) return [3 /*break*/, 5];
+                        return [4 /*yield*/, window.FXProfileMedia.syncUploadedPath(kind, path)];
                     case 4:
+                        _b.sent();
+                        _b.label = 5;
+                    case 5:
+                        if (!(kind === 'cover')) return [3 /*break*/, 7];
+                        return [4 /*yield*/, FX.mediaUrl(path)];
+                    case 6:
                         url = _b.sent();
                         if (url)
                             $('#fx-cover').style.backgroundImage = "url(\"".concat(url, "\")");
-                        return [3 /*break*/, 9];
-                    case 5: return [4 /*yield*/, setAvatar($('#dash-avatar'), path, ownProfile.display_name || ownProfile.username)];
-                    case 6:
-                        _b.sent();
-                        return [4 /*yield*/, setAvatar($('#fx-top-avatar'), path, ownProfile.display_name || ownProfile.username)];
-                    case 7:
-                        _b.sent();
-                        return [4 /*yield*/, setAvatar($('#fx-composer-avatar'), path, ownProfile.display_name || ownProfile.username)];
+                        return [3 /*break*/, 11];
+                    case 7: return [4 /*yield*/, setAvatar($('#dash-avatar'), path, ownProfile.display_name || ownProfile.username)];
                     case 8:
                         _b.sent();
-                        _b.label = 9;
-                    case 9: return [4 /*yield*/, loadCompletion(ownProfile)];
+                        return [4 /*yield*/, setAvatar($('#fx-top-avatar'), path, ownProfile.display_name || ownProfile.username)];
+                    case 9:
+                        _b.sent();
+                        return [4 /*yield*/, setAvatar($('#fx-composer-avatar'), path, ownProfile.display_name || ownProfile.username)];
                     case 10:
+                        _b.sent();
+                        _b.label = 11;
+                    case 11: return [4 /*yield*/, loadCompletion(ownProfile)];
+                    case 12:
                         _b.sent();
                         FXStates.clearUpload(stateHost);
                         FX.toast(kind === 'cover' ? 'Cover photo updated.' : 'Profile photo updated.');
-                        return [3 /*break*/, 12];
-                    case 11:
+                        return [3 /*break*/, 14];
+                    case 13:
                         error_1 = _b.sent();
                         FXStates.failUpload(stateHost, error_1, { showDetail: true, retry: function () { return updateProfileImage(kind, file); } });
-                        return [3 /*break*/, 12];
-                    case 12: return [2 /*return*/];
+                        return [3 /*break*/, 14];
+                    case 14: return [2 /*return*/];
                 }
             });
         });
@@ -428,33 +409,16 @@ var __values = (this && this.__values) || function(o) {
         var modal = $('#fx-post-modal');
         modal.classList.add('open');
         modal.setAttribute('aria-hidden', 'false');
-        document.body.classList.add('fx-create-post-open');
         $('#fx-post-body').focus();
     }
     function closePostModal() {
         var modal = $('#fx-post-modal');
         modal.classList.remove('open');
         modal.setAttribute('aria-hidden', 'true');
-        document.body.classList.remove('fx-create-post-open');
-    }
-    function persistDashboardPostExtras(postId, editor, musicTrackId) {
-        var tasks = [];
-        if (musicTrackId) {
-            tasks.push(FX.client.from('post_music').insert({ post_id: postId, track_id: musicTrackId, added_by: FX.user.id }).then(function (result) {
-                if (result.error) FX.toast('Your post was published, but the music could not be attached: ' + result.error.message);
-            }));
-        }
-        if (window.FXComposerTools) {
-            var friends = window.FXComposerTools.selectedFriends(editor);
-            if (friends.length) tasks.push(window.FXComposerTools.savePostTags(postId, friends).catch(function (error) {
-                FX.toast('Your post was published, but friend tags could not be saved: ' + (error.message || 'Please try again.'));
-            }));
-        }
-        return Promise.all(tasks);
     }
     function createPost(event) {
         return __awaiter(this, void 0, void 0, function () {
-            var body, files, videos, submit, uploaded, postId, musicTrackId, locationMeta, files_1, files_1_1, file, path, e_1_1, first, _a, post, error, uploaded_1, uploaded_1_1, item, mediaError, e_2_1, error_2;
+            var body, files, videos, submit, uploaded, postId, files_1, files_1_1, file, path, e_1_1, first, _a, post, error, uploaded_1, uploaded_1_1, item, mediaError, e_2_1, error_2;
             var e_1, _b, e_2, _c;
             var _d;
             return __generator(this, function (_e) {
@@ -465,10 +429,8 @@ var __values = (this && this.__values) || function(o) {
                             return [2 /*return*/, showError('Posting is temporarily disabled by Frnxup administrators.')];
                         body = $('#fx-post-body').value.trim();
                         files = __spreadArray([], __read(($('#fx-post-file').files || [])), false);
-                        musicTrackId = window.FXMusicLibrary && window.FXMusicLibrary.selectedId($('#fx-post-modal')) || '';
-                        locationMeta = window.FXComposerTools ? window.FXComposerTools.selectedLocation($('#fx-post-modal')) : { label: '', lat: null, lon: null };
-                        if (!body && !files.length && !musicTrackId)
-                            return [2 /*return*/, showError('Write something, attach media or choose music.')];
+                        if (!body && !files.length)
+                            return [2 /*return*/, showError('Write something or attach a photo/video.')];
                         videos = files.filter(function (file) { return file.type.startsWith('video/'); });
                         if (files.length > 20 || files.some(function (file) { return !file.type.startsWith('image/') && !file.type.startsWith('video/'); }) || videos.length > 1 || (videos.length && files.length > 1)) {
                             return [2 /*return*/, showError('Choose up to 20 photos OR one video. Do not mix them in one post.')];
@@ -512,22 +474,15 @@ var __values = (this && this.__values) || function(o) {
                         first = uploaded[0] || null;
                         return [4 /*yield*/, FX.client.from('posts').insert({
                                 user_id: FX.user.id, page_id: FX.activePageId(),
-                                body: body || (musicTrackId ? 'Shared a soundtrack' : ''),
+                                body: body,
                                 media_path: (first === null || first === void 0 ? void 0 : first.media_path) || null,
-                                media_type: (first === null || first === void 0 ? void 0 : first.media_type) || null,
-                                location_label: (locationMeta && locationMeta.label) || null,
-                                location_lat: locationMeta && locationMeta.lat,
-                                location_lon: locationMeta && locationMeta.lon,
-                                visibility: $('#fx-post-visibility').value
+                                media_type: (first === null || first === void 0 ? void 0 : first.media_type) || null, visibility: $('#fx-post-visibility').value
                             }).select('id').single()];
                     case 10:
                         _a = _e.sent(), post = _a.data, error = _a.error;
                         if (error)
                             throw error;
                         postId = post.id;
-                        persistDashboardPostExtras(post.id, $('#fx-post-modal'), musicTrackId).catch(function (extrasError) {
-                            FX.toast('Your post was published, but some optional details could not be saved: ' + (extrasError.message || 'Please try again.'));
-                        });
                         _e.label = 11;
                     case 11:
                         _e.trys.push([11, 16, 17, 18]);
@@ -561,8 +516,6 @@ var __values = (this && this.__values) || function(o) {
                         $('#fx-post-file').value = '';
                         $('#fx-post-visibility').value = 'public';
                         (_d = document.querySelector('.fx-upload-preview[data-for="fx-post-file"]')) === null || _d === void 0 ? void 0 : _d.replaceChildren();
-                        if (window.FXComposerTools) window.FXComposerTools.reset($('#fx-post-modal'));
-                        if (window.FXMusicLibrary) window.FXMusicLibrary.clear($('#fx-post-modal'));
                         closePostModal();
                         FX.toast(uploaded.length > 1 ? 'Your photo collage has been published.' : 'Your post has been published.');
                         showError('');
@@ -633,7 +586,7 @@ var __values = (this && this.__values) || function(o) {
     }
     function init() {
         return __awaiter(this, void 0, void 0, function () {
-            var host, pageModeId, pageLookup, activePage, card, name, coverUrl, _a;
+            var host, pageModeId, pageLookup, _1, activePage, card, name, coverUrl, _a;
             return __generator(this, function (_b) {
                 switch (_b.label) {
                     case 0:
@@ -653,48 +606,54 @@ var __values = (this && this.__values) || function(o) {
                         // Avoid a second redirect here, which can create a login bounce during a session refresh.
                         if (!FX.user)
                             return [2 /*return*/];
-                        bindOwnPostComments();
                         pageModeId = FX.activePageId();
-                        if (!pageModeId) return [3 /*break*/, 4];
-                        return [4 /*yield*/, FX.client.from('frnxup_pages').select('id,name,slug').eq('id', pageModeId).eq('owner_user_id', FX.user.id).eq('status', 'active').maybeSingle()];
+                        if (!pageModeId) return [3 /*break*/, 7];
+                        pageLookup = null;
+                        _b.label = 3;
                     case 3:
+                        _b.trys.push([3, 5, , 6]);
+                        return [4 /*yield*/, FX.client.from('frnxup_pages').select('id,name,slug').eq('id', pageModeId).eq('owner_user_id', FX.user.id).eq('status', 'active').maybeSingle()];
+                    case 4:
                         pageLookup = _b.sent();
+                        return [3 /*break*/, 6];
+                    case 5:
+                        _1 = _b.sent();
+                        return [3 /*break*/, 6];
+                    case 6:
                         activePage = pageLookup && !pageLookup.error ? pageLookup.data : null;
                         card = $('#fx-page-mode-card');
                         if (card) {
                             card.hidden = false;
-                            card.innerHTML = "<div class=\"fx-page-mode-title\">Page identity active</div><b>".concat(esc(activePage && activePage.name || 'Your selected Frnxup Page'), "</b>", activePage ? "<a href=\"/Pages/dashboard.html?id=".concat(encodeURIComponent(activePage.id), "\">Open Page dashboard</a>") : '<p>Your Page identity is being retained while Page details reconnect.</p>', "<button type=\"button\" id=\"fx-page-mode-clear\">Switch to personal account</button>");
+                            card.innerHTML = "<div class=\"fx-page-mode-title\">Page identity active</div><b>".concat(esc((activePage === null || activePage === void 0 ? void 0 : activePage.name) || 'Your selected Frnxup Page'), "</b>").concat(activePage ? "<a href=\"/Pages/dashboard.html?id=".concat(encodeURIComponent(activePage.id), "\">Open Page dashboard</a>") : '<p>Your Page identity is being retained while Page details reconnect.</p>', "<button type=\"button\" id=\"fx-page-mode-clear\">Switch to personal account</button>");
                             $('#fx-page-mode-clear').onclick = function () { FX.setActivePage(null, true); location.reload(); };
                         }
-                        _b.label = 4;
-                    case 4:
+                        _b.label = 7;
+                    case 7:
                         ownProfile = FX.profile || {};
                         name = ownProfile.display_name || ownProfile.username || 'Frnxup member';
                         $('#dash-name').textContent = name;
                         $('#dash-handle').textContent = '@' + (ownProfile.username || 'member');
                         $('#fx-bio').textContent = ownProfile.bio || 'Connect · Share · Grow Together';
-                        if ($('#fx-post-modal-name')) $('#fx-post-modal-name').textContent = name;
                         $('#fx-verified').hidden = !ownProfile.is_verified;
                         $('#fx-account-status').textContent = ownProfile.account_status === 'active' ? 'Active Account' : 'Account Restricted';
-                        if (!ownProfile.cover_path) return [3 /*break*/, 6];
+                        if (!ownProfile.cover_path) return [3 /*break*/, 9];
                         return [4 /*yield*/, FX.mediaUrl(ownProfile.cover_path)];
-                    case 5:
+                    case 8:
                         _a = _b.sent();
-                        return [3 /*break*/, 7];
-                    case 6:
+                        return [3 /*break*/, 10];
+                    case 9:
                         _a = '';
-                        _b.label = 7;
-                    case 7:
+                        _b.label = 10;
+                    case 10:
                         coverUrl = _a;
                         $('#fx-cover').style.backgroundImage = "url(\"".concat(coverUrl || FALLBACK_COVER, "\")");
                         return [4 /*yield*/, Promise.all([
                                 setAvatar($('#dash-avatar'), ownProfile.avatar_path, name),
                                 setAvatar($('#fx-top-avatar'), ownProfile.avatar_path, name),
                                 setAvatar($('#fx-composer-avatar'), ownProfile.avatar_path, name),
-                                setAvatar($('#fx-post-modal-avatar'), ownProfile.avatar_path, name),
                                 loadStats(), loadActivity(), loadTrending(), loadOwnPosts(), loadCompletion(ownProfile), loadBirthdayCelebration()
                             ])];
-                    case 8:
+                    case 11:
                         _b.sent();
                         if (FX.settings.posting_enabled === false) {
                             ['#fx-open-composer', '#fx-compose-text', '#fx-compose-photo', '#fx-compose-video', '#fx-compose-feeling', '#fx-compose-submit'].forEach(function (selector) {
@@ -719,7 +678,6 @@ var __values = (this && this.__values) || function(o) {
                         $('#fx-change-avatar').addEventListener('click', function () { return $('#fx-avatar-file').click(); });
                         $('#fx-avatar-file').addEventListener('change', function (event) { return profileUploadPreview('avatar', event.target.files[0]); });
                         $('#fx-close-modal').addEventListener('click', closePostModal);
-                        if ($('#fx-close-modal-dismiss')) $('#fx-close-modal-dismiss').addEventListener('click', closePostModal);
                         $('#fx-post-modal').addEventListener('click', function (event) { if (event.target.id === 'fx-post-modal')
                             closePostModal(); });
                         $('#fx-post-form').addEventListener('submit', createPost);

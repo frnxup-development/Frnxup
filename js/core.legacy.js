@@ -70,6 +70,17 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     return to.concat(ar || Array.prototype.slice.call(from));
 };
+var __values = (this && this.__values) || function(o) {
+    var s = typeof Symbol === "function" && Symbol.iterator, m = s && o[s], i = 0;
+    if (m) return m.call(o);
+    if (o && typeof o.length === "number") return {
+        next: function () {
+            if (o && i >= o.length) o = void 0;
+            return { value: o && o[i++], done: !o };
+        }
+    };
+    throw new TypeError(s ? "Object is not iterable." : "Symbol.iterator is not defined.");
+};
 (function () {
     var _a;
     var cfg = window.FRNXUP_CONFIG || {};
@@ -83,60 +94,63 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             var parsed = JSON.parse(localStorage.getItem(SAVED_ACCOUNTS_KEY) || '[]');
             return Array.isArray(parsed) ? parsed : [];
         }
-        catch (_) { return []; }
-    }
-    function writeSavedAccountIndex(records) {
-        try {
-            localStorage.setItem(SAVED_ACCOUNTS_KEY, JSON.stringify(records || []));
-            return true;
+        catch (_) {
+            return [];
         }
-        catch (_) { return false; }
     }
-    function savedAccountRecord(id) {
-        var records = readSavedAccountIndex();
-        for (var i = 0; i < records.length; i++) {
-            if (String(records[i].id) === String(id)) return records[i];
-        }
-        return null;
+    function writeSavedAccountIndex(records) { try {
+        localStorage.setItem(SAVED_ACCOUNTS_KEY, JSON.stringify(records || []));
+        return true;
     }
+    catch (_) {
+        return false;
+    } }
+    function savedAccountRecord(id) { return readSavedAccountIndex().find(function (record) { return String(record.id) === String(id); }) || null; }
     function isSavedAccountId(id) { return !!(id && savedAccountRecord(id)); }
-    function activeSavedAccountId() {
-        try { return localStorage.getItem(ACTIVE_ACCOUNT_KEY) || ''; }
-        catch (_) { return ''; }
+    function activeSavedAccountId() { try {
+        return localStorage.getItem(ACTIVE_ACCOUNT_KEY) || '';
     }
-    function savedAccountStorageKey(id, key) {
-        return SAVED_SESSION_PREFIX + String(id) + ':' + String(key || '');
+    catch (_) {
+        return '';
+    } }
+    function savedAccountStorageKey(id, key) { return "".concat(SAVED_SESSION_PREFIX).concat(String(id), ":").concat(String(key || '')); }
+    function parseStoredSession(value) { var _a; try {
+        var parsed = typeof value === 'string' ? JSON.parse(value) : value;
+        return ((_a = parsed === null || parsed === void 0 ? void 0 : parsed.user) === null || _a === void 0 ? void 0 : _a.id) ? parsed : null;
     }
-    function parseStoredSession(value) {
-        try {
-            var parsed = typeof value === 'string' ? JSON.parse(value) : value;
-            return parsed && parsed.user && parsed.user.id ? parsed : null;
-        }
-        catch (_) { return null; }
-    }
+    catch (_) {
+        return null;
+    } }
     function removeSavedAccountStorage(id) {
-        var prefix = SAVED_SESSION_PREFIX + String(id) + ':';
+        var prefix = "".concat(SAVED_SESSION_PREFIX).concat(String(id), ":");
         try {
             for (var i = localStorage.length - 1; i >= 0; i--) {
                 var key = localStorage.key(i);
-                if (key && key.indexOf(prefix) === 0) localStorage.removeItem(key);
+                if (key && key.indexOf(prefix) === 0)
+                    localStorage.removeItem(key);
             }
         }
         catch (_) { }
     }
-    function clearLegacyAuthStorage(key) {
-        try { if (key) localStorage.removeItem(key); } catch (_) { }
-        try { if (key) sessionStorage.removeItem(key); } catch (_) { }
+    function clearLegacyAuthStorage(key) { try {
+        if (key)
+            localStorage.removeItem(key);
     }
-    // Supabase stores refreshable sessions only. Each explicitly saved account
-    // receives its own storage namespace; passwords are never persisted.
+    catch (_) { } try {
+        if (key)
+            sessionStorage.removeItem(key);
+    }
+    catch (_) { } }
+    // Each explicitly saved account has an isolated Supabase storage namespace.
+    // Only refreshable auth sessions are stored; passwords are never persisted.
     var authStorage = {
         getItem: function (key) {
             try {
                 var activeId = activeSavedAccountId();
                 if (activeId && isSavedAccountId(activeId))
                     return localStorage.getItem(savedAccountStorageKey(activeId, key));
-                if (activeId) localStorage.removeItem(ACTIVE_ACCOUNT_KEY);
+                if (activeId)
+                    localStorage.removeItem(ACTIVE_ACCOUNT_KEY);
                 var choice = localStorage.getItem(REMEMBER_DEVICE_KEY);
                 var localValue = localStorage.getItem(key);
                 var sessionValue = sessionStorage.getItem(key);
@@ -149,17 +163,26 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                 }
                 return legacy;
             }
-            catch (_) { return null; }
+            catch (_) {
+                return null;
+            }
         },
         setItem: function (key, value) {
+            var _a;
             try {
                 var parsed = parseStoredSession(value);
-                var userId = parsed && parsed.user ? parsed.user.id : null;
+                var userId = ((_a = parsed === null || parsed === void 0 ? void 0 : parsed.user) === null || _a === void 0 ? void 0 : _a.id) || null;
                 if (userId && isSavedAccountId(userId)) {
                     localStorage.setItem(savedAccountStorageKey(userId, key), value);
                     localStorage.setItem(ACTIVE_ACCOUNT_KEY, String(userId));
-                    try { sessionStorage.removeItem(key); } catch (_) { }
-                    try { localStorage.removeItem(key); } catch (_) { }
+                    try {
+                        sessionStorage.removeItem(key);
+                    }
+                    catch (_) { }
+                    try {
+                        localStorage.removeItem(key);
+                    }
+                    catch (_) { }
                     return;
                 }
                 var activeId = activeSavedAccountId();
@@ -191,7 +214,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             clearLegacyAuthStorage(key);
         }
     };
-        // Observe Supabase transport failures globally as well as inside each widget.
+    // Observe Supabase transport failures globally as well as inside each widget.
     // Local components still classify individual 401/403/404 responses themselves.
     var observedFetch = function (input, init) { return __awaiter(void 0, void 0, void 0, function () {
         var requestUrl, isSupabaseRequest, response, error_1;
@@ -462,61 +485,68 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             }
             catch (_) { }
         },
-        getSavedAccounts: function () { return readSavedAccountIndex().slice(0); },
+        getSavedAccounts: function () { return readSavedAccountIndex().slice(); },
         isAccountSaved: function (id) { return isSavedAccountId(id); },
         getActiveSavedAccountId: function () { return activeSavedAccountId(); },
         clearSavedAccountSession: function (id) {
-            if (!id) return false;
+            if (!id)
+                return false;
             removeSavedAccountStorage(id);
             if (activeSavedAccountId() === String(id)) {
-                try { localStorage.removeItem(ACTIVE_ACCOUNT_KEY); } catch (_) { }
+                try {
+                    localStorage.removeItem(ACTIVE_ACCOUNT_KEY);
+                }
+                catch (_) { }
             }
             return true;
         },
         hasSavedAccountSession: function (id) {
-            if (!id || !authStorageKey) return false;
+            var _a;
+            if (!id || !authStorageKey)
+                return false;
             try {
-                var raw = localStorage.getItem(savedAccountStorageKey(id, authStorageKey));
-                var saved = parseStoredSession(raw);
-                return !!(saved && saved.refresh_token && saved.user && String(saved.user.id) === String(id));
+                var saved = parseStoredSession(localStorage.getItem(savedAccountStorageKey(id, authStorageKey)));
+                return !!((saved === null || saved === void 0 ? void 0 : saved.refresh_token) && ((_a = saved === null || saved === void 0 ? void 0 : saved.user) === null || _a === void 0 ? void 0 : _a.id) === id);
             }
-            catch (_) { return false; }
+            catch (_) {
+                return false;
+            }
         },
-        saveCurrentAccount: function (profileOverride) {
-            return __awaiter(this, void 0, void 0, function () {
-                var result, session, accountUser, existing, meta, name, records, record, raw, i;
-                return __generator(this, function (_a) {
-                    switch (_a.label) {
+        saveCurrentAccount: function () {
+            return __awaiter(this, arguments, void 0, function (profileOverride) {
+                var _a, data, error, session, accountUser, existing, meta, profile, record, records;
+                if (profileOverride === void 0) { profileOverride = null; }
+                return __generator(this, function (_b) {
+                    switch (_b.label) {
                         case 0:
-                            if (!client) throw new Error('Frnxup is not connected. Please refresh and try again.');
+                            if (!client)
+                                throw new Error('Frnxup is not connected. Please refresh and try again.');
                             return [4 /*yield*/, client.auth.getSession()];
                         case 1:
-                            result = _a.sent();
-                            if (result.error) throw result.error;
-                            session = result.data && result.data.session;
-                            accountUser = session && session.user;
-                            if (!accountUser || !accountUser.id || !session.refresh_token) throw new Error('Your active login could not be saved. Please sign in again.');
+                            _a = _b.sent(), data = _a.data, error = _a.error;
+                            if (error)
+                                throw error;
+                            session = data === null || data === void 0 ? void 0 : data.session;
+                            accountUser = session === null || session === void 0 ? void 0 : session.user;
+                            if (!(accountUser === null || accountUser === void 0 ? void 0 : accountUser.id) || !session.refresh_token)
+                                throw new Error('Your active login could not be saved. Please sign in again.');
                             existing = savedAccountRecord(accountUser.id);
                             meta = accountUser.user_metadata || {};
-                            profileOverride = profileOverride || this.profile || {};
-                            name = profileOverride.display_name || profileOverride.full_name || profileOverride.username || meta.display_name || meta.full_name || meta.name || (accountUser.email || 'Frnxup account');
-                            records = readSavedAccountIndex();
+                            profile = profileOverride || this.profile || {};
                             record = {
-                                id: String(accountUser.id),
-                                email: accountUser.email || (existing && existing.email) || '',
-                                display_name: name,
-                                username: profileOverride.username || meta.username || (existing && existing.username) || '',
-                                avatar_path: profileOverride.avatar_path || meta.avatar_path || (existing && existing.avatar_path) || '',
-                                avatar_url: profileOverride.avatar_url || meta.avatar_url || (existing && existing.avatar_url) || '',
-                                created_at: existing && existing.created_at || new Date().toISOString(),
-                                last_used_at: new Date().toISOString()
+                                id: String(accountUser.id), email: accountUser.email || (existing === null || existing === void 0 ? void 0 : existing.email) || '',
+                                display_name: profile.display_name || profile.full_name || profile.username || meta.display_name || meta.full_name || meta.name || accountUser.email || 'Frnxup account',
+                                username: profile.username || meta.username || (existing === null || existing === void 0 ? void 0 : existing.username) || '',
+                                avatar_path: profile.avatar_path || meta.avatar_path || (existing === null || existing === void 0 ? void 0 : existing.avatar_path) || '',
+                                avatar_url: profile.avatar_url || meta.avatar_url || (existing === null || existing === void 0 ? void 0 : existing.avatar_url) || '',
+                                created_at: (existing === null || existing === void 0 ? void 0 : existing.created_at) || new Date().toISOString(), last_used_at: new Date().toISOString()
                             };
-                            for (i = records.length - 1; i >= 0; i--) if (String(records[i].id) === String(accountUser.id)) records.splice(i, 1);
+                            records = readSavedAccountIndex().filter(function (item) { return String(item.id) !== String(accountUser.id); });
                             records.unshift(record);
-                            raw = JSON.stringify(session);
                             try {
-                                localStorage.setItem(savedAccountStorageKey(accountUser.id, authStorageKey), raw);
-                                if (!writeSavedAccountIndex(records)) throw new Error('Your browser could not save the account list. Check that site storage is enabled.');
+                                localStorage.setItem(savedAccountStorageKey(accountUser.id, authStorageKey), JSON.stringify(session));
+                                if (!writeSavedAccountIndex(records))
+                                    throw new Error('Your browser could not save the account list. Check that site storage is enabled.');
                                 localStorage.setItem(ACTIVE_ACCOUNT_KEY, String(accountUser.id));
                                 clearLegacyAuthStorage(authStorageKey);
                                 this.user = accountUser;
@@ -525,92 +555,111 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                 return [2 /*return*/, record];
                             }
                             catch (error) {
-                                try { localStorage.removeItem(savedAccountStorageKey(accountUser.id, authStorageKey)); } catch (_) { }
+                                try {
+                                    localStorage.removeItem(savedAccountStorageKey(accountUser.id, authStorageKey));
+                                }
+                                catch (_) { }
                                 throw error;
                             }
+                            return [2 /*return*/];
                     }
                 });
             });
         },
         activateSavedAccount: function (id) {
-            if (!isSavedAccountId(id) || !authStorageKey) return false;
+            var _a;
+            if (!isSavedAccountId(id) || !authStorageKey)
+                return false;
             try {
-                var raw = localStorage.getItem(savedAccountStorageKey(id, authStorageKey));
-                var saved = parseStoredSession(raw);
-                if (!saved || !saved.refresh_token || !saved.user || String(saved.user.id) !== String(id)) return false;
+                var saved = parseStoredSession(localStorage.getItem(savedAccountStorageKey(id, authStorageKey)));
+                if (!(saved === null || saved === void 0 ? void 0 : saved.refresh_token) || ((_a = saved === null || saved === void 0 ? void 0 : saved.user) === null || _a === void 0 ? void 0 : _a.id) !== id)
+                    return false;
                 localStorage.setItem(ACTIVE_ACCOUNT_KEY, String(id));
                 clearLegacyAuthStorage(authStorageKey);
                 this.setActivePage(null, true);
                 var records = readSavedAccountIndex();
-                for (var i = 0; i < records.length; i++) if (String(records[i].id) === String(id)) records[i].last_used_at = new Date().toISOString();
+                records.forEach(function (record) { if (String(record.id) === String(id))
+                    record.last_used_at = new Date().toISOString(); });
                 writeSavedAccountIndex(records);
                 return true;
             }
-            catch (_) { return false; }
+            catch (_) {
+                return false;
+            }
         },
         removeSavedAccount: function (id) {
-            if (!id) return false;
+            if (!id)
+                return false;
             var records = readSavedAccountIndex();
             var next = records.filter(function (record) { return String(record.id) !== String(id); });
-            if (next.length === records.length) return false;
+            if (next.length === records.length)
+                return false;
             removeSavedAccountStorage(id);
             if (activeSavedAccountId() === String(id)) {
-                try { localStorage.removeItem(ACTIVE_ACCOUNT_KEY); } catch (_) { }
+                try {
+                    localStorage.removeItem(ACTIVE_ACCOUNT_KEY);
+                }
+                catch (_) { }
                 clearLegacyAuthStorage(authStorageKey);
             }
-            if (!writeSavedAccountIndex(next)) throw new Error('Your saved account list could not be updated.');
+            if (!writeSavedAccountIndex(next))
+                throw new Error('Your saved account list could not be updated.');
             return true;
         },
         clearSavedAccounts: function () {
             var records = readSavedAccountIndex();
-            for (var i = 0; i < records.length; i++) removeSavedAccountStorage(records[i].id);
+            records.forEach(function (record) { return removeSavedAccountStorage(record.id); });
             try {
-                for (var j = localStorage.length - 1; j >= 0; j--) {
-                    var key = localStorage.key(j);
-                    if (key && key.indexOf(SAVED_SESSION_PREFIX) === 0) localStorage.removeItem(key);
+                for (var i = localStorage.length - 1; i >= 0; i--) {
+                    var key = localStorage.key(i);
+                    if (key && key.indexOf(SAVED_SESSION_PREFIX) === 0)
+                        localStorage.removeItem(key);
                 }
                 localStorage.removeItem(SAVED_ACCOUNTS_KEY);
                 localStorage.removeItem(ACTIVE_ACCOUNT_KEY);
             }
             catch (_) { }
             clearLegacyAuthStorage(authStorageKey);
-            try { sessionStorage.removeItem('frnxup_active_page_id'); } catch (_) { }
             this.setActivePage(null, true);
             return true;
         },
         prepareForAnotherAccountLogin: function () {
             return __awaiter(this, void 0, void 0, function () {
-                var savedCurrent, sessionResult, currentSession, signedOut;
-                return __generator(this, function (_a) {
-                    switch (_a.label) {
+                var savedCurrent, data, result;
+                var _a;
+                return __generator(this, function (_b) {
+                    switch (_b.label) {
                         case 0:
-                            if (!client || !client.auth) throw new Error('Frnxup authentication is unavailable. Refresh and try again.');
+                            if (!(client === null || client === void 0 ? void 0 : client.auth))
+                                throw new Error('Frnxup authentication is unavailable. Refresh and try again.');
                             savedCurrent = !!(this.user && isSavedAccountId(this.user.id));
-                            if (!savedCurrent) return [3 /*break*/, 3];
+                            if (!savedCurrent) return [3 /*break*/, 2];
                             return [4 /*yield*/, client.auth.getSession()];
                         case 1:
-                            sessionResult = _a.sent();
-                            currentSession = sessionResult && sessionResult.data && sessionResult.data.session;
-                            if (currentSession && currentSession.refresh_token) {
-                                localStorage.setItem(savedAccountStorageKey(this.user.id, authStorageKey), JSON.stringify(currentSession));
+                            data = (_b.sent()).data;
+                            if ((_a = data === null || data === void 0 ? void 0 : data.session) === null || _a === void 0 ? void 0 : _a.refresh_token)
+                                localStorage.setItem(savedAccountStorageKey(this.user.id, authStorageKey), JSON.stringify(data.session));
+                            // Do not revoke the refresh token for a saved account; the next page
+                            // restores it from its isolated namespace when the user selects it.
+                            try {
+                                localStorage.removeItem(ACTIVE_ACCOUNT_KEY);
                             }
-                            _a.label = 2;
+                            catch (_) { }
+                            clearLegacyAuthStorage(authStorageKey);
+                            return [3 /*break*/, 4];
                         case 2:
-                            // Do not call Supabase signOut for a saved account: it can revoke
-                            // the refresh token that makes one-tap switching possible. Detach
-                            // this tab from the saved slot and clear only the active selector.
-                            try { localStorage.removeItem(ACTIVE_ACCOUNT_KEY); } catch (_) { }
-                            clearLegacyAuthStorage(authStorageKey);
-                            return [3 /*break*/, 5];
-                        case 3:
-                            try { localStorage.removeItem(ACTIVE_ACCOUNT_KEY); } catch (_) { }
+                            try {
+                                localStorage.removeItem(ACTIVE_ACCOUNT_KEY);
+                            }
+                            catch (_) { }
                             return [4 /*yield*/, client.auth.signOut({ scope: 'local' })];
-                        case 4:
-                            signedOut = _a.sent();
-                            if (signedOut && signedOut.error) throw signedOut.error;
+                        case 3:
+                            result = _b.sent();
+                            if (result === null || result === void 0 ? void 0 : result.error)
+                                throw result.error;
                             clearLegacyAuthStorage(authStorageKey);
-                            _a.label = 5;
-                        case 5:
+                            _b.label = 4;
+                        case 4:
                             this.setActivePage(null, true);
                             this.user = null;
                             this.profile = null;
@@ -676,6 +725,48 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                 });
             });
         },
+        startPresence: function () {
+            if (!client || !this.user || typeof client.channel !== 'function')
+                return null;
+            if (this._presenceChannel && this._presenceUserId === this.user.id)
+                return this._presenceChannel;
+            this.stopPresence();
+            var userId = this.user.id;
+            var channel = client.channel('frnxup-online-presence', { config: { presence: { key: userId } } });
+            this._presenceChannel = channel;
+            this._presenceUserId = userId;
+            if (channel && typeof channel.on === 'function') {
+                var notify = function () { try {
+                    document.dispatchEvent(new Event('frnxup:presence-sync'));
+                }
+                catch (_) { } };
+                channel.on('presence', { event: 'sync' }, notify);
+                channel.on('presence', { event: 'join' }, notify);
+                channel.on('presence', { event: 'leave' }, notify);
+            }
+            channel.subscribe(function (status) {
+                if (status === 'SUBSCRIBED') {
+                    Promise.resolve(channel.track({ user_id: userId, online_at: new Date().toISOString() })).catch(function () { });
+                }
+            });
+            return channel;
+        },
+        stopPresence: function () {
+            var channel = this._presenceChannel;
+            this._presenceChannel = null;
+            this._presenceUserId = null;
+            if (channel && client && typeof client.removeChannel === 'function') {
+                try {
+                    client.removeChannel(channel);
+                }
+                catch (_) {
+                    try {
+                        channel.unsubscribe();
+                    }
+                    catch (ignore) { }
+                }
+            }
+        },
         loadUser: function () {
             return __awaiter(this, void 0, void 0, function () {
                 var _this = this;
@@ -687,6 +778,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             if (this.user && this._fastSessionReady) {
                                 // Return the authenticated member immediately. Profile/settings hydrate
                                 // in the background so mobile users can start using the page sooner.
+                                this.startPresence();
                                 this.loadProfile().catch(function () { });
                                 return [2 /*return*/, this.user];
                             }
@@ -699,8 +791,10 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                         case 0: return [4 /*yield*/, this.checkSessionFast()];
                                         case 1:
                                             user = _a.sent();
-                                            if (user)
+                                            if (user) {
+                                                this.startPresence();
                                                 this.loadProfile().catch(function () { });
+                                            }
                                             return [2 /*return*/, user];
                                     }
                                 });
@@ -990,7 +1084,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             if (folder === 'messages' && !(type.startsWith('image/') || type.startsWith('video/') || type.startsWith('audio/')))
                                 throw new Error('Unsupported message attachment.');
                             ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
-                            path = "".concat(this.user.id, "/").concat(folder, "/").concat(Date.now(), "-").concat(window.FRNXUP_BROWSER_COMPAT.uuid(), ".").concat(ext);
+                            path = "".concat(this.user.id, "/").concat(folder, "/").concat(Date.now(), "-").concat(crypto.randomUUID(), ".").concat(ext);
                             return [4 /*yield*/, client.storage.from('frnxup-media').upload(path, file, { upsert: false, contentType: file.type || 'application/octet-stream' })];
                         case 1:
                             error = (_a.sent()).error;
@@ -1004,28 +1098,39 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         trackMediaUrl: function (path, url) {
             var objectPath = String(path || '').trim();
             var mediaUrl = String(url || '').trim();
-            var key;
-            if (!objectPath || !mediaUrl) return mediaUrl;
+            if (!objectPath || !mediaUrl)
+                return mediaUrl;
             try {
-                key = new URL(mediaUrl, location.href).href;
+                var key = new URL(mediaUrl, location.href).href;
                 mediaUrlPathByUrl.set(key, objectPath);
-                if (mediaUrlPathByUrl.size > 1500) mediaUrlPathByUrl.delete(mediaUrlPathByUrl.keys().next().value);
-            } catch (_) { }
+                if (mediaUrlPathByUrl.size > 1500)
+                    mediaUrlPathByUrl.delete(mediaUrlPathByUrl.keys().next().value);
+            }
+            catch (_) { }
             return mediaUrl;
         },
         mediaUrl: function (path) {
             return __awaiter(this, void 0, void 0, function () {
-                var objectPath, _a, data, error;
+                var objectPath, _a, data, error, _5;
                 return __generator(this, function (_b) {
                     switch (_b.label) {
                         case 0:
                             objectPath = String(path || '').trim();
-                            if (!objectPath || !client) return [2 /*return*/, ''];
-                            return [4 /*yield*/, client.storage.from('frnxup-media').createSignedUrl(objectPath, 3600)];
+                            if (!objectPath || !client)
+                                return [2 /*return*/, ''];
+                            _b.label = 1;
                         case 1:
+                            _b.trys.push([1, 3, , 4]);
+                            return [4 /*yield*/, client.storage.from('frnxup-media').createSignedUrl(objectPath, 3600)];
+                        case 2:
                             _a = _b.sent(), data = _a.data, error = _a.error;
-                            if (error || !(data === null || data === void 0 ? void 0 : data.signedUrl)) return [2 /*return*/, ''];
+                            if (error || !(data === null || data === void 0 ? void 0 : data.signedUrl))
+                                return [2 /*return*/, ''];
                             return [2 /*return*/, FX.trackMediaUrl(objectPath, data.signedUrl)];
+                        case 3:
+                            _5 = _b.sent();
+                            return [2 /*return*/, ''];
+                        case 4: return [2 /*return*/];
                     }
                 });
             });
@@ -1041,16 +1146,22 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         catch (_) {
             return null;
         } },
-        setActivePage: function (pageId, intentionalClear) { try {
-            if (pageId) {
-                localStorage.setItem('frnxup_active_page_id', String(pageId));
+        setActivePage: function (pageId, intentionalClear) {
+            if (intentionalClear === void 0) { intentionalClear = false; }
+            try {
+                if (pageId) {
+                    localStorage.setItem('frnxup_active_page_id', String(pageId));
+                    return true;
+                }
+                if (intentionalClear !== true)
+                    return false;
+                localStorage.removeItem('frnxup_active_page_id');
                 return true;
             }
-            if (intentionalClear !== true) return false;
-            localStorage.removeItem('frnxup_active_page_id');
-            return true;
-        }
-        catch (_) { return false; } },
+            catch (_) {
+                return false;
+            }
+        },
         setMessage: function (element, message, kind) {
             if (kind === void 0) { kind = 'info'; }
             if (typeof element === 'string')
@@ -1076,160 +1187,163 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         }
     };
     window.FX = FX;
-  // Shared Frnxup profile fallback. It only fills user-avatar slots that have
-  // no uploaded image; it does not touch suggestion rails or their swipe logic.
-  (function (FX) {
-    if (!FX || window.__FRNXUP_DEFAULT_AVATAR_INSTALLED) return;
-    window.__FRNXUP_DEFAULT_AVATAR_INSTALLED = true;
-    var avatarAsset = '/Asset/frnxup-default-avatar.jpg?v=20261216-square-default-avatar-v2';
-    var selectors = [
-      '.fx-story-initial', '.fx-home-suggestion-photo', '.fx-person-suggestion-avatar',
-      '.suggestion-avatar', '.fx-friend-avatar', '.fx-unified-avatar', '.fx-comment-avatar',
-      '.fx-notification-avatar', '.fx-birthday-avatar', '.fx-profile-avatar',
-      '.fx-profile-reels-avatar', '.fx-facebook-match-avatar', '.fx-composer-friend-avatar',
-      '.fx-reels-creator-avatar', '.fx-page-supporter-avatar', '.fx-page-invite-avatar',
-      '.pa-member-avatar', '.market-seller-avatar',
-      '.fx-identity-row[data-fx-identity-kind="account"] .fx-identity-avatar',
-      '.fx-am-account-card .fx-am-avatar', '.fx-am-saved-card .fx-am-avatar',
-      '.fx-own-post-head .avatar', '.post-header .avatar', '.fx-top-user .avatar',
-      '.fx-room-ownerline .avatar', '.fx-room-composer-avatar',
-      '.fx-create-post-identity .avatar', '.fx-room-member .avatar', '.message-row .avatar',
-      '.chat-friend-row .avatar', '.fx-facebook-avatar', '.fx-account-avatar',
-      '.fx-home-composer-avatar', '#composer-avatar', '#composer-modal-avatar',
-      '#dash-avatar', '#profile-avatar', '#fx-top-avatar', '#fx-sidebar-avatar',
-      '#fx-composer-avatar', '#chat-avatar', '#fx-edit-avatar-preview'
-    ].join(',');
-
-    function hasPhoto(node) {
-      if (!node || !node.querySelectorAll) return false;
-      if (node.style && /url\s*\(/i.test(node.style.backgroundImage || '')) return true;
-      var images = node.querySelectorAll('img');
-      for (var i = 0; i < images.length; i++) {
-        if (!images[i].classList.contains('fx-default-avatar-image')) return true;
-      }
-      return false;
-    }
-
-    function removeMarker(node) {
-      if (!node || !node.classList) return;
-      var defaults = node.querySelectorAll ? node.querySelectorAll('.fx-default-avatar-image') : [];
-      for (var i = 0; i < defaults.length; i++) {
-        if (defaults[i].parentNode) defaults[i].parentNode.removeChild(defaults[i]);
-      }
-      node.classList.remove('fx-has-default-avatar');
-      if (node.getAttribute('data-fx-default-avatar-applied') === '1') {
-        node.removeAttribute('data-fx-default-avatar-applied');
-      }
-    }
-
-    function hasExcludedAncestor(node) {
-      var current = node;
-      while (current && current !== document) {
-        if (current.classList && (current.classList.contains('fx-sponsored-ad') || current.hasAttribute('data-ad-card'))) return true;
-        current = current.parentNode;
-      }
-      return false;
-    }
-
-    function applyOne(node) {
-      if (!node || node.nodeType !== 1 || !document.documentElement.contains(node)) return;
-      // Some renderers use the image element itself as the avatar slot. Never
-      // replace an uploaded image or try to append children to an IMG element.
-      if (String(node.tagName || '').toLowerCase() === 'img') return;
-      if (hasExcludedAncestor(node)) return;
-      if (hasPhoto(node)) {
-        removeMarker(node);
-        return;
-      }
-      if (node.querySelector && node.querySelector('.fx-default-avatar-image')) {
-        node.classList.add('fx-has-default-avatar');
-        return;
-      }
-      var image = document.createElement('img');
-      image.className = 'fx-default-avatar-image';
-      image.src = avatarAsset;
-      image.alt = '';
-      image.setAttribute('aria-hidden', 'true');
-      image.setAttribute('draggable', 'false');
-      node.innerHTML = '';
-      node.appendChild(image);
-      node.classList.add('fx-has-default-avatar');
-      node.setAttribute('data-fx-default-avatar-applied', '1');
-    }
-
-    function scan(root) {
-      if (!root) return;
-      if (root.nodeType === 1 && root.matches && root.matches(selectors)) applyOne(root);
-      if (!root.querySelectorAll) return;
-      var found = root.querySelectorAll(selectors);
-      for (var i = 0; i < found.length; i++) applyOne(found[i]);
-    }
-
-    FX.defaultAvatarUrl = avatarAsset;
-    FX.defaultAvatarMarkup = function () {
-      return '<img class="fx-default-avatar-image" src="' + avatarAsset + '" alt="" aria-hidden="true" draggable="false">';
-    };
-    FX.applyDefaultAvatars = scan;
-
-    var styles = document.createElement('link');
-    styles.rel = 'stylesheet';
-    styles.href = '/Css/frnxup-default-avatar.css?v=20261216-square-default-avatar-v1';
-    document.head.appendChild(styles);
-
-    scan(document);
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', function () { scan(document); });
-    }
-    document.addEventListener('error', function (event) {
-      var failed = event.target;
-      if (!failed || String(failed.tagName || '').toLowerCase() !== 'img' || failed.classList.contains('fx-default-avatar-image')) return;
-      if (failed.classList.contains('fx-story-avatar') && failed.parentNode) {
-        var storyFallback = document.createElement('span');
-        storyFallback.className = (failed.className || 'fx-story-avatar') + ' fx-has-default-avatar';
-        storyFallback.innerHTML = FX.defaultAvatarMarkup();
-        failed.parentNode.replaceChild(storyFallback, failed);
-        return;
-      }
-      if (failed.matches && failed.matches(selectors) && failed.parentNode) {
-        var directFallback = document.createElement('span');
-        directFallback.className = (failed.className || 'avatar') + ' fx-has-default-avatar';
-        directFallback.innerHTML = FX.defaultAvatarMarkup();
-        failed.parentNode.replaceChild(directFallback, failed);
-        return;
-      }
-      var parent = failed.parentNode;
-      while (parent && parent !== document) {
-        if (parent.nodeType === 1 && parent.matches && parent.matches(selectors)) {
-          if (failed.parentNode) failed.parentNode.removeChild(failed);
-          scan(parent);
-          return;
+    // Shared Frnxup profile fallback. It only fills user-avatar slots that have
+    // no uploaded image; it does not touch suggestion rails or their swipe logic.
+    (function (FX) {
+        if (!FX || window.__FRNXUP_DEFAULT_AVATAR_INSTALLED)
+            return;
+        window.__FRNXUP_DEFAULT_AVATAR_INSTALLED = true;
+        var avatarAsset = '/Asset/frnxup-default-avatar.jpg?v=20261216-square-default-avatar-v2';
+        var selectors = [
+            '.fx-story-initial', '.fx-home-suggestion-photo', '.fx-person-suggestion-avatar',
+            '.suggestion-avatar', '.fx-friend-avatar', '.fx-unified-avatar', '.fx-comment-avatar',
+            '.fx-notification-avatar', '.fx-birthday-avatar', '.fx-profile-avatar',
+            '.fx-profile-reels-avatar', '.fx-facebook-match-avatar', '.fx-composer-friend-avatar',
+            '.fx-reels-creator-avatar', '.fx-page-supporter-avatar', '.fx-page-invite-avatar',
+            '.pa-member-avatar', '.market-seller-avatar',
+            '.fx-identity-row[data-fx-identity-kind="account"] .fx-identity-avatar',
+            '.fx-am-account-card .fx-am-avatar', '.fx-am-saved-card .fx-am-avatar',
+            '.fx-own-post-head .avatar', '.post-header .avatar', '.fx-top-user .avatar',
+            '.fx-room-ownerline .avatar', '.fx-room-composer-avatar',
+            '.fx-create-post-identity .avatar', '.fx-room-member .avatar', '.message-row .avatar',
+            '.chat-friend-row .avatar', '.fx-facebook-avatar', '.fx-account-avatar',
+            '.fx-home-composer-avatar', '#composer-avatar', '#composer-modal-avatar',
+            '#dash-avatar', '#profile-avatar', '#fx-top-avatar', '#fx-sidebar-avatar',
+            '#fx-composer-avatar', '#chat-avatar', '#fx-edit-avatar-preview'
+        ].join(',');
+        function hasPhoto(node) {
+            if (!node || !node.querySelectorAll)
+                return false;
+            if (node.style && /url\s*\(/i.test(node.style.backgroundImage || ''))
+                return true;
+            var images = node.querySelectorAll('img');
+            for (var i = 0; i < images.length; i++) {
+                if (!images[i].classList.contains('fx-default-avatar-image'))
+                    return true;
+            }
+            return false;
         }
-        parent = parent.parentNode;
-      }
-    }, true);
-
-    if (window.MutationObserver && document.documentElement) {
-      var observer = new MutationObserver(function (records) {
-        for (var i = 0; i < records.length; i++) {
-          scan(records[i].target);
-          var added = records[i].addedNodes || [];
-          for (var j = 0; j < added.length; j++) {
-            if (added[j].nodeType === 1) scan(added[j]);
-          }
+        function removeMarker(node) {
+            if (!node || !node.classList)
+                return;
+            var defaults = node.querySelectorAll ? node.querySelectorAll('.fx-default-avatar-image') : [];
+            for (var i = 0; i < defaults.length; i++) {
+                if (defaults[i].parentNode)
+                    defaults[i].parentNode.removeChild(defaults[i]);
+            }
+            node.classList.remove('fx-has-default-avatar');
+            if (node.getAttribute('data-fx-default-avatar-applied') === '1') {
+                node.removeAttribute('data-fx-default-avatar-applied');
+            }
         }
-      });
-      observer.observe(document.documentElement, { childList: true, subtree: true });
-      window.__FRNXUP_DEFAULT_AVATAR_OBSERVER = observer;
-    }
-  })(window.FX);
-
-    // A saved-account switch in another tab must not leave this tab operating
-    // under the previous member's in-memory session.
+        function hasExcludedAncestor(node) {
+            var current = node;
+            while (current && current !== document) {
+                if (current.classList && (current.classList.contains('fx-sponsored-ad') || current.hasAttribute('data-ad-card')))
+                    return true;
+                current = current.parentNode;
+            }
+            return false;
+        }
+        function applyOne(node) {
+            if (!node || node.nodeType !== 1 || !document.documentElement.contains(node))
+                return;
+            // Some renderers use the image element itself as the avatar slot. Never
+            // replace an uploaded image or try to append children to an IMG element.
+            if (String(node.tagName || '').toLowerCase() === 'img')
+                return;
+            if (hasExcludedAncestor(node))
+                return;
+            if (hasPhoto(node)) {
+                removeMarker(node);
+                return;
+            }
+            if (node.querySelector && node.querySelector('.fx-default-avatar-image')) {
+                node.classList.add('fx-has-default-avatar');
+                return;
+            }
+            var image = document.createElement('img');
+            image.className = 'fx-default-avatar-image';
+            image.src = avatarAsset;
+            image.alt = '';
+            image.setAttribute('aria-hidden', 'true');
+            image.setAttribute('draggable', 'false');
+            node.innerHTML = '';
+            node.appendChild(image);
+            node.classList.add('fx-has-default-avatar');
+            node.setAttribute('data-fx-default-avatar-applied', '1');
+        }
+        function scan(root) {
+            if (!root)
+                return;
+            if (root.nodeType === 1 && root.matches && root.matches(selectors))
+                applyOne(root);
+            if (!root.querySelectorAll)
+                return;
+            var found = root.querySelectorAll(selectors);
+            for (var i = 0; i < found.length; i++)
+                applyOne(found[i]);
+        }
+        FX.defaultAvatarUrl = avatarAsset;
+        FX.defaultAvatarMarkup = function () {
+            return '<img class="fx-default-avatar-image" src="' + avatarAsset + '" alt="" aria-hidden="true" draggable="false">';
+        };
+        FX.applyDefaultAvatars = scan;
+        var styles = document.createElement('link');
+        styles.rel = 'stylesheet';
+        styles.href = '/Css/frnxup-default-avatar.css?v=20261216-square-default-avatar-v1';
+        document.head.appendChild(styles);
+        scan(document);
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', function () { scan(document); });
+        }
+        document.addEventListener('error', function (event) {
+            var failed = event.target;
+            if (!failed || String(failed.tagName || '').toLowerCase() !== 'img' || failed.classList.contains('fx-default-avatar-image'))
+                return;
+            if (failed.classList.contains('fx-story-avatar') && failed.parentNode) {
+                var storyFallback = document.createElement('span');
+                storyFallback.className = (failed.className || 'fx-story-avatar') + ' fx-has-default-avatar';
+                storyFallback.innerHTML = FX.defaultAvatarMarkup();
+                failed.parentNode.replaceChild(storyFallback, failed);
+                return;
+            }
+            if (failed.matches && failed.matches(selectors) && failed.parentNode) {
+                var directFallback = document.createElement('span');
+                directFallback.className = (failed.className || 'avatar') + ' fx-has-default-avatar';
+                directFallback.innerHTML = FX.defaultAvatarMarkup();
+                failed.parentNode.replaceChild(directFallback, failed);
+                return;
+            }
+            var parent = failed.parentNode;
+            while (parent && parent !== document) {
+                if (parent.nodeType === 1 && parent.matches && parent.matches(selectors)) {
+                    if (failed.parentNode)
+                        failed.parentNode.removeChild(failed);
+                    scan(parent);
+                    return;
+                }
+                parent = parent.parentNode;
+            }
+        }, true);
+        if (window.MutationObserver && document.documentElement) {
+            var observer = new MutationObserver(function (records) {
+                for (var i = 0; i < records.length; i++) {
+                    scan(records[i].target);
+                    var added = records[i].addedNodes || [];
+                    for (var j = 0; j < added.length; j++) {
+                        if (added[j].nodeType === 1)
+                            scan(added[j]);
+                    }
+                }
+            });
+            observer.observe(document.documentElement, { childList: true, subtree: true });
+            window.__FRNXUP_DEFAULT_AVATAR_OBSERVER = observer;
+        }
+    })(window.FX);
     try {
-        window.addEventListener('storage', function (event) {
-            if (event && event.key === ACTIVE_ACCOUNT_KEY && event.oldValue !== event.newValue)
-                location.reload();
-        });
+        window.addEventListener('storage', function (event) { if ((event === null || event === void 0 ? void 0 : event.key) === ACTIVE_ACCOUNT_KEY && event.oldValue !== event.newValue)
+            location.reload(); });
     }
     catch (_) { }
     // Unified, theme-aware content state manager. Feature pages render real states
@@ -1401,7 +1515,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                 return;
             var delay = retryDelays[record.count++];
             record.timer = setTimeout(function () { return __awaiter(_this, void 0, void 0, function () {
-                var _5;
+                var _6;
                 return __generator(this, function (_a) {
                     switch (_a.label) {
                         case 0:
@@ -1418,7 +1532,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             _a.sent();
                             return [3 /*break*/, 4];
                         case 3:
-                            _5 = _a.sent();
+                            _6 = _a.sent();
                             return [3 /*break*/, 4];
                         case 4: return [2 /*return*/];
                     }
@@ -1625,24 +1739,44 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                 button.disabled = false; });
         });
         function mediaConnected(media) {
-            if (typeof media.isConnected === 'boolean') return media.isConnected;
+            if (typeof media.isConnected === 'boolean')
+                return media.isConnected;
             return !!(document.documentElement && document.documentElement.contains(media));
         }
         function mediaSourceKey(value) {
-            try { return new URL(String(value || ''), location.href).href; }
-            catch (_) { return String(value || ''); }
+            try {
+                return new URL(String(value || ''), location.href).href;
+            }
+            catch (_) {
+                return String(value || '');
+            }
         }
         function mediaObjectPath(media) {
+            var e_1, _a;
             var explicit = media.getAttribute('data-fx-media-object-path');
-            if (explicit) return explicit;
+            if (explicit)
+                return explicit;
             var candidates = [media.currentSrc, media.src, media.getAttribute('src')];
-            for (var i = 0; i < candidates.length; i++) {
-                var key = mediaSourceKey(candidates[i]);
-                if (key && mediaUrlPathByUrl.has(key)) return mediaUrlPathByUrl.get(key);
+            try {
+                for (var candidates_1 = __values(candidates), candidates_1_1 = candidates_1.next(); !candidates_1_1.done; candidates_1_1 = candidates_1.next()) {
+                    var candidate = candidates_1_1.value;
+                    var key = mediaSourceKey(candidate);
+                    if (key && mediaUrlPathByUrl.has(key))
+                        return mediaUrlPathByUrl.get(key);
+                }
+            }
+            catch (e_1_1) { e_1 = { error: e_1_1 }; }
+            finally {
+                try {
+                    if (candidates_1_1 && !candidates_1_1.done && (_a = candidates_1.return)) _a.call(candidates_1);
+                }
+                finally { if (e_1) throw e_1.error; }
             }
             return '';
         }
         function hasComponentFallback(media) {
+            // Components with a deliberate fallback (for example Page cover/avatar) own
+            // their own error state. Do not place a second global card beside them.
             return typeof media.onerror === 'function' || media.hasAttribute('onerror');
         }
         function mediaContext(media) {
@@ -1650,13 +1784,16 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             var node = media.parentElement;
             for (var i = 0; node && i < 3; i++, node = node.parentElement) {
                 bits.push(typeof node.className === 'string' ? node.className : '');
-                if (node.getAttribute) bits.push(node.getAttribute('aria-label') || '');
+                if (node.getAttribute)
+                    bits.push(node.getAttribute('aria-label') || '');
             }
             return bits.join(' ').toLowerCase();
         }
         function makeMediaPlaceholder(media) {
-            if (!media || !media.parentNode || media.dataset.fxMediaFailed === 'true') return;
-            if (media.hidden || (media.closest && media.closest('[hidden]'))) return;
+            if (!media || !media.parentNode || media.dataset.fxMediaFailed === 'true')
+                return;
+            if (media.hidden || (media.closest && media.closest('[hidden]')))
+                return;
             var isVideo = media instanceof HTMLVideoElement;
             var context = mediaContext(media);
             var isAvatar = !isVideo && /avatar|profile[-_ ]?(photo|picture|image)|user[-_ ]?photo|member[-_ ]?photo/.test(context);
@@ -1664,7 +1801,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             var kind = isVideo ? 'video' : isAvatar ? 'avatar' : isCover ? 'cover' : 'image';
             var label = kind === 'avatar' ? 'Profile photo unavailable' : kind === 'cover' ? 'Cover photo unavailable' : kind === 'video' ? 'Video unavailable' : 'Image unavailable';
             var placeholder = document.createElement('div');
-            placeholder.className = 'fx-media-placeholder is-' + kind;
+            placeholder.className = "fx-media-placeholder is-".concat(kind);
             placeholder.setAttribute('role', 'img');
             placeholder.setAttribute('aria-label', label);
             placeholder.dataset.fxMediaPlaceholder = kind;
@@ -1674,71 +1811,112 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             var height = rect && rect.height > 0 ? rect.height : 0;
             var css = placeholder.style;
             css.boxSizing = 'border-box';
-            if (width) css.width = width + 'px';
-            else if (computed && computed.width && computed.width !== 'auto') css.width = computed.width;
-            if (height) css.height = height + 'px';
-            else if (computed && computed.height && computed.height !== 'auto') css.height = computed.height;
+            if (width)
+                css.width = "".concat(width, "px");
+            else if (computed && computed.width && computed.width !== 'auto')
+                css.width = computed.width;
+            if (height)
+                css.height = "".concat(height, "px");
+            else if (computed && computed.height && computed.height !== 'auto')
+                css.height = computed.height;
             if (computed) {
-                var props = ['minWidth','minHeight','maxWidth','maxHeight','position','top','right','bottom','left','marginTop','marginRight','marginBottom','marginLeft','flex','flexGrow','flexShrink','flexBasis','alignSelf','gridArea','zIndex','borderRadius'];
-                props.forEach(function (prop) {
+                ['minWidth', 'minHeight', 'maxWidth', 'maxHeight', 'position', 'top', 'right', 'bottom', 'left', 'marginTop', 'marginRight', 'marginBottom', 'marginLeft', 'flex', 'flexGrow', 'flexShrink', 'flexBasis', 'alignSelf', 'gridArea', 'zIndex', 'borderRadius'].forEach(function (prop) {
                     var value = computed[prop];
-                    if (value && value !== 'auto' && value !== 'none') css[prop] = value;
+                    if (value && value !== 'auto' && value !== 'none')
+                        css[prop] = value;
                 });
-                if ((computed.position === 'absolute' || computed.position === 'fixed') && computed.inset && computed.inset !== 'auto') css.inset = computed.inset;
+                if (computed.position === 'absolute' || computed.position === 'fixed') {
+                    if (computed.inset && computed.inset !== 'auto')
+                        css.inset = computed.inset;
+                }
             }
-            if (!height && !css.minHeight) css.minHeight = kind === 'cover' ? '120px' : kind === 'avatar' ? '44px' : '92px';
-            if (!width) css.width = '100%';
-            var inner;
+            if (!height && !css.minHeight)
+                css.minHeight = kind === 'cover' ? '120px' : kind === 'avatar' ? '44px' : '92px';
+            if (!width)
+                css.width = kind === 'avatar' ? '100%' : '100%';
+            var inner = '';
             if (kind === 'avatar') {
                 var alt = String(media.alt || '').replace(/^(profile|user|member|page)\s*(picture|photo|avatar)?\s*(of)?\s*/i, '').replace(/\s*(profile picture|profile photo|avatar|photo|image)$/i, '').trim();
                 var initial = (alt || 'F').charAt(0).toUpperCase();
-                inner = '<span class="fx-media-placeholder-letter" aria-hidden="true">' + FX.esc(initial) + '</span>';
+                inner = "<span class=\"fx-media-placeholder-letter\" aria-hidden=\"true\">".concat(FX.esc(initial), "</span>");
             }
             else {
                 var glyph = kind === 'video'
                     ? '<path d="M9 6.8v10.4L18 12 9 6.8Z" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.5"/>'
                     : '<rect x="3.2" y="4" width="17.6" height="16" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8.3" cy="9" r="1.5" fill="currentColor"/><path d="m4.5 18 5.2-5 3.2 2.8 2.3-2.1 4.3 4.3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>';
-                inner = '<span class="fx-media-placeholder-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false">' + glyph + '</svg></span><span class="fx-media-placeholder-label">' + label + '</span>';
+                inner = "<span class=\"fx-media-placeholder-icon\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\" focusable=\"false\">".concat(glyph, "</svg></span><span class=\"fx-media-placeholder-label\">").concat(label, "</span>");
             }
             placeholder.innerHTML = inner;
             media.dataset.fxMediaFailed = 'true';
-            media.parentNode.replaceChild(placeholder, media);
+            media.replaceWith(placeholder);
         }
         function handleMediaFailure(media, event) {
-            if (!(media instanceof HTMLImageElement || media instanceof HTMLVideoElement)) return;
-            if (media.dataset.fxStateAsset || /\/Asset\/States\//.test(media.currentSrc || media.src || '')) return;
-            if (media.dataset.fxMediaFailed === 'true' || !mediaConnected(media)) return;
-            if (hasComponentFallback(media)) return;
-            if (event && event.stopImmediatePropagation) event.stopImmediatePropagation();
-            var path = mediaObjectPath(media);
-            var attempts = Number(media.dataset.fxMediaRetryAttempt || 0);
-            if (path && attempts < 1 && typeof FX.mediaUrl === 'function') {
-                media.dataset.fxMediaRetryAttempt = '1';
-                Promise.resolve(FX.mediaUrl(path)).then(function (fresh) {
-                    var current = media.currentSrc || media.src || '';
-                    if (fresh && fresh !== current && mediaConnected(media)) {
-                        var cleared = function () { delete media.dataset.fxMediaRetryAttempt; delete media.dataset.fxMediaFailed; };
-                        media.addEventListener('load', cleared, { once: true });
-                        media.addEventListener('loadeddata', cleared, { once: true });
-                        media.src = fresh;
+            return __awaiter(this, void 0, void 0, function () {
+                var path, attempts, fresh, current, _7;
+                return __generator(this, function (_a) {
+                    switch (_a.label) {
+                        case 0:
+                            if (!(media instanceof HTMLImageElement || media instanceof HTMLVideoElement))
+                                return [2 /*return*/];
+                            if (media.dataset.fxStateAsset || /\/Asset\/States\//.test(media.currentSrc || media.src || ''))
+                                return [2 /*return*/];
+                            if (media.dataset.fxMediaFailed === 'true' || !mediaConnected(media))
+                                return [2 /*return*/];
+                            if (hasComponentFallback(media))
+                                return [2 /*return*/];
+                            if (event && event.stopImmediatePropagation)
+                                event.stopImmediatePropagation();
+                            path = mediaObjectPath(media);
+                            attempts = Number(media.dataset.fxMediaRetryAttempt || 0);
+                            if (!(path && attempts < 1 && typeof FX.mediaUrl === 'function')) return [3 /*break*/, 4];
+                            media.dataset.fxMediaRetryAttempt = '1';
+                            _a.label = 1;
+                        case 1:
+                            _a.trys.push([1, 3, , 4]);
+                            return [4 /*yield*/, FX.mediaUrl(path)];
+                        case 2:
+                            fresh = _a.sent();
+                            current = media.currentSrc || media.src || '';
+                            if (fresh && fresh !== current && mediaConnected(media)) {
+                                media.addEventListener('load', function () {
+                                    delete media.dataset.fxMediaRetryAttempt;
+                                    delete media.dataset.fxMediaFailed;
+                                }, { once: true });
+                                media.addEventListener('loadeddata', function () {
+                                    delete media.dataset.fxMediaRetryAttempt;
+                                    delete media.dataset.fxMediaFailed;
+                                }, { once: true });
+                                media.src = fresh;
+                                return [2 /*return*/];
+                            }
+                            return [3 /*break*/, 4];
+                        case 3:
+                            _7 = _a.sent();
+                            return [3 /*break*/, 4];
+                        case 4:
+                            makeMediaPlaceholder(media);
+                            return [2 /*return*/];
                     }
-                    else makeMediaPlaceholder(media);
-                }).catch(function () { makeMediaPlaceholder(media); });
-                return;
-            }
-            makeMediaPlaceholder(media);
+                });
+            });
         }
         document.addEventListener('error', function (event) {
             var media = event.target;
-            if (!(media instanceof HTMLImageElement || media instanceof HTMLVideoElement)) return;
-            handleMediaFailure(media, event);
+            if (!(media instanceof HTMLImageElement || media instanceof HTMLVideoElement))
+                return;
+            void handleMediaFailure(media, event);
         }, true);
+        // Catch media that failed before the shared listener was installed.
         var scanFailedMedia = function () { return document.querySelectorAll('img,video').forEach(function (media) {
-            if (media instanceof HTMLImageElement && media.complete && media.naturalWidth === 0 && (media.currentSrc || media.src)) handleMediaFailure(media);
-            else if (media instanceof HTMLVideoElement && media.error) handleMediaFailure(media);
+            if (media instanceof HTMLImageElement && media.complete && media.naturalWidth === 0 && (media.currentSrc || media.src))
+                void handleMediaFailure(media);
+            else if (media instanceof HTMLVideoElement && media.error)
+                void handleMediaFailure(media);
         }); };
-        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', scanFailedMedia, { once: true });
-        else scanFailedMedia();
+        if (document.readyState === 'loading')
+            document.addEventListener('DOMContentLoaded', scanFailedMedia, { once: true });
+        else
+            scanFailedMedia();
         return { render: render, loading: loading, empty: empty, loaded: loaded, success: success, fail: fail, failInline: failInline, failUpload: failUpload, clearUpload: clearUpload, classify: classify, run: run, banner: showBanner, retryFailed: retryFailed };
     })();
     window.FXStates = FXStates;
@@ -1773,11 +1951,12 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     };
     var fxStateStyles = document.createElement('link');
     fxStateStyles.rel = 'stylesheet';
-    fxStateStyles.href = '/Css/content-states.legacy.css?v=20261214-media-fallback-v1';
+    fxStateStyles.href = '/Css/content-states.css?v=20261214-media-fallback-v1';
     document.head.appendChild(fxStateStyles);
     if ((_a = client === null || client === void 0 ? void 0 : client.auth) === null || _a === void 0 ? void 0 : _a.onAuthStateChange) {
         client.auth.onAuthStateChange(function (event, session) {
             if (event === 'SIGNED_OUT') {
+                FX.stopPresence();
                 FX.user = null;
                 FX.profile = null;
                 FX.sessionPresent = false;
@@ -1799,11 +1978,13 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                 FX._profileLoadedUserId = null;
                 FX._profilePromise = null;
                 FX._profilePromiseUserId = null;
+                if (FX.user)
+                    FX.startPresence();
             }
         });
     }
     document.addEventListener('DOMContentLoaded', function () { return __awaiter(void 0, void 0, void 0, function () {
-        var protectedPage, user, _6, _a, aal, aalError, _7;
+        var protectedPage, user, _8, _a, aal, aalError, _9;
         return __generator(this, function (_b) {
             switch (_b.label) {
                 case 0:
@@ -1829,7 +2010,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     user = _b.sent();
                     return [3 /*break*/, 4];
                 case 3:
-                    _6 = _b.sent();
+                    _8 = _b.sent();
                     document.documentElement.dataset.backend = 'degraded';
                     return [3 /*break*/, 4];
                 case 4:
@@ -1860,7 +2041,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     }
                     return [3 /*break*/, 8];
                 case 7:
-                    _7 = _b.sent();
+                    _9 = _b.sent();
                     return [3 /*break*/, 8];
                 case 8: 
                 // Verify the authoritative profile status before revealing a protected page.
@@ -1872,6 +2053,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     _b.sent();
                     if (!FX.user)
                         return [2 /*return*/];
+                    FX.startPresence();
                     if (window.__frnxupAuthGateTimer)
                         clearTimeout(window.__frnxupAuthGateTimer);
                     document.documentElement.classList.remove('fx-auth-pending');

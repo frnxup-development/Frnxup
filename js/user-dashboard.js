@@ -137,6 +137,7 @@
       if (error) throw error;
       ownProfile[field] = path;
       if (FX.profile) FX.profile[field] = path;
+      if (window.FXProfileMedia && window.FXProfileMedia.syncUploadedPath) await window.FXProfileMedia.syncUploadedPath(kind, path);
       if (kind === 'cover') {
         const url = await FX.mediaUrl(path);
         if (url) $('#fx-cover').style.backgroundImage = `url("${url}")`;

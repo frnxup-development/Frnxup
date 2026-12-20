@@ -363,11 +363,41 @@
       this.sessionPresent = false;
       return null;
     },
+    startPresence() {
+      if (!client || !this.user || typeof client.channel !== 'function') return null;
+      if (this._presenceChannel && this._presenceUserId === this.user.id) return this._presenceChannel;
+      this.stopPresence();
+      const userId = this.user.id;
+      const channel = client.channel('frnxup-online-presence', { config: { presence: { key: userId } } });
+      this._presenceChannel = channel;
+      this._presenceUserId = userId;
+      if (channel && typeof channel.on === 'function') {
+        const notify = () => { try { document.dispatchEvent(new Event('frnxup:presence-sync')); } catch (_) {} };
+        channel.on('presence', { event: 'sync' }, notify);
+        channel.on('presence', { event: 'join' }, notify);
+        channel.on('presence', { event: 'leave' }, notify);
+      }
+      channel.subscribe(status => {
+        if (status === 'SUBSCRIBED') {
+          Promise.resolve(channel.track({ user_id: userId, online_at: new Date().toISOString() })).catch(() => {});
+        }
+      });
+      return channel;
+    },
+    stopPresence() {
+      const channel = this._presenceChannel;
+      this._presenceChannel = null;
+      this._presenceUserId = null;
+      if (channel && client && typeof client.removeChannel === 'function') {
+        try { client.removeChannel(channel); } catch (_) { try { channel.unsubscribe(); } catch (ignore) {} }
+      }
+    },
     async loadUser() {
       if (!client) return null;
       if (this.user && this._fastSessionReady) {
         // Return the authenticated member immediately. Profile/settings hydrate
         // in the background so mobile users can start using the page sooner.
+        this.startPresence();
         this.loadProfile().catch(() => {});
         return this.user;
       }
@@ -375,7 +405,10 @@
 
       this._loadUserPromise = (async () => {
         const user = await this.checkSessionFast();
-        if (user) this.loadProfile().catch(() => {});
+        if (user) {
+          this.startPresence();
+          this.loadProfile().catch(() => {});
+        }
         return user;
       })();
       try { return await this._loadUserPromise; }
@@ -1139,6 +1172,7 @@
   if (client?.auth?.onAuthStateChange) {
     client.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT') {
+        FX.stopPresence();
         FX.user = null;
         FX.profile = null;
         FX.sessionPresent = false;
@@ -1158,6 +1192,7 @@
         FX._profileLoadedUserId = null;
         FX._profilePromise = null;
         FX._profilePromiseUserId = null;
+        if (FX.user) FX.startPresence();
       }
     });
   }
@@ -1213,6 +1248,7 @@
     // The database also enforces this status through restrictive RLS policies.
     await FX.loadProfile();
     if (!FX.user) return;
+    FX.startPresence();
     if (window.__frnxupAuthGateTimer) clearTimeout(window.__frnxupAuthGateTimer);
     document.documentElement.classList.remove('fx-auth-pending');
     FX.trackActivity('page_view', 'page', location.pathname, {
