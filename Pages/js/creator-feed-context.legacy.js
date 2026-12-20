@@ -14,8 +14,24 @@
 
   window.FXCreatorFeedPromise = Promise.resolve().then(function () {
     if (!window.FX || !FX.client) throw new Error('Frnxup could not connect to your account.');
-    return FX.loadUser();
-  }).then(function () {
+    return Promise.resolve().then(function () {
+      return FX.loadUser();
+    }).catch(function (error) {
+      console.warn('Creator Feed initial session lookup failed; attempting refresh.', error && (error.message || error));
+      return null;
+    }).then(function (user) {
+      if (user || FX.user) return user || FX.user;
+      // Recover a valid refresh-token session before treating this visit as signed out.
+      return FX.client.auth.refreshSession().then(function (result) {
+        return result && result.data && result.data.session ? result.data.session.user : null;
+      }).catch(function () { return null; });
+    });
+  }).then(function (user) {
+    if (user) {
+      FX.user = user;
+      FX.sessionPresent = true;
+      FX._fastSessionReady = true;
+    }
     if (!FX.user) {
       var next = location.pathname + location.search;
       location.replace('/Auth/index.html?next=' + encodeURIComponent(next));
@@ -66,6 +82,15 @@
           window.FXCreatorAvatarUrl = url || '';
           return page;
         }).catch(function () { return page; });
+      }).catch(function (error) {
+        // Page ownership is only needed for publishing. Do not let an unavailable
+        // Page lookup prevent signed-in members from browsing the shared Creator Feed.
+        console.warn('Creator Feed Page context is unavailable; browse mode remains enabled.', error && (error.message || error));
+        FX.setActivePage(null);
+        window.FXCreatorPage = null;
+        window.FXCreatorFeedPageId = null;
+        window.FXCreatorAvatarUrl = '';
+        return null;
       });
   });
 })();
