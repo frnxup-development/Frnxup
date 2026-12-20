@@ -1,0 +1,18 @@
+<!doctype html>
+<html>
+  <body style="margin:0;padding:32px 16px;background:#f7f4fb;font-family:Arial,Helvetica,sans-serif;color:#241c2b">
+    <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:18px;overflow:hidden">
+      <tr><td style="padding:28px 30px 8px">
+        <div style="font-size:28px;font-weight:800;letter-spacing:-1px;color:#7545a4">Frnxup</div>
+        <h1 style="font-size:24px;line-height:1.3;margin:22px 0 12px">Confirm your email address</h1>
+        <p style="font-size:15px;line-height:1.7;margin:0 0 22px">Thanks for joining Frnxup. Confirm that this email address belongs to you to activate your account.</p>
+        <p style="margin:0 0 24px">
+          <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 24px;border-radius:10px;background:#7545a4;color:#ffffff;text-decoration:none;font-weight:700">Confirm email</a>
+        </p>
+        <p style="font-size:13px;line-height:1.6;color:#6c6474">The link can be used once. If you did not create a Frnxup account, you can ignore this email.</p>
+        <p style="font-size:12px;line-height:1.6;color:#8a8291;word-break:break-all">Button not working? Copy this link into your browser:<br>{{ .ConfirmationURL }}</p>
+      </td></tr>
+      <tr><td style="padding:18px 30px;background:#f3eef8;font-size:12px;color:#786f82">Frnxup · Your world. Your friends. Your stories.</td></tr>
+    </table>
+  </body>
+</html>
