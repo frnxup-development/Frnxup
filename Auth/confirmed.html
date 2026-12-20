@@ -1,42 +1,52 @@
 <!doctype html>
 <html lang="en">
 <head>
-<script src="/js/frnxup-legacy-compat.js?v=20261207-legacy-compat-v1"></script>
-
-<script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
-
-<script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
-
-<script src="../js/theme.legacy.js?v=20261204-support-purple-v1"></script>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <link rel="stylesheet" href="../Css/app.legacy.css?v=20261204-support-purple-v1"><link rel="stylesheet" href="../Css/auth.legacy.css?v=20261204-support-purple-v1">
-  <title>Email confirmed · Frnxup</title>
-<link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
-<link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
-<link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#FAF7FC">
+  <title>Email verification · Frnxup</title>
+  <link rel="icon" href="../Asset/frnxup-mark.svg">
+  <link rel="stylesheet" href="../Css/app.legacy.css?v=20261204-support-purple-v1">
+  <link rel="stylesheet" href="../Css/auth.legacy.css?v=20261204-support-purple-v1">
+  <link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
 </head>
-<body>
-  <div data-frnxup-shell></div>
-  <main class="page auth-page" style="max-width:520px">
-    <div class="card auth-card" style="text-align:center">
-      <div class="auth-badge" style="margin:0 auto 15px">✓</div>
-      <h1>Email verified</h1>
-      <p class="muted">Your email address has been confirmed. You can now sign in to Frnxup.</p>
-      <a id="continue-login" class="button primary full" href="/Auth/index.html">Continue to sign in</a>
-      <p class="muted" style="font-size:12px;margin-top:14px"><a href="/index.html">Return to the homepage</a></p>
-    </div>
+<body class="auth-screen">
+  <main class="auth-layout">
+    <a class="auth-brand" href="/Auth/index.html" aria-label="Frnxup home">
+      <img src="../Asset/frnxup-mark.svg" alt="Frnxup logo">
+      <span class="auth-brand-name">FRNXUP</span>
+      <span class="auth-brand-tagline">CONNECT. EXPRESS. RISE.</span>
+    </a>
+    <section class="card auth-card" style="text-align:center">
+      <div id="verification-status-icon" class="auth-badge" style="margin:0 auto 15px">✓</div>
+      <h1 id="verification-heading">Email verified</h1>
+      <p id="verification-message" class="muted">Your email address has been confirmed successfully. You can now sign in to Frnxup using your email address and password.</p>
+      <a id="continue-login" class="button primary full" href="/Auth/index.html?email_verified=1">Continue to sign in</a>
+      <p id="verification-help" class="muted" style="font-size:12px;margin-top:14px"><a href="/Auth/signup.html">Return to registration</a></p>
+    </section>
   </main>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
-  <script src="../js/config.legacy.js?v=20261204-support-purple-v1"></script><script src="../js/core.legacy.js?v=20261211-multi-account-v1"></script><script src="../js/layout.legacy.js?v=20261216-communal-notification-bell-v2"></script>
-<script data-frnxup-legacy-js-built="1">(function () {
-    var next = new URLSearchParams(location.search).get('next');
-    var link = document.getElementById('continue-login');
-    if (next && link) {
-        var target = new URL('/Auth/index.html', location.origin);
-        target.searchParams.set('next', next);
-        link.href = target.pathname + target.search;
+  <script>
+  (function () {
+    var raw = (window.location.hash || '').replace(/^#/, '');
+    var params = new URLSearchParams(raw);
+    var query = new URLSearchParams(window.location.search || '');
+    var error = params.get('error_description') || params.get('error') || params.get('error_code') || query.get('error_description') || query.get('error');
+    if (error) {
+      var heading = document.getElementById('verification-heading');
+      var message = document.getElementById('verification-message');
+      var icon = document.getElementById('verification-status-icon');
+      var login = document.getElementById('continue-login');
+      if (heading) heading.textContent = 'Verification link not accepted';
+      if (message) message.textContent = 'This confirmation link may have expired or already been used. Return to registration and request a fresh confirmation email.';
+      if (icon) icon.textContent = '!';
+      if (login) { login.textContent = 'Return to registration'; login.href = '/Auth/signup.html'; }
     }
-})();
-</script>
-<script src="/js/frnxup-prompts.legacy.js?v=20261209-branded-prompts-v1"></script></body>
+    // The confirmation endpoint has already verified the email. Remove any
+    // access-token fragment without creating or persisting a signed-in session.
+    if (window.location.hash && window.history && window.history.replaceState) {
+      window.history.replaceState(null, document.title, window.location.pathname + window.location.search);
+    }
+  })();
+  </script>
+</body>
 </html>

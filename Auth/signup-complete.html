@@ -35,8 +35,8 @@
     <div class="card auth-card">
       <div class="auth-heading">
         <span class="auth-eyebrow">JOIN THE COMMUNITY</span>
-        <h1>Verify your email to finish registration</h1>
-        <p>Your registration details are ready. Send a secure email verification code, then enter it below to create your Frnxup account.</p>
+        <h1>Confirm your email to activate your account</h1>
+        <p>Complete your registration and Frnxup will send a secure confirmation link to your email address. Open the message and tap Confirm email to activate your account.</p>
       </div>
 
       <form id="signup-form" method="post" action="/Auth/signup.html" novalidate autocomplete="on">
@@ -128,13 +128,11 @@
           </label>
           <small>Frnxup records the terms version and the time you accepted it.</small>
         </section>
-        <div id="signup-email-otp-step" class="fx-email-otp-step" hidden>
-          <h3>Verify your email</h3>
-          <p>We have sent a six-digit code to <strong id="signup-otp-email"></strong>. Your Frnxup account will not be created until this code is verified.</p>
-          <label for="signup-email-code">Email verification code</label>
-          <input id="signup-email-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000">
-          <button class="button primary full" id="signup-verify-email" type="button">Verify email and create account</button>
-          <button class="button secondary full" id="signup-resend-email" type="button">Resend verification code</button>
+        <div id="signup-email-link-step" class="fx-email-otp-step" hidden>
+          <h3>Check your email</h3>
+          <p>We have sent a confirmation link to <strong id="signup-confirmation-email"></strong>.</p>
+          <p>Open that email and tap <strong>Confirm email</strong>. After confirmation, return to Frnxup and sign in with your email address and password. The link can be opened on this or another device.</p>
+          <button class="button secondary full" id="signup-resend-email" type="button">Resend confirmation link</button>
         </div>
         <div class="auth-remember">
           <label for="remember-device">
@@ -769,6 +767,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                                 }
                             });
                         }
+                        window.FRNXUP_SIGNUP_SUPABASE_CLIENT = signupClient;
                         if (!((_a = signupClient === null || signupClient === void 0 ? void 0 : signupClient.auth) === null || _a === void 0 ? void 0 : _a.signUp))
                             throw new Error('The account service did not initialize correctly.');
                         window.FRNXUP_MEMBER_MINIMUM_AGE = 10;
@@ -840,6 +839,6 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
 })();
 </script>
 <script src="/js/frnxup-world-location-options.legacy.js?v=20261214-location-loader-v4"></script>
-<script src="/js/signup-v3.legacy.js?v=20261214-signup-error-feedback-v2"></script>
+<script src="/js/signup-v3.legacy.js?v=20261220-email-link-v2"></script>
 <script src="/js/frnxup-prompts.legacy.js?v=20261209-branded-prompts-v1"></script></body>
 </html>
