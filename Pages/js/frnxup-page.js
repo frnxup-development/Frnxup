@@ -974,7 +974,7 @@
     $('#page-settings-button').addEventListener('click', openSettings);
     $('#page-settings-form').addEventListener('submit', saveSettings);
     $('#page-primary-button').addEventListener('click', makePrimary);
-    $('#page-switch-personal-button').addEventListener('click', () => { FX.setActivePage(null); location.href = '/Dashboard/index.html'; });
+    $('#page-switch-personal-button').addEventListener('click', () => { FX.setActivePage(null, true); location.href = '/Dashboard/index.html'; });
     $('#page-manage-supporters-button').addEventListener('click', () => { showModal('page-supporters-modal'); renderSupporters(); });
     $('#page-invite-button').addEventListener('click', () => {
       $('#page-invite-discovery')?.scrollIntoView({behavior:'smooth', block:'start'});

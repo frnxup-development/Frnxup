@@ -395,7 +395,7 @@ var __values = (this && this.__values) || function(o) {
                 case 0: return [4 /*yield*/, log('switched_to_personal_account')];
                 case 1:
                     _a.sent();
-                    FX.setActivePage(null);
+                    FX.setActivePage(null, true);
                     location.assign('/Dashboard/index.html');
                     return [2 /*return*/];
             }

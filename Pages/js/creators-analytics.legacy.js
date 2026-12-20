@@ -78,7 +78,6 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         if (result.error)
                             throw result.error;
                         if (!result.data) {
-                            FX.setActivePage(null);
                             location.replace('/Pages/index.html?choose=1');
                             throw new Error('This Page is not attached to your account.');
                         }

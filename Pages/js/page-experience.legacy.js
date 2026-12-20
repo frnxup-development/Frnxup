@@ -1512,7 +1512,7 @@ var __values = (this && this.__values) || function(o) {
         $('#page-settings-button').addEventListener('click', openSettings);
         $('#page-settings-form').addEventListener('submit', saveSettings);
         $('#page-primary-button').addEventListener('click', makePrimary);
-        $('#page-switch-personal-button').addEventListener('click', function () { FX.setActivePage(null); location.href = '/Dashboard/index.html'; });
+        $('#page-switch-personal-button').addEventListener('click', function () { FX.setActivePage(null, true); location.href = '/Dashboard/index.html'; });
         $('#page-manage-supporters-button').addEventListener('click', function () { showModal('page-supporters-modal'); renderSupporters(); });
         $('#page-invite-button').addEventListener('click', function () { $('#page-invite-message').textContent = ''; $('#page-invite-username').value = ''; showModal('page-invite-modal'); });
         $('#page-invite-form').addEventListener('submit', sendInvitation);

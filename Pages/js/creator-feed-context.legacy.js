@@ -14,24 +14,8 @@
 
   window.FXCreatorFeedPromise = Promise.resolve().then(function () {
     if (!window.FX || !FX.client) throw new Error('Frnxup could not connect to your account.');
-    return Promise.resolve().then(function () {
-      return FX.loadUser();
-    }).catch(function (error) {
-      console.warn('Creator Feed initial session lookup failed; attempting refresh.', error && (error.message || error));
-      return null;
-    }).then(function (user) {
-      if (user || FX.user) return user || FX.user;
-      // Recover a valid refresh-token session before treating this visit as signed out.
-      return FX.client.auth.refreshSession().then(function (result) {
-        return result && result.data && result.data.session ? result.data.session.user : null;
-      }).catch(function () { return null; });
-    });
-  }).then(function (user) {
-    if (user) {
-      FX.user = user;
-      FX.sessionPresent = true;
-      FX._fastSessionReady = true;
-    }
+    return FX.loadUser();
+  }).then(function () {
     if (!FX.user) {
       var next = location.pathname + location.search;
       location.replace('/Auth/index.html?next=' + encodeURIComponent(next));
@@ -50,7 +34,6 @@
         if (result.error) throw result.error;
         var pages = result.data || [];
         if (!pages.length) {
-          FX.setActivePage(null);
           window.FXCreatorPage = null;
           window.FXCreatorFeedPageId = null;
           window.FXCreatorAvatarUrl = '';
@@ -58,15 +41,17 @@
         }
 
         var page = null;
-        var preferred = requested || active;
-        if (preferred) {
-          page = pages.filter(function (item) { return String(item.id) === String(preferred); })[0] || null;
+        // Prefer an explicitly requested Page, then the saved Page identity.
+        // Never silently move to another Page just because a lookup returned
+        // an empty set; the member controls identity changes.
+        if (requested) {
+          page = pages.filter(function (item) { return String(item.id) === String(requested); })[0] || null;
         }
-        /* A stale saved Page ID should not strand the Creator Feed. Fall back
-           to the member's primary Page, or their first active Page. */
-        if (!page && !requested) page = pages[0];
+        if (!page && active) {
+          page = pages.filter(function (item) { return String(item.id) === String(active); })[0] || null;
+        }
+        if (!page && !requested && !active) page = pages[0] || null;
         if (!page) {
-          FX.setActivePage(null);
           window.FXCreatorPage = null;
           window.FXCreatorFeedPageId = null;
           window.FXCreatorAvatarUrl = '';
@@ -82,15 +67,6 @@
           window.FXCreatorAvatarUrl = url || '';
           return page;
         }).catch(function () { return page; });
-      }).catch(function (error) {
-        // Page ownership is only needed for publishing. Do not let an unavailable
-        // Page lookup prevent signed-in members from browsing the shared Creator Feed.
-        console.warn('Creator Feed Page context is unavailable; browse mode remains enabled.', error && (error.message || error));
-        FX.setActivePage(null);
-        window.FXCreatorPage = null;
-        window.FXCreatorFeedPageId = null;
-        window.FXCreatorAvatarUrl = '';
-        return null;
       });
   });
 })();
