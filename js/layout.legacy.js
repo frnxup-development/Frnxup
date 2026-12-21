@@ -58,10 +58,11 @@ var _this = this;
 (function () {
     var _a, _b, _c;
     var shell = document.querySelector('[data-frnxup-shell]');
-    // Shared profile/Page/Room photo viewer and live presence indicator.
-    if (!document.querySelector('script[data-frnxup-dashboard-media-suite]')) {
+    // Load the media viewer and presence layer only on dashboard/profile surfaces.
+    var hasDashboardMediaTarget = !!document.querySelector('#dash-avatar,#profile-avatar,#page-avatar-wrap,#room-cover-hero');
+    if (hasDashboardMediaTarget && !document.querySelector('script[data-frnxup-dashboard-media-suite]')) {
         var dashboardMediaScript = document.createElement('script');
-        dashboardMediaScript.src = '/js/dashboard-media-suite.legacy.js?v=20261221-unified-dashboard-media-v2';
+        dashboardMediaScript.src = '/js/dashboard-media-suite.legacy.js?v=20261221-single-coin-dashboard-v1';
         dashboardMediaScript.async = false;
         dashboardMediaScript.setAttribute('data-frnxup-dashboard-media-suite', '1');
         document.head.appendChild(dashboardMediaScript);

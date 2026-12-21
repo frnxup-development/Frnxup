@@ -239,63 +239,59 @@
     else node.textContent = fallbackText || 'F';
   }
 
-  function addPair(container, primary, entityType, entityId, name, secondaryUrl, secondaryPath, ownerProfile) {
-    if (!container || !primary) return null;
-    var pair = document.createElement('div');
-    pair.className = 'fx-dashboard-media-avatar-pair';
-    container.insertBefore(pair, primary);
-    pair.appendChild(primary);
-    primary.classList.add('fx-dashboard-media-primary');
+  function setCoinFace(coin, backVisible) {
+    if (!coin) return;
+    coin.classList.toggle('is-back-visible', !!backVisible);
+    coin.setAttribute('data-fx-media-kind', backVisible ? 'avatar_secondary' : 'avatar');
+    coin.setAttribute('aria-label', backVisible ? 'Open second profile picture' : 'Open profile picture');
+  }
+
+  function startCoinFlip(coin, hasSecondPhoto) {
+    if (!coin || !hasSecondPhoto || coin._fxCoinTimer) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    coin._fxCoinTimer = window.setInterval(function () {
+      if (!document.documentElement.contains(coin) || document.hidden) return;
+      setCoinFace(coin, !coin.classList.contains('is-back-visible'));
+    }, 4300);
+  }
+
+  function addCoinAvatar(container, primary, entityType, entityId, name, secondaryUrl, secondaryPath, ownerProfile) {
+    if (!container || !primary || primary._fxCoinBuilt) return null;
+    var coin = document.createElement('div');
+    coin.className = 'fx-dashboard-media-coin';
+    coin.setAttribute('role', 'button');
+    coin.setAttribute('tabindex', '0');
+    coin.setAttribute('data-fx-media-open', '1');
+    coin.setAttribute('data-fx-media-type', entityType);
+    coin.setAttribute('data-fx-media-id', entityId);
+    coin.setAttribute('data-fx-media-kind', 'avatar');
+    coin.setAttribute('aria-label', 'Open profile picture');
+    var inner = document.createElement('span'); inner.className = 'fx-dashboard-coin-inner';
+    var front = document.createElement('span'); front.className = 'fx-dashboard-coin-face fx-dashboard-coin-front';
+    var back = document.createElement('span'); back.className = 'fx-dashboard-coin-face fx-dashboard-coin-back';
+    front.appendChild(primary);
+    if (secondaryUrl) back.innerHTML = '<img src="' + esc(secondaryUrl) + '" alt="Second ' + esc(name) + ' profile picture">';
+    else back.innerHTML = '<span class="fx-dashboard-coin-empty">Second photo<br><small>Not added yet</small></span>';
+    inner.appendChild(front); inner.appendChild(back); coin.appendChild(inner);
+    container.insertBefore(coin, primary);
+    primary._fxCoinBuilt = true;
     var primaryHasImage = primary.tagName === 'IMG' ? !!primary.src : !!primary.querySelector('img:not([hidden])');
-    if (primaryHasImage) {
-      primary.setAttribute('data-fx-media-open', '1');
-      primary.setAttribute('data-fx-media-type', entityType);
-      primary.setAttribute('data-fx-media-id', entityId);
-      primary.setAttribute('data-fx-media-kind', 'avatar');
-      primary.setAttribute('role', 'button');
-      primary.setAttribute('tabindex', '0');
-      primary.setAttribute('aria-label', 'Open full profile picture');
-    }
-    var isOwner = !!(window.FX && FX.user && FX.user.id === (ownerProfile && ownerProfile.id || entityId));
-    var secondary = document.createElement('button');
-    secondary.type = 'button';
-    secondary.className = 'fx-dashboard-media-secondary';
-    secondary.setAttribute('aria-label', secondaryUrl ? 'Open second profile picture' : 'Add a second profile picture');
-    if (secondaryUrl) {
-      secondary.innerHTML = '<img src="' + esc(secondaryUrl) + '" alt="Second profile picture">';
-      secondary.setAttribute('data-fx-media-open', '1');
-      secondary.setAttribute('data-fx-media-type', entityType);
-      secondary.setAttribute('data-fx-media-id', entityId);
-      secondary.setAttribute('data-fx-media-kind', 'avatar_secondary');
-      pair.appendChild(secondary);
-    } else if (isOwner) {
-      secondary.innerHTML = '<span class="fx-dashboard-media-addmark">＋</span><small>Add photo</small>';
-      secondary.setAttribute('data-fx-media-upload', '1');
-      secondary.setAttribute('data-fx-media-type', entityType);
-      secondary.setAttribute('data-fx-media-id', entityId);
-      secondary.setAttribute('data-fx-media-kind', 'avatar_secondary');
-      pair.appendChild(secondary);
-    }
-    if (ownerProfile) {
-      var dot = document.createElement('span');
-      dot.className = 'fx-media-presence';
-      dot.setAttribute('data-fx-presence-owner', ownerProfile.id);
-      dot.hidden = true;
-      pair.appendChild(dot);
+    if (!primaryHasImage) coin.classList.add('is-placeholder');
+    var isOwner = !!(window.FX && FX.user && ownerProfile && FX.user.id === ownerProfile.id);
+    if (ownerProfile && ownerProfile.id) {
+      var dot = document.createElement('span'); dot.className = 'fx-media-presence';
+      dot.setAttribute('data-fx-presence-owner', ownerProfile.id); dot.hidden = true; coin.appendChild(dot);
     }
     if (isOwner) {
-      var upload = document.createElement('button');
-      upload.type = 'button';
-      upload.className = 'fx-dashboard-media-add-button';
-      upload.textContent = secondaryPath ? '✎' : '＋';
-      upload.setAttribute('aria-label', secondaryPath ? 'Replace second photo' : 'Upload second photo');
-      upload.setAttribute('data-fx-media-upload', '1');
-      upload.setAttribute('data-fx-media-type', entityType);
-      upload.setAttribute('data-fx-media-id', entityId);
-      upload.setAttribute('data-fx-media-kind', 'avatar_secondary');
-      pair.appendChild(upload);
+      var upload = document.createElement('button'); upload.type = 'button';
+      upload.className = 'fx-dashboard-media-add-button'; upload.textContent = secondaryPath ? '✎' : '＋';
+      upload.setAttribute('aria-label', secondaryPath ? 'Replace second profile photo' : 'Add second profile photo');
+      upload.setAttribute('data-fx-media-upload', '1'); upload.setAttribute('data-fx-media-type', entityType);
+      upload.setAttribute('data-fx-media-id', entityId); upload.setAttribute('data-fx-media-kind', 'avatar_secondary');
+      container.appendChild(upload);
     }
-    return pair;
+    if (secondaryUrl) startCoinFlip(coin, true);
+    return coin;
   }
 
   function addPresenceDot(host, ownerProfile) {
@@ -351,8 +347,9 @@
     var folder = type === 'page' ? 'pages-avatar' : type === 'room' ? 'rooms' : 'avatars';
     toast('Uploading photo…');
     FX.upload(file, folder).then(function (path) {
-      if (type === 'profile') return FX.client.from('profiles').update({ avatar_secondary_path: path }).eq('id', id).select('id').single().then(function (result) { if (result.error) throw result.error; return path; });
-      if (type === 'page') return FX.client.from('frnxup_pages').update({ avatar_secondary_path: path }).eq('id', id).eq('owner_user_id', FX.user.id).select('id').single().then(function (result) { if (result.error) throw result.error; return path; });
+      var update = {}; update[mediaColumn(kind)] = path;
+      if (type === 'profile') return FX.client.from('profiles').update(update).eq('id', id).select('id').single().then(function (result) { if (result.error) throw result.error; return path; });
+      if (type === 'page') return FX.client.from('frnxup_pages').update(update).eq('id', id).eq('owner_user_id', FX.user.id).select('id').single().then(function (result) { if (result.error) throw result.error; return path; });
       return FX.client.rpc('frnxup_room_set_dashboard_media', { p_room_id: id, p_media_kind: kind, p_media_path: path }).then(function (result) { if (result.error) throw result.error; return path; });
     }).then(function () { toast('Photo updated successfully.'); window.setTimeout(function () { window.location.reload(); }, 300); })
       .catch(function (error) { toast(error && error.message ? error.message : 'The photo could not be saved.'); });
@@ -366,63 +363,42 @@
     if (cover) makeCoverClickable($('#room-cover-hero'), 'room', room.id, room.cover_path, cover.src);
     var oldOwnerIdentity = $('#fx-room-owner-identity');
     if (oldOwnerIdentity && oldOwnerIdentity.parentNode) oldOwnerIdentity.parentNode.removeChild(oldOwnerIdentity);
+
     var brand = document.createElement('div');
-    brand.id = 'fx-room-media-header';
-    brand.className = 'fx-room-media-header';
-    var roomPair = document.createElement('div');
-    roomPair.className = 'fx-room-brand-media-pair';
-    var roomAvatar = document.createElement('button');
-    roomAvatar.type = 'button'; roomAvatar.className = 'fx-room-brand-avatar';
-    roomAvatar.setAttribute('aria-label', 'Open Room profile picture');
-    if (room.avatar_path) { roomAvatar.setAttribute('data-fx-media-open', '1'); roomAvatar.setAttribute('data-fx-media-type', 'room'); roomAvatar.setAttribute('data-fx-media-id', room.id); roomAvatar.setAttribute('data-fx-media-kind', 'avatar'); }
-    roomAvatar.textContent = name.slice(0,1).toUpperCase();
-    var roomAvatarSecond = document.createElement('button');
-    roomAvatarSecond.type = 'button'; roomAvatarSecond.className = 'fx-room-brand-avatar fx-room-brand-avatar-secondary';
-    roomAvatarSecond.setAttribute('aria-label', 'Open second Room profile picture');
-    if (room.avatar_secondary_path) {
-      roomAvatarSecond.setAttribute('data-fx-media-open', '1'); roomAvatarSecond.setAttribute('data-fx-media-type', 'room'); roomAvatarSecond.setAttribute('data-fx-media-id', room.id); roomAvatarSecond.setAttribute('data-fx-media-kind', 'avatar_secondary');
-      roomAvatarSecond.textContent = '';
-    } else {
-      roomAvatarSecond.innerHTML = '<span class="fx-dashboard-media-addmark">＋</span><small>Add photo</small>';
-      roomAvatarSecond.hidden = true;
-      roomAvatarSecond.setAttribute('data-fx-media-upload', '1');
-      roomAvatarSecond.setAttribute('data-fx-media-type', 'room');
-      roomAvatarSecond.setAttribute('data-fx-media-id', room.id);
-      roomAvatarSecond.setAttribute('data-fx-media-kind', 'avatar_secondary');
-    }
+    brand.id = 'fx-room-media-header'; brand.className = 'fx-room-media-header';
+    var roomCoin = document.createElement('div');
+    roomCoin.className = 'fx-dashboard-media-coin fx-room-brand-avatar';
+    roomCoin.setAttribute('role', 'button'); roomCoin.setAttribute('tabindex', '0');
+    roomCoin.setAttribute('aria-label', 'Open Room picture');
+    roomCoin.setAttribute('data-fx-media-open', '1'); roomCoin.setAttribute('data-fx-media-type', 'room');
+    roomCoin.setAttribute('data-fx-media-id', room.id); roomCoin.setAttribute('data-fx-media-kind', 'avatar');
     Promise.all([imageUrl(room.avatar_path), imageUrl(room.avatar_secondary_path)]).then(function (urls) {
-      if (urls[0]) roomAvatar.innerHTML = '<img src="' + esc(urls[0]) + '" alt="' + esc(name) + ' Room picture">';
-      if (urls[1]) roomAvatarSecond.innerHTML = '<img src="' + esc(urls[1]) + '" alt="Second ' + esc(name) + ' Room picture">';
+      var inner = document.createElement('span'); inner.className = 'fx-dashboard-coin-inner';
+      var front = document.createElement('span'); front.className = 'fx-dashboard-coin-face fx-dashboard-coin-front';
+      var back = document.createElement('span'); back.className = 'fx-dashboard-coin-face fx-dashboard-coin-back';
+      front.innerHTML = urls[0] ? '<img src="' + esc(urls[0]) + '" alt="' + esc(name) + ' Room picture">' : '<span class="fx-dashboard-coin-empty">' + esc(name.slice(0,1).toUpperCase()) + '</span>';
+      back.innerHTML = urls[1] ? '<img src="' + esc(urls[1]) + '" alt="Second ' + esc(name) + ' Room picture">' : '<span class="fx-dashboard-coin-empty">Second photo<br><small>Not added yet</small></span>';
+      inner.appendChild(front); inner.appendChild(back); roomCoin.appendChild(inner);
+      if (!urls[0]) roomCoin.classList.add('is-placeholder');
+      if (urls[1]) startCoinFlip(roomCoin, true);
     });
-    roomPair.appendChild(roomAvatar); roomPair.appendChild(roomAvatarSecond);
-    var ownerPair = document.createElement('div'); ownerPair.className = 'fx-room-owner-media-pair';
     if (ownerProfile && ownerProfile.id) {
-      Promise.all([imageUrl(ownerProfile.avatar_path), imageUrl(ownerProfile.avatar_secondary_path)]).then(function (urls) {
-        var primary = document.createElement('button'); primary.type = 'button'; primary.className = 'fx-room-owner-avatar';
-        primary.innerHTML = urls[0] ? '<img src="' + esc(urls[0]) + '" alt="' + esc(ownerProfile.display_name || ownerProfile.username || 'Room owner') + '">' : esc((ownerProfile.display_name || ownerProfile.username || 'F').slice(0,1).toUpperCase());
-        if (ownerProfile.avatar_path) { primary.setAttribute('data-fx-media-open','1'); primary.setAttribute('data-fx-media-type','profile'); primary.setAttribute('data-fx-media-id',ownerProfile.id); primary.setAttribute('data-fx-media-kind','avatar'); }
-        ownerPair.appendChild(primary);
-        if (urls[1]) {
-          var secondary = document.createElement('button'); secondary.type='button'; secondary.className='fx-room-owner-avatar is-secondary';
-          secondary.innerHTML='<img src="'+esc(urls[1])+'" alt="Second profile picture">';
-          secondary.setAttribute('data-fx-media-open','1'); secondary.setAttribute('data-fx-media-type','profile'); secondary.setAttribute('data-fx-media-id',ownerProfile.id); secondary.setAttribute('data-fx-media-kind','avatar_secondary');
-          ownerPair.appendChild(secondary);
-        }
-        addPresenceDot(ownerPair, ownerProfile);
-        refreshPresenceDots();
-      });
+      var dot = document.createElement('span'); dot.className = 'fx-media-presence';
+      dot.setAttribute('data-fx-presence-owner', ownerProfile.id); dot.hidden = true; roomCoin.appendChild(dot);
     }
-    var copy = document.createElement('div'); copy.className='fx-room-owner-media-copy';
-    copy.innerHTML='<b>'+esc(ownerProfile && (ownerProfile.display_name || ownerProfile.username) || 'Room owner')+'</b><small>Room owner</small>';
-    brand.appendChild(roomPair); brand.appendChild(ownerPair); brand.appendChild(copy);
+    var copy = document.createElement('div'); copy.className = 'fx-room-owner-media-copy';
+    copy.innerHTML = '<b>' + esc(name) + '</b><small>Room community · Owner: ' + esc(ownerProfile && (ownerProfile.display_name || ownerProfile.username) || 'Frnxup member') + '</small>';
+    brand.appendChild(roomCoin); brand.appendChild(copy);
+
     canEditRoom(room).then(function (allowed) {
       if (!allowed) return;
-      if (!room.avatar_secondary_path) roomAvatarSecond.hidden = false;
-      var edit = document.createElement('button'); edit.type='button'; edit.className='fx-room-brand-edit'; edit.textContent='＋ Add Room picture';
-      edit.addEventListener('click',function(){ensureUploadInput('room',room.id,'avatar').click()});
-      var editSecond = document.createElement('button'); editSecond.type='button'; editSecond.className='fx-room-brand-edit'; editSecond.textContent=room.avatar_secondary_path?'✎ Second picture':'＋ Second picture';
-      editSecond.addEventListener('click',function(){ensureUploadInput('room',room.id,'avatar_secondary').click()});
-      brand.appendChild(edit); brand.appendChild(editSecond);
+      var editPrimary = document.createElement('button'); editPrimary.type = 'button';
+      editPrimary.className = 'fx-room-brand-edit'; editPrimary.textContent = 'Change Room picture';
+      editPrimary.addEventListener('click', function () { ensureUploadInput('room', room.id, 'avatar').click(); });
+      var editSecondary = document.createElement('button'); editSecondary.type = 'button';
+      editSecondary.className = 'fx-room-brand-edit'; editSecondary.textContent = room.avatar_secondary_path ? 'Change second face' : '＋ Add second face';
+      editSecondary.addEventListener('click', function () { ensureUploadInput('room', room.id, 'avatar_secondary').click(); });
+      brand.appendChild(editPrimary); brand.appendChild(editSecondary);
     });
     titleWrap.insertBefore(brand, $('#room-title'));
   }
@@ -440,7 +416,7 @@
         if (avatar) {
           setImageNode(avatar,urls[1],name + ' profile picture',name.slice(0,1).toUpperCase());
           var holder = $('.fx-avatar-holder') || avatar.parentNode;
-          addPair(holder,avatar,'profile',profile.id,name,urls[2],profile.avatar_secondary_path,profile);
+          addCoinAvatar(holder,avatar,'profile',profile.id,name,urls[2],profile.avatar_secondary_path,profile);
         }
         state.presenceProfiles[profile.id] = profile;
         state.contexts.personal = { type:'profile', id:profile.id, name:name };
@@ -456,7 +432,7 @@
       var name = profile.display_name || profile.username || 'Frnxup member';
       return Promise.all([imageUrl(profile.avatar_path), imageUrl(profile.avatar_secondary_path), imageUrl(profile.cover_path)]).then(function (urls) {
         var avatar = $('#profile-avatar'); setImageNode(avatar, urls[0], name + ' profile picture', name.slice(0,1).toUpperCase());
-        var wrap = avatar.parentNode; addPair(wrap,avatar,'profile',profile.id,name,urls[1],profile.avatar_secondary_path,profile);
+        var wrap = avatar.parentNode; addCoinAvatar(wrap,avatar,'profile',profile.id,name,urls[1],profile.avatar_secondary_path,profile);
         var cover = $('#cover');
         if (cover) {
           cover.style.height = 'clamp(220px, 38vw, 410px)';
@@ -484,32 +460,55 @@
     }).then(function (result) {
       if (result.error || !result.data) return;
       var page = result.data;
-      return FX.client.from('profiles').select('id,username,display_name,avatar_path,avatar_secondary_path,online_visibility').eq('id',page.owner_user_id).maybeSingle().then(function (ownerResult) {
-        var owner = ownerResult.data || { id:page.owner_user_id };
-        return Promise.all([imageUrl(page.avatar_path),imageUrl(page.avatar_secondary_path),imageUrl(page.cover_path)]).then(function (urls) {
-          var primary = $('#page-avatar-wrap');
+      return FX.client.from('profiles').select('id,username,display_name,avatar_path,avatar_secondary_path,online_visibility').eq('id', page.owner_user_id).maybeSingle().then(function (ownerResult) {
+        var owner = ownerResult.data || { id: page.owner_user_id };
+        return Promise.all([imageUrl(page.avatar_path), imageUrl(page.avatar_secondary_path), imageUrl(page.cover_path)]).then(function (urls) {
+          var coin = $('#page-avatar-wrap');
+          if (!coin || coin.querySelector('.fx-dashboard-coin-inner')) return;
+          var fallback = $('#page-avatar-fallback');
           var primaryImg = $('#page-avatar-image');
-          if (primaryImg && urls[0]) { primaryImg.src=urls[0]; primaryImg.hidden=false; $('#page-avatar-fallback').hidden=true; }
-          var parent = primary.parentNode;
-          var pair = document.createElement('div'); pair.className='fx-dashboard-media-avatar-pair fx-page-media-avatar-pair';
-          parent.insertBefore(pair,primary); pair.appendChild(primary);
-          primary.classList.add('fx-dashboard-media-primary');
-          if (page.avatar_path) { primary.setAttribute('data-fx-media-open','1'); primary.setAttribute('data-fx-media-type','page'); primary.setAttribute('data-fx-media-id',page.id); primary.setAttribute('data-fx-media-kind','avatar'); primary.setAttribute('role','button'); primary.setAttribute('tabindex','0'); }
-          var second = document.createElement('button'); second.type='button'; second.className='fx-dashboard-media-secondary';
-          if (urls[1]) { second.innerHTML='<img src="'+esc(urls[1])+'" alt="Second Page profile picture">'; second.setAttribute('data-fx-media-open','1'); second.setAttribute('data-fx-media-type','page'); second.setAttribute('data-fx-media-id',page.id); second.setAttribute('data-fx-media-kind','avatar_secondary'); pair.appendChild(second); }
-          else if (FX.user && FX.user.id===page.owner_user_id) { second.innerHTML='<span class="fx-dashboard-media-addmark">＋</span><small>Add photo</small>'; second.setAttribute('data-fx-media-upload','1'); second.setAttribute('data-fx-media-type','page'); second.setAttribute('data-fx-media-id',page.id); second.setAttribute('data-fx-media-kind','avatar_secondary'); pair.appendChild(second); }
-          if (owner.id) { var dot=document.createElement('span'); dot.className='fx-media-presence'; dot.setAttribute('data-fx-presence-owner',owner.id); dot.hidden=true; pair.appendChild(dot); }
-          if (FX.user && FX.user.id===page.owner_user_id) {
-            var add=document.createElement('button'); add.type='button'; add.className='fx-dashboard-media-add-button'; add.textContent=page.avatar_secondary_path?'✎':'＋'; add.setAttribute('aria-label','Upload or replace second Page photo');
-            add.addEventListener('click',function(){ensureUploadInput('page',page.id,'avatar_secondary').click()}); pair.appendChild(add);
+          var edit = $('#page-change-avatar');
+          var input = $('#page-avatar-input');
+          var inner = document.createElement('span'); inner.className = 'fx-dashboard-coin-inner';
+          var front = document.createElement('span'); front.className = 'fx-dashboard-coin-face fx-dashboard-coin-front';
+          var back = document.createElement('span'); back.className = 'fx-dashboard-coin-face fx-dashboard-coin-back';
+          if (urls[0]) { primaryImg.src = urls[0]; primaryImg.hidden = false; if (fallback) fallback.hidden = true; }
+          else { primaryImg.hidden = true; if (fallback) fallback.hidden = false; }
+          if (fallback) front.appendChild(fallback);
+          if (primaryImg) front.appendChild(primaryImg);
+          back.innerHTML = urls[1] ? '<img src="' + esc(urls[1]) + '" alt="Second Page profile picture">' : '<span class="fx-dashboard-coin-empty">Second photo<br><small>Not added yet</small></span>';
+          inner.appendChild(front); inner.appendChild(back);
+          while (coin.firstChild) coin.removeChild(coin.firstChild);
+          coin.appendChild(inner);
+          if (edit) coin.appendChild(edit);
+          if (input) coin.appendChild(input);
+          coin.classList.add('fx-dashboard-media-coin');
+          coin.setAttribute('role', 'button'); coin.setAttribute('tabindex', '0');
+          coin.setAttribute('data-fx-media-open', '1'); coin.setAttribute('data-fx-media-type', 'page');
+          coin.setAttribute('data-fx-media-id', page.id); coin.setAttribute('data-fx-media-kind', 'avatar');
+          coin.setAttribute('aria-label', 'Open Page profile picture');
+          if (owner.id) {
+            var dot = document.createElement('span'); dot.className = 'fx-media-presence';
+            dot.setAttribute('data-fx-presence-owner', owner.id); dot.hidden = true; coin.appendChild(dot);
           }
-          var cover=$('#page-cover'); if (cover) makeCoverClickable(cover,'page',page.id,page.cover_path,urls[2]);
-          var pageCover=$('#page-cover-image'); if(pageCover&&urls[2]){pageCover.src=urls[2];pageCover.hidden=false;$('#page-cover-placeholder').hidden=true;}
-          state.contexts.page={type:'page',id:page.id,name:page.name}; state.presenceProfiles[owner.id]=owner;
-          refreshPresenceDots();
+          if (!urls[0]) coin.classList.add('is-placeholder');
+          if (FX.user && FX.user.id === page.owner_user_id) {
+            var add = document.createElement('button'); add.type = 'button';
+            add.className = 'fx-dashboard-media-add-button'; add.textContent = page.avatar_secondary_path ? '✎' : '＋';
+            add.setAttribute('aria-label', page.avatar_secondary_path ? 'Replace second Page picture' : 'Add second Page picture');
+            add.setAttribute('data-fx-media-upload', '1'); add.setAttribute('data-fx-media-type', 'page');
+            add.setAttribute('data-fx-media-id', page.id); add.setAttribute('data-fx-media-kind', 'avatar_secondary');
+            coin.appendChild(add);
+          }
+          if (urls[1]) startCoinFlip(coin, true);
+          var cover = $('#page-cover'); if (cover) makeCoverClickable(cover, 'page', page.id, page.cover_path, urls[2]);
+          var pageCover = $('#page-cover-image');
+          if (pageCover && urls[2]) { pageCover.src = urls[2]; pageCover.hidden = false; $('#page-cover-placeholder').hidden = true; }
+          state.contexts.page = { type: 'page', id: page.id, name: page.name };
+          state.presenceProfiles[owner.id] = owner; refreshPresenceDots();
         });
       });
-    }).catch(function (error) { if (window.console && console.warn) console.warn('Page media could not be initialized',error); });
+    }).catch(function (error) { if (window.console && console.warn) console.warn('Page media could not be initialized', error); });
   }
 
   function setupRoomDashboard() {
@@ -606,12 +605,13 @@
     var link = document.createElement('link');
     link.id = 'fx-dashboard-media-suite-css';
     link.rel = 'stylesheet';
-    link.href = '/Css/dashboard-media-suite.legacy.css?v=20261221-unified-dashboard-media-v2';
+    link.href = '/Css/dashboard-media-suite.legacy.css?v=20261221-single-coin-dashboard-v1';
     document.head.appendChild(link);
   }
 
   function init() {
     if (!window.FX || !FX.client) return;
+    if (!$('#dash-avatar') && !$('#profile-avatar') && !$('#page-avatar-wrap') && !$('#room-cover-hero')) return;
     ensureStyles();
     return FX.loadUser().catch(function(){return null;}).then(function(){
       bindMediaEvents();
