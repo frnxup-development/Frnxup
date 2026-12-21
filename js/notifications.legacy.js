@@ -34,6 +34,22 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
         if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
     }
 };
+var __read = (this && this.__read) || function (o, n) {
+    var m = typeof Symbol === "function" && o[Symbol.iterator];
+    if (!m) return o;
+    var i = m.call(o), r, ar = [], e;
+    try {
+        while ((n === void 0 || n-- > 0) && !(r = i.next()).done) ar.push(r.value);
+    }
+    catch (error) { e = { error: error }; }
+    finally {
+        try {
+            if (r && !r.done && (m = i["return"])) m.call(i);
+        }
+        finally { if (e) throw e.error; }
+    }
+    return ar;
+};
 var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     if (pack || arguments.length === 2) for (var i = 0, l = from.length, ar; i < l; i++) {
         if (ar || !(i in from)) {
@@ -43,15 +59,14 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     return to.concat(ar || Array.prototype.slice.call(from));
 };
-var _this = this;
-document.addEventListener('DOMContentLoaded', function () { return __awaiter(_this, void 0, void 0, function () {
+document.addEventListener('DOMContentLoaded', function () { return __awaiter(void 0, void 0, void 0, function () {
     function loadMediaForNotifications(items) {
         return __awaiter(this, void 0, void 0, function () {
             var postIds, mediaByPost, posts, _1, missingIds, media, _2;
             return __generator(this, function (_a) {
                 switch (_a.label) {
                     case 0:
-                        postIds = __spreadArray([], new Set(items.filter(function (item) { return item.target_type === 'post' && item.target_id; }).map(function (item) { return item.target_id; })), true);
+                        postIds = __spreadArray([], __read(new Set(items.filter(function (item) { return item.target_type === 'post' && item.target_id; }).map(function (item) { return item.target_id; }))), false);
                         mediaByPost = new Map();
                         if (!postIds.length)
                             return [2 /*return*/, mediaByPost];
@@ -111,7 +126,7 @@ document.addEventListener('DOMContentLoaded', function () { return __awaiter(_th
                             return [2 /*return*/];
                         }
                         items = data || [];
-                        actorPageIds = __spreadArray([], new Set(items.map(function (item) { return item.actor_page_id; }).filter(Boolean).map(String)), true);
+                        actorPageIds = __spreadArray([], __read(new Set(items.map(function (item) { return item.actor_page_id; }).filter(Boolean).map(String))), false);
                         actorPages = new Map();
                         if (!actorPageIds.length) return [3 /*break*/, 5];
                         _c.label = 2;
@@ -138,7 +153,7 @@ document.addEventListener('DOMContentLoaded', function () { return __awaiter(_th
                         return [4 /*yield*/, loadMediaForNotifications(items)];
                     case 6:
                         mediaByPost = _c.sent();
-                        imagePaths = __spreadArray([], new Set(__spreadArray(__spreadArray([], items.map(function (item) { var _a, _b; return ((_a = item.actor_page) === null || _a === void 0 ? void 0 : _a.avatar_path) || ((_b = item.profiles) === null || _b === void 0 ? void 0 : _b.avatar_path); }).filter(Boolean), true), items.map(function (item) { return item.target_type === 'post' ? mediaByPost.get(item.target_id) : null; }).filter(Boolean), true)), true);
+                        imagePaths = __spreadArray([], __read(new Set(__spreadArray(__spreadArray([], __read(items.map(function (item) { var _a, _b; return ((_a = item.actor_page) === null || _a === void 0 ? void 0 : _a.avatar_path) || ((_b = item.profiles) === null || _b === void 0 ? void 0 : _b.avatar_path); }).filter(Boolean)), false), __read(items.map(function (item) { return item.target_type === 'post' ? mediaByPost.get(item.target_id) : null; }).filter(Boolean)), false))), false);
                         signedUrls = new Map();
                         return [4 /*yield*/, Promise.all(imagePaths.map(function (path) { return __awaiter(_this, void 0, void 0, function () {
                                 var url, _4;
@@ -199,7 +214,10 @@ document.addEventListener('DOMContentLoaded', function () { return __awaiter(_th
                                         updateError = (_a.sent()).error;
                                         if (updateError)
                                             console.warn('Could not mark notification as read:', updateError.message);
-                                        try { var notificationEvent = document.createEvent('Event'); notificationEvent.initEvent('frnxup:notifications-updated', false, false); window.dispatchEvent(notificationEvent); } catch (_) { }
+                                        try {
+                                            window.dispatchEvent(new Event('frnxup:notifications-updated'));
+                                        }
+                                        catch (_) { }
                                         return [3 /*break*/, 4];
                                     case 3:
                                         updateError_1 = _a.sent();
@@ -218,7 +236,6 @@ document.addEventListener('DOMContentLoaded', function () { return __awaiter(_th
         });
     }
     var host, markAll, error_1, typePresentation, notificationHref, notificationAction, initials, notificationRefreshTimer, scheduleNotificationRefresh;
-    var _this = this;
     return __generator(this, function (_a) {
         switch (_a.label) {
             case 0:
@@ -258,6 +275,8 @@ document.addEventListener('DOMContentLoaded', function () { return __awaiter(_th
                 }
                 typePresentation = function (type) {
                     var value = String(type || '').toLowerCase();
+                    if (/security_new_login|security_login/.test(value))
+                        return { icon: '🔐', kind: 'security' };
                     if (/reaction|like/.test(value))
                         return { icon: '👍', kind: 'reaction' };
                     if (/comment|mention/.test(value))
@@ -287,6 +306,8 @@ document.addEventListener('DOMContentLoaded', function () { return __awaiter(_th
                 notificationHref = function (item) {
                     if (item.type === 'birthday_self')
                         return '/Dashboard/index.html';
+                    if (item.target_type === 'security')
+                        return '/Dashboard/account-security.html';
                     if (item.target_type === 'memory')
                         return '/Dashboard/memories.html';
                     if (item.target_type === 'profile' && item.target_id)
@@ -308,6 +329,8 @@ document.addEventListener('DOMContentLoaded', function () { return __awaiter(_th
                 notificationAction = function (item) {
                     var type = String(item.type || '').toLowerCase();
                     var body = String(item.body || '').trim();
+                    if (/security_new_login|security_login/.test(type))
+                        return 'detected a new sign-in to your Frnxup account.';
                     if (/post_reaction/.test(type))
                         return 'reacted to your post.';
                     if (/post_comment/.test(type))
@@ -355,7 +378,7 @@ document.addEventListener('DOMContentLoaded', function () { return __awaiter(_th
                 }
                 catch (_) { }
                 if (markAll)
-                    markAll.onclick = function () { return __awaiter(_this, void 0, void 0, function () {
+                    markAll.onclick = function () { return __awaiter(void 0, void 0, void 0, function () {
                         var error;
                         return __generator(this, function (_a) {
                             switch (_a.label) {
@@ -376,7 +399,10 @@ document.addEventListener('DOMContentLoaded', function () { return __awaiter(_th
                                     console.error('Mark all notifications as read failed:', error);
                                     return [3 /*break*/, 4];
                                 case 2:
-                                    try { var notificationEvent = document.createEvent('Event'); notificationEvent.initEvent('frnxup:notifications-updated', false, false); window.dispatchEvent(notificationEvent); } catch (_) { }
+                                    try {
+                                        window.dispatchEvent(new Event('frnxup:notifications-updated'));
+                                    }
+                                    catch (_) { }
                                     FX.toast('Notifications marked as read.');
                                     return [4 /*yield*/, load()];
                                 case 3:

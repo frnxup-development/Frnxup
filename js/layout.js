@@ -82,10 +82,7 @@
   // The home feed uses the compact six-destination shortcut row. The dashboard
   // has its own search/action bar, so its legacy header is not injected (this
   // also prevents duplicate hamburger IDs and duplicate menu buttons).
-  // Page identity is an app-wide mode, not a property of the current URL.
-  let savedPageMode = false;
-  try { savedPageMode = !!((window.FX && typeof FX.activePageId === 'function' && FX.activePageId()) || localStorage.getItem('frnxup_active_page_id')); } catch (_) {}
-  const creatorHeaderMode = document.body.dataset.fxCreatorsFeed === '1' || document.body.dataset.fxCreatorAnalytics === '1' || savedPageMode;
+  const creatorHeaderMode = document.body.dataset.fxCreatorsFeed === '1' || document.body.dataset.fxCreatorAnalytics === '1';
   const homeDestination = creatorHeaderMode ? '/Pages/creators-feed.html' : '/index.html';
   const headerLinks = [
     ['Home', homeDestination, 'home'],
@@ -161,6 +158,7 @@
         <a class="fx-sidebar-link" data-sidebar-route="account-management" href="${appHref('/Account/account-management.html')}">${icon('profile')}<span>Account management</span></a>
         <a class="fx-sidebar-link" data-sidebar-route="memories" href="${appHref('/Dashboard/memories.html')}">${icon('memory')}<span>Your memories</span></a>
         <a class="fx-sidebar-link" data-sidebar-route="page-settings" href="${appHref('/Dashboard/page-settings.html')}">${icon('settings')}<span>Page Settings</span></a>
+        <a class="fx-sidebar-link" data-sidebar-route="notification-settings" href="${appHref('/Dashboard/notification-settings.html')}">${icon('settings')}<span>Notification settings</span></a>
         <a class="fx-sidebar-link" data-sidebar-route="birthdays" href="${appHref('/Dashboard/frnxup-birthday-page.html')}">${icon('birthday')}<span>Birthdays</span></a>
         <a class="fx-sidebar-link" data-sidebar-route="celebrations" href="${appHref('/Dashboard/celebrations.html')}">${icon('celebrations')}<span>Celebration</span></a>
         <a class="fx-sidebar-link" data-sidebar-route="close-friends" href="${appHref('/Dashboard/close-friends.html')}">${icon('friendsHeart')}<span>Close Friends</span></a>
@@ -201,6 +199,7 @@
     pages: () => current.startsWith(routePath('/Pages/')),
     memories: () => current === routePath('/Dashboard/memories.html'),
     'page-settings': () => current === routePath('/Dashboard/page-settings.html'),
+    'notification-settings': () => current === routePath('/Dashboard/notification-settings.html'),
     birthdays: () => current === routePath('/Dashboard/frnxup-birthday-page.html'),
     celebrations: () => current === routePath('/Dashboard/celebrations.html'),
     'close-friends': () => current === routePath('/Dashboard/close-friends.html'),
@@ -446,6 +445,181 @@
     refreshSidebarIdentity();
   }
 
+  // Real-time message/login alerts. These use the existing notifications table,
+  // so message delivery remains owned by the database trigger and its RLS rules.
+  const notificationAlertPrefs = {
+    message_sound_enabled: true,
+    login_alerts_enabled: true,
+    login_sound_enabled: true,
+    vibration_enabled: true,
+    device_notifications_enabled: true
+  };
+  let notificationAudioContext = null;
+
+  function unlockNotificationAudio() {
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return null;
+      if (!notificationAudioContext) notificationAudioContext = new AudioContextClass();
+      if (notificationAudioContext.state === 'suspended') {
+        const resumed = notificationAudioContext.resume();
+        if (resumed && typeof resumed.catch === 'function') resumed.catch(() => {});
+      }
+      return notificationAudioContext;
+    } catch (_) { return null; }
+  }
+
+  window.addEventListener('pointerdown', unlockNotificationAudio, { passive: true });
+  window.addEventListener('keydown', unlockNotificationAudio);
+
+  function playNotificationTone(kind, force) {
+    if (!force && !notificationAlertPrefs.message_sound_enabled) return false;
+    const context = unlockNotificationAudio();
+    if (!context) return false;
+    const scheduleTone = () => {
+      if (context.state !== 'running') return;
+      const notes = kind === 'login' ? [784, 988, 1175] : [660, 880];
+      const spacing = kind === 'login' ? 0.13 : 0.12;
+      const start = context.currentTime + 0.015;
+      notes.forEach((frequency, index) => {
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        const noteStart = start + index * spacing;
+        oscillator.type = 'sine';
+        oscillator.frequency.setValueAtTime(frequency, noteStart);
+        gain.gain.setValueAtTime(0.0001, noteStart);
+        gain.gain.exponentialRampToValueAtTime(0.105, noteStart + 0.018);
+        gain.gain.exponentialRampToValueAtTime(0.0001, noteStart + 0.105);
+        oscillator.connect(gain);
+        gain.connect(context.destination);
+        oscillator.start(noteStart);
+        oscillator.stop(noteStart + 0.11);
+      });
+    };
+    if (context.state === 'suspended') {
+      context.resume().then(scheduleTone).catch(() => {});
+      return true;
+    }
+    if (context.state !== 'running') return false;
+    scheduleTone();
+    return true;
+  }
+
+  function vibrateForNotification(kind, force) {
+    if (!force && !notificationAlertPrefs.vibration_enabled) return false;
+    try {
+      if (typeof navigator.vibrate !== 'function') return false;
+      return navigator.vibrate(kind === 'login' ? [120, 55, 120, 55, 190] : [90, 45, 90]);
+    } catch (_) { return false; }
+  }
+
+  function notificationDestination(row) {
+    if (row && row.target_type === 'security') return '/Dashboard/account-security.html';
+    if (row && row.target_type === 'conversation' && row.target_id) {
+      return `/Messages/chat.html?id=${encodeURIComponent(row.target_id)}`;
+    }
+    return '/Notifications/index.html';
+  }
+
+  function browserNotificationCopy(row) {
+    const type = String(row && row.type || '').toLowerCase();
+    if (type === 'security_new_login') {
+      return { title: 'Frnxup login alert', body: 'A successful sign-in to your account was recorded.' };
+    }
+    if (type === 'message_request') {
+      return { title: 'New Frnxup message request', body: 'Someone wants to start a conversation with you.' };
+    }
+    return { title: 'New message on Frnxup', body: 'You received a new message.' };
+  }
+
+  function showBrowserNotification(row, userId) {
+    if (!notificationAlertPrefs.device_notifications_enabled) return;
+    if (typeof window.Notification !== 'function' || window.Notification.permission !== 'granted') return;
+    const copy = browserNotificationCopy(row);
+    try {
+      const notice = new window.Notification(copy.title, {
+        body: copy.body,
+        icon: new URL('/Asset/frnxup-mark.svg', location.origin).href,
+        tag: `frnxup-${String(row.id || Date.now())}`,
+        renotify: false
+      });
+      notice.onclick = () => {
+        try { notice.close(); } catch (_) {}
+        try { window.focus(); } catch (_) {}
+        location.assign(notificationDestination(row));
+      };
+    } catch (_) { /* Some mobile WebViews do not implement the Notification constructor. */ }
+  }
+
+  function handleNotificationInsert(payload, userId) {
+    if (!payload || payload.eventType !== 'INSERT' || !payload.new) return;
+    const row = payload.new;
+    if (String(row.user_id || '') !== String(userId || '')) return;
+    const type = String(row.type || '').toLowerCase();
+    const isMessage = type === 'new_message' || type === 'message_request';
+    const isLogin = type === 'security_new_login';
+    if (!isMessage && !isLogin) return;
+    if (isLogin && !notificationAlertPrefs.login_alerts_enabled) return;
+
+    // Avoid double chimes when multiple Frnxup tabs on the same device are open.
+    const seenKey = `frnxup:notification-alert-seen:${userId}:${row.id}`;
+    try {
+      if (localStorage.getItem(seenKey)) return;
+      localStorage.setItem(seenKey, String(Date.now()));
+    } catch (_) { /* Local storage may be disabled; alerts still work in this tab. */ }
+
+    const activeConversation = isMessage && row.target_type === 'conversation' && row.target_id &&
+      /\/Messages\/chat\.html$/i.test(location.pathname) &&
+      new URLSearchParams(location.search).get('id') === String(row.target_id);
+    const shouldAlert = document.hidden || !activeConversation;
+    if (!shouldAlert) return;
+
+    const alertKind = isLogin ? 'login' : 'message';
+    if (isMessage && notificationAlertPrefs.message_sound_enabled) playNotificationTone(alertKind, false);
+    if (isLogin && notificationAlertPrefs.login_sound_enabled) playNotificationTone(alertKind, true);
+    vibrateForNotification(alertKind, false);
+
+    if (document.hidden || !document.hasFocus()) {
+      showBrowserNotification(row, userId);
+    } else {
+      const copy = browserNotificationCopy(row);
+      if (window.FX && typeof FX.toast === 'function') FX.toast(copy.title + ': ' + copy.body);
+    }
+    scheduleHeaderBadgeRefresh();
+  }
+
+  async function loadNotificationAlertPreferences(userId) {
+    try {
+      const { data, error } = await FX.client.from('frnxup_user_preferences')
+        .select('message_sound_enabled,login_alerts_enabled,login_sound_enabled,vibration_enabled,device_notifications_enabled')
+        .eq('user_id', userId).maybeSingle();
+      if (!error && data) Object.assign(notificationAlertPrefs, data);
+    } catch (_) { /* Defaults keep existing notifications usable before the SQL patch is applied. */ }
+  }
+
+  window.FXAlertTools = {
+    playTestSound: () => playNotificationTone('message', true),
+    testVibration: () => vibrateForNotification('message', true),
+    updatePreferences: values => Object.assign(notificationAlertPrefs, values || {}),
+    requestDevicePermission: async () => {
+      if (typeof window.Notification !== 'function') return 'unsupported';
+      try { return await window.Notification.requestPermission(); }
+      catch (_) { return 'denied'; }
+    },
+    sendTestDeviceNotification: () => {
+      if (typeof window.Notification !== 'function') return 'unsupported';
+      if (window.Notification.permission !== 'granted') return window.Notification.permission;
+      try {
+        const notice = new window.Notification('Frnxup notifications are ready', {
+          body: 'Your device can now show Frnxup notification banners.',
+          icon: new URL('/Asset/frnxup-mark.svg', location.origin).href,
+          tag: 'frnxup-device-notification-test'
+        });
+        return notice;
+      } catch (_) { return 'unsupported'; }
+    }
+  };
+
   if (!document.getElementById('fx-header-badge-style')) {
     const badgeStyle = document.createElement('style');
     badgeStyle.id = 'fx-header-badge-style';
@@ -458,12 +632,14 @@
       await FX.loadUser();
       if (FX.user && FX.client) {
         try { await FX.client.rpc('frnxup_check_social_reminders'); } catch (_) {}
+        await loadNotificationAlertPreferences(FX.user.id);
         refreshHeaderBadges();
         window.setInterval(refreshHeaderBadges, 45000);
         try {
           FX.client.channel(`fx-header-alerts-${FX.user.id}`)
             .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${FX.user.id}` }, scheduleHeaderBadgeRefresh)
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'friend_requests', filter: `receiver_id=eq.${FX.user.id}` }, scheduleHeaderBadgeRefresh)
+            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${FX.user.id}` }, payload => handleNotificationInsert(payload, FX.user.id))
+            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'friend_requests', filter: `receiver_id=eq.${FX.user.id}` }, scheduleHeaderBadgeRefresh)
             .on('postgres_changes', { event: '*', schema: 'public', table: 'message_receipts', filter: `user_id=eq.${FX.user.id}` }, scheduleHeaderBadgeRefresh)
             .subscribe();
         } catch (_) {}
@@ -473,13 +649,12 @@
 
       const activeId = FX.activePageId?.();
       if (!FX.user || !activeId || !shell || document.body.dataset.fxCreatorsFeed === '1' || document.body.dataset.fxCreatorAnalytics === '1') return;
-      const pageLookup = await FX.client.from('frnxup_pages').select('id,name').eq('id', activeId).eq('owner_user_id', FX.user.id).eq('status', 'active').maybeSingle();
-      if (pageLookup.error || !pageLookup.data) return;
-      const activePage = pageLookup.data;
+      const { data: activePage } = await FX.client.from('frnxup_pages').select('id,name').eq('id', activeId).eq('owner_user_id', FX.user.id).eq('status', 'active').maybeSingle();
+      if (!activePage) { FX.setActivePage(null); return; }
       const banner = document.createElement('div');
       banner.className = 'fx-active-page-banner';
       banner.innerHTML = `<span>Posting as <b>${FX.esc(activePage.name)}</b></span><a href="${appHref('/Pages/dashboard.html')}?id=${encodeURIComponent(activePage.id)}">Open Page</a><button type="button">Switch to personal account</button>`;
-      banner.querySelector('button').addEventListener('click', () => { FX.setActivePage(null, true); location.reload(); });
+      banner.querySelector('button').addEventListener('click', () => { FX.setActivePage(null); location.reload(); });
       shell.insertAdjacentElement('afterend', banner);
     } catch (_) { /* A navigation helper must never block the page. */ }
   });

@@ -28,6 +28,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const typePresentation = type => {
     const value = String(type || '').toLowerCase();
+    if (/security_new_login|security_login/.test(value)) return { icon: '🔐', kind: 'security' };
     if (/reaction|like/.test(value)) return { icon: '👍', kind: 'reaction' };
     if (/comment|mention/.test(value)) return { icon: '💬', kind: 'comment' };
     if (/friend/.test(value)) return { icon: '👥', kind: 'friend' };
@@ -45,6 +46,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const notificationHref = item => {
     if (item.type === 'birthday_self') return '/Dashboard/index.html';
+    if (item.target_type === 'security') return '/Dashboard/account-security.html';
     if (item.target_type === 'memory') return '/Dashboard/memories.html';
     if (item.target_type === 'profile' && item.target_id) return `/Dashboard/profile.html?id=${encodeURIComponent(item.target_id)}`;
     if (item.target_type === 'post' && item.target_id) return `/Posts/view.html?id=${encodeURIComponent(item.target_id)}`;
@@ -59,6 +61,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const notificationAction = item => {
     const type = String(item.type || '').toLowerCase();
     const body = String(item.body || '').trim();
+    if (/security_new_login|security_login/.test(type)) return 'detected a new sign-in to your Frnxup account.';
     if (/post_reaction/.test(type)) return 'reacted to your post.';
     if (/post_comment/.test(type)) return body && !/^someone commented/i.test(body) ? `commented on your post: “${body}”` : 'commented on your post.';
     if (/comment_mention/.test(type)) return body ? `mentioned you in a comment: “${body}”` : 'mentioned you in a comment.';

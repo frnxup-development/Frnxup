@@ -569,7 +569,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     var loginForm = $('#login-form');
     if (loginForm) {
         loginForm.addEventListener('submit', function (event) { return __awaiter(void 0, void 0, void 0, function () {
-            var identity, password, button, originalLabel, data, sessionError, _a, current, userError, _b, accountProfile, statusError, diagnostic, _1, error_5;
+            var identity, password, button, originalLabel, data, sessionError, _a, current, userError, _b, accountProfile, statusError, diagnostic, _1, loginAlertError, _2, error_5;
             var _c, _d;
             return __generator(this, function (_e) {
                 switch (_e.label) {
@@ -598,7 +598,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         }
                         _e.label = 1;
                     case 1:
-                        _e.trys.push([1, 16, 17, 18]);
+                        _e.trys.push([1, 19, 20, 21]);
                         return [4 /*yield*/, FX.invoke('username-login', {
                                 identifier: identity,
                                 username: identity,
@@ -677,21 +677,31 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         _1 = _e.sent();
                         return [3 /*break*/, 15];
                     case 15:
-                        // New members finish optional profile-photo and welcome onboarding before the feed.
-                        location.replace('/Auth/onboarding.html?next=' + encodeURIComponent(nextPath()));
-                        return [3 /*break*/, 18];
+                        _e.trys.push([15, 17, , 18]);
+                        return [4 /*yield*/, FX.client.rpc('frnxup_create_login_notification')];
                     case 16:
-                        error_5 = _e.sent();
-                        setMessage('#login-msg', (error_5 === null || error_5 === void 0 ? void 0 : error_5.message) || 'Unable to sign in. Please try again.', 'error');
+                        loginAlertError = (_e.sent()).error;
+                        if (loginAlertError)
+                            console.warn('Frnxup login alert was not recorded:', loginAlertError.message);
                         return [3 /*break*/, 18];
                     case 17:
+                        _2 = _e.sent();
+                        return [3 /*break*/, 18];
+                    case 18:
+                        location.replace(nextPath());
+                        return [3 /*break*/, 21];
+                    case 19:
+                        error_5 = _e.sent();
+                        setMessage('#login-msg', (error_5 === null || error_5 === void 0 ? void 0 : error_5.message) || 'Unable to sign in. Please try again.', 'error');
+                        return [3 /*break*/, 21];
+                    case 20:
                         if (button) {
                             button.disabled = false;
                             button.removeAttribute('aria-busy');
                             button.textContent = originalLabel;
                         }
                         return [7 /*endfinally*/];
-                    case 18: return [2 /*return*/];
+                    case 21: return [2 /*return*/];
                 }
             });
         }); });

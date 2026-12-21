@@ -492,6 +492,12 @@
             p_details: { method: identity.includes('@') ? 'email' : 'username' }
           });
         } catch (_) {}
+        // The database function creates a security alert only for this signed-in
+        // account. Failure to record an optional alert must never block login.
+        try {
+          const { error: loginAlertError } = await FX.client.rpc('frnxup_create_login_notification');
+          if (loginAlertError) console.warn('Frnxup login alert was not recorded:', loginAlertError.message);
+        } catch (_) {}
         location.replace(nextPath());
       } catch (error) {
         setMessage('#login-msg', error?.message || 'Unable to sign in. Please try again.', 'error');
