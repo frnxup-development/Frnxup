@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script src="/js/frnxup-legacy-compat.js?v=20261207-legacy-compat-v1"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#F7F2FA">
+  <meta name="description" content="Manage Frnxup message sounds, login alerts and vibration preferences.">
+  <title>Notification Settings · Frnxup</title>
+  <link rel="icon" href="../Asset/frnxup-mark.svg">
+  <link rel="stylesheet" href="../Css/app.css?v=20261204-support-purple-v1">
+  <link rel="stylesheet" href="../Css/notification-settings.css?v=20261221-alert-preferences-v1">
+  <link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
+</head>
+<body>
+  <div data-frnxup-shell></div>
+  <main class="page fx-notification-settings">
+    <div class="page-heading">
+      <div><span class="eyebrow">YOUR EXPERIENCE</span><h1>Notification settings</h1><p>Choose how Frnxup alerts you about new messages and account sign-ins.</p></div>
+      <a class="button subtle" href="/Dashboard/index.html">Dashboard</a>
+    </div>
+
+    <section class="card fx-alert-card">
+      <div class="fx-alert-section-heading"><span class="fx-alert-icon">✉</span><div><h2>Message alerts</h2><p>Choose how Frnxup responds when someone sends you a direct message or message request.</p></div></div>
+      <label class="fx-alert-toggle-row" for="message-sound-enabled"><span class="fx-alert-toggle-copy"><b>Message notification sound</b><small>Play a short tone when a new message arrives while Frnxup is open.</small></span><input class="fx-alert-switch" id="message-sound-enabled" type="checkbox" role="switch" checked></label>
+    </section>
+
+    <section class="card fx-alert-card">
+      <div class="fx-alert-section-heading"><span class="fx-alert-icon">🔐</span><div><h2>Account login alerts</h2><p>Show a security notification when your Frnxup account successfully signs in on a device.</p></div></div>
+      <label class="fx-alert-toggle-row" for="login-alerts-enabled"><span class="fx-alert-toggle-copy"><b>Notify me about successful logins</b><small>Login alerts appear in your Frnxup Notifications list and on other open sessions.</small></span><input class="fx-alert-switch" id="login-alerts-enabled" type="checkbox" role="switch" checked></label>
+      <label class="fx-alert-toggle-row" for="login-sound-enabled"><span class="fx-alert-toggle-copy"><b>Login notification sound</b><small>Play a distinct three-note tone on your other active Frnxup sessions when this account signs in.</small></span><input class="fx-alert-switch" id="login-sound-enabled" type="checkbox" role="switch" checked></label>
+    </section>
+
+    <section class="card fx-alert-card">
+      <div class="fx-alert-section-heading"><span class="fx-alert-icon">📳</span><div><h2>Vibration</h2><p>Use your phone's vibration motor for supported incoming message and login alerts.</p></div></div>
+      <label class="fx-alert-toggle-row" for="vibration-enabled"><span class="fx-alert-toggle-copy"><b>Vibrate for alerts</b><small>Works only on devices and browsers that support vibration.</small></span><input class="fx-alert-switch" id="vibration-enabled" type="checkbox" role="switch" checked></label>
+      <div class="fx-alert-test-row"><button class="button subtle" id="test-vibration" type="button">Test vibration</button><span id="vibration-test-result" class="fx-alert-muted"></span></div>
+    </section>
+
+    <section class="card fx-alert-card">
+      <div class="fx-alert-section-heading"><span class="fx-alert-icon">🔔</span><div><h2>Device notifications</h2><p>Allow Frnxup to show a browser/device notification when a message or login alert arrives while the app is in the background.</p></div></div>
+      <label class="fx-alert-toggle-row" for="device-notifications-enabled"><span class="fx-alert-toggle-copy"><b>Show device notification banners</b><small>Your browser or phone must also grant notification permission.</small></span><input class="fx-alert-switch" id="device-notifications-enabled" type="checkbox" role="switch" checked></label>
+      <div class="fx-alert-test-row fx-alert-buttons"><button class="button primary" id="enable-device-notifications" type="button">Enable device notifications</button><button class="button subtle" id="test-device-notification" type="button">Send test notification</button></div>
+      <p id="device-notification-status" class="fx-alert-status" role="status">Checking notification permission…</p>
+    </section>
+
+    <section class="card fx-alert-card fx-alert-save-card">
+      <div><h2>Sound preview</h2><p>Tap below to hear the Frnxup notification tone.</p></div>
+      <button class="button subtle" id="test-message-sound" type="button">▶ Play test sound</button>
+      <div class="fx-alert-save-actions"><button class="button primary" id="save-notification-settings" type="button">Save notification settings</button><span id="notification-settings-status" class="fx-alert-status" role="status"></span></div>
+    </section>
+
+    <p class="fx-alert-footnote">Note: live sounds and vibration work while Frnxup is running and connected. Notifications delivered when the app is fully closed require the separate Android push-notification (Firebase Cloud Messaging) setup.</p>
+  </main>
+  <div id="fx-toast" class="toast"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+  <script src="../js/config.legacy.js?v=20261204-support-purple-v1"></script>
+  <script src="../js/core.legacy.js?v=20261211-multi-account-v1"></script>
+  <script src="../js/layout.legacy.js?v=20261221-notification-alerts-v1"></script>
+  <script src="../js/notification-settings.legacy.js?v=20261221-alert-preferences-v1"></script>
+</body>
+</html>
