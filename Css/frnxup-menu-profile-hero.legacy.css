@@ -1,0 +1,99 @@
+/* Frnxup branded navigation button + centered, enlarged personal profile hero. */
+body button.fx-menu-trigger.menu-button,
+body button.fx-menu-trigger {
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  flex:0 0 60px!important;width:60px!important;height:60px!important;min-width:60px!important;min-height:60px!important;
+  box-sizing:border-box!important;padding:0!important;margin:0!important;
+  border:0!important;border-radius:18px!important;background:transparent!important;
+  color:#fff!important;box-shadow:none!important;overflow:visible!important;
+  cursor:pointer!important;-webkit-tap-highlight-color:transparent!important;
+  transition:transform .18s ease,filter .18s ease!important;
+}
+body button.fx-menu-trigger.menu-button>img,
+body button.fx-menu-trigger>img {
+  display:block!important;width:60px!important;height:60px!important;max-width:none!important;
+  object-fit:contain!important;border:0!important;border-radius:18px!important;
+  filter:drop-shadow(0 5px 11px rgba(102,38,183,.28))!important;
+}
+body button.fx-menu-trigger.menu-button:hover,
+body button.fx-menu-trigger.menu-button:focus-visible,
+body button.fx-menu-trigger:hover,
+body button.fx-menu-trigger:focus-visible {
+  background:transparent!important;border:0!important;color:#fff!important;
+  transform:translateY(-1px) scale(1.035)!important;filter:saturate(1.12)!important;
+  outline:3px solid rgba(165,105,244,.30)!important;outline-offset:3px!important;
+}
+body button.fx-menu-trigger.menu-button:active,
+body button.fx-menu-trigger:active {transform:scale(.97)!important}
+@media(max-width:600px){
+  body button.fx-menu-trigger.menu-button,body button.fx-menu-trigger{flex-basis:56px!important;width:56px!important;height:56px!important;min-width:56px!important;min-height:56px!important}
+  body button.fx-menu-trigger.menu-button>img,body button.fx-menu-trigger>img{width:56px!important;height:56px!important}
+}
+@media(prefers-reduced-motion:reduce){body button.fx-menu-trigger,body button.fx-menu-trigger>img{transition:none!important}}
+
+/* Personal dashboard: avatar is genuinely centred over the cover, not tucked below it. */
+.user-dashboard .fx-profile-hero {
+  --fx-center-cover-height:clamp(250px,30vw,330px);
+  --fx-center-avatar-size:clamp(168px,19vw,196px);
+  position:relative!important;overflow:visible!important;isolation:isolate;
+}
+.user-dashboard .fx-profile-hero>.fx-cover {
+  position:relative!important;height:var(--fx-center-cover-height)!important;min-height:var(--fx-center-cover-height)!important;
+  border-radius:18px 18px 0 0!important;background-position:center!important;background-size:cover!important;
+  overflow:hidden!important;
+}
+.user-dashboard .fx-profile-hero>.fx-profile-bar {
+  position:relative!important;display:flex!important;flex-direction:column!important;align-items:center!important;
+  justify-content:flex-start!important;gap:9px!important;min-height:0!important;height:auto!important;
+  padding:18px 18px 22px!important;margin:0!important;text-align:center!important;
+  border-radius:0 0 18px 18px!important;
+}
+.user-dashboard .fx-profile-hero .fx-avatar-holder {
+  position:absolute!important;z-index:12!important;left:50%!important;top:calc((var(--fx-center-cover-height) - var(--fx-center-avatar-size))/2)!important;
+  transform:translateX(-50%)!important;display:block!important;flex:none!important;
+  width:var(--fx-center-avatar-size)!important;min-width:var(--fx-center-avatar-size)!important;height:var(--fx-center-avatar-size)!important;
+  margin:0!important;padding:0!important;overflow:visible!important;
+}
+.user-dashboard .fx-profile-hero .fx-profile-avatar {
+  display:grid!important;place-items:center!important;width:var(--fx-center-avatar-size)!important;height:var(--fx-center-avatar-size)!important;
+  min-width:var(--fx-center-avatar-size)!important;min-height:var(--fx-center-avatar-size)!important;
+  box-sizing:border-box!important;border:7px solid #fff!important;border-radius:50%!important;
+  background:#eee4f7!important;box-shadow:0 8px 26px rgba(31,14,46,.30)!important;
+  cursor:zoom-in!important;overflow:hidden!important;animation:none!important;transform:none!important;
+}
+.user-dashboard .fx-profile-hero .fx-profile-avatar>img {
+  display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%!important;
+}
+.user-dashboard .fx-profile-hero .fx-avatar-holder .fx-avatar-camera {
+  position:absolute!important;z-index:20!important;right:5px!important;left:auto!important;bottom:6px!important;
+  width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;
+  border:3px solid #fff!important;border-radius:50%!important;background:linear-gradient(135deg,#ed2bd2,#7a35e8,#216bf0)!important;
+  color:#fff!important;font-size:18px!important;box-shadow:0 4px 12px rgba(24,10,36,.28)!important;
+}
+.user-dashboard .fx-profile-hero .fx-media-menu-avatar {right:5px!important;top:5px!important;z-index:22!important}
+.user-dashboard .fx-profile-hero .fx-media-menu-avatar .fx-media-menu-toggle {
+  width:42px!important;height:42px!important;min-height:42px!important;border:3px solid #fff!important;
+  background:linear-gradient(135deg,#ed2bd2,#7a35e8,#216bf0)!important;color:#fff!important;font-size:18px!important;
+  box-shadow:0 4px 12px rgba(24,10,36,.28)!important;
+}
+.user-dashboard .fx-profile-hero .fx-profile-copy {
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+  flex:0 1 auto!important;width:100%!important;max-width:100%!important;min-width:0!important;
+  padding:0!important;margin:0!important;text-align:center!important;
+}
+.user-dashboard .fx-profile-hero .fx-profile-copy h1 {justify-content:center!important;text-align:center!important;max-width:100%!important}
+.user-dashboard .fx-profile-hero .fx-profile-copy>p,
+.user-dashboard .fx-profile-hero .fx-bio {text-align:center!important;max-width:min(100%,760px)!important;margin-inline:auto!important}
+.user-dashboard .fx-profile-hero .fx-edit-profile {align-self:center!important;margin:3px 0 0!important}
+.user-dashboard .fx-profile-hero .fx-welcome-kicker {text-align:center!important}
+@media(max-width:600px){
+  .user-dashboard .fx-profile-hero {--fx-center-cover-height:260px;--fx-center-avatar-size:178px}
+  .user-dashboard .fx-profile-hero>.fx-cover {border-radius:15px 15px 0 0!important}
+  .user-dashboard .fx-profile-hero>.fx-profile-bar {padding:16px 13px 19px!important;gap:8px!important}
+  .user-dashboard .fx-profile-hero .fx-profile-avatar {border-width:6px!important}
+  .user-dashboard .fx-profile-hero .fx-avatar-holder .fx-avatar-camera,
+  .user-dashboard .fx-profile-hero .fx-media-menu-avatar .fx-media-menu-toggle {width:39px!important;height:39px!important;min-width:39px!important;min-height:39px!important}
+}
+@media(max-width:380px){
+  .user-dashboard .fx-profile-hero {--fx-center-cover-height:245px;--fx-center-avatar-size:166px}
+}
