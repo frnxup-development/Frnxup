@@ -76,3 +76,12 @@ html.dark .fx-menu-trigger{background:#382747!important;border:1px solid #A77BCB
 html.dark .fx-menu-trigger svg{stroke:#E3C9FA!important;stroke-width:2.6!important}
 html.dark .fx-menu-trigger:hover,html.dark .fx-menu-trigger:focus-visible{background:#4A315D!important;border-color:#C19AE0!important;color:#F2E5FF!important;outline:2px solid rgba(193,154,224,.28);outline-offset:2px}
 html:not(.dark) .fx-menu-trigger:hover,html:not(.dark) .fx-menu-trigger:focus-visible{background:#E8D8F5!important;border-color:#AE8BCF!important;outline:2px solid rgba(174,139,207,.25);outline-offset:2px}
+
+
+/* Frnxup branded navigation trigger: large, colorful and easy to tap. */
+.fx-menu-trigger{width:56px!important;height:56px!important;min-width:56px!important;min-height:56px!important;flex:0 0 56px!important;border:1px solid rgba(255,255,255,.28)!important;border-radius:17px!important;background:linear-gradient(135deg,#ed2bd2 0%,#8b2cf5 48%,#1768f3 100%)!important;color:#fff!important;box-shadow:0 7px 20px rgba(108,43,203,.32),inset 0 1px 0 rgba(255,255,255,.32)!important;font-size:29px!important;font-weight:900!important;line-height:1!important;transition:transform .18s ease,filter .18s ease,box-shadow .18s ease!important}
+.fx-menu-trigger:hover,.fx-menu-trigger:focus-visible{background:linear-gradient(135deg,#f63bd9 0%,#9e35ff 48%,#287dff 100%)!important;color:#fff!important;filter:saturate(1.15);transform:translateY(-1px);box-shadow:0 10px 24px rgba(108,43,203,.4),inset 0 1px 0 rgba(255,255,255,.36)!important;outline:3px solid rgba(172,115,255,.28)!important;outline-offset:2px}
+.fx-menu-trigger svg{width:29px!important;height:29px!important;stroke:#fff!important;stroke-width:2.7!important}
+.fx-menu-trigger span{line-height:1!important;color:#fff!important}
+@media(max-width:600px){.fx-menu-trigger{width:54px!important;height:54px!important;min-width:54px!important;min-height:54px!important;flex-basis:54px!important;border-radius:16px!important;font-size:28px!important}}
+@media(prefers-reduced-motion:reduce){.fx-menu-trigger{transition:none!important}}

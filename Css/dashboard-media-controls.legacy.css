@@ -1,0 +1,23 @@
+/* Responsive dropdown controls for profile, Page and Room picture management. */
+.fx-media-controls-ready #fx-change-cover,.fx-media-controls-ready #fx-change-avatar,.fx-media-controls-ready #page-change-cover,.fx-media-controls-ready #page-change-avatar,.fx-media-controls-ready #room-cover-edit{display:none!important}
+.fx-media-menu-anchor{position:absolute!important;z-index:10;right:10px;top:10px;display:block}
+.fx-media-menu-cover{right:12px;top:10px}
+.fx-media-menu-avatar{right:0;top:0}
+.fx-media-menu-toggle{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:7px 11px;border:1px solid rgba(255,255,255,.75);border-radius:12px;background:rgba(37,22,51,.88);color:#fff;font:800 12px/1.2 system-ui,Arial,sans-serif;box-shadow:0 4px 13px rgba(25,10,39,.25);cursor:pointer;backdrop-filter:blur(8px)}
+.fx-media-menu-avatar .fx-media-menu-toggle{width:38px;height:38px;min-height:38px;padding:0;border-radius:50%;font-size:17px}
+.fx-media-menu-toggle i{font-style:normal;font-size:16px}
+.fx-media-menu-popover{display:none;position:fixed;z-index:2147483000;width:206px;padding:6px;border:1px solid #e8dff0;border-radius:14px;background:#fff;box-shadow:0 12px 35px rgba(29,17,40,.25);box-sizing:border-box}
+.fx-media-menu-popover.is-open{display:grid;gap:4px}
+.fx-media-menu-item{display:flex;align-items:center;gap:10px;width:100%;min-height:43px;padding:9px 11px;border:0;border-radius:10px;background:#f8f4fc;color:#332340;text-align:left;font:750 13px/1.25 system-ui,Arial,sans-serif;cursor:pointer}
+.fx-media-menu-item>span{width:23px;text-align:center;font-size:17px}.fx-media-menu-item:hover{background:#efe5f7}.fx-media-menu-item.is-danger{background:#fff3f4;color:#b4233a}.fx-media-menu-item.is-danger:hover{background:#ffe5e9}.fx-media-menu-item[hidden]{display:none!important}
+.fx-media-confirm-backdrop{position:fixed;inset:0;z-index:2147483001;display:grid;place-items:center;padding:18px;background:rgba(18,10,27,.66);backdrop-filter:blur(4px)}
+.fx-media-confirm-backdrop[hidden]{display:none!important}
+.fx-media-confirm-card{width:min(100%,390px);padding:23px 21px 18px;border:1px solid #eadff3;border-radius:22px;background:#fff;color:#24162f;text-align:center;box-shadow:0 22px 70px rgba(0,0,0,.3)}
+.fx-media-confirm-mark{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 12px;border-radius:18px;background:linear-gradient(135deg,#ffe3e8,#ffd5dc);color:#d32244;font-size:30px}
+.fx-media-confirm-card h2{margin:0 0 9px;font:850 20px/1.2 system-ui,Arial,sans-serif}.fx-media-confirm-card p{margin:0;color:#6c6174;font:500 13px/1.6 system-ui,Arial,sans-serif}.fx-media-confirm-card small{display:block;margin-top:13px;color:#887b91;font-size:10px;line-height:1.4}
+.fx-media-confirm-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:18px}.fx-media-confirm-actions button{min-height:44px;padding:9px 12px;border:0;border-radius:12px;font:800 13px system-ui,Arial,sans-serif;cursor:pointer}.fx-media-cancel{background:#f1edf5;color:#5d5167}.fx-media-remove{background:linear-gradient(135deg,#f03d55,#c91d3d);color:#fff;box-shadow:0 5px 12px rgba(208,31,61,.2)}.fx-media-remove:disabled{opacity:.65;cursor:wait}
+.fx-room-dashboard-avatar-wrap{position:relative;display:inline-block;width:74px;height:74px;margin:0 13px 9px 0;vertical-align:middle;border:4px solid #fff;border-radius:50%;background:#eee3f7;box-shadow:0 5px 18px rgba(44,25,62,.18);overflow:visible}
+.fx-room-dashboard-avatar-wrap>img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover}
+.fx-room-dashboard-avatar-wrap .fx-media-menu-anchor{right:-8px;top:-7px}
+@media(max-width:600px){.fx-media-menu-cover{right:8px;top:8px}.fx-media-menu-toggle{min-height:36px;padding:6px 9px;font-size:11px}.fx-media-menu-avatar .fx-media-menu-toggle{width:35px;height:35px;min-height:35px}.fx-room-dashboard-avatar-wrap{width:62px;height:62px;margin-right:9px}.fx-media-confirm-card{padding:20px 16px 16px}}
+html.dark .fx-media-menu-popover{background:#241b2c;border-color:#554064}html.dark .fx-media-menu-item{background:#35263f;color:#f5edf9}html.dark .fx-media-menu-item.is-danger{background:#482632;color:#ffdbe1}html.dark .fx-media-confirm-card{background:#241b2c;color:#f8f2fb;border-color:#554064}html.dark .fx-media-confirm-card p,html.dark .fx-media-confirm-card small{color:#c5b7cf}html.dark .fx-media-cancel{background:#42364b;color:#f7eefb}
