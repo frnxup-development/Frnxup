@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Frnxup menu">
+  <defs>
+    <linearGradient id="frnxupMenuGradient" x1="8" y1="8" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F52EC6"/>
+      <stop offset=".48" stop-color="#9229EF"/>
+      <stop offset="1" stop-color="#176AF5"/>
+    </linearGradient>
+    <linearGradient id="frnxupMenuGloss" x1="64" y1="5" x2="64" y2="72" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff" stop-opacity=".30"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="frnxupMenuShadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="4"/>
+      <feOffset dy="4"/>
+      <feComponentTransfer><feFuncA type="linear" slope=".22"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect x="5" y="5" width="118" height="118" rx="31" fill="url(#frnxupMenuGradient)" filter="url(#frnxupMenuShadow)"/>
+  <rect x="6.5" y="6.5" width="115" height="115" rx="29.5" fill="url(#frnxupMenuGloss)" stroke="#fff" stroke-opacity=".72" stroke-width="3"/>
+  <path d="M34 42h60M34 64h60M34 86h60" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="99" cy="29" r="5" fill="#fff" fill-opacity=".72"/>
+</svg>
