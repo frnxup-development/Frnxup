@@ -278,9 +278,9 @@ var __values = (this && this.__values) || function(o) {
                         avatar.hidden = !avatarUrl;
                         avatar.src = avatarUrl || '';
                         $('#page-avatar-fallback').hidden = !!avatarUrl;
-                        $('#page-avatar-fallback').textContent = (page.name || 'F').slice(0, 1).toUpperCase();
-                        avatar.onerror = function () { avatar.hidden = true; $('#page-avatar-fallback').hidden = false; };
-                        pageAvatarMarkup = avatarUrl ? "<img src=\"".concat(FX.esc(avatarUrl), "\" alt=\"").concat(FX.esc(page.name || 'Page'), " profile picture\" loading=\"eager\">") : (page.name || 'F').slice(0, 1).toUpperCase();
+                        $('#page-avatar-fallback').innerHTML = avatarUrl ? (page.name || 'F').slice(0, 1).toUpperCase() : '<img src="/Asset/frnxup-default-avatar.jpg" alt="Default Frnxup Page avatar">';
+                        avatar.onerror = function () { avatar.hidden = true; $('#page-avatar-fallback').hidden = false; $('#page-avatar-fallback').innerHTML = '<img src="/Asset/frnxup-default-avatar.jpg" alt="Default Frnxup Page avatar">'; };
+                        pageAvatarMarkup = avatarUrl ? "<img src=\"".concat(FX.esc(avatarUrl), "\" alt=\"").concat(FX.esc(page.name || 'Page'), " profile picture\" loading=\"eager\">") : '<img src="/Asset/frnxup-default-avatar.jpg" alt="Default Frnxup Page avatar">';
                         composerAvatar = $('#page-composer-avatar');
                         if (composerAvatar)
                             composerAvatar.innerHTML = pageAvatarMarkup;
