@@ -58,6 +58,14 @@ var _this = this;
 (function () {
     var _a, _b, _c;
     var shell = document.querySelector('[data-frnxup-shell]');
+    // Shared profile/Page/Room photo viewer and live presence indicator.
+    if (!document.querySelector('script[data-frnxup-dashboard-media-suite]')) {
+        var dashboardMediaScript = document.createElement('script');
+        dashboardMediaScript.src = '/js/dashboard-media-suite.legacy.js?v=20261221-unified-dashboard-media-v2';
+        dashboardMediaScript.async = false;
+        dashboardMediaScript.setAttribute('data-frnxup-dashboard-media-suite', '1');
+        document.head.appendChild(dashboardMediaScript);
+    }
     // Load the saved-language layer on every page using the shared layout so a
     // preference selected in the home footer continues across Frnxup navigation.
     var layoutScriptUrl = ((_a = document.currentScript) === null || _a === void 0 ? void 0 : _a.src) || new URL('js/layout.js', location.origin).href;
