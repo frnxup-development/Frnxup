@@ -1,9 +1,9 @@
-/* Full-size Frnxup profile/cover photo viewer with likes, comments, sharing and download. */
+/* Full-size Frnxup profile/cover photo viewer with feed-style likes, comment threads, sharing and bookmarks. */
 (function () {
   'use strict';
   if (window.FXProfileMedia) return;
 
-  var state = { profile: null, media: {}, current: null, viewer: null, channel: null, canSeePresence: false };
+  var state = { profile: null, media: {}, current: null, viewer: null, channel: null, canSeePresence: false, replyTo: null };
   var $ = function (selector, root) { return (root || document).querySelector(selector); };
   var esc = function (value) { return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]; }); };
   var toast = function (message) { if (window.FX && FX.toast) FX.toast(message); };
@@ -19,17 +19,18 @@
     shell.id = 'fx-profile-photo-viewer';
     shell.setAttribute('aria-hidden', 'true');
     shell.innerHTML = '<div class="fx-profile-photo-dialog" role="dialog" aria-modal="true" aria-label="Profile photo viewer">' +
-      '<header class="fx-profile-photo-header"><div><strong id="fx-photo-owner"></strong><small id="fx-photo-kind"></small></div><button type="button" data-fx-photo-close aria-label="Close photo viewer">×</button></header>' +
+      '<header class="fx-profile-photo-header"><div class="fx-photo-owner-avatar" id="fx-photo-owner-avatar">F</div><div class="fx-photo-owner-copy"><strong id="fx-photo-owner"></strong><small id="fx-photo-kind"></small></div><button type="button" data-fx-photo-close aria-label="Close photo viewer">×</button></header>' +
       '<div class="fx-profile-photo-stage"><img id="fx-photo-full" alt="Full profile media"><div class="fx-photo-stage-label" id="fx-photo-stage-label"></div></div>' +
-      '<div class="fx-profile-photo-actions">' +
-      '<button type="button" data-fx-photo-action="like">♥ <span>Like</span> <b id="fx-photo-like-count">0</b></button>' +
-      '<button type="button" data-fx-photo-action="comments">◌ <span>Comment</span></button>' +
-      '<button type="button" data-fx-photo-action="share">↗ <span>Share</span></button>' +
-      '<button type="button" data-fx-photo-action="download">↓ <span>Save image</span></button>' +
+      '<div class="fx-profile-photo-actions" role="group" aria-label="Photo actions">' +
+      '<button type="button" data-fx-photo-action="like" aria-pressed="false"><span class="fx-photo-action-icon">♥</span><span>Like</span><b id="fx-photo-like-count">0</b></button>' +
+      '<button type="button" data-fx-photo-action="comments"><span class="fx-photo-action-icon">▤</span><span>Comment</span><b id="fx-photo-comment-count-short">0</b></button>' +
+      '<button type="button" data-fx-photo-action="share"><span class="fx-photo-action-icon">↗</span><span>Share</span><b id="fx-photo-share-count">0</b></button>' +
+      '<button type="button" data-fx-photo-action="save" aria-pressed="false"><span class="fx-photo-action-icon">🔖</span><span>Save</span></button>' +
       '</div>' +
       '<section class="fx-profile-photo-comments"><div class="fx-photo-comments-head"><strong>Comments</strong><small id="fx-photo-comment-count">0 comments</small></div>' +
       '<div class="fx-photo-comment-list" id="fx-photo-comment-list"></div>' +
-      '<form class="fx-photo-comment-form" id="fx-photo-comment-form"><input type="text" id="fx-photo-comment-input" maxlength="2000" placeholder="Write a comment…" aria-label="Write a comment"><button type="submit">Send</button></form>' +
+      '<div class="fx-photo-reply-context" id="fx-photo-reply-context" hidden><span id="fx-photo-reply-label"></span><button type="button" data-fx-photo-cancel-reply aria-label="Cancel reply">×</button></div>' +
+      '<form class="fx-photo-comment-form" id="fx-photo-comment-form"><div class="fx-photo-current-avatar" id="fx-photo-current-avatar">F</div><input type="text" id="fx-photo-comment-input" maxlength="2000" placeholder="Write a comment…" aria-label="Write a comment"><button type="submit" aria-label="Post comment">➤</button></form>' +
       '<p class="fx-photo-comment-note" id="fx-photo-comment-note" aria-live="polite"></p></section>' +
       '</div>';
     document.body.appendChild(shell);
@@ -38,6 +39,10 @@
       if (event.target === shell || event.target.closest('[data-fx-photo-close]')) closeViewer();
       var action = event.target.closest('[data-fx-photo-action]');
       if (action) runAction(action.getAttribute('data-fx-photo-action'));
+      var commentAction = event.target.closest('[data-fx-photo-comment-action]');
+      if (commentAction) runCommentAction(commentAction.getAttribute('data-fx-photo-comment-action'), commentAction.getAttribute('data-comment-id'));
+      var cancelReply = event.target.closest('[data-fx-photo-cancel-reply]');
+      if (cancelReply) clearReplyContext();
     });
     $('#fx-photo-comment-form', shell).addEventListener('submit', submitComment);
     document.addEventListener('keydown', function (event) {
@@ -57,17 +62,28 @@
     state.viewer.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('fx-profile-photo-open');
     state.current = null;
+    state.replyTo = null;
   }
 
   function setActionAvailability() {
     var signedIn = !!(window.FX && FX.user);
     var like = $('[data-fx-photo-action="like"]', state.viewer);
+    var save = $('[data-fx-photo-action="save"]', state.viewer);
     var comment = $('#fx-photo-comment-input', state.viewer);
     var send = $('#fx-photo-comment-form button', state.viewer);
     if (like) like.disabled = !signedIn;
+    if (save) save.disabled = !signedIn;
     if (comment) comment.disabled = !signedIn;
     if (send) send.disabled = !signedIn;
-    $('#fx-photo-comment-note', state.viewer).textContent = signedIn ? '' : 'Sign in to like or comment on this photo.';
+    $('#fx-photo-comment-note', state.viewer).textContent = signedIn ? '' : 'Sign in to like, save or comment on this photo.';
+    if (signedIn && FX.profile) {
+      var currentName = FX.profile.display_name || FX.profile.username || 'F';
+      $('#fx-photo-current-avatar', state.viewer).textContent = currentName.charAt(0).toUpperCase();
+      var avatar = FX.profile.avatar_path;
+      if (avatar) FX.mediaUrl(avatar).then(function (url) {
+        if (url) $('#fx-photo-current-avatar', state.viewer).innerHTML = '<img src="' + esc(url) + '" alt="Your profile photo">';
+      });
+    }
   }
 
   async function openViewer(kind) {
@@ -76,6 +92,10 @@
     var shell = ensureViewer();
     state.current = { kind: kind, path: item.path, url: item.url };
     $('#fx-photo-owner', shell).textContent = state.profile.display_name || state.profile.username || 'Frnxup member';
+    $('#fx-photo-owner-avatar', shell).textContent = (state.profile.display_name || state.profile.username || 'F').charAt(0).toUpperCase();
+    if (state.profile.avatar_path) FX.mediaUrl(state.profile.avatar_path).then(function (url) { if (url) $('#fx-photo-owner-avatar', shell).innerHTML = '<img src="' + esc(url) + '" alt="">'; });
+    state.replyTo = null;
+    clearReplyContext();
     $('#fx-photo-kind', shell).textContent = getKindLabel(kind);
     $('#fx-photo-stage-label', shell).textContent = getKindLabel(kind);
     $('#fx-photo-full', shell).src = item.url;
@@ -91,48 +111,129 @@
   async function refreshInteractions() {
     var current = getCurrentMedia();
     if (!current || !window.FX || !FX.client) return;
-    var likeCount = 0, liked = false;
     try {
-      var countResult = await FX.client.from('frnxup_profile_media_likes').select('user_id', { count: 'exact', head: true }).eq('profile_id', current.profileId).eq('media_kind', current.kind);
-      if (countResult.error) throw countResult.error;
-      likeCount = countResult.count || 0;
+      var likeResult = await FX.client.from('frnxup_profile_media_likes').select('user_id', { count: 'exact', head: true }).eq('profile_id', current.profileId).eq('media_kind', current.kind);
+      if (likeResult.error) throw likeResult.error;
+      var likes = likeResult.count || 0;
+      var liked = false;
+      var saved = false;
       if (FX.user) {
         var mine = await FX.client.from('frnxup_profile_media_likes').select('user_id').eq('profile_id', current.profileId).eq('media_kind', current.kind).eq('user_id', FX.user.id).maybeSingle();
         if (!mine.error) liked = !!mine.data;
+        var savedResult = await FX.client.from('frnxup_profile_media_saves').select('user_id').eq('profile_id', current.profileId).eq('media_kind', current.kind).eq('user_id', FX.user.id).maybeSingle();
+        if (!savedResult.error) saved = !!savedResult.data;
       }
-      $('#fx-photo-like-count', state.viewer).textContent = String(likeCount);
-      var likeButton = $('[data-fx-photo-action="like"]', state.viewer);
-      likeButton.classList.toggle('is-liked', liked);
-      likeButton.setAttribute('aria-pressed', liked ? 'true' : 'false');
+      var summaryResult = await FX.client.rpc('frnxup_profile_media_summary', { p_profile_id: current.profileId, p_media_kind: current.kind });
+      if (summaryResult.error) throw summaryResult.error;
+      var summary = summaryResult.data && summaryResult.data[0] ? summaryResult.data[0] : {};
+      $('#fx-photo-like-count', state.viewer).textContent = String(summary.likes_count == null ? likes : summary.likes_count);
+      $('#fx-photo-share-count', state.viewer).textContent = String(summary.shares_count || 0);
+      $('[data-fx-photo-action="like"]', state.viewer).classList.toggle('is-liked', liked);
+      $('[data-fx-photo-action="like"]', state.viewer).setAttribute('aria-pressed', liked ? 'true' : 'false');
+      $('[data-fx-photo-action="save"]', state.viewer).classList.toggle('is-saved', saved);
+      $('[data-fx-photo-action="save"]', state.viewer).setAttribute('aria-pressed', saved ? 'true' : 'false');
+      $('[data-fx-photo-action="save"] span:nth-child(2)', state.viewer).textContent = saved ? 'Saved' : 'Save';
     } catch (error) {
       $('#fx-photo-like-count', state.viewer).textContent = '—';
-      $('#fx-photo-comment-note', state.viewer).textContent = 'Photo reactions are not ready yet. Apply the Frnxup profile-media database migration.';
+      $('#fx-photo-comment-note', state.viewer).textContent = 'Photo interactions are not ready yet. Apply the Frnxup profile-media interaction migration.';
     }
     await loadComments(current);
+  }
+
+  function relativeTime(value) {
+    if (FX.relative) return FX.relative(value);
+    var date = new Date(value), seconds = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
+    if (!isFinite(seconds)) return '';
+    if (seconds < 60) return 'Just now';
+    if (seconds < 3600) return Math.floor(seconds / 60) + 'm';
+    if (seconds < 86400) return Math.floor(seconds / 3600) + 'h';
+    return Math.floor(seconds / 86400) + 'd';
   }
 
   async function loadComments(current) {
     var host = $('#fx-photo-comment-list', state.viewer);
     host.innerHTML = '<p class="fx-photo-comment-empty">Loading comments…</p>';
     try {
-      var result = await FX.client.from('frnxup_profile_media_comments').select('id,user_id,body,created_at').eq('profile_id', current.profileId).eq('media_kind', current.kind).order('created_at', { ascending: false }).limit(50);
+      var result = await FX.client.from('frnxup_profile_media_comments').select('id,user_id,body,created_at,parent_id', { count: 'exact' }).eq('profile_id', current.profileId).eq('media_kind', current.kind).order('created_at', { ascending: true }).limit(120);
       if (result.error) throw result.error;
       var rows = result.data || [];
-      $('#fx-photo-comment-count', state.viewer).textContent = rows.length + (rows.length === 1 ? ' comment' : ' comments');
+      var count = result.count == null ? rows.length : result.count;
+      $('#fx-photo-comment-count', state.viewer).textContent = count + (count === 1 ? ' comment' : ' comments');
+      $('#fx-photo-comment-count-short', state.viewer).textContent = String(count);
       if (!rows.length) { host.innerHTML = '<p class="fx-photo-comment-empty">No comments yet. Start the conversation.</p>'; return; }
-      var ids = [];
-      rows.forEach(function (row) { if (ids.indexOf(row.user_id) < 0) ids.push(row.user_id); });
+      var ids = [], commentIds = [];
+      rows.forEach(function (row) { if (ids.indexOf(row.user_id) < 0) ids.push(row.user_id); commentIds.push(row.id); });
       var members = {};
       if (ids.length) {
-        var membersResult = await FX.client.from('profiles').select('id,display_name,username').in('id', ids);
+        var membersResult = await FX.client.from('profiles').select('id,display_name,username,avatar_path').in('id', ids);
         if (!membersResult.error) (membersResult.data || []).forEach(function (member) { members[member.id] = member; });
       }
-      host.innerHTML = rows.map(function (row) {
+      var avatarUrls = {};
+      await Promise.all(Object.keys(members).map(async function (id) {
+        if (members[id].avatar_path) avatarUrls[id] = await FX.mediaUrl(members[id].avatar_path);
+      }));
+      var likesResult = await FX.client.from('frnxup_profile_media_comment_likes').select('comment_id,user_id').in('comment_id', commentIds);
+      if (likesResult.error) throw likesResult.error;
+      var likeCounts = {}, likedByMe = {};
+      (likesResult.data || []).forEach(function (item) {
+        likeCounts[item.comment_id] = (likeCounts[item.comment_id] || 0) + 1;
+        if (FX.user && item.user_id === FX.user.id) likedByMe[item.comment_id] = true;
+      });
+      var children = {};
+      rows.forEach(function (row) { if (row.parent_id) (children[row.parent_id] = children[row.parent_id] || []).push(row); });
+      var rowMap = {};
+      rows.forEach(function (row) { rowMap[row.id] = row; });
+      function renderRow(row, depth) {
         var member = members[row.user_id] || {};
-        return '<article class="fx-photo-comment"><b>' + esc(member.display_name || member.username || 'Frnxup member') + '</b><p>' + esc(row.body) + '</p><small>' + esc(FX.relative ? FX.relative(row.created_at) : row.created_at) + '</small></article>';
-      }).join('');
+        var name = member.display_name || member.username || 'Frnxup member';
+        var avatar = avatarUrls[row.user_id] ? '<img src="' + esc(avatarUrls[row.user_id]) + '" alt="">' : esc(name.charAt(0).toUpperCase());
+        var liked = !!likedByMe[row.id];
+        var nested = (children[row.id] || []).map(function (child) { return renderRow(child, Math.min(depth + 1, 2)); }).join('');
+        return '<article class="fx-photo-comment' + (depth ? ' is-reply' : '') + '" data-photo-comment="' + esc(row.id) + '">' +
+          '<div class="fx-photo-comment-row"><div class="fx-photo-comment-avatar">' + avatar + '</div><div class="fx-photo-comment-content">' +
+          '<div class="fx-photo-comment-bubble"><b>' + esc(name) + '</b><p>' + esc(row.body) + '</p></div>' +
+          '<div class="fx-photo-comment-meta"><time>' + esc(relativeTime(row.created_at)) + '</time><button type="button" data-fx-photo-comment-action="like" data-comment-id="' + esc(row.id) + '" class="' + (liked ? 'is-liked' : '') + '" aria-pressed="' + (liked ? 'true' : 'false') + '">Like <b>' + String(likeCounts[row.id] || 0) + '</b></button><button type="button" data-fx-photo-comment-action="reply" data-comment-id="' + esc(row.id) + '">Reply</button></div>' +
+          '</div></div>' + (nested ? '<div class="fx-photo-comment-replies">' + nested + '</div>' : '') + '</article>';
+      }
+      host.innerHTML = rows.filter(function (row) { return !row.parent_id; }).reverse().map(function (row) { return renderRow(row, 0); }).join('');
     } catch (error) {
-      host.innerHTML = '<p class="fx-photo-comment-empty">Comments are unavailable. Apply the Frnxup profile-media database migration and try again.</p>';
+      host.innerHTML = '<p class="fx-photo-comment-empty">Comments are unavailable. Apply the Frnxup profile-media interaction migration and try again.</p>';
+    }
+  }
+
+  function clearReplyContext() {
+    state.replyTo = null;
+    if (!state.viewer) return;
+    $('#fx-photo-reply-context', state.viewer).hidden = true;
+    $('#fx-photo-comment-input', state.viewer).placeholder = 'Write a comment…';
+  }
+
+  async function runCommentAction(action, commentId) {
+    if (!FX.user) { toast('Please sign in to interact with comments.'); return; }
+    if (!commentId) return;
+    if (action === 'reply') {
+      state.replyTo = commentId;
+      var article = $('[data-photo-comment="' + CSS.escape(commentId) + '"]', state.viewer);
+      var nameNode = article && $('.fx-photo-comment-bubble b', article);
+      $('#fx-photo-reply-label', state.viewer).textContent = 'Replying to ' + (nameNode ? nameNode.textContent : 'comment');
+      $('#fx-photo-reply-context', state.viewer).hidden = false;
+      $('#fx-photo-comment-input', state.viewer).placeholder = 'Write a reply…';
+      $('#fx-photo-comment-input', state.viewer).focus();
+      return;
+    }
+    if (action === 'like') {
+      var button = $('[data-fx-photo-comment-action="like"][data-comment-id="' + CSS.escape(commentId) + '"]', state.viewer);
+      if (button) button.disabled = true;
+      try {
+        var own = await FX.client.from('frnxup_profile_media_comment_likes').select('comment_id').eq('comment_id', commentId).eq('user_id', FX.user.id).maybeSingle();
+        if (own.error) throw own.error;
+        var result = own.data
+          ? await FX.client.from('frnxup_profile_media_comment_likes').delete().eq('comment_id', commentId).eq('user_id', FX.user.id)
+          : await FX.client.from('frnxup_profile_media_comment_likes').insert({ comment_id: commentId, user_id: FX.user.id });
+        if (result.error) throw result.error;
+        await loadComments(getCurrentMedia());
+      } catch (error) { toast(error.message || 'The comment reaction could not be saved.'); }
+      finally { if (button) button.disabled = false; }
     }
   }
 
@@ -146,14 +247,23 @@
     var submit = $('#fx-photo-comment-form button', state.viewer);
     submit.disabled = true;
     try {
-      var result = await FX.client.from('frnxup_profile_media_comments').insert({ profile_id: current.profileId, media_kind: current.kind, user_id: FX.user.id, body: body });
+      var result = await FX.client.from('frnxup_profile_media_comments').insert({ profile_id: current.profileId, media_kind: current.kind, user_id: FX.user.id, body: body, parent_id: state.replyTo || null });
       if (result.error) throw result.error;
       input.value = '';
+      clearReplyContext();
       $('#fx-photo-comment-note', state.viewer).textContent = 'Comment added.';
       await loadComments(current);
     } catch (error) {
-      $('#fx-photo-comment-note', state.viewer).textContent = error.message || 'Your comment could not be saved. Apply the profile-media migration if it has not been run.';
+      $('#fx-photo-comment-note', state.viewer).textContent = error.message || 'Your comment could not be saved. Apply the Frnxup profile-media interaction migration.';
     } finally { submit.disabled = false; }
+  }
+
+  async function logMediaShare(current) {
+    if (!FX.user) return;
+    var result = await FX.client.from('frnxup_profile_media_shares').upsert({ profile_id: current.profileId, media_kind: current.kind, user_id: FX.user.id }, { onConflict: 'profile_id,media_kind,user_id', ignoreDuplicates: true });
+    if (result.error) throw result.error;
+    var summary = await FX.client.rpc('frnxup_profile_media_summary', { p_profile_id: current.profileId, p_media_kind: current.kind });
+    if (!summary.error && summary.data && summary.data[0]) $('#fx-photo-share-count', state.viewer).textContent = String(summary.data[0].shares_count || 0);
   }
 
   async function runAction(action) {
@@ -176,36 +286,44 @@
       finally { button.disabled = false; }
       return;
     }
+    if (action === 'save') {
+      if (!FX.user) { toast('Please sign in to save this photo.'); return; }
+      var saveButton = $('[data-fx-photo-action="save"]', state.viewer);
+      saveButton.disabled = true;
+      try {
+        var currentSave = await FX.client.from('frnxup_profile_media_saves').select('user_id').eq('profile_id', current.profileId).eq('media_kind', current.kind).eq('user_id', FX.user.id).maybeSingle();
+        if (currentSave.error) throw currentSave.error;
+        var savedResult = currentSave.data
+          ? await FX.client.from('frnxup_profile_media_saves').delete().eq('profile_id', current.profileId).eq('media_kind', current.kind).eq('user_id', FX.user.id)
+          : await FX.client.from('frnxup_profile_media_saves').insert({ profile_id: current.profileId, media_kind: current.kind, user_id: FX.user.id });
+        if (savedResult.error) throw savedResult.error;
+        var isSaved = !currentSave.data;
+        saveButton.classList.toggle('is-saved', isSaved);
+        saveButton.setAttribute('aria-pressed', isSaved ? 'true' : 'false');
+        $('span:nth-child(2)', saveButton).textContent = isSaved ? 'Saved' : 'Save';
+        toast(isSaved ? 'Photo saved.' : 'Photo removed from your saved items.');
+      } catch (error) { toast(error.message || 'This photo could not be saved.'); }
+      finally { saveButton.disabled = false; }
+      return;
+    }
     if (action === 'share') {
       var profileUrl = new URL('/Dashboard/profile.html?id=' + encodeURIComponent(current.profileId), location.origin);
       profileUrl.searchParams.set('media', current.kind);
       var profileUrlText = profileUrl.toString();
       var shareData = { title: getKindLabel(current.kind) + ' · Frnxup', text: 'View this photo on Frnxup.', url: profileUrlText };
-      if (navigator.share) { try { await navigator.share(shareData); } catch (error) { if (error.name !== 'AbortError') toast('Sharing is unavailable on this device.'); } }
-      else if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(profileUrlText).then(function () { toast('Profile link copied.'); }).catch(function () { toast('Could not copy the profile link.'); }); }
-      else { toast('Use your browser share menu to share this profile.'); }
-      return;
-    }
-    if (action === 'download') {
-      try {
-        var response = await fetch(current.url);
-        if (!response.ok) throw new Error('The image could not be downloaded.');
-        var blob = await response.blob();
-        var objectUrl = URL.createObjectURL(blob);
-        var anchor = document.createElement('a');
-        anchor.href = objectUrl;
-        var extension = String(current.path.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
-        if (extension.length > 5) extension = 'jpg';
-        anchor.download = 'frnxup-' + current.kind.replace(/_/g, '-') + '-' + current.profileId + '.' + extension;
-        document.body.appendChild(anchor);
-        anchor.click();
-        anchor.remove();
-        window.setTimeout(function () { URL.revokeObjectURL(objectUrl); }, 30000);
-        toast('Image saved to your device downloads.');
-      } catch (error) {
-        window.open(current.url, '_blank');
-        toast('The photo opened in a new tab. Use your browser menu to save it.');
+      var shared = false;
+      if (navigator.share) {
+        try { await navigator.share(shareData); shared = true; }
+        catch (error) { if (error.name !== 'AbortError') toast('Sharing is unavailable on this device.'); }
+      } else if (navigator.clipboard && navigator.clipboard.writeText) {
+        try { await navigator.clipboard.writeText(profileUrlText); shared = true; toast('Photo link copied.'); }
+        catch (error) { toast('Could not copy the photo link.'); }
+      } else {
+        var field = document.createElement('textarea'); field.value = profileUrlText; field.style.position = 'fixed'; field.style.opacity = '0'; document.body.appendChild(field); field.select();
+        shared = document.execCommand('copy'); field.remove();
+        if (shared) toast('Photo link copied.'); else toast('Sharing is unavailable in this browser.');
       }
+      if (shared && FX.user) { try { await logMediaShare(current); } catch (error) { /* Sharing still succeeds if analytics are unavailable. */ } }
     }
   }
 

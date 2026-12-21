@@ -34,12 +34,12 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
         if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
     }
 };
-/* Full-size Frnxup profile/cover photo viewer with likes, comments, sharing and download. */
+/* Full-size Frnxup profile/cover photo viewer with feed-style likes, comment threads, sharing and bookmarks. */
 (function () {
     'use strict';
     if (window.FXProfileMedia)
         return;
-    var state = { profile: null, media: {}, current: null, viewer: null, channel: null, canSeePresence: false };
+    var state = { profile: null, media: {}, current: null, viewer: null, channel: null, canSeePresence: false, replyTo: null };
     var $ = function (selector, root) { return (root || document).querySelector(selector); };
     var esc = function (value) { return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]; }); };
     var toast = function (message) { if (window.FX && FX.toast)
@@ -55,17 +55,18 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
         shell.id = 'fx-profile-photo-viewer';
         shell.setAttribute('aria-hidden', 'true');
         shell.innerHTML = '<div class="fx-profile-photo-dialog" role="dialog" aria-modal="true" aria-label="Profile photo viewer">' +
-            '<header class="fx-profile-photo-header"><div><strong id="fx-photo-owner"></strong><small id="fx-photo-kind"></small></div><button type="button" data-fx-photo-close aria-label="Close photo viewer">×</button></header>' +
+            '<header class="fx-profile-photo-header"><div class="fx-photo-owner-avatar" id="fx-photo-owner-avatar">F</div><div class="fx-photo-owner-copy"><strong id="fx-photo-owner"></strong><small id="fx-photo-kind"></small></div><button type="button" data-fx-photo-close aria-label="Close photo viewer">×</button></header>' +
             '<div class="fx-profile-photo-stage"><img id="fx-photo-full" alt="Full profile media"><div class="fx-photo-stage-label" id="fx-photo-stage-label"></div></div>' +
-            '<div class="fx-profile-photo-actions">' +
-            '<button type="button" data-fx-photo-action="like">♥ <span>Like</span> <b id="fx-photo-like-count">0</b></button>' +
-            '<button type="button" data-fx-photo-action="comments">◌ <span>Comment</span></button>' +
-            '<button type="button" data-fx-photo-action="share">↗ <span>Share</span></button>' +
-            '<button type="button" data-fx-photo-action="download">↓ <span>Save image</span></button>' +
+            '<div class="fx-profile-photo-actions" role="group" aria-label="Photo actions">' +
+            '<button type="button" data-fx-photo-action="like" aria-pressed="false"><span class="fx-photo-action-icon">♥</span><span>Like</span><b id="fx-photo-like-count">0</b></button>' +
+            '<button type="button" data-fx-photo-action="comments"><span class="fx-photo-action-icon">▤</span><span>Comment</span><b id="fx-photo-comment-count-short">0</b></button>' +
+            '<button type="button" data-fx-photo-action="share"><span class="fx-photo-action-icon">↗</span><span>Share</span><b id="fx-photo-share-count">0</b></button>' +
+            '<button type="button" data-fx-photo-action="save" aria-pressed="false"><span class="fx-photo-action-icon">🔖</span><span>Save</span></button>' +
             '</div>' +
             '<section class="fx-profile-photo-comments"><div class="fx-photo-comments-head"><strong>Comments</strong><small id="fx-photo-comment-count">0 comments</small></div>' +
             '<div class="fx-photo-comment-list" id="fx-photo-comment-list"></div>' +
-            '<form class="fx-photo-comment-form" id="fx-photo-comment-form"><input type="text" id="fx-photo-comment-input" maxlength="2000" placeholder="Write a comment…" aria-label="Write a comment"><button type="submit">Send</button></form>' +
+            '<div class="fx-photo-reply-context" id="fx-photo-reply-context" hidden><span id="fx-photo-reply-label"></span><button type="button" data-fx-photo-cancel-reply aria-label="Cancel reply">×</button></div>' +
+            '<form class="fx-photo-comment-form" id="fx-photo-comment-form"><div class="fx-photo-current-avatar" id="fx-photo-current-avatar">F</div><input type="text" id="fx-photo-comment-input" maxlength="2000" placeholder="Write a comment…" aria-label="Write a comment"><button type="submit" aria-label="Post comment">➤</button></form>' +
             '<p class="fx-photo-comment-note" id="fx-photo-comment-note" aria-live="polite"></p></section>' +
             '</div>';
         document.body.appendChild(shell);
@@ -76,6 +77,12 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
             var action = event.target.closest('[data-fx-photo-action]');
             if (action)
                 runAction(action.getAttribute('data-fx-photo-action'));
+            var commentAction = event.target.closest('[data-fx-photo-comment-action]');
+            if (commentAction)
+                runCommentAction(commentAction.getAttribute('data-fx-photo-comment-action'), commentAction.getAttribute('data-comment-id'));
+            var cancelReply = event.target.closest('[data-fx-photo-cancel-reply]');
+            if (cancelReply)
+                clearReplyContext();
         });
         $('#fx-photo-comment-form', shell).addEventListener('submit', submitComment);
         document.addEventListener('keydown', function (event) {
@@ -96,19 +103,33 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
         state.viewer.setAttribute('aria-hidden', 'true');
         document.body.classList.remove('fx-profile-photo-open');
         state.current = null;
+        state.replyTo = null;
     }
     function setActionAvailability() {
         var signedIn = !!(window.FX && FX.user);
         var like = $('[data-fx-photo-action="like"]', state.viewer);
+        var save = $('[data-fx-photo-action="save"]', state.viewer);
         var comment = $('#fx-photo-comment-input', state.viewer);
         var send = $('#fx-photo-comment-form button', state.viewer);
         if (like)
             like.disabled = !signedIn;
+        if (save)
+            save.disabled = !signedIn;
         if (comment)
             comment.disabled = !signedIn;
         if (send)
             send.disabled = !signedIn;
-        $('#fx-photo-comment-note', state.viewer).textContent = signedIn ? '' : 'Sign in to like or comment on this photo.';
+        $('#fx-photo-comment-note', state.viewer).textContent = signedIn ? '' : 'Sign in to like, save or comment on this photo.';
+        if (signedIn && FX.profile) {
+            var currentName = FX.profile.display_name || FX.profile.username || 'F';
+            $('#fx-photo-current-avatar', state.viewer).textContent = currentName.charAt(0).toUpperCase();
+            var avatar = FX.profile.avatar_path;
+            if (avatar)
+                FX.mediaUrl(avatar).then(function (url) {
+                    if (url)
+                        $('#fx-photo-current-avatar', state.viewer).innerHTML = '<img src="' + esc(url) + '" alt="Your profile photo">';
+                });
+        }
     }
     function openViewer(kind) {
         return __awaiter(this, void 0, void 0, function () {
@@ -122,6 +143,12 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                         shell = ensureViewer();
                         state.current = { kind: kind, path: item.path, url: item.url };
                         $('#fx-photo-owner', shell).textContent = state.profile.display_name || state.profile.username || 'Frnxup member';
+                        $('#fx-photo-owner-avatar', shell).textContent = (state.profile.display_name || state.profile.username || 'F').charAt(0).toUpperCase();
+                        if (state.profile.avatar_path)
+                            FX.mediaUrl(state.profile.avatar_path).then(function (url) { if (url)
+                                $('#fx-photo-owner-avatar', shell).innerHTML = '<img src="' + esc(url) + '" alt="">'; });
+                        state.replyTo = null;
+                        clearReplyContext();
                         $('#fx-photo-kind', shell).textContent = getKindLabel(kind);
                         $('#fx-photo-stage-label', shell).textContent = getKindLabel(kind);
                         $('#fx-photo-full', shell).src = item.url;
@@ -142,52 +169,92 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
     }
     function refreshInteractions() {
         return __awaiter(this, void 0, void 0, function () {
-            var current, likeCount, liked, countResult, mine, likeButton, error_1;
+            var current, likeResult, likes, liked, saved, mine, savedResult, summaryResult, summary, error_1;
             return __generator(this, function (_a) {
                 switch (_a.label) {
                     case 0:
                         current = getCurrentMedia();
                         if (!current || !window.FX || !FX.client)
                             return [2 /*return*/];
-                        likeCount = 0, liked = false;
                         _a.label = 1;
                     case 1:
-                        _a.trys.push([1, 5, , 6]);
+                        _a.trys.push([1, 7, , 8]);
                         return [4 /*yield*/, FX.client.from('frnxup_profile_media_likes').select('user_id', { count: 'exact', head: true }).eq('profile_id', current.profileId).eq('media_kind', current.kind)];
                     case 2:
-                        countResult = _a.sent();
-                        if (countResult.error)
-                            throw countResult.error;
-                        likeCount = countResult.count || 0;
-                        if (!FX.user) return [3 /*break*/, 4];
+                        likeResult = _a.sent();
+                        if (likeResult.error)
+                            throw likeResult.error;
+                        likes = likeResult.count || 0;
+                        liked = false;
+                        saved = false;
+                        if (!FX.user) return [3 /*break*/, 5];
                         return [4 /*yield*/, FX.client.from('frnxup_profile_media_likes').select('user_id').eq('profile_id', current.profileId).eq('media_kind', current.kind).eq('user_id', FX.user.id).maybeSingle()];
                     case 3:
                         mine = _a.sent();
                         if (!mine.error)
                             liked = !!mine.data;
-                        _a.label = 4;
+                        return [4 /*yield*/, FX.client.from('frnxup_profile_media_saves').select('user_id').eq('profile_id', current.profileId).eq('media_kind', current.kind).eq('user_id', FX.user.id).maybeSingle()];
                     case 4:
-                        $('#fx-photo-like-count', state.viewer).textContent = String(likeCount);
-                        likeButton = $('[data-fx-photo-action="like"]', state.viewer);
-                        likeButton.classList.toggle('is-liked', liked);
-                        likeButton.setAttribute('aria-pressed', liked ? 'true' : 'false');
-                        return [3 /*break*/, 6];
-                    case 5:
+                        savedResult = _a.sent();
+                        if (!savedResult.error)
+                            saved = !!savedResult.data;
+                        _a.label = 5;
+                    case 5: return [4 /*yield*/, FX.client.rpc('frnxup_profile_media_summary', { p_profile_id: current.profileId, p_media_kind: current.kind })];
+                    case 6:
+                        summaryResult = _a.sent();
+                        if (summaryResult.error)
+                            throw summaryResult.error;
+                        summary = summaryResult.data && summaryResult.data[0] ? summaryResult.data[0] : {};
+                        $('#fx-photo-like-count', state.viewer).textContent = String(summary.likes_count == null ? likes : summary.likes_count);
+                        $('#fx-photo-share-count', state.viewer).textContent = String(summary.shares_count || 0);
+                        $('[data-fx-photo-action="like"]', state.viewer).classList.toggle('is-liked', liked);
+                        $('[data-fx-photo-action="like"]', state.viewer).setAttribute('aria-pressed', liked ? 'true' : 'false');
+                        $('[data-fx-photo-action="save"]', state.viewer).classList.toggle('is-saved', saved);
+                        $('[data-fx-photo-action="save"]', state.viewer).setAttribute('aria-pressed', saved ? 'true' : 'false');
+                        $('[data-fx-photo-action="save"] span:nth-child(2)', state.viewer).textContent = saved ? 'Saved' : 'Save';
+                        return [3 /*break*/, 8];
+                    case 7:
                         error_1 = _a.sent();
                         $('#fx-photo-like-count', state.viewer).textContent = '—';
-                        $('#fx-photo-comment-note', state.viewer).textContent = 'Photo reactions are not ready yet. Apply the Frnxup profile-media database migration.';
-                        return [3 /*break*/, 6];
-                    case 6: return [4 /*yield*/, loadComments(current)];
-                    case 7:
+                        $('#fx-photo-comment-note', state.viewer).textContent = 'Photo interactions are not ready yet. Apply the Frnxup profile-media interaction migration.';
+                        return [3 /*break*/, 8];
+                    case 8: return [4 /*yield*/, loadComments(current)];
+                    case 9:
                         _a.sent();
                         return [2 /*return*/];
                 }
             });
         });
     }
+    function relativeTime(value) {
+        if (FX.relative)
+            return FX.relative(value);
+        var date = new Date(value), seconds = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
+        if (!isFinite(seconds))
+            return '';
+        if (seconds < 60)
+            return 'Just now';
+        if (seconds < 3600)
+            return Math.floor(seconds / 60) + 'm';
+        if (seconds < 86400)
+            return Math.floor(seconds / 3600) + 'h';
+        return Math.floor(seconds / 86400) + 'd';
+    }
     function loadComments(current) {
         return __awaiter(this, void 0, void 0, function () {
-            var host, result, rows, ids, members, membersResult, error_2;
+            function renderRow(row, depth) {
+                var member = members[row.user_id] || {};
+                var name = member.display_name || member.username || 'Frnxup member';
+                var avatar = avatarUrls[row.user_id] ? '<img src="' + esc(avatarUrls[row.user_id]) + '" alt="">' : esc(name.charAt(0).toUpperCase());
+                var liked = !!likedByMe[row.id];
+                var nested = (children[row.id] || []).map(function (child) { return renderRow(child, Math.min(depth + 1, 2)); }).join('');
+                return '<article class="fx-photo-comment' + (depth ? ' is-reply' : '') + '" data-photo-comment="' + esc(row.id) + '">' +
+                    '<div class="fx-photo-comment-row"><div class="fx-photo-comment-avatar">' + avatar + '</div><div class="fx-photo-comment-content">' +
+                    '<div class="fx-photo-comment-bubble"><b>' + esc(name) + '</b><p>' + esc(row.body) + '</p></div>' +
+                    '<div class="fx-photo-comment-meta"><time>' + esc(relativeTime(row.created_at)) + '</time><button type="button" data-fx-photo-comment-action="like" data-comment-id="' + esc(row.id) + '" class="' + (liked ? 'is-liked' : '') + '" aria-pressed="' + (liked ? 'true' : 'false') + '">Like <b>' + String(likeCounts[row.id] || 0) + '</b></button><button type="button" data-fx-photo-comment-action="reply" data-comment-id="' + esc(row.id) + '">Reply</button></div>' +
+                    '</div></div>' + (nested ? '<div class="fx-photo-comment-replies">' + nested + '</div>' : '') + '</article>';
+            }
+            var host, result, rows, count, ids, commentIds, members, membersResult, avatarUrls, likesResult, likeCounts, likedByMe, children, rowMap, error_2;
             return __generator(this, function (_a) {
                 switch (_a.label) {
                     case 0:
@@ -195,47 +262,154 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                         host.innerHTML = '<p class="fx-photo-comment-empty">Loading comments…</p>';
                         _a.label = 1;
                     case 1:
-                        _a.trys.push([1, 5, , 6]);
-                        return [4 /*yield*/, FX.client.from('frnxup_profile_media_comments').select('id,user_id,body,created_at').eq('profile_id', current.profileId).eq('media_kind', current.kind).order('created_at', { ascending: false }).limit(50)];
+                        _a.trys.push([1, 7, , 8]);
+                        return [4 /*yield*/, FX.client.from('frnxup_profile_media_comments').select('id,user_id,body,created_at,parent_id', { count: 'exact' }).eq('profile_id', current.profileId).eq('media_kind', current.kind).order('created_at', { ascending: true }).limit(120)];
                     case 2:
                         result = _a.sent();
                         if (result.error)
                             throw result.error;
                         rows = result.data || [];
-                        $('#fx-photo-comment-count', state.viewer).textContent = rows.length + (rows.length === 1 ? ' comment' : ' comments');
+                        count = result.count == null ? rows.length : result.count;
+                        $('#fx-photo-comment-count', state.viewer).textContent = count + (count === 1 ? ' comment' : ' comments');
+                        $('#fx-photo-comment-count-short', state.viewer).textContent = String(count);
                         if (!rows.length) {
                             host.innerHTML = '<p class="fx-photo-comment-empty">No comments yet. Start the conversation.</p>';
                             return [2 /*return*/];
                         }
-                        ids = [];
+                        ids = [], commentIds = [];
                         rows.forEach(function (row) { if (ids.indexOf(row.user_id) < 0)
-                            ids.push(row.user_id); });
+                            ids.push(row.user_id); commentIds.push(row.id); });
                         members = {};
                         if (!ids.length) return [3 /*break*/, 4];
-                        return [4 /*yield*/, FX.client.from('profiles').select('id,display_name,username').in('id', ids)];
+                        return [4 /*yield*/, FX.client.from('profiles').select('id,display_name,username,avatar_path').in('id', ids)];
                     case 3:
                         membersResult = _a.sent();
                         if (!membersResult.error)
                             (membersResult.data || []).forEach(function (member) { members[member.id] = member; });
                         _a.label = 4;
                     case 4:
-                        host.innerHTML = rows.map(function (row) {
-                            var member = members[row.user_id] || {};
-                            return '<article class="fx-photo-comment"><b>' + esc(member.display_name || member.username || 'Frnxup member') + '</b><p>' + esc(row.body) + '</p><small>' + esc(FX.relative ? FX.relative(row.created_at) : row.created_at) + '</small></article>';
-                        }).join('');
-                        return [3 /*break*/, 6];
+                        avatarUrls = {};
+                        return [4 /*yield*/, Promise.all(Object.keys(members).map(function (id) {
+                                return __awaiter(this, void 0, void 0, function () {
+                                    var _a, _b;
+                                    return __generator(this, function (_c) {
+                                        switch (_c.label) {
+                                            case 0:
+                                                if (!members[id].avatar_path) return [3 /*break*/, 2];
+                                                _a = avatarUrls;
+                                                _b = id;
+                                                return [4 /*yield*/, FX.mediaUrl(members[id].avatar_path)];
+                                            case 1:
+                                                _a[_b] = _c.sent();
+                                                _c.label = 2;
+                                            case 2: return [2 /*return*/];
+                                        }
+                                    });
+                                });
+                            }))];
                     case 5:
+                        _a.sent();
+                        return [4 /*yield*/, FX.client.from('frnxup_profile_media_comment_likes').select('comment_id,user_id').in('comment_id', commentIds)];
+                    case 6:
+                        likesResult = _a.sent();
+                        if (likesResult.error)
+                            throw likesResult.error;
+                        likeCounts = {}, likedByMe = {};
+                        (likesResult.data || []).forEach(function (item) {
+                            likeCounts[item.comment_id] = (likeCounts[item.comment_id] || 0) + 1;
+                            if (FX.user && item.user_id === FX.user.id)
+                                likedByMe[item.comment_id] = true;
+                        });
+                        children = {};
+                        rows.forEach(function (row) { if (row.parent_id)
+                            (children[row.parent_id] = children[row.parent_id] || []).push(row); });
+                        rowMap = {};
+                        rows.forEach(function (row) { rowMap[row.id] = row; });
+                        host.innerHTML = rows.filter(function (row) { return !row.parent_id; }).reverse().map(function (row) { return renderRow(row, 0); }).join('');
+                        return [3 /*break*/, 8];
+                    case 7:
                         error_2 = _a.sent();
-                        host.innerHTML = '<p class="fx-photo-comment-empty">Comments are unavailable. Apply the Frnxup profile-media database migration and try again.</p>';
+                        host.innerHTML = '<p class="fx-photo-comment-empty">Comments are unavailable. Apply the Frnxup profile-media interaction migration and try again.</p>';
+                        return [3 /*break*/, 8];
+                    case 8: return [2 /*return*/];
+                }
+            });
+        });
+    }
+    function clearReplyContext() {
+        state.replyTo = null;
+        if (!state.viewer)
+            return;
+        $('#fx-photo-reply-context', state.viewer).hidden = true;
+        $('#fx-photo-comment-input', state.viewer).placeholder = 'Write a comment…';
+    }
+    function runCommentAction(action, commentId) {
+        return __awaiter(this, void 0, void 0, function () {
+            var article, nameNode, button, own, result, _a, error_3;
+            return __generator(this, function (_b) {
+                switch (_b.label) {
+                    case 0:
+                        if (!FX.user) {
+                            toast('Please sign in to interact with comments.');
+                            return [2 /*return*/];
+                        }
+                        if (!commentId)
+                            return [2 /*return*/];
+                        if (action === 'reply') {
+                            state.replyTo = commentId;
+                            article = $('[data-photo-comment="' + CSS.escape(commentId) + '"]', state.viewer);
+                            nameNode = article && $('.fx-photo-comment-bubble b', article);
+                            $('#fx-photo-reply-label', state.viewer).textContent = 'Replying to ' + (nameNode ? nameNode.textContent : 'comment');
+                            $('#fx-photo-reply-context', state.viewer).hidden = false;
+                            $('#fx-photo-comment-input', state.viewer).placeholder = 'Write a reply…';
+                            $('#fx-photo-comment-input', state.viewer).focus();
+                            return [2 /*return*/];
+                        }
+                        if (!(action === 'like')) return [3 /*break*/, 10];
+                        button = $('[data-fx-photo-comment-action="like"][data-comment-id="' + CSS.escape(commentId) + '"]', state.viewer);
+                        if (button)
+                            button.disabled = true;
+                        _b.label = 1;
+                    case 1:
+                        _b.trys.push([1, 8, 9, 10]);
+                        return [4 /*yield*/, FX.client.from('frnxup_profile_media_comment_likes').select('comment_id').eq('comment_id', commentId).eq('user_id', FX.user.id).maybeSingle()];
+                    case 2:
+                        own = _b.sent();
+                        if (own.error)
+                            throw own.error;
+                        if (!own.data) return [3 /*break*/, 4];
+                        return [4 /*yield*/, FX.client.from('frnxup_profile_media_comment_likes').delete().eq('comment_id', commentId).eq('user_id', FX.user.id)];
+                    case 3:
+                        _a = _b.sent();
                         return [3 /*break*/, 6];
-                    case 6: return [2 /*return*/];
+                    case 4: return [4 /*yield*/, FX.client.from('frnxup_profile_media_comment_likes').insert({ comment_id: commentId, user_id: FX.user.id })];
+                    case 5:
+                        _a = _b.sent();
+                        _b.label = 6;
+                    case 6:
+                        result = _a;
+                        if (result.error)
+                            throw result.error;
+                        return [4 /*yield*/, loadComments(getCurrentMedia())];
+                    case 7:
+                        _b.sent();
+                        return [3 /*break*/, 10];
+                    case 8:
+                        error_3 = _b.sent();
+                        toast(error_3.message || 'The comment reaction could not be saved.');
+                        return [3 /*break*/, 10];
+                    case 9:
+                        if (button)
+                            button.disabled = false;
+                        return [7 /*endfinally*/];
+                    case 10: return [2 /*return*/];
                 }
             });
         });
     }
     function submitComment(event) {
         return __awaiter(this, void 0, void 0, function () {
-            var current, input, body, submit, result, error_3;
+            var current, input, body, submit, result, error_4;
             return __generator(this, function (_a) {
                 switch (_a.label) {
                     case 0:
@@ -254,20 +428,21 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                         _a.label = 1;
                     case 1:
                         _a.trys.push([1, 4, 5, 6]);
-                        return [4 /*yield*/, FX.client.from('frnxup_profile_media_comments').insert({ profile_id: current.profileId, media_kind: current.kind, user_id: FX.user.id, body: body })];
+                        return [4 /*yield*/, FX.client.from('frnxup_profile_media_comments').insert({ profile_id: current.profileId, media_kind: current.kind, user_id: FX.user.id, body: body, parent_id: state.replyTo || null })];
                     case 2:
                         result = _a.sent();
                         if (result.error)
                             throw result.error;
                         input.value = '';
+                        clearReplyContext();
                         $('#fx-photo-comment-note', state.viewer).textContent = 'Comment added.';
                         return [4 /*yield*/, loadComments(current)];
                     case 3:
                         _a.sent();
                         return [3 /*break*/, 6];
                     case 4:
-                        error_3 = _a.sent();
-                        $('#fx-photo-comment-note', state.viewer).textContent = error_3.message || 'Your comment could not be saved. Apply the profile-media migration if it has not been run.';
+                        error_4 = _a.sent();
+                        $('#fx-photo-comment-note', state.viewer).textContent = error_4.message || 'Your comment could not be saved. Apply the Frnxup profile-media interaction migration.';
                         return [3 /*break*/, 6];
                     case 5:
                         submit.disabled = false;
@@ -277,11 +452,34 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
             });
         });
     }
+    function logMediaShare(current) {
+        return __awaiter(this, void 0, void 0, function () {
+            var result, summary;
+            return __generator(this, function (_a) {
+                switch (_a.label) {
+                    case 0:
+                        if (!FX.user)
+                            return [2 /*return*/];
+                        return [4 /*yield*/, FX.client.from('frnxup_profile_media_shares').upsert({ profile_id: current.profileId, media_kind: current.kind, user_id: FX.user.id }, { onConflict: 'profile_id,media_kind,user_id', ignoreDuplicates: true })];
+                    case 1:
+                        result = _a.sent();
+                        if (result.error)
+                            throw result.error;
+                        return [4 /*yield*/, FX.client.rpc('frnxup_profile_media_summary', { p_profile_id: current.profileId, p_media_kind: current.kind })];
+                    case 2:
+                        summary = _a.sent();
+                        if (!summary.error && summary.data && summary.data[0])
+                            $('#fx-photo-share-count', state.viewer).textContent = String(summary.data[0].shares_count || 0);
+                        return [2 /*return*/];
+                }
+            });
+        });
+    }
     function runAction(action) {
         return __awaiter(this, void 0, void 0, function () {
-            var current, button, currentLike, result, _a, error_4, profileUrl, profileUrlText, shareData, error_5, response, blob, objectUrl, anchor, extension, error_6;
-            return __generator(this, function (_b) {
-                switch (_b.label) {
+            var current, button, currentLike, result, _a, error_5, saveButton, currentSave, savedResult, _b, isSaved, error_6, profileUrl, profileUrlText, shareData, shared, error_7, error_8, field, error_9;
+            return __generator(this, function (_c) {
+                switch (_c.label) {
                     case 0:
                         current = getCurrentMedia();
                         if (!current)
@@ -297,100 +495,147 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                         }
                         button = $('[data-fx-photo-action="like"]', state.viewer);
                         button.disabled = true;
-                        _b.label = 1;
+                        _c.label = 1;
                     case 1:
-                        _b.trys.push([1, 8, 9, 10]);
+                        _c.trys.push([1, 8, 9, 10]);
                         return [4 /*yield*/, FX.client.from('frnxup_profile_media_likes').select('user_id').eq('profile_id', current.profileId).eq('media_kind', current.kind).eq('user_id', FX.user.id).maybeSingle()];
                     case 2:
-                        currentLike = _b.sent();
+                        currentLike = _c.sent();
                         if (currentLike.error)
                             throw currentLike.error;
                         if (!currentLike.data) return [3 /*break*/, 4];
                         return [4 /*yield*/, FX.client.from('frnxup_profile_media_likes').delete().eq('profile_id', current.profileId).eq('media_kind', current.kind).eq('user_id', FX.user.id)];
                     case 3:
-                        _a = _b.sent();
+                        _a = _c.sent();
                         return [3 /*break*/, 6];
                     case 4: return [4 /*yield*/, FX.client.from('frnxup_profile_media_likes').insert({ profile_id: current.profileId, media_kind: current.kind, user_id: FX.user.id })];
                     case 5:
-                        _a = _b.sent();
-                        _b.label = 6;
+                        _a = _c.sent();
+                        _c.label = 6;
                     case 6:
                         result = _a;
                         if (result.error)
                             throw result.error;
                         return [4 /*yield*/, refreshInteractions()];
                     case 7:
-                        _b.sent();
+                        _c.sent();
                         return [3 /*break*/, 10];
                     case 8:
-                        error_4 = _b.sent();
-                        toast(error_4.message || 'The reaction could not be saved.');
+                        error_5 = _c.sent();
+                        toast(error_5.message || 'The reaction could not be saved.');
                         return [3 /*break*/, 10];
                     case 9:
                         button.disabled = false;
                         return [7 /*endfinally*/];
                     case 10: return [2 /*return*/];
                     case 11:
-                        if (!(action === 'share')) return [3 /*break*/, 18];
+                        if (!(action === 'save')) return [3 /*break*/, 21];
+                        if (!FX.user) {
+                            toast('Please sign in to save this photo.');
+                            return [2 /*return*/];
+                        }
+                        saveButton = $('[data-fx-photo-action="save"]', state.viewer);
+                        saveButton.disabled = true;
+                        _c.label = 12;
+                    case 12:
+                        _c.trys.push([12, 18, 19, 20]);
+                        return [4 /*yield*/, FX.client.from('frnxup_profile_media_saves').select('user_id').eq('profile_id', current.profileId).eq('media_kind', current.kind).eq('user_id', FX.user.id).maybeSingle()];
+                    case 13:
+                        currentSave = _c.sent();
+                        if (currentSave.error)
+                            throw currentSave.error;
+                        if (!currentSave.data) return [3 /*break*/, 15];
+                        return [4 /*yield*/, FX.client.from('frnxup_profile_media_saves').delete().eq('profile_id', current.profileId).eq('media_kind', current.kind).eq('user_id', FX.user.id)];
+                    case 14:
+                        _b = _c.sent();
+                        return [3 /*break*/, 17];
+                    case 15: return [4 /*yield*/, FX.client.from('frnxup_profile_media_saves').insert({ profile_id: current.profileId, media_kind: current.kind, user_id: FX.user.id })];
+                    case 16:
+                        _b = _c.sent();
+                        _c.label = 17;
+                    case 17:
+                        savedResult = _b;
+                        if (savedResult.error)
+                            throw savedResult.error;
+                        isSaved = !currentSave.data;
+                        saveButton.classList.toggle('is-saved', isSaved);
+                        saveButton.setAttribute('aria-pressed', isSaved ? 'true' : 'false');
+                        $('span:nth-child(2)', saveButton).textContent = isSaved ? 'Saved' : 'Save';
+                        toast(isSaved ? 'Photo saved.' : 'Photo removed from your saved items.');
+                        return [3 /*break*/, 20];
+                    case 18:
+                        error_6 = _c.sent();
+                        toast(error_6.message || 'This photo could not be saved.');
+                        return [3 /*break*/, 20];
+                    case 19:
+                        saveButton.disabled = false;
+                        return [7 /*endfinally*/];
+                    case 20: return [2 /*return*/];
+                    case 21:
+                        if (!(action === 'share')) return [3 /*break*/, 36];
                         profileUrl = new URL('/Dashboard/profile.html?id=' + encodeURIComponent(current.profileId), location.origin);
                         profileUrl.searchParams.set('media', current.kind);
                         profileUrlText = profileUrl.toString();
                         shareData = { title: getKindLabel(current.kind) + ' · Frnxup', text: 'View this photo on Frnxup.', url: profileUrlText };
-                        if (!navigator.share) return [3 /*break*/, 16];
-                        _b.label = 12;
-                    case 12:
-                        _b.trys.push([12, 14, , 15]);
-                        return [4 /*yield*/, navigator.share(shareData)];
-                    case 13:
-                        _b.sent();
-                        return [3 /*break*/, 15];
-                    case 14:
-                        error_5 = _b.sent();
-                        if (error_5.name !== 'AbortError')
-                            toast('Sharing is unavailable on this device.');
-                        return [3 /*break*/, 15];
-                    case 15: return [3 /*break*/, 17];
-                    case 16:
-                        if (navigator.clipboard && navigator.clipboard.writeText) {
-                            navigator.clipboard.writeText(profileUrlText).then(function () { toast('Profile link copied.'); }).catch(function () { toast('Could not copy the profile link.'); });
-                        }
-                        else {
-                            toast('Use your browser share menu to share this profile.');
-                        }
-                        _b.label = 17;
-                    case 17: return [2 /*return*/];
-                    case 18:
-                        if (!(action === 'download')) return [3 /*break*/, 23];
-                        _b.label = 19;
-                    case 19:
-                        _b.trys.push([19, 22, , 23]);
-                        return [4 /*yield*/, fetch(current.url)];
-                    case 20:
-                        response = _b.sent();
-                        if (!response.ok)
-                            throw new Error('The image could not be downloaded.');
-                        return [4 /*yield*/, response.blob()];
-                    case 21:
-                        blob = _b.sent();
-                        objectUrl = URL.createObjectURL(blob);
-                        anchor = document.createElement('a');
-                        anchor.href = objectUrl;
-                        extension = String(current.path.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
-                        if (extension.length > 5)
-                            extension = 'jpg';
-                        anchor.download = 'frnxup-' + current.kind.replace(/_/g, '-') + '-' + current.profileId + '.' + extension;
-                        document.body.appendChild(anchor);
-                        anchor.click();
-                        anchor.remove();
-                        window.setTimeout(function () { URL.revokeObjectURL(objectUrl); }, 30000);
-                        toast('Image saved to your device downloads.');
-                        return [3 /*break*/, 23];
+                        shared = false;
+                        if (!navigator.share) return [3 /*break*/, 26];
+                        _c.label = 22;
                     case 22:
-                        error_6 = _b.sent();
-                        window.open(current.url, '_blank');
-                        toast('The photo opened in a new tab. Use your browser menu to save it.');
-                        return [3 /*break*/, 23];
-                    case 23: return [2 /*return*/];
+                        _c.trys.push([22, 24, , 25]);
+                        return [4 /*yield*/, navigator.share(shareData)];
+                    case 23:
+                        _c.sent();
+                        shared = true;
+                        return [3 /*break*/, 25];
+                    case 24:
+                        error_7 = _c.sent();
+                        if (error_7.name !== 'AbortError')
+                            toast('Sharing is unavailable on this device.');
+                        return [3 /*break*/, 25];
+                    case 25: return [3 /*break*/, 32];
+                    case 26:
+                        if (!(navigator.clipboard && navigator.clipboard.writeText)) return [3 /*break*/, 31];
+                        _c.label = 27;
+                    case 27:
+                        _c.trys.push([27, 29, , 30]);
+                        return [4 /*yield*/, navigator.clipboard.writeText(profileUrlText)];
+                    case 28:
+                        _c.sent();
+                        shared = true;
+                        toast('Photo link copied.');
+                        return [3 /*break*/, 30];
+                    case 29:
+                        error_8 = _c.sent();
+                        toast('Could not copy the photo link.');
+                        return [3 /*break*/, 30];
+                    case 30: return [3 /*break*/, 32];
+                    case 31:
+                        field = document.createElement('textarea');
+                        field.value = profileUrlText;
+                        field.style.position = 'fixed';
+                        field.style.opacity = '0';
+                        document.body.appendChild(field);
+                        field.select();
+                        shared = document.execCommand('copy');
+                        field.remove();
+                        if (shared)
+                            toast('Photo link copied.');
+                        else
+                            toast('Sharing is unavailable in this browser.');
+                        _c.label = 32;
+                    case 32:
+                        if (!(shared && FX.user)) return [3 /*break*/, 36];
+                        _c.label = 33;
+                    case 33:
+                        _c.trys.push([33, 35, , 36]);
+                        return [4 /*yield*/, logMediaShare(current)];
+                    case 34:
+                        _c.sent();
+                        return [3 /*break*/, 36];
+                    case 35:
+                        error_9 = _c.sent();
+                        return [3 /*break*/, 36];
+                    case 36: return [2 /*return*/];
                 }
             });
         });
@@ -545,7 +790,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
     }
     function uploadSecondaryAvatar(file, button, input) {
         return __awaiter(this, void 0, void 0, function () {
-            var oldPath, uploadedPath, path, result, primary, _a, error_7;
+            var oldPath, uploadedPath, path, result, primary, _a, error_10;
             var _b;
             return __generator(this, function (_c) {
                 switch (_c.label) {
@@ -589,10 +834,10 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                             FX.client.storage.from('frnxup-media').remove([oldPath]).catch(function () { });
                         return [3 /*break*/, 8];
                     case 6:
-                        error_7 = _c.sent();
+                        error_10 = _c.sent();
                         if (uploadedPath)
                             FX.client.storage.from('frnxup-media').remove([uploadedPath]).catch(function () { });
-                        toast(error_7.message || 'The second profile photo could not be saved. Apply the Frnxup profile-media migration.');
+                        toast(error_10.message || 'The second profile photo could not be saved. Apply the Frnxup profile-media migration.');
                         return [3 /*break*/, 8];
                     case 7:
                         button.disabled = false;
