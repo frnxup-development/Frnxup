@@ -87,11 +87,7 @@ var __read = (this && this.__read) || function (o, n) {
                         host.className = 'fx-celebration-panel fx-dashboard-celebrations';
                         host.id = 'fx-dashboard-celebrations';
                         host.innerHTML = '<div class="empty">Loading your celebrations…</div>';
-                        birthdayCard = document.getElementById('fx-birthday-card');
-                        if (birthdayCard === null || birthdayCard === void 0 ? void 0 : birthdayCard.parentNode)
-                            birthdayCard.after(host);
-                        else
-                            main.prepend(host);
+                        main.appendChild(host);
                         return [4 /*yield*/, Promise.all([FX.client.rpc('frnxup_get_celebrations_for_user', { p_days: 45 }), FX.client.from('frnxup_user_preferences').select('timezone,event_animations_enabled,event_dashboard_enabled,celebrations_enabled').eq('user_id', FX.user.id).maybeSingle(), FX.client.from('frnxup_private_birthday').select('birth_date,visibility').eq('user_id', FX.user.id).maybeSingle()])];
                     case 2:
                         _a = __read.apply(void 0, [_j.sent(), 3]), eventsRes = _a[0], prefRes = _a[1], birthRes = _a[2];

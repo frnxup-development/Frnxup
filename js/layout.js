@@ -14,7 +14,7 @@
   }
   if (!document.getElementById('fx-frnxup-preferences-css')) {
     const prefCss = document.createElement('link'); prefCss.id='fx-frnxup-preferences-css'; prefCss.rel='stylesheet';
-    prefCss.href=new URL('Css/frnxup-preferences.css?v=20261209-page-identity-creators-v2',appRootUrl).href; document.head.appendChild(prefCss);
+    prefCss.href=new URL('Css/frnxup-preferences.css?v=20261221-celebrations-below-dashboard-v2',appRootUrl).href; document.head.appendChild(prefCss);
   }
   if (!document.getElementById('fx-second-header-layout-css')) {
     const headerCss = document.createElement('link');
@@ -25,10 +25,10 @@
   }
   const loadSharedScript = (marker,file) => {
     if (document.querySelector(`script[data-${marker}]`) || [...document.scripts].some(el=>el.src.includes(file))) return;
-    const node=document.createElement('script'); node.src=new URL(`js/${file}?v=20261209-page-identity-creators-v2`,appRootUrl).href; node.async=false; node.dataset[marker.replace(/-([a-z])/g,(_,c)=>c.toUpperCase())]=''; document.body.appendChild(node);
+    const node=document.createElement('script'); node.src=new URL(`js/${file}?v=20261221-celebrations-below-dashboard-v2`,appRootUrl).href; node.async=false; node.dataset[marker.replace(/-([a-z])/g,(_,c)=>c.toUpperCase())]=''; document.body.appendChild(node);
   };
   loadSharedScript('frnxupPreferencesLayer','frnxup-preferences.js');
-  // Celebrations are a standalone destination, not a dashboard widget.
+  loadSharedScript('frnxupCelebrationsLayer','frnxup-global-celebrations.js');
   if (!shell) return;
 
   // Resolve shared navigation routes from this app's own folder. This keeps
@@ -47,7 +47,7 @@
     const styleLink = document.createElement('link');
     styleLink.id = 'fx-unified-sidebar-css';
     styleLink.rel = 'stylesheet';
-    styleLink.href = `${appHref('/Css/unified-sidebar.css')}?v=20261209-lavender-menu-trigger-v1`;
+    styleLink.href = `${appHref('/Css/unified-sidebar.css')}?v=20261221-colorful-frnxup-menu-v1`;
     document.head.appendChild(styleLink);
   }
 

@@ -73,7 +73,7 @@ var _this = this;
         var prefCss = document.createElement('link');
         prefCss.id = 'fx-frnxup-preferences-css';
         prefCss.rel = 'stylesheet';
-        prefCss.href = new URL('Css/frnxup-preferences.css?v=20261209-page-identity-creators-v2', appRootUrl).href;
+        prefCss.href = new URL('Css/frnxup-preferences.css?v=20261221-celebrations-below-dashboard-v2', appRootUrl).href;
         document.head.appendChild(prefCss);
     }
     if (!document.getElementById('fx-feed-text-expand-css')) {
@@ -101,13 +101,13 @@ var _this = this;
         if (document.querySelector("script[data-".concat(marker, "]")) || __spreadArray([], document.scripts, true).some(function (el) { return el.src.includes(file); }))
             return;
         var node = document.createElement('script');
-        node.src = new URL("js/".concat(file, "?v=20261209-page-identity-creators-v2"), appRootUrl).href;
+        node.src = new URL("js/".concat(file, "?v=20261221-celebrations-below-dashboard-v2"), appRootUrl).href;
         node.async = false;
         node.dataset[marker.replace(/-([a-z])/g, function (_, c) { return c.toUpperCase(); })] = '';
         document.body.appendChild(node);
     };
     loadSharedScript('frnxupPreferencesLayer', 'frnxup-preferences.js');
-    // Celebrations are a standalone destination, not a dashboard widget.
+    loadSharedScript('frnxupCelebrationsLayer', 'frnxup-global-celebrations.js');
     if (!shell)
         return;
     // Resolve shared navigation routes from this app's own folder. This keeps
@@ -125,7 +125,7 @@ var _this = this;
         var styleLink = document.createElement('link');
         styleLink.id = 'fx-unified-sidebar-css';
         styleLink.rel = 'stylesheet';
-        styleLink.href = "".concat(appHref('/Css/unified-sidebar.css'), "?v=20261209-full-frnxup-menu-v4");
+        styleLink.href = "".concat(appHref('/Css/unified-sidebar.css'), "?v=20261221-colorful-frnxup-menu-v1");
         document.head.appendChild(styleLink);
     }
     var icons = {
