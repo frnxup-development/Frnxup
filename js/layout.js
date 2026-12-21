@@ -28,7 +28,7 @@
     const node=document.createElement('script'); node.src=new URL(`js/${file}?v=20261209-page-identity-creators-v2`,appRootUrl).href; node.async=false; node.dataset[marker.replace(/-([a-z])/g,(_,c)=>c.toUpperCase())]=''; document.body.appendChild(node);
   };
   loadSharedScript('frnxupPreferencesLayer','frnxup-preferences.js');
-  loadSharedScript('frnxupCelebrationsLayer','frnxup-global-celebrations.js');
+  // Celebrations are a standalone destination, not a dashboard widget.
   if (!shell) return;
 
   // Resolve shared navigation routes from this app's own folder. This keeps

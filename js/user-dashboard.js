@@ -92,7 +92,7 @@
     }).join('');FXStates.loaded(host);
   }
 
-  async function loadBirthdayCelebration() { /* Birthday cards and privacy-aware notices are handled by frnxup-global-celebrations.js. */ }
+  async function loadBirthdayCelebration() { /* Celebrations live on the independent Celebrations page. */ }
 
   async function loadTrending() {
     const host = $('#fx-trending');

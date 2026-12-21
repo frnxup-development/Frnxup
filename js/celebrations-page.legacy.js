@@ -139,7 +139,6 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     }
                     catch (_) { }
                     $('#pref-celebrations').checked = p.celebrations_enabled !== false;
-                    $('#pref-dashboard').checked = p.event_dashboard_enabled !== false;
                     $('#pref-notifications').checked = p.event_notifications_enabled !== false;
                     $('#pref-dms').checked = p.event_dms_enabled !== false;
                     $('#pref-awareness').checked = p.awareness_dms_enabled === true;
@@ -179,7 +178,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         status.textContent = 'Enter a valid IANA timezone, such as Africa/Lagos.';
                         return [2 /*return*/];
                     }
-                    row = { user_id: FX.user.id, celebrations_enabled: $('#pref-celebrations').checked, event_dashboard_enabled: $('#pref-dashboard').checked, event_notifications_enabled: $('#pref-notifications').checked, event_dms_enabled: $('#pref-dms').checked, awareness_dms_enabled: $('#pref-awareness').checked, religious_events_enabled: $('#pref-religious').checked, event_animations_enabled: $('#pref-animations').checked, event_reminders_enabled: $('#pref-reminders').checked, country_code: $('#pref-country').value, timezone: timezone, updated_at: new Date().toISOString() };
+                    row = { user_id: FX.user.id, celebrations_enabled: $('#pref-celebrations').checked, event_notifications_enabled: $('#pref-notifications').checked, event_dms_enabled: $('#pref-dms').checked, awareness_dms_enabled: $('#pref-awareness').checked, religious_events_enabled: $('#pref-religious').checked, event_animations_enabled: $('#pref-animations').checked, event_reminders_enabled: $('#pref-reminders').checked, country_code: $('#pref-country').value, timezone: timezone, updated_at: new Date().toISOString() };
                     user_id = row.user_id, fields = __rest(row, ["user_id"]);
                     return [4 /*yield*/, FX.client.from('frnxup_user_preferences').update(fields).eq('user_id', user_id)];
                 case 1:

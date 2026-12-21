@@ -107,7 +107,7 @@ var _this = this;
         document.body.appendChild(node);
     };
     loadSharedScript('frnxupPreferencesLayer', 'frnxup-preferences.js');
-    loadSharedScript('frnxupCelebrationsLayer', 'frnxup-global-celebrations.js');
+    // Celebrations are a standalone destination, not a dashboard widget.
     if (!shell)
         return;
     // Resolve shared navigation routes from this app's own folder. This keeps
