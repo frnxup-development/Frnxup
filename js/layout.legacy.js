@@ -128,6 +128,13 @@ var _this = this;
         styleLink.href = "".concat(appHref('/Css/unified-sidebar.css'), "?v=20261221-colorful-frnxup-menu-v1");
         document.head.appendChild(styleLink);
     }
+    if (!document.getElementById('fx-frnxup-menu-profile-hero-css')) {
+        var menuHeroCss = document.createElement('link');
+        menuHeroCss.id = 'fx-frnxup-menu-profile-hero-css';
+        menuHeroCss.rel = 'stylesheet';
+        menuHeroCss.href = "".concat(appHref('/Css/frnxup-menu-profile-hero.legacy.css'), "?v=20261221-menu-profile-hero-v3");
+        document.head.appendChild(menuHeroCss);
+    }
     var icons = {
         home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
         friends: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M16 5.5a3 3 0 0 1 0 5.8M18 14a5 5 0 0 1 3 4.6V20"/>',
@@ -213,7 +220,7 @@ var _this = this;
         shell.innerHTML = [
             '<header class="brand-header">',
             '<a class="brand" href="' + appHref(homeDestination) + '"><img src="' + appHref('/Asset/frnxup-mark.svg') + '" alt=""><span>Frnxup</span></a>',
-            '<button class="menu-button fx-menu-trigger" id="fx-global-menu-trigger" data-fx-sidebar-trigger type="button" aria-label="Open Frnxup menu" aria-controls="fx-unified-sidebar" aria-expanded="false">' + icon('menu') + '</button>',
+            '<button class="menu-button fx-menu-trigger" id="fx-global-menu-trigger" data-fx-sidebar-trigger type="button" aria-label="Open Frnxup menu" aria-controls="fx-unified-sidebar" aria-expanded="false"><img src="' + appHref('/Asset/frnxup-menu-button.svg') + '" alt="" width="60" height="60" aria-hidden="true"></button>',
             '</header>',
             '<header class="action-header"><nav class="action-nav" aria-label="Main shortcuts">',
             headerLinks.map(function (item) {

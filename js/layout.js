@@ -50,6 +50,13 @@
     styleLink.href = `${appHref('/Css/unified-sidebar.css')}?v=20261221-colorful-frnxup-menu-v1`;
     document.head.appendChild(styleLink);
   }
+  if (!document.getElementById('fx-frnxup-menu-profile-hero-css')) {
+    const menuHeroCss = document.createElement('link');
+    menuHeroCss.id = 'fx-frnxup-menu-profile-hero-css';
+    menuHeroCss.rel = 'stylesheet';
+    menuHeroCss.href = `${appHref('/Css/frnxup-menu-profile-hero.legacy.css')}?v=20261221-menu-profile-hero-v3`;
+    document.head.appendChild(menuHeroCss);
+  }
 
   const icons = {
     home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
@@ -113,7 +120,7 @@
     shell.innerHTML = `
       <header class="brand-header">
         <a class="brand" href="${appHref(homeDestination)}"><img src="${appHref('/Asset/frnxup-mark.svg')}" alt=""><span>Frnxup</span></a>
-        <button class="menu-button fx-menu-trigger" id="fx-global-menu-trigger" data-fx-sidebar-trigger type="button" aria-label="Open navigation" aria-controls="fx-unified-sidebar" aria-expanded="false"><span aria-hidden="true">☰</span></button>
+        <button class="menu-button fx-menu-trigger" id="fx-global-menu-trigger" data-fx-sidebar-trigger type="button" aria-label="Open navigation" aria-controls="fx-unified-sidebar" aria-expanded="false"><img src="${appHref('/Asset/frnxup-menu-button.svg')}" alt="" width="60" height="60" aria-hidden="true"></button>
       </header>
       <header class="action-header">
         <nav class="action-nav" aria-label="Main shortcuts">
