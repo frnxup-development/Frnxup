@@ -2,3 +2,14 @@
 @media(max-width:900px){.fx-m-admin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:620px){.fx-m-admin-switches,.fx-m-admin-fields{grid-template-columns:1fr}.fx-m-admin-wide{grid-column:auto}.fx-m-admin-stats article{padding:12px}.fx-m-admin-stats b{font-size:21px}}
 
 .fx-m-admin-table a{color:var(--m-purple,#7137a5);font-weight:750;text-decoration:none}.fx-m-admin-table a:hover{text-decoration:underline}.fx-m-admin-table td{overflow-wrap:anywhere}
+
+/* USD creator earnings, content review and finance reconciliation. */
+.fx-m-usd-finance-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+.fx-m-usd-finance-summary article{display:grid;gap:7px;padding:14px;border:1px solid var(--line,#eee7f1);border-radius:12px;background:var(--surface,#fff)}
+.fx-m-usd-finance-summary small{font-size:10px;color:var(--muted,#82788c)}
+.fx-m-usd-finance-summary b{font-size:19px;color:var(--text,#30223a)}
+.fx-m-admin-fields input:disabled{opacity:.65;cursor:not-allowed}
+.dark .fx-m-usd-finance-summary article{background:var(--surface,#211827);border-color:var(--line,#493956)}
+.dark .fx-m-usd-finance-summary b{color:#f5edf9}
+@media(max-width:900px){.fx-m-usd-finance-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.fx-m-usd-finance-summary{grid-template-columns:1fr}}
