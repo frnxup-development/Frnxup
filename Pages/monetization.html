@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script src="/js/frnxup-legacy-compat.js?v=20261207-legacy-compat-v1"></script>
+
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#6f35a5">
+  <title>Creator Monetization · Frnxup</title>
+  <link rel="icon" href="/Asset/frnxup-mark.svg">
+  <link rel="stylesheet" href="/Css/app.legacy.css?v=20261222-monetization-v1">
+  <link rel="stylesheet" href="/Pages/css/monetization.legacy.css?v=20261222-monetization-v1">
+<link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
+</head>
+<body class="fx-monetization-page" data-frnxup-shell-page="creator-monetization">
+  <div data-frnxup-shell></div>
+  <main class="fx-monetization-main">
+    <div class="fx-monetization-top"><a href="/Pages/page.html" id="fx-monetization-back">‹ Back to your Page</a><span>FRNXUP CREATOR STUDIO</span></div>
+    <header class="fx-monetization-hero">
+      <div><span class="fx-monetization-eyebrow">CREATOR PROGRAMME</span><h1>Monetization</h1><p>Earn from eligible advertising revenue by building an authentic, active Frnxup Page.</p></div>
+      <span class="fx-monetization-mark" aria-hidden="true">₦</span>
+    </header>
+    <div id="fx-monetization-message" class="fx-monetization-message" role="status" aria-live="polite">Loading your monetization information…</div>
+    <section class="fx-monetization-status-card" aria-labelledby="fx-monetization-status-title">
+      <div class="fx-monetization-status-heading"><div><span class="fx-monetization-eyebrow">YOUR CREATOR STATUS</span><h2 id="fx-monetization-status-title">Checking eligibility</h2><p id="fx-monetization-status-copy">We are checking your Page and account standing.</p></div><span id="fx-monetization-status-icon" class="fx-monetization-status-icon">◌</span></div>
+      <div class="fx-monetization-status-foot"><span id="fx-monetization-page-name">Your Frnxup Page</span><a href="/Pages/creators-analytics.html">Open Page analytics ↗</a></div>
+    </section>
+    <section class="fx-monetization-grid" aria-label="Eligibility metrics">
+      <article class="fx-monetization-stat"><span>Qualified followers</span><strong id="fx-monetization-followers">—</strong><small>Active, established accounts</small></article>
+      <article class="fx-monetization-stat"><span>Qualified Page visits</span><strong id="fx-monetization-views">—</strong><small>Verified audience activity</small></article>
+      <article class="fx-monetization-stat"><span>Page age</span><strong id="fx-monetization-age">—</strong><small>Since Page creation</small></article>
+      <article class="fx-monetization-stat"><span>Public posting days</span><strong id="fx-monetization-post-days">—</strong><small>Within the review window</small></article>
+    </section>
+    <section class="fx-monetization-panel">
+      <div class="fx-monetization-panel-heading"><div><h2>Eligibility requirements</h2><p>Every mandatory requirement must pass. Likes and comments alone never qualify a Page.</p></div><span class="fx-monetization-lock">✓</span></div>
+      <div id="fx-monetization-requirements" class="fx-monetization-requirements"><div class="fx-monetization-empty">Loading eligibility requirements…</div></div>
+    </section>
+    <section class="fx-monetization-panel" id="fx-monetization-application-panel" hidden>
+      <div class="fx-monetization-panel-heading"><div><h2>Apply for monetization</h2><p>Applications are reviewed by Frnxup. Submission does not guarantee approval.</p></div></div>
+      <form id="fx-monetization-application-form" class="fx-monetization-form">
+        <label class="fx-monetization-check"><input type="checkbox" name="content_rights" required><span>I own or have permission to monetize the content published on this Page.</span></label>
+        <label class="fx-monetization-check"><input type="checkbox" name="authentic_engagement" required><span>I have not bought followers, views, likes, comments or used artificial engagement networks.</span></label>
+        <label class="fx-monetization-check"><input type="checkbox" name="policy_compliance" required><span>I agree to follow Frnxup Monetization Policies and understand that violations can restrict or remove monetization.</span></label>
+        <label class="fx-monetization-field">Additional information (optional)<textarea name="application_note" maxlength="2000" rows="3" placeholder="Tell us briefly about your Page and the content you create."></textarea></label>
+        <button class="fx-monetization-button" type="submit">Submit monetization application</button>
+      </form>
+    </section>
+    <section class="fx-monetization-panel" id="fx-monetization-earnings-panel" hidden>
+      <div class="fx-monetization-panel-heading"><div><h2>Creator earnings</h2><p>Only validated shares of reconciled Creator Feeds advertising revenue are credited.</p></div><span class="fx-monetization-lock">₦</span></div>
+      <div class="fx-monetization-money-grid">
+        <article><small>Available balance</small><strong id="fx-monetization-available">₦0</strong></article>
+        <article><small>Pending payout</small><strong id="fx-monetization-reserved">₦0</strong></article>
+        <article><small>Total paid</small><strong id="fx-monetization-paid">₦0</strong></article>
+      </div>
+      <div class="fx-monetization-history-heading"><h3>Earnings history</h3><span>Latest 12 ledger entries</span></div>
+      <div id="fx-monetization-earning-history" class="fx-monetization-history"><div class="fx-monetization-empty">No earnings have been recorded yet.</div></div>
+      <div class="fx-monetization-method" id="fx-monetization-method-view"></div>
+      <form id="fx-monetization-method-form" class="fx-monetization-form" hidden>
+        <h3>Set up your bank destination</h3>
+        <p>Bank details are sent directly to Paystack to create a recipient. Frnxup stores only the recipient token and masked account number. Your payout destination still requires Frnxup verification.</p>
+        <div class="fx-monetization-fields-two"><label class="fx-monetization-field">Bank<select name="bank_code" id="fx-monetization-bank" required><option value="">Loading supported banks…</option></select><input type="hidden" name="bank_name"></label><label class="fx-monetization-field">Account number<input name="account_number" maxlength="10" inputmode="numeric" pattern="[0-9]{10}" required placeholder="10-digit account number" autocomplete="off"></label></div>
+        <label class="fx-monetization-field">Account holder name<input name="account_name" maxlength="120" required placeholder="Name registered with your bank" autocomplete="name"></label>
+        <button class="fx-monetization-button secondary" type="submit">Register payout destination</button>
+      </form>
+      <form id="fx-monetization-payout-form" class="fx-monetization-form" hidden>
+        <h3>Request a payout</h3>
+        <p id="fx-monetization-payout-minimum">Minimum payout applies. Requests may be automatically routed for trusted creators or sent for manual review.</p>
+        <label class="fx-monetization-field">Amount (NGN)<input name="amount" type="number" min="1" step="0.01" required placeholder="Enter amount"></label>
+        <button class="fx-monetization-button" type="submit">Request payout</button>
+      </form>
+      <div class="fx-monetization-history-heading"><h3>Payout history</h3><span>Latest 10 requests</span></div>
+      <div id="fx-monetization-payout-history" class="fx-monetization-history"><div class="fx-monetization-empty">No payout requests yet.</div></div>
+    </section>
+    <section class="fx-monetization-panel fx-monetization-policy">
+      <h2>How Frnxup monetization works</h2>
+      <div class="fx-monetization-policy-grid">
+        <article><b>Advertising revenue only</b><p>Initial creator earnings come from the net advertising revenue Frnxup reconciles for Creator Feeds.</p></article>
+        <article><b>Authentic audience activity</b><p>Qualified Page audience activity is used to allocate the creator pool. Raw likes and comments do not create earnings.</p></article>
+        <article><b>Integrity reviews</b><p>Frnxup may exclude suspicious activity, review content rights and hold payouts when risk signals require investigation.</p></article>
+        <article><b>Clear payment records</b><p>Every earning adjustment and payout has a financial record. Estimated or unreconciled revenue is not spendable.</p></article>
+      </div>
+      <p class="fx-monetization-note">Programme thresholds, revenue pool percentage and payout minimum are set by Frnxup administrators and may change with notice. Monetization access is not guaranteed by account ownership, followers or engagement alone.</p>
+    </section>
+    <footer class="fx-monetization-footer">Frnxup Creator Monetization · Built to reward genuine creators.</footer>
+  </main>
+  <div id="fx-toast" class="toast"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+  <script src="/js/config.legacy.js?v=20261204-support-purple-v1"></script>
+  <script src="/js/core.legacy.js?v=20261220-page-mode-stability-v3"></script>
+  <script src="/js/layout.legacy.js?v=20261221-menu-profile-hero-v3"></script>
+  <script src="/Pages/js/monetization.legacy.js?v=20261222-monetization-v1"></script>
+</body>
+</html>
