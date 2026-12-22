@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script src="/js/frnxup-legacy-compat.js?v=20261207-legacy-compat-v1"></script>
+  <script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
+  <script src="../js/theme.legacy.js?v=20261204-support-purple-v1"></script>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#7137a5">
+  <title>Monetization Integrity Centre · Frnxup Admin</title>
+  <link rel="stylesheet" href="css/admin.legacy.css?v=20261222-integrity-centre-v2">
+  <link rel="stylesheet" href="css/monetization-integrity.legacy.css?v=20261222-integrity-centre-v2">
+  <link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
+</head>
+<body data-view="monetization-integrity">
+  <aside class="admin-side">
+    <a class="brand" href="index.html"><img src="../Asset/frnxup-mark.svg"><span class="frnxup-wordmark-text frnxup-on-dark" role="img" aria-label="FRNXUP"><span class="frnxup-navy">FRN</span><span class="frnxup-x">X</span><span class="frnxup-navy">UP</span></span></a>
+    <small>PLATFORM CONTROL CENTRE</small>
+    <nav><a href="index.html">▦ Overview</a><a href="ads.html">📣 Frnxup Ads</a><a href="monetization.html">$ Creator Monetization</a><a href="monetization-integrity.html" class="active">◇ Integrity Centre</a><a href="members.html">♙ Members</a><a href="pages.html">▣ Frnxup Pages</a><a href="payment-hub.html">💳 Payment Hub</a><a href="settings.html">⚙ Site settings</a><a href="../index.html">↩ Return to website</a></nav>
+    <div class="side-foot">FRNXUP ADMIN<br><span>Privileged actions are logged.</span></div>
+  </aside>
+  <main class="admin-main fx-integrity-admin">
+    <header><div><small>FRNXUP / CREATOR PROGRAMME / PROTECTION</small><h1>Monetization Integrity Centre</h1><p>Review suspicious activity patterns, protect creator USD earnings and document every decision.</p></div><div class="fx-integrity-header-actions"><a class="button" href="monetization.html">Creator Monetization</a><button id="fx-integrity-refresh" type="button">↻ Refresh</button></div></header>
+    <div class="fx-integrity-notice"><b>Human review is required.</b> Risk scores are triage signals, not proof of wrongdoing. A sudden increase in reach, supporters or engagement is not, by itself, a violation. Content-rights complaints require evidence-led human review. Frnxup uses aggregate platform activity and does not use hidden device fingerprinting or raw IP storage for this review.</div>
+    <section class="fx-integrity-stats" id="fx-integrity-stats">
+      <article><small>Open review cases</small><b>—</b><span>Awaiting or in review</span></article>
+      <article><small>High-risk Pages</small><b>—</b><span>Rules-based risk assessment</span></article>
+      <article><small>Active USD holds</small><b>—</b><span>Temporary protected earnings</span></article>
+      <article><small>USD currently held</small><b>—</b><span>Not removed from creator ledgers</span></article>
+    </section>
+    <section class="admin-panel fx-integrity-scan-panel"><div><h2>Run integrity assessment</h2><p>Scan approved, restricted and suspended creator Pages using recent supporter growth, verified advertising impressions, qualified content viewing and unusual engagement bursts.</p></div><button class="button primary" id="fx-integrity-run-scan" type="button">Run integrity scan</button><span id="fx-integrity-scan-result" aria-live="polite"></span></section>
+    <section class="admin-panel"><div class="panel-head"><div><h2>Integrity case queue</h2><p>Each case contains recent aggregate evidence, the risk score, review history and any temporary USD hold. Confirm violations only after reviewing the full context.</p></div></div>
+      <div class="fx-integrity-toolbar"><input id="fx-integrity-search" type="search" placeholder="Search Page name or username" aria-label="Search integrity cases"><select id="fx-integrity-severity" aria-label="Filter by severity"><option value="all">All severities</option><option value="critical">Critical</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></div>
+      <div id="fx-integrity-cases" class="table-wrap">Loading integrity cases…</div>
+    </section>
+    <section class="admin-panel"><div class="panel-head"><div><h2>Creator appeals</h2><p>Creators can appeal integrity decisions. An overturned appeal releases the associated USD hold and resolves the automated flag, unless another independent flag remains active.</p></div></div><div id="fx-integrity-appeals" class="table-wrap">Loading appeals…</div></section>
+    <section class="admin-panel"><div class="panel-head"><div><h2>Active USD earnings holds</h2><p>Held amounts remain in the creator's USD ledger and are excluded from available earnings. They are released only after an authorized case or appeal decision.</p></div></div><div id="fx-integrity-holds" class="table-wrap">Loading USD holds…</div></section>
+    <section class="admin-panel"><div class="panel-head"><div><h2>Recent integrity signals</h2><p>Aggregate database signals from the last 30 days. These are investigation leads, not automatic findings.</p></div></div><div id="fx-integrity-events" class="table-wrap">Loading signals…</div></section>
+    <section class="admin-panel"><div class="panel-head"><div><h2>Latest Page assessments</h2><p>Most recent rules-based assessments across creator Pages.</p></div></div><div id="fx-integrity-assessments" class="table-wrap">Loading assessments…</div></section>
+    <div id="admin-warning" class="admin-warning">Administrator permissions and separate staff credentials are checked securely by Frnxup.</div>
+    <div id="admin-toast" class="toast" aria-live="polite"></div>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+  <script src="../js/config.legacy.js?v=20261222-integrity-centre-v1"></script>
+  <script src="../js/core.legacy.js?v=20261220-page-mode-stability-v3"></script>
+  <script src="js/admin.legacy.js?v=20261222-integrity-centre-v2"></script>
+  <script src="js/monetization-integrity.legacy.js?v=20261222-integrity-centre-v2"></script>
+  <script src="/js/frnxup-prompts.legacy.js?v=20261209-branded-prompts-v1"></script>
+</body>
+</html>
