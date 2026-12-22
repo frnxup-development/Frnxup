@@ -113,7 +113,7 @@ var __values = (this && this.__values) || function(o) {
                         FX.adminRole = access.role;
                         if (view === 'admins' && access.role !== 'owner')
                             throw new Error('Only the platform owner can manage administrator roles.');
-                        if (['ads', 'monetization', 'members', 'settings', 'payments', 'market-boosts', 'audit', 'appeals', 'verification', 'edu-afrika', 'events', 'posts-interactions-flow', 'music-library', 'payment-hub'].includes(view) && !['owner', 'admin'].includes(access.role))
+                        if (['ads', 'monetization', 'members', 'settings', 'payments', 'market-boosts', 'audit', 'appeals', 'verification', 'edu-afrika', 'events', 'posts-interactions-flow', 'music-library', 'payment-hub', 'monetization-integrity'].includes(view) && !['owner', 'admin'].includes(access.role))
                             throw new Error('This administrator page is restricted to admins and the owner.');
                         return [2 /*return*/];
                 }
@@ -130,7 +130,7 @@ var __values = (this && this.__values) || function(o) {
             ['members.html', '♙ Members', 'PEOPLE & ACCESS'], ['admins.html', '♜ Administrators', 'PEOPLE & ACCESS'], ['staff-management.html', '＋ Add staff / manage roles', 'PEOPLE & ACCESS'],
             ['content.html', '▤ Posts', 'MODERATION'], ['comments.html', '▧ Comments', 'MODERATION'], ['posts-interactions-flow.html', '▣ Posts Interactions Flow', 'MODERATION'], ['music-library.html', '♫ Music Library', 'CONTENT & LICENSING'], ['reports.html', '⚑ Reports', 'MODERATION'], ['verification.html', '✓ Verification', 'MODERATION'], ['appeals.html', '↗ Appeals', 'MODERATION'],
             ['groups.html', '◉ Groups & chats', 'COMMUNITY'], ['rooms.html', '# Rooms', 'COMMUNITY'], ['pages.html', '▣ Frnxup Pages', 'COMMUNITY'],
-            ['ads.html', '📣 Frnxup Ads', 'MARKET & FINANCE'], ['monetization.html', '₦ Creator Monetization', 'MARKET & FINANCE'], ['market.html', '🛍 Market listings', 'MARKET & FINANCE'], ['market-reports.html', '⚑ Market reports', 'MARKET & FINANCE'], ['market-boosts.html', '🚀 Market boosts', 'MARKET & FINANCE'], ['payments.html', '₦ Payments', 'MARKET & FINANCE'], ['payment-hub.html', '💳 Payment Hub', 'MARKET & FINANCE'],
+            ['ads.html', '📣 Frnxup Ads', 'MARKET & FINANCE'], ['monetization.html', '₦ Creator Monetization', 'MARKET & FINANCE'], ['monetization-integrity.html', '◇ Monetization Integrity Centre', 'MARKET & FINANCE'], ['market.html', '🛍 Market listings', 'MARKET & FINANCE'], ['market-reports.html', '⚑ Market reports', 'MARKET & FINANCE'], ['market-boosts.html', '🚀 Market boosts', 'MARKET & FINANCE'], ['payments.html', '₦ Payments', 'MARKET & FINANCE'], ['payment-hub.html', '💳 Payment Hub', 'MARKET & FINANCE'],
             ['activity.html', '▤ Site activity', 'OPERATIONS'], ['audit-logs.html', '▧ Admin audit logs', 'OPERATIONS'], ['events.html', '🎉 Celebrations & Events Manager', 'OPERATIONS'], ['settings.html', '⚙ Site settings', 'OPERATIONS'],
             ['../index.html', '↩ Return to website', 'WEBSITE']
         ];
@@ -154,7 +154,7 @@ var __values = (this && this.__values) || function(o) {
         }
         var role = FX.adminRole || 'guest';
         var ownerOnly = new Set(['admins.html', 'staff-management.html', 'settings.html']);
-        var adminOnly = new Set(['ads.html', 'members.html', 'verification.html', 'appeals.html', 'market-boosts.html', 'payments.html', 'audit-logs.html', 'edu-afrika.html', 'events.html', 'posts-interactions-flow.html', 'music-library.html', 'monetization.html', 'payment-hub.html']);
+        var adminOnly = new Set(['ads.html', 'members.html', 'verification.html', 'appeals.html', 'market-boosts.html', 'payments.html', 'audit-logs.html', 'edu-afrika.html', 'events.html', 'posts-interactions-flow.html', 'music-library.html', 'monetization.html', 'monetization-integrity.html', 'payment-hub.html']);
         var moderatorHidden = new Set(['members.html', 'admins.html', 'verification.html', 'appeals.html', 'audit-logs.html', 'market-boosts.html', 'payments.html', 'settings.html', 'events.html', 'posts-interactions-flow.html', 'music-library.html']);
         nav.replaceChildren();
         var groupName = '';
@@ -881,7 +881,7 @@ var __values = (this && this.__values) || function(o) {
         return __generator(this, function (_g) {
             switch (_g.label) {
                 case 0:
-                    _g.trys.push([0, 26, , 27]);
+                    _g.trys.push([0, 27, , 28]);
                     installAdminNav();
                     return [4 /*yield*/, ensureAdmin()];
                 case 1:
@@ -958,10 +958,10 @@ var __values = (this && this.__values) || function(o) {
                     e_5 = _g.sent();
                     showPageError(e_5, 'Dashboard data');
                     return [3 /*break*/, 5];
-                case 5: return [3 /*break*/, 25];
+                case 5: return [3 /*break*/, 26];
                 case 6:
                     if (!(view === 'control-room')) return [3 /*break*/, 7];
-                    return [3 /*break*/, 25];
+                    return [3 /*break*/, 26];
                 case 7:
                     if (!(view === 'edu-afrika')) return [3 /*break*/, 12];
                     _g.label = 8;
@@ -975,7 +975,7 @@ var __values = (this && this.__values) || function(o) {
                     e_6 = _g.sent();
                     showPageError(e_6, 'EDU-AFRIKA setup');
                     return [3 /*break*/, 11];
-                case 11: return [3 /*break*/, 25];
+                case 11: return [3 /*break*/, 26];
                 case 12:
                     if (!(view === 'ads')) return [3 /*break*/, 17];
                     _g.label = 13;
@@ -989,7 +989,7 @@ var __values = (this && this.__values) || function(o) {
                     e_7 = _g.sent();
                     showPageError(e_7, 'Frnxup Ads setup');
                     return [3 /*break*/, 16];
-                case 16: return [3 /*break*/, 25];
+                case 16: return [3 /*break*/, 26];
                 case 17:
                     if (!(view === 'monetization')) return [3 /*break*/, 22];
                     _g.label = 18;
@@ -1003,19 +1003,22 @@ var __values = (this && this.__values) || function(o) {
                     e_8 = _g.sent();
                     showPageError(e_8, 'Creator Monetization setup');
                     return [3 /*break*/, 21];
-                case 21: return [3 /*break*/, 25];
+                case 21: return [3 /*break*/, 26];
                 case 22:
-                    _g.trys.push([22, 24, , 25]);
-                    return [4 /*yield*/, loadSection()];
+                    if (!(view === 'monetization-integrity')) return [3 /*break*/, 23];
+                    return [3 /*break*/, 26];
                 case 23:
-                    _g.sent();
-                    return [3 /*break*/, 25];
+                    _g.trys.push([23, 25, , 26]);
+                    return [4 /*yield*/, loadSection()];
                 case 24:
+                    _g.sent();
+                    return [3 /*break*/, 26];
+                case 25:
                     e_9 = _g.sent();
                     showPageError(e_9, 'Page data');
-                    return [3 /*break*/, 25];
-                case 25: return [3 /*break*/, 27];
-                case 26:
+                    return [3 /*break*/, 26];
+                case 26: return [3 /*break*/, 28];
+                case 27:
                     e_10 = _g.sent();
                     warning = $('#admin-warning');
                     if (warning) {
@@ -1023,8 +1026,8 @@ var __values = (this && this.__values) || function(o) {
                         warning.classList.add('admin-warning-error');
                     }
                     showAdminError(e_10, 'Administrator access');
-                    return [3 /*break*/, 27];
-                case 27: return [2 /*return*/];
+                    return [3 /*break*/, 28];
+                case 28: return [2 /*return*/];
             }
         });
     }); });
