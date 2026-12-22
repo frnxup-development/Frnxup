@@ -47,7 +47,7 @@
     const styleLink = document.createElement('link');
     styleLink.id = 'fx-unified-sidebar-css';
     styleLink.rel = 'stylesheet';
-    styleLink.href = `${appHref('/Css/unified-sidebar.css')}?v=20261221-colorful-frnxup-menu-v1`;
+    styleLink.href = `${appHref('/Css/unified-sidebar.css')}?v=20261222-3d-menu-icons-v1`;
     document.head.appendChild(styleLink);
   }
   if (!document.getElementById('fx-frnxup-menu-profile-hero-css')) {
