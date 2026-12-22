@@ -2,7 +2,7 @@
   'use strict';
   var $ = function (selector) { return document.querySelector(selector); };
   var pageId = '', page = null, dashboard = null, busy = false;
-  var money = function (kobo) { return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(Number(kobo || 0) / 100); };
+  var money = function (minor, currency) { currency = currency === 'USD' ? 'USD' : 'NGN'; return new Intl.NumberFormat(currency === 'USD' ? 'en-US' : 'en-NG', { style: 'currency', currency: currency, maximumFractionDigits: 2 }).format(Number(minor || 0) / 100); };
   var number = function (value) { return Number(value || 0).toLocaleString(); };
   var esc = function (value) { return FX.esc(value == null ? '' : String(value)); };
   function message(text, error) { var host = $('#fx-monetization-message'); host.textContent = text || ''; host.hidden = !text; host.classList.toggle('is-error', !!error); }
@@ -21,14 +21,14 @@
     if (!rows || !rows.length) { host.innerHTML = '<div class="fx-monetization-empty">No earnings have been recorded yet.</div>'; return; }
     host.innerHTML = rows.map(function (entry) {
       var positive = Number(entry.amount_kobo || 0) >= 0;
-      return '<article class="fx-monetization-history-row"><div><strong>' + (positive ? '+' : '−') + money(Math.abs(Number(entry.amount_kobo || 0))) + '</strong><small>' + esc(entry.description) + ' · ' + esc(new Date(entry.created_at).toLocaleDateString()) + '</small></div><em>' + esc(String(entry.entry_type || '').replace(/_/g, ' ')) + '</em></article>';
+      return '<article class="fx-monetization-history-row"><div><strong>' + (positive ? '+' : '−') + money(Math.abs(Number(entry.amount_kobo || 0)), entry.currency_code || 'NGN') + '</strong><small>' + esc(entry.description) + ' · ' + esc(new Date(entry.created_at).toLocaleDateString()) + '</small></div><em>' + esc(String(entry.entry_type || '').replace(/_/g, ' ')) + '</em></article>';
     }).join('');
   }
   function renderPayouts(rows) {
     var host = $('#fx-monetization-payout-history');
     if (!rows || !rows.length) { host.innerHTML = '<div class="fx-monetization-empty">No payout requests yet.</div>'; return; }
     host.innerHTML = rows.map(function (p) {
-      return '<article class="fx-monetization-history-row"><div><strong>' + money(p.amount_kobo) + '</strong><small>' + esc(new Date(p.created_at).toLocaleDateString()) + '</small></div><em>' + esc(String(p.status || '').replace(/_/g, ' ')) + '</em></article>';
+      return '<article class="fx-monetization-history-row"><div><strong>' + money(p.amount_kobo, p.currency_code || 'NGN') + '</strong><small>' + esc(new Date(p.created_at).toLocaleDateString()) + '</small></div><em>' + esc(String(p.status || '').replace(/_/g, ' ')) + '</em></article>';
     }).join('');
   }
   function render(data) {
@@ -47,9 +47,12 @@
     $('#fx-monetization-earnings-panel').hidden = status !== 'approved';
     if (status === 'not_eligible' && data.can_apply && e.eligible) $('#fx-monetization-status-title').textContent = 'Eligible to apply';
     if (status === 'approved') {
-      $('#fx-monetization-available').textContent = money(data.earnings && data.earnings.available_kobo);
-      $('#fx-monetization-reserved').textContent = money(data.earnings && data.earnings.reserved_kobo);
-      $('#fx-monetization-paid').textContent = money(data.earnings && data.earnings.paid_kobo);
+      $('#fx-monetization-available').textContent = money(data.earnings && data.earnings.available_kobo, 'NGN');
+      $('#fx-monetization-reserved').textContent = money(data.earnings && data.earnings.reserved_kobo, 'NGN');
+      $('#fx-monetization-paid').textContent = money(data.earnings && data.earnings.paid_kobo, 'NGN');
+      $('#fx-monetization-available-usd').textContent = money(data.earnings && data.earnings.available_usd_cents, 'USD');
+      $('#fx-monetization-reserved-usd').textContent = money(data.earnings && data.earnings.reserved_usd_cents, 'USD');
+      $('#fx-monetization-paid-usd').textContent = money(data.earnings && data.earnings.paid_usd_cents, 'USD');
       var method = data.payout_method;
       if (method) {
         $('#fx-monetization-method-view').innerHTML = '<b>Payout destination</b><br>' + esc(method.account_name) + ' · ' + esc(method.bank_name) + ' · ' + esc(method.masked_account) + '<br><small>Status: ' + esc(method.verification_status) + (method.verification_note ? ' · ' + esc(method.verification_note) : '') + '</small>' + (method.verification_status === 'pending' || method.verification_status === 'rejected' || method.verification_status === 'verified' ? '<br><button type="button" class="fx-monetization-button secondary" id="fx-monetization-change-method">' + (method.verification_status === 'verified' ? 'Change payout destination' : 'Replace payout destination') + '</button>' : '');
@@ -60,7 +63,7 @@
         $('#fx-monetization-method-form').hidden = false;
         $('#fx-monetization-payout-form').hidden = true;
       }
-      $('#fx-monetization-payout-minimum').textContent = 'Minimum payout: ' + money(data.minimum_payout_kobo) + '. Requests from trusted creators may be sent automatically when transfer services are enabled; flagged requests go to manual review.';
+      $('#fx-monetization-payout-minimum').textContent = 'Minimum NGN payout: ' + money(data.minimum_payout_kobo, 'NGN') + '. Trusted, verified creators may use automatic payout when enabled; flagged requests go to manual review.';
       renderPayouts(data.payouts || []);
       renderEarnings(data.earning_history || []);
     }
