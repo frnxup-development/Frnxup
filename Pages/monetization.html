@@ -7,7 +7,7 @@
   <title>Creator Monetization · Frnxup</title>
   <link rel="icon" href="/Asset/frnxup-mark.svg">
   <link rel="stylesheet" href="/Css/app.legacy.css?v=20261222-creator-usd-earnings-v5">
-  <link rel="stylesheet" href="/Pages/css/monetization.legacy.css?v=20261222-creator-usd-earnings-v5">
+  <link rel="stylesheet" href="/Pages/css/monetization.legacy.css?v=20261222-integrity-centre-v1">
 <link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
 </head>
 <body class="fx-monetization-page" data-frnxup-shell-page="creator-monetization">
@@ -58,6 +58,15 @@
         <button class="fx-monetization-button" type="submit">Submit appeal</button>
       </form>
     </section>
+    <section class="fx-monetization-panel fx-monetization-integrity-panel" id="fx-monetization-integrity-panel" hidden>
+      <div class="fx-monetization-panel-heading"><div><h2>Monetization integrity review</h2><p id="fx-monetization-integrity-copy">Frnxup reviews unusual activity patterns carefully. A review signal is not a finding of wrongdoing.</p></div><span class="fx-monetization-lock">◇</span></div>
+      <div class="fx-monetization-integrity-meta"><span id="fx-monetization-integrity-status">Review status</span><strong id="fx-monetization-integrity-held">USD earnings currently held: $0.00</strong></div>
+      <form id="fx-monetization-integrity-appeal-form" class="fx-monetization-form" hidden>
+        <label class="fx-monetization-field">Respond or appeal this integrity decision<textarea name="appeal_note" minlength="10" maxlength="2000" rows="4" required placeholder="Explain the context or evidence you would like Frnxup to consider."></textarea></label>
+        <button class="fx-monetization-button" type="submit">Submit integrity appeal</button>
+      </form>
+      <p id="fx-monetization-integrity-appeal-status" class="fx-monetization-method" aria-live="polite"></p>
+    </section>
     <section class="fx-monetization-panel" id="fx-monetization-earnings-panel" hidden>
       <div class="fx-monetization-panel-heading"><div><h2>Creator earnings</h2><p>Your creator revenue is calculated, credited and displayed exclusively in US dollars.</p></div><span class="fx-monetization-lock">$</span></div>
       <div class="fx-monetization-money-grid fx-monetization-usd-money-grid">
@@ -94,6 +103,6 @@
   <script src="/js/config.legacy.js?v=20261204-support-purple-v1"></script>
   <script src="/js/core.legacy.js?v=20261220-page-mode-stability-v3"></script>
   <script src="/js/layout.legacy.js?v=20261221-menu-profile-hero-v3"></script>
-  <script src="/Pages/js/monetization.legacy.js?v=20261222-creator-usd-earnings-v5"></script>
+  <script src="/Pages/js/monetization.legacy.js?v=20261222-integrity-centre-v1"></script>
 </body>
 </html>
