@@ -67,6 +67,16 @@
 .fx-monetization-chart-row>b{text-align:right;font-variant-numeric:tabular-nums}
 .fx-monetization-content-earned{font-weight:700;color:#6d28d9}
 @media(max-width:540px){.fx-monetization-chart-row{grid-template-columns:72px minmax(45px,1fr) 82px;gap:7px;font-size:11px}}
+
+
+/* Creator-facing integrity review and USD hold notice. */
+.fx-monetization-integrity-panel{border:1px solid rgba(139,92,246,.28);background:linear-gradient(135deg,rgba(139,92,246,.07),rgba(196,181,253,.035))}
+.fx-monetization-integrity-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:14px 0;padding:13px 15px;border:1px solid var(--fx-monetization-border,#e8e2f2);border-radius:13px;background:var(--fx-monetization-soft,#faf8ff);font-size:13px}
+.fx-monetization-integrity-meta strong{font-variant-numeric:tabular-nums;color:#7c3aed}
+.fx-monetization-integrity-panel .fx-monetization-method{margin:10px 0 0;color:var(--fx-monetization-muted,#6d647a);font-size:13px;line-height:1.55}
+.dark .fx-monetization-integrity-panel{background:linear-gradient(135deg,rgba(139,92,246,.15),rgba(91,33,182,.08));border-color:rgba(196,181,253,.24)}
+.dark .fx-monetization-integrity-meta{background:#241d2d;border-color:#4b3d5e}
+@media(max-width:540px){.fx-monetization-integrity-meta{align-items:flex-start;flex-direction:column}}
 html.fx-no-flex-gap .fx-monetization-top > * + *{margin-left:12px !important;margin-top:12px !important}
 html.fx-no-flex-gap .fx-monetization-hero > * + *{margin-left:20px !important;margin-top:20px !important}
 html.fx-no-flex-gap .fx-monetization-status-heading > * + *{margin-left:18px !important;margin-top:18px !important}
@@ -78,3 +88,5 @@ html.fx-no-flex-gap .fx-monetization-history-row > * + *{margin-left:12px !impor
 html.fx-no-flex-gap .fx-monetization-tracker-title > * + *{margin-left:12px !important;margin-top:12px !important}
 html.fx-no-flex-gap .fx-monetization-tracker-step > * + *{margin-left:8px !important;margin-top:8px !important}
 html.fx-no-flex-gap .fx-monetization-content-item > * + *{margin-left:14px !important;margin-top:14px !important}
+html.fx-no-flex-gap .fx-monetization-integrity-meta > *{margin-right:12px !important;margin-bottom:12px !important}
+html.fx-no-flex-gap .fx-monetization-integrity-meta{margin-right:calc(-1 * (12px)) !important;margin-bottom:calc(-1 * (12px)) !important}
