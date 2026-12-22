@@ -3,7 +3,7 @@
   var $ = function (s) { return document.querySelector(s); };
   var state = null, busy = false;
   var esc = function (v) { return FX.esc(v == null ? '' : String(v)); };
-  var money = function (kobo) { return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 }).format(Number(kobo || 0) / 100); };
+  var money = function (minor, currency) { currency = currency === 'USD' ? 'USD' : 'NGN'; return new Intl.NumberFormat(currency === 'USD' ? 'en-US' : 'en-NG', { style: 'currency', currency: currency, maximumFractionDigits: 2 }).format(Number(minor || 0) / 100); };
   var date = function (v) { if (!v) return '—'; var d = new Date(v); return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString(); };
   var pill = function (v) { var value = String(v || 'unknown'); var tone = /approved|paid|verified|clear|trusted|finalized|resolved/.test(value) ? 'good' : /rejected|suspended|terminated|critical|high|failed|restricted/.test(value) ? 'bad' : 'warn'; return '<span class="fx-m-admin-pill ' + tone + '">' + esc(value.replace(/_/g, ' ')) + '</span>'; };
   function toast(text) { var host = $('#admin-toast'); if (!host) return; host.textContent = text; host.classList.add('show'); window.setTimeout(function () { host.classList.remove('show'); }, 3600); }
@@ -27,6 +27,7 @@
     ['program_enabled','applications_open','automatic_payouts_enabled','paystack_transfers_enabled'].forEach(function (k) { f.elements[k].checked = !!s[k]; });
     ['min_page_age_days','min_followers','min_qualified_views','min_public_posting_days','activity_window_days','min_viewer_account_age_days','creator_pool_percent'].forEach(function (k) { f.elements[k].value = s[k] == null ? '' : s[k]; });
     f.elements.minimum_payout_naira.value = Number(s.minimum_payout_kobo || 500000) / 100;
+    f.elements.minimum_payout_usd.value = Number(s.minimum_payout_usd_cents || 5000) / 100;
   }
   function renderApplications() {
     var rows = (state.applications || []).map(function (a) {
@@ -72,14 +73,14 @@
       if (p.status === 'under_review' || p.status === 'requires_action') controls += action('Record manual payment','payout','manual_paid',p.id,'action-yellow');
       controls += '</div>';
       var method = p.payout_method || {};
-      return '<tr><td><b>' + esc(p.page_name) + '</b><br><small>@' + esc(p.username) + '</small><br><small>' + esc(p.id) + '</small></td><td><b>' + money(p.amount_kobo) + '</b><br>' + pill(p.status) + '<br><small>' + (p.auto_approved ? 'Automatically approved (trusted)' : 'Manual review') + '</small></td><td>' + esc(method.account_name) + '<br><small>' + esc(method.bank_name) + ' · ' + esc(method.masked_account) + '</small><br>' + pill(method.verification_status) + '</td><td>' + date(p.created_at) + '<br><small>' + esc(p.provider_reference || '') + '</small><br><small>' + esc(p.review_note || '') + '</small></td><td>' + controls + '</td></tr>';
+      return '<tr><td><b>' + esc(p.page_name) + '</b><br><small>@' + esc(p.username) + '</small><br><small>' + esc(p.id) + '</small></td><td><b>' + money(p.amount_kobo, p.currency_code || 'NGN') + '</b><br>' + pill(p.status) + '<br><small>' + (p.auto_approved ? 'Automatically approved (trusted)' : 'Manual review') + '</small></td><td>' + esc(method.account_name) + '<br><small>' + esc(method.bank_name) + ' · ' + esc(method.masked_account) + '</small><br>' + pill(method.verification_status) + '</td><td>' + date(p.created_at) + '<br><small>' + esc(p.provider_reference || '') + '</small><br><small>' + esc(p.review_note || '') + '</small></td><td>' + controls + '</td></tr>';
     }).join('');
     $('#fx-m-payouts').innerHTML = table(['Creator','Requested amount','Destination','Request / provider','Action'], rows);
   }
   function renderPeriods() {
     var rows = (state.revenue_periods || []).map(function (p) {
       var controls = p.status === 'draft' ? action('Finalize allocation','period','finalize',p.id) : '—';
-      return '<tr><td><b>' + esc(p.period_start) + ' – ' + esc(p.period_end) + '</b><br>' + pill(p.status) + '</td><td>' + money(p.net_ad_revenue_kobo) + '</td><td>' + Number(p.creator_pool_percent).toFixed(2) + '%<br><b>' + money(p.creator_pool_kobo) + '</b></td><td><small>' + esc(p.reconciliation_note) + '</small><br><small>' + date(p.created_at) + '</small></td><td>' + controls + '</td></tr>';
+      return '<tr><td><b>' + esc(p.period_start) + ' – ' + esc(p.period_end) + '</b><br>' + pill(p.status) + '<br><small>' + esc(p.currency_code || 'NGN') + '</small></td><td>' + money(p.net_ad_revenue_kobo, p.currency_code || 'NGN') + '</td><td>' + Number(p.creator_pool_percent).toFixed(2) + '%<br><b>' + money(p.creator_pool_kobo, p.currency_code || 'NGN') + '</b></td><td><small>' + esc(p.reconciliation_note) + '</small><br><small>' + date(p.created_at) + '</small></td><td>' + controls + '</td></tr>';
     }).join('');
     $('#fx-m-revenue-periods').innerHTML = table(['Period','Reconciled net ad revenue','Creator pool','Accounting note','Action'], rows);
   }
@@ -104,6 +105,9 @@
           p_activity_window_days: Number(f.elements.activity_window_days.value), p_min_viewer_account_age_days: Number(f.elements.min_viewer_account_age_days.value),
           p_minimum_payout_kobo: Math.round(naira * 100), p_creator_pool_percent: Number(f.elements.creator_pool_percent.value)
         });
+        var usdMinimum = Number(f.elements.minimum_payout_usd.value);
+        if (!Number.isFinite(usdMinimum) || usdMinimum < 1 || usdMinimum * 100 > Number.MAX_SAFE_INTEGER) throw new Error('Enter a valid USD minimum payout.');
+        await rpc('frnxup_monetization_admin_set_usd_minimum', { p_minimum_usd_cents: Math.round(usdMinimum * 100) });
         toast('Monetization settings saved.'); await refresh();
       } catch (error) { toast(error.message || 'Settings could not be saved.'); }
       finally { busy = false; b.disabled = false; }
@@ -121,9 +125,9 @@
       event.preventDefault(); if (busy) return; busy = true;
       var f = event.currentTarget, b = f.querySelector('button[type="submit"]'); b.disabled = true;
       try {
-        var amount = Number(f.elements.amount_naira.value);
-        if (!Number.isFinite(amount) || amount === 0 || Math.abs(amount * 100) > Number.MAX_SAFE_INTEGER) throw new Error('Enter a non-zero signed NGN adjustment.');
-        await rpc('frnxup_monetization_admin_adjust_earnings', { p_page_id: f.elements.page_id.value.trim(), p_amount_kobo: Math.round(amount * 100), p_description: f.elements.description.value.trim() });
+        var amount = Number(f.elements.amount.value);
+        if (!Number.isFinite(amount) || amount === 0 || Math.abs(amount * 100) > Number.MAX_SAFE_INTEGER) throw new Error('Enter a non-zero signed adjustment amount.');
+        await rpc('frnxup_monetization_admin_adjust_earnings', { p_page_id: f.elements.page_id.value.trim(), p_amount_minor: Math.round(amount * 100), p_currency_code: f.elements.currency_code.value, p_description: f.elements.description.value.trim() });
         f.reset(); toast('Audited creator ledger adjustment posted.'); await refresh();
       } catch (error) { toast(error.message || 'Earnings adjustment could not be posted.'); }
       finally { busy = false; b.disabled = false; }
@@ -132,9 +136,9 @@
       event.preventDefault(); if (busy) return; busy = true;
       var f = event.currentTarget, b = f.querySelector('button[type="submit"]'); b.disabled = true;
       try {
-        var amount = Number(f.elements.net_revenue_naira.value);
+        var amount = Number(f.elements.net_revenue.value);
         if (!Number.isFinite(amount) || amount < 0 || amount * 100 > Number.MAX_SAFE_INTEGER) throw new Error('Enter a valid reconciled net advertising revenue amount.');
-        await rpc('frnxup_monetization_admin_create_revenue_period', { p_start: f.elements.period_start.value, p_end: f.elements.period_end.value, p_net_ad_revenue_kobo: Math.round(amount * 100), p_note: f.elements.note.value.trim() });
+        await rpc('frnxup_monetization_admin_create_revenue_period', { p_start: f.elements.period_start.value, p_end: f.elements.period_end.value, p_net_ad_revenue_minor: Math.round(amount * 100), p_currency_code: f.elements.currency_code.value, p_note: f.elements.note.value.trim() });
         f.reset(); toast('Reconciled revenue period created as a draft. Review the creator pool before finalizing.'); await refresh();
       } catch (error) { toast(error.message || 'Revenue period could not be created.'); }
       finally { busy = false; b.disabled = false; }

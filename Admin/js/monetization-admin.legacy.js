@@ -39,7 +39,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
     var $ = function (s) { return document.querySelector(s); };
     var state = null, busy = false;
     var esc = function (v) { return FX.esc(v == null ? '' : String(v)); };
-    var money = function (kobo) { return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 }).format(Number(kobo || 0) / 100); };
+    var money = function (minor, currency) { currency = currency === 'USD' ? 'USD' : 'NGN'; return new Intl.NumberFormat(currency === 'USD' ? 'en-US' : 'en-NG', { style: 'currency', currency: currency, maximumFractionDigits: 2 }).format(Number(minor || 0) / 100); };
     var date = function (v) { if (!v)
         return '—'; var d = new Date(v); return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString(); };
     var pill = function (v) { var value = String(v || 'unknown'); var tone = /approved|paid|verified|clear|trusted|finalized|resolved/.test(value) ? 'good' : /rejected|suspended|terminated|critical|high|failed|restricted/.test(value) ? 'bad' : 'warn'; return '<span class="fx-m-admin-pill ' + tone + '">' + esc(value.replace(/_/g, ' ')) + '</span>'; };
@@ -76,6 +76,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
         ['program_enabled', 'applications_open', 'automatic_payouts_enabled', 'paystack_transfers_enabled'].forEach(function (k) { f.elements[k].checked = !!s[k]; });
         ['min_page_age_days', 'min_followers', 'min_qualified_views', 'min_public_posting_days', 'activity_window_days', 'min_viewer_account_age_days', 'creator_pool_percent'].forEach(function (k) { f.elements[k].value = s[k] == null ? '' : s[k]; });
         f.elements.minimum_payout_naira.value = Number(s.minimum_payout_kobo || 500000) / 100;
+        f.elements.minimum_payout_usd.value = Number(s.minimum_payout_usd_cents || 5000) / 100;
     }
     function renderApplications() {
         var rows = (state.applications || []).map(function (a) {
@@ -128,14 +129,14 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                 controls += action('Record manual payment', 'payout', 'manual_paid', p.id, 'action-yellow');
             controls += '</div>';
             var method = p.payout_method || {};
-            return '<tr><td><b>' + esc(p.page_name) + '</b><br><small>@' + esc(p.username) + '</small><br><small>' + esc(p.id) + '</small></td><td><b>' + money(p.amount_kobo) + '</b><br>' + pill(p.status) + '<br><small>' + (p.auto_approved ? 'Automatically approved (trusted)' : 'Manual review') + '</small></td><td>' + esc(method.account_name) + '<br><small>' + esc(method.bank_name) + ' · ' + esc(method.masked_account) + '</small><br>' + pill(method.verification_status) + '</td><td>' + date(p.created_at) + '<br><small>' + esc(p.provider_reference || '') + '</small><br><small>' + esc(p.review_note || '') + '</small></td><td>' + controls + '</td></tr>';
+            return '<tr><td><b>' + esc(p.page_name) + '</b><br><small>@' + esc(p.username) + '</small><br><small>' + esc(p.id) + '</small></td><td><b>' + money(p.amount_kobo, p.currency_code || 'NGN') + '</b><br>' + pill(p.status) + '<br><small>' + (p.auto_approved ? 'Automatically approved (trusted)' : 'Manual review') + '</small></td><td>' + esc(method.account_name) + '<br><small>' + esc(method.bank_name) + ' · ' + esc(method.masked_account) + '</small><br>' + pill(method.verification_status) + '</td><td>' + date(p.created_at) + '<br><small>' + esc(p.provider_reference || '') + '</small><br><small>' + esc(p.review_note || '') + '</small></td><td>' + controls + '</td></tr>';
         }).join('');
         $('#fx-m-payouts').innerHTML = table(['Creator', 'Requested amount', 'Destination', 'Request / provider', 'Action'], rows);
     }
     function renderPeriods() {
         var rows = (state.revenue_periods || []).map(function (p) {
             var controls = p.status === 'draft' ? action('Finalize allocation', 'period', 'finalize', p.id) : '—';
-            return '<tr><td><b>' + esc(p.period_start) + ' – ' + esc(p.period_end) + '</b><br>' + pill(p.status) + '</td><td>' + money(p.net_ad_revenue_kobo) + '</td><td>' + Number(p.creator_pool_percent).toFixed(2) + '%<br><b>' + money(p.creator_pool_kobo) + '</b></td><td><small>' + esc(p.reconciliation_note) + '</small><br><small>' + date(p.created_at) + '</small></td><td>' + controls + '</td></tr>';
+            return '<tr><td><b>' + esc(p.period_start) + ' – ' + esc(p.period_end) + '</b><br>' + pill(p.status) + '<br><small>' + esc(p.currency_code || 'NGN') + '</small></td><td>' + money(p.net_ad_revenue_kobo, p.currency_code || 'NGN') + '</td><td>' + Number(p.creator_pool_percent).toFixed(2) + '%<br><b>' + money(p.creator_pool_kobo, p.currency_code || 'NGN') + '</b></td><td><small>' + esc(p.reconciliation_note) + '</small><br><small>' + date(p.created_at) + '</small></td><td>' + controls + '</td></tr>';
         }).join('');
         $('#fx-m-revenue-periods').innerHTML = table(['Period', 'Reconciled net ad revenue', 'Creator pool', 'Accounting note', 'Action'], rows);
     }
@@ -170,7 +171,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                         _a.sent();
                         $('#fx-m-settings-form').addEventListener('submit', function (event) {
                             return __awaiter(this, void 0, void 0, function () {
-                                var f, b, naira, error_1;
+                                var f, b, naira, usdMinimum, error_1;
                                 return __generator(this, function (_a) {
                                     switch (_a.label) {
                                         case 0:
@@ -182,7 +183,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                                             b.disabled = true;
                                             _a.label = 1;
                                         case 1:
-                                            _a.trys.push([1, 4, 5, 6]);
+                                            _a.trys.push([1, 5, 6, 7]);
                                             naira = Number(f.elements.minimum_payout_naira.value);
                                             if (!Number.isFinite(naira) || naira < 100 || naira * 100 > Number.MAX_SAFE_INTEGER)
                                                 throw new Error('Enter a valid minimum payout amount.');
@@ -196,20 +197,26 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                                                 })];
                                         case 2:
                                             _a.sent();
-                                            toast('Monetization settings saved.');
-                                            return [4 /*yield*/, refresh()];
+                                            usdMinimum = Number(f.elements.minimum_payout_usd.value);
+                                            if (!Number.isFinite(usdMinimum) || usdMinimum < 1 || usdMinimum * 100 > Number.MAX_SAFE_INTEGER)
+                                                throw new Error('Enter a valid USD minimum payout.');
+                                            return [4 /*yield*/, rpc('frnxup_monetization_admin_set_usd_minimum', { p_minimum_usd_cents: Math.round(usdMinimum * 100) })];
                                         case 3:
                                             _a.sent();
-                                            return [3 /*break*/, 6];
+                                            toast('Monetization settings saved.');
+                                            return [4 /*yield*/, refresh()];
                                         case 4:
+                                            _a.sent();
+                                            return [3 /*break*/, 7];
+                                        case 5:
                                             error_1 = _a.sent();
                                             toast(error_1.message || 'Settings could not be saved.');
-                                            return [3 /*break*/, 6];
-                                        case 5:
+                                            return [3 /*break*/, 7];
+                                        case 6:
                                             busy = false;
                                             b.disabled = false;
                                             return [7 /*endfinally*/];
-                                        case 6: return [2 /*return*/];
+                                        case 7: return [2 /*return*/];
                                     }
                                 });
                             });
@@ -266,10 +273,10 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                                             _a.label = 1;
                                         case 1:
                                             _a.trys.push([1, 4, 5, 6]);
-                                            amount = Number(f.elements.amount_naira.value);
+                                            amount = Number(f.elements.amount.value);
                                             if (!Number.isFinite(amount) || amount === 0 || Math.abs(amount * 100) > Number.MAX_SAFE_INTEGER)
-                                                throw new Error('Enter a non-zero signed NGN adjustment.');
-                                            return [4 /*yield*/, rpc('frnxup_monetization_admin_adjust_earnings', { p_page_id: f.elements.page_id.value.trim(), p_amount_kobo: Math.round(amount * 100), p_description: f.elements.description.value.trim() })];
+                                                throw new Error('Enter a non-zero signed adjustment amount.');
+                                            return [4 /*yield*/, rpc('frnxup_monetization_admin_adjust_earnings', { p_page_id: f.elements.page_id.value.trim(), p_amount_minor: Math.round(amount * 100), p_currency_code: f.elements.currency_code.value, p_description: f.elements.description.value.trim() })];
                                         case 2:
                                             _a.sent();
                                             f.reset();
@@ -306,10 +313,10 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                                             _a.label = 1;
                                         case 1:
                                             _a.trys.push([1, 4, 5, 6]);
-                                            amount = Number(f.elements.net_revenue_naira.value);
+                                            amount = Number(f.elements.net_revenue.value);
                                             if (!Number.isFinite(amount) || amount < 0 || amount * 100 > Number.MAX_SAFE_INTEGER)
                                                 throw new Error('Enter a valid reconciled net advertising revenue amount.');
-                                            return [4 /*yield*/, rpc('frnxup_monetization_admin_create_revenue_period', { p_start: f.elements.period_start.value, p_end: f.elements.period_end.value, p_net_ad_revenue_kobo: Math.round(amount * 100), p_note: f.elements.note.value.trim() })];
+                                            return [4 /*yield*/, rpc('frnxup_monetization_admin_create_revenue_period', { p_start: f.elements.period_start.value, p_end: f.elements.period_end.value, p_net_ad_revenue_minor: Math.round(amount * 100), p_currency_code: f.elements.currency_code.value, p_note: f.elements.note.value.trim() })];
                                         case 2:
                                             _a.sent();
                                             f.reset();

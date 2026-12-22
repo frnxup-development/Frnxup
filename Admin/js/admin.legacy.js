@@ -113,7 +113,7 @@ var __values = (this && this.__values) || function(o) {
                         FX.adminRole = access.role;
                         if (view === 'admins' && access.role !== 'owner')
                             throw new Error('Only the platform owner can manage administrator roles.');
-                        if (['ads', 'monetization', 'members', 'settings', 'payments', 'market-boosts', 'audit', 'appeals', 'verification', 'edu-afrika', 'events', 'posts-interactions-flow', 'music-library'].includes(view) && !['owner', 'admin'].includes(access.role))
+                        if (['ads', 'monetization', 'members', 'settings', 'payments', 'market-boosts', 'audit', 'appeals', 'verification', 'edu-afrika', 'events', 'posts-interactions-flow', 'music-library', 'payment-hub'].includes(view) && !['owner', 'admin'].includes(access.role))
                             throw new Error('This administrator page is restricted to admins and the owner.');
                         return [2 /*return*/];
                 }
@@ -130,7 +130,7 @@ var __values = (this && this.__values) || function(o) {
             ['members.html', '♙ Members', 'PEOPLE & ACCESS'], ['admins.html', '♜ Administrators', 'PEOPLE & ACCESS'], ['staff-management.html', '＋ Add staff / manage roles', 'PEOPLE & ACCESS'],
             ['content.html', '▤ Posts', 'MODERATION'], ['comments.html', '▧ Comments', 'MODERATION'], ['posts-interactions-flow.html', '▣ Posts Interactions Flow', 'MODERATION'], ['music-library.html', '♫ Music Library', 'CONTENT & LICENSING'], ['reports.html', '⚑ Reports', 'MODERATION'], ['verification.html', '✓ Verification', 'MODERATION'], ['appeals.html', '↗ Appeals', 'MODERATION'],
             ['groups.html', '◉ Groups & chats', 'COMMUNITY'], ['rooms.html', '# Rooms', 'COMMUNITY'], ['pages.html', '▣ Frnxup Pages', 'COMMUNITY'],
-            ['ads.html', '📣 Frnxup Ads', 'MARKET & FINANCE'], ['monetization.html', '₦ Creator Monetization', 'MARKET & FINANCE'], ['market.html', '🛍 Market listings', 'MARKET & FINANCE'], ['market-reports.html', '⚑ Market reports', 'MARKET & FINANCE'], ['market-boosts.html', '🚀 Market boosts', 'MARKET & FINANCE'], ['payments.html', '₦ Payments', 'MARKET & FINANCE'],
+            ['ads.html', '📣 Frnxup Ads', 'MARKET & FINANCE'], ['monetization.html', '₦ Creator Monetization', 'MARKET & FINANCE'], ['market.html', '🛍 Market listings', 'MARKET & FINANCE'], ['market-reports.html', '⚑ Market reports', 'MARKET & FINANCE'], ['market-boosts.html', '🚀 Market boosts', 'MARKET & FINANCE'], ['payments.html', '₦ Payments', 'MARKET & FINANCE'], ['payment-hub.html', '💳 Payment Hub', 'MARKET & FINANCE'],
             ['activity.html', '▤ Site activity', 'OPERATIONS'], ['audit-logs.html', '▧ Admin audit logs', 'OPERATIONS'], ['events.html', '🎉 Celebrations & Events Manager', 'OPERATIONS'], ['settings.html', '⚙ Site settings', 'OPERATIONS'],
             ['../index.html', '↩ Return to website', 'WEBSITE']
         ];
@@ -154,7 +154,7 @@ var __values = (this && this.__values) || function(o) {
         }
         var role = FX.adminRole || 'guest';
         var ownerOnly = new Set(['admins.html', 'staff-management.html', 'settings.html']);
-        var adminOnly = new Set(['ads.html', 'members.html', 'verification.html', 'appeals.html', 'market-boosts.html', 'payments.html', 'audit-logs.html', 'edu-afrika.html', 'events.html', 'posts-interactions-flow.html', 'music-library.html', 'monetization.html']);
+        var adminOnly = new Set(['ads.html', 'members.html', 'verification.html', 'appeals.html', 'market-boosts.html', 'payments.html', 'audit-logs.html', 'edu-afrika.html', 'events.html', 'posts-interactions-flow.html', 'music-library.html', 'monetization.html', 'payment-hub.html']);
         var moderatorHidden = new Set(['members.html', 'admins.html', 'verification.html', 'appeals.html', 'audit-logs.html', 'market-boosts.html', 'payments.html', 'settings.html', 'events.html', 'posts-interactions-flow.html', 'music-library.html']);
         nav.replaceChildren();
         var groupName = '';
