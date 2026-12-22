@@ -960,6 +960,8 @@
   }
 
   function bindActions() {
+    const monetizationLink = $('#page-monetization-link');
+    if (monetizationLink && page && page.id) monetizationLink.href = '/Pages/monetization.html?id=' + encodeURIComponent(page.id);
     $('#page-support-button').addEventListener('click', toggleSupport);
     $('#page-share-button').addEventListener('click', sharePage);
     $('#page-create-post-button').addEventListener('click', openPostModal);
