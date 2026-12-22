@@ -94,7 +94,7 @@ var _this = this;
         var headerCss = document.createElement('link');
         headerCss.id = 'fx-second-header-layout-css';
         headerCss.rel = 'stylesheet';
-        headerCss.href = new URL('Css/second-header-layout.css?v=20261216-notification-bell-shake-v1', appRootUrl).href;
+        headerCss.href = new URL('Css/second-header-layout.css?v=20261222-second-header-3d-icons-v1', appRootUrl).href;
         document.head.appendChild(headerCss);
     }
     var loadSharedScript = function (marker, file) {
@@ -226,7 +226,7 @@ var _this = this;
             headerLinks.map(function (item) {
                 var label = item[0], url = item[1], key = item[2];
                 var badge = key === 'friends' ? '<span class="fx-nav-badge" id="fx-nav-friends-badge" hidden></span>' : key === 'messages' ? '<span class="fx-nav-badge" id="fx-nav-messages-badge" hidden></span>' : key === 'notifications' ? '<span class="fx-nav-badge" id="fx-nav-notifications-badge" hidden></span>' : '';
-                return '<a class="action-link ' + (activeFor(key) ? 'selected' : '') + '" href="' + appHref(url) + '" title="' + label + '" aria-label="' + label + '" ' + (activeFor(key) ? 'aria-current="page"' : '') + '>' + icon(key) + badge + '</a>';
+                return '<a class="action-link action-link--' + key + ' ' + (activeFor(key) ? 'selected' : '') + '" href="' + appHref(url) + '" title="' + label + '" aria-label="' + label + '" ' + (activeFor(key) ? 'aria-current="page"' : '') + '>' + icon(key) + badge + '</a>';
             }).join(''),
             '</nav></header>'
         ].join('');

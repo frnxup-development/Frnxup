@@ -20,7 +20,7 @@
     const headerCss = document.createElement('link');
     headerCss.id = 'fx-second-header-layout-css';
     headerCss.rel = 'stylesheet';
-    headerCss.href = new URL('Css/second-header-layout.css?v=20261216-notification-bell-shake-v1', appRootUrl).href;
+    headerCss.href = new URL('Css/second-header-layout.css?v=20261222-second-header-3d-icons-v1', appRootUrl).href;
     document.head.appendChild(headerCss);
   }
   const loadSharedScript = (marker,file) => {
@@ -124,7 +124,7 @@
       </header>
       <header class="action-header">
         <nav class="action-nav" aria-label="Main shortcuts">
-          ${headerLinks.map(([label, url, key]) => `<a class="action-link ${activeFor(key) ? 'selected' : ''}" href="${appHref(url)}" title="${label}" aria-label="${label}" ${activeFor(key) ? 'aria-current="page"' : ''}>${icon(key)}${key==='friends'?'<span class="fx-nav-badge" id="fx-nav-friends-badge" hidden></span>':key==='messages'?'<span class="fx-nav-badge" id="fx-nav-messages-badge" hidden></span>':key==='notifications'?'<span class="fx-nav-badge" id="fx-nav-notifications-badge" hidden></span>':''}</a>`).join('')}
+          ${headerLinks.map(([label, url, key]) => `<a class="action-link action-link--${key} ${activeFor(key) ? 'selected' : ''}" href="${appHref(url)}" title="${label}" aria-label="${label}" ${activeFor(key) ? 'aria-current="page"' : ''}>${icon(key)}${key==='friends'?'<span class="fx-nav-badge" id="fx-nav-friends-badge" hidden></span>':key==='messages'?'<span class="fx-nav-badge" id="fx-nav-messages-badge" hidden></span>':key==='notifications'?'<span class="fx-nav-badge" id="fx-nav-notifications-badge" hidden></span>':''}</a>`).join('')}
         </nav>
       </header>`;
   }
