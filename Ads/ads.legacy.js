@@ -51,7 +51,10 @@ var __values = (this && this.__values) || function(o) {
         if (root === void 0) { root = document; }
         return root.querySelector(s);
     };
-    var money = function (k) { return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(Number(k || 0) / 100); };
+    var money = function (minor, currency) {
+        if (currency === void 0) { currency = 'NGN'; }
+        return new Intl.NumberFormat(currency === 'USD' ? 'en-US' : 'en-NG', { style: 'currency', currency: currency === 'USD' ? 'USD' : 'NGN', maximumFractionDigits: 2 }).format(Number(minor || 0) / 100);
+    };
     var toast = function (msg) { var el = $('#ads-toast'); if (!el)
         return; el.textContent = msg; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(function () { return el.classList.remove('show'); }, 4000); };
     var statusLabel = function (s) { return ({ draft: 'Draft', pending_payment: 'Awaiting payment', pending_review: 'Under review', approved: 'Approved', active: 'Active', paused: 'Paused', completed: 'Completed', rejected: 'Rejected', cancelled: 'Cancelled' }[s] || s || 'Unknown'); };
@@ -105,7 +108,7 @@ var __values = (this && this.__values) || function(o) {
             var _a, data, error, input;
             return __generator(this, function (_b) {
                 switch (_b.label) {
-                    case 0: return [4 /*yield*/, FX.client.from('ad_platform_settings').select('payment_instructions,minimum_campaign_kobo,ads_enabled').eq('id', true).maybeSingle()];
+                    case 0: return [4 /*yield*/, FX.client.from('ad_platform_settings').select('payment_instructions,minimum_campaign_kobo,minimum_campaign_usd_cents,ads_enabled').eq('id', true).maybeSingle()];
                     case 1:
                         _a = _b.sent(), data = _a.data, error = _a.error;
                         if (error) {
@@ -116,6 +119,8 @@ var __values = (this && this.__values) || function(o) {
                         input = $('#campaign-form [name=total_budget]');
                         if (input && (data === null || data === void 0 ? void 0 : data.minimum_campaign_kobo))
                             input.min = Math.ceil(data.minimum_campaign_kobo / 100);
+                        if (input)
+                            input.dataset.minimumUsd = String((data === null || data === void 0 ? void 0 : data.minimum_campaign_usd_cents) || 1000);
                         if ((data === null || data === void 0 ? void 0 : data.ads_enabled) === false)
                             showAlert('Frnxup advertising is temporarily paused by the platform administrator. Your existing records remain available.', 'error');
                         return [2 /*return*/];
@@ -164,15 +169,16 @@ var __values = (this && this.__values) || function(o) {
     function loadSummary() {
         return __awaiter(this, void 0, void 0, function () {
             var _a, data, error, v;
-            return __generator(this, function (_b) {
-                switch (_b.label) {
+            var _b, _c;
+            return __generator(this, function (_d) {
+                switch (_d.label) {
                     case 0: return [4 /*yield*/, FX.client.rpc('frnxup_ads_business_summary')];
                     case 1:
-                        _a = _b.sent(), data = _a.data, error = _a.error;
+                        _a = _d.sent(), data = _a.data, error = _a.error;
                         if (error)
                             throw error;
                         v = data || {};
-                        $('#ads-stats').innerHTML = "<article><small>Campaigns</small><b>".concat(Number(v.campaign_count || 0).toLocaleString(), "</b></article><article><small>Paid impressions</small><b>").concat(Number(v.impressions || 0).toLocaleString(), "</b></article><article><small>Paid clicks</small><b>").concat(Number(v.clicks || 0).toLocaleString(), "</b></article><article><small>Recorded ad spend</small><b>").concat(money(v.spend_kobo || 0), "</b></article><article><small>Ad likes</small><b>").concat(Number(v.likes || 0).toLocaleString(), "</b></article><article><small>Ad comments</small><b>").concat(Number(v.comments || 0).toLocaleString(), "</b></article><article><small>Ad saves</small><b>").concat(Number(v.saves || 0).toLocaleString(), "</b></article><article><small>Ad shares</small><b>").concat(Number(v.shares || 0).toLocaleString(), "</b></article>");
+                        $('#ads-stats').innerHTML = "<article><small>Campaigns</small><b>".concat(Number(v.campaign_count || 0).toLocaleString(), "</b></article><article><small>Paid impressions</small><b>").concat(Number(v.impressions || 0).toLocaleString(), "</b></article><article><small>Paid clicks</small><b>").concat(Number(v.clicks || 0).toLocaleString(), "</b></article><article><small>Recorded ad spend \u00B7 NGN</small><b>").concat(money((_c = (_b = v.spend_ngn_minor) !== null && _b !== void 0 ? _b : v.spend_kobo) !== null && _c !== void 0 ? _c : 0, 'NGN'), "</b></article><article><small>Recorded ad spend \u00B7 USD</small><b>").concat(money(v.spend_usd_cents || 0, 'USD'), "</b></article><article><small>Ad likes</small><b>").concat(Number(v.likes || 0).toLocaleString(), "</b></article><article><small>Ad comments</small><b>").concat(Number(v.comments || 0).toLocaleString(), "</b></article><article><small>Ad saves</small><b>").concat(Number(v.saves || 0).toLocaleString(), "</b></article><article><small>Ad shares</small><b>").concat(Number(v.shares || 0).toLocaleString(), "</b></article>");
                         return [2 /*return*/];
                 }
             });
@@ -185,7 +191,7 @@ var __values = (this && this.__values) || function(o) {
                 switch (_b.label) {
                     case 0:
                         host = $('#campaign-list');
-                        return [4 /*yield*/, FX.client.from('ad_campaigns').select('id,campaign_name,total_budget_kobo,status,objective,ad_format,created_at,admin_notes,source_post_id,ad_creatives(review_status,review_notes)').order('created_at', { ascending: false })];
+                        return [4 /*yield*/, FX.client.from('ad_campaigns').select('id,campaign_name,total_budget_kobo,currency_code,status,objective,ad_format,created_at,admin_notes,source_post_id,ad_creatives(review_status,review_notes)').order('created_at', { ascending: false })];
                     case 1:
                         _a = _b.sent(), data = _a.data, error = _a.error;
                         if (error)
@@ -195,7 +201,7 @@ var __values = (this && this.__values) || function(o) {
                             host.innerHTML = '<p class="fx-ads-muted">You have not created any campaigns yet.</p>';
                             return [2 /*return*/];
                         }
-                        host.innerHTML = campaigns.map(function (c) { return "<article class=\"fx-ads-campaign\"><div><h3>".concat(FX.esc(c.campaign_name), "</h3><p>").concat(FX.esc(c.objective), " \u00B7 ").concat(FX.esc(String(c.ad_format || '').replaceAll('_', ' ')), " \u00B7 ").concat(new Date(c.created_at).toLocaleDateString(), "</p>").concat(c.source_post_id ? '<span class="fx-ads-source-tag">Promoted Page post</span>' : '').concat(c.admin_notes ? "<small class=\"fx-ads-campaign-note\">Frnxup review: ".concat(FX.esc(c.admin_notes), "</small>") : '').concat((c.ad_creatives || []).filter(function (x) { return x.review_notes; }).map(function (x) { return "<small class=\"fx-ads-campaign-note\">Creative review: ".concat(FX.esc(x.review_notes), "</small>"); }).join(''), "</div><div class=\"fx-ads-campaign-side\"><b>").concat(money(c.total_budget_kobo), "</b><span class=\"fx-ads-pill ").concat(FX.esc(c.status), "\">").concat(FX.esc(statusLabel(c.status)), "</span>").concat(c.status === 'draft' || c.status === 'rejected' ? "<button class=\"button subtle\" data-submit-campaign=\"".concat(c.id, "\">Submit campaign</button>") : '').concat(c.status === 'pending_payment' ? "<button class=\"button subtle\" data-pay-campaign=\"".concat(c.id, "\">Submit payment details</button>") : '').concat(['active', 'approved', 'pending_review'].includes(c.status) ? "<button class=\"button subtle\" data-pause-campaign=\"".concat(c.id, "\">Pause campaign</button>") : '', "</div></article>"); }).join('');
+                        host.innerHTML = campaigns.map(function (c) { return "<article class=\"fx-ads-campaign\"><div><h3>".concat(FX.esc(c.campaign_name), "</h3><p>").concat(FX.esc(c.objective), " \u00B7 ").concat(FX.esc(String(c.ad_format || '').replaceAll('_', ' ')), " \u00B7 ").concat(new Date(c.created_at).toLocaleDateString(), "</p>").concat(c.source_post_id ? '<span class="fx-ads-source-tag">Promoted Page post</span>' : '').concat(c.admin_notes ? "<small class=\"fx-ads-campaign-note\">Frnxup review: ".concat(FX.esc(c.admin_notes), "</small>") : '').concat((c.ad_creatives || []).filter(function (x) { return x.review_notes; }).map(function (x) { return "<small class=\"fx-ads-campaign-note\">Creative review: ".concat(FX.esc(x.review_notes), "</small>"); }).join(''), "</div><div class=\"fx-ads-campaign-side\"><b>").concat(money(c.total_budget_kobo, c.currency_code || 'NGN'), "</b><span class=\"fx-ads-pill ").concat(FX.esc(c.status), "\">").concat(FX.esc(statusLabel(c.status)), "</span>").concat(c.status === 'draft' || c.status === 'rejected' ? "<button class=\"button subtle\" data-submit-campaign=\"".concat(c.id, "\">Submit campaign</button>") : '').concat(c.status === 'pending_payment' ? "<button class=\"button subtle\" data-pay-campaign=\"".concat(c.id, "\">Submit payment details</button>") : '').concat(['active', 'approved', 'pending_review'].includes(c.status) ? "<button class=\"button subtle\" data-pause-campaign=\"".concat(c.id, "\">Pause campaign</button>") : '', "</div></article>"); }).join('');
                         return [2 /*return*/];
                 }
             });
@@ -457,10 +463,10 @@ var __values = (this && this.__values) || function(o) {
     }
     function createCampaign(event) {
         return __awaiter(this, void 0, void 0, function () {
-            var form, f, amount, start, end, url, file, mediaPath, mediaType, uploadedPath, button, type, format, _a, c, error, creativeError, next, e_4, _1;
-            var _b;
-            return __generator(this, function (_c) {
-                switch (_c.label) {
+            var form, f, currency, amount, minNgn, minUsd, minimum, start, end, url, file, mediaPath, mediaType, uploadedPath, button, type, format, _a, c, error, creativeError, next, e_4, _1;
+            var _b, _c;
+            return __generator(this, function (_d) {
+                switch (_d.label) {
                     case 0:
                         event.preventDefault();
                         if (!business) {
@@ -472,9 +478,12 @@ var __values = (this && this.__values) || function(o) {
                             return [2 /*return*/];
                         }
                         form = event.currentTarget, f = new FormData(form);
+                        currency = String(f.get('currency_code') || 'NGN').toUpperCase();
                         amount = Math.round(Number(f.get('total_budget')) * 100);
-                        if (!Number.isFinite(amount) || amount < 100000) {
-                            toast('Minimum campaign budget is ₦1,000.');
+                        minNgn = 100000, minUsd = Number(((_b = $('#campaign-form [name=total_budget]')) === null || _b === void 0 ? void 0 : _b.dataset.minimumUsd) || 1000);
+                        minimum = currency === 'USD' ? minUsd : minNgn;
+                        if (!['NGN', 'USD'].includes(currency) || !Number.isFinite(amount) || amount < minimum) {
+                            toast(currency === 'USD' ? 'Minimum campaign budget is $' + (minUsd / 100).toFixed(2) + '.' : 'Minimum campaign budget is ₦1,000.');
                             return [2 /*return*/];
                         }
                         start = f.get('starts_at') ? new Date(f.get('starts_at') + 'T00:00:00').toISOString() : null;
@@ -494,9 +503,9 @@ var __values = (this && this.__values) || function(o) {
                         uploadedPath = null;
                         button = $('#campaign-create');
                         button.disabled = true;
-                        _c.label = 1;
+                        _d.label = 1;
                     case 1:
-                        _c.trys.push([1, 9, 14, 15]);
+                        _d.trys.push([1, 9, 14, 15]);
                         if (!(file && file.size)) return [3 /*break*/, 3];
                         type = String(file.type || '').toLowerCase();
                         if (allowedImageTypes.includes(type)) {
@@ -514,9 +523,9 @@ var __values = (this && this.__values) || function(o) {
                         $('#creative-upload-progress').hidden = false;
                         return [4 /*yield*/, FX.upload(file, 'ads')];
                     case 2:
-                        uploadedPath = _c.sent();
+                        uploadedPath = _d.sent();
                         mediaPath = uploadedPath;
-                        _c.label = 3;
+                        _d.label = 3;
                     case 3:
                         format = String(f.get('ad_format'));
                         if (mediaPath)
@@ -531,11 +540,11 @@ var __values = (this && this.__values) || function(o) {
                                 business_id: business.id, owner_user_id: FX.user.id, campaign_name: String(f.get('campaign_name')).trim(),
                                 objective: String(f.get('objective')), ad_format: format, destination_url: url,
                                 target_country: String(f.get('target_country') || 'Nigeria').trim(), target_state: String(f.get('target_state') || '').trim() || null,
-                                target_category: String(f.get('target_category') || '').trim() || null, total_budget_kobo: amount,
-                                starts_at: start, ends_at: end, status: 'draft', source_post_id: ((_b = promotedPost === null || promotedPost === void 0 ? void 0 : promotedPost.post) === null || _b === void 0 ? void 0 : _b.id) || null
+                                target_category: String(f.get('target_category') || '').trim() || null, total_budget_kobo: amount, currency_code: currency,
+                                starts_at: start, ends_at: end, status: 'draft', source_post_id: ((_c = promotedPost === null || promotedPost === void 0 ? void 0 : promotedPost.post) === null || _c === void 0 ? void 0 : _c.id) || null
                             }).select().single()];
                     case 4:
-                        _a = _c.sent(), c = _a.data, error = _a.error;
+                        _a = _d.sent(), c = _a.data, error = _a.error;
                         if (error)
                             throw error;
                         return [4 /*yield*/, FX.client.from('ad_creatives').insert({
@@ -544,15 +553,15 @@ var __values = (this && this.__values) || function(o) {
                                 destination_url: url
                             })];
                     case 5:
-                        creativeError = (_c.sent()).error;
+                        creativeError = (_d.sent()).error;
                         if (!creativeError) return [3 /*break*/, 7];
                         return [4 /*yield*/, FX.client.from('ad_campaigns').delete().eq('id', c.id)];
                     case 6:
-                        _c.sent();
+                        _d.sent();
                         throw creativeError;
                     case 7: return [4 /*yield*/, loadCampaigns()];
                     case 8:
-                        _c.sent();
+                        _d.sent();
                         if (promotedPost) {
                             promotedPost = null;
                             $('#promote-post-banner').hidden = true;
@@ -568,17 +577,17 @@ var __values = (this && this.__values) || function(o) {
                         toast('Campaign draft saved. Submit it when ready.');
                         return [3 /*break*/, 15];
                     case 9:
-                        e_4 = _c.sent();
+                        e_4 = _d.sent();
                         if (!uploadedPath) return [3 /*break*/, 13];
-                        _c.label = 10;
+                        _d.label = 10;
                     case 10:
-                        _c.trys.push([10, 12, , 13]);
+                        _d.trys.push([10, 12, , 13]);
                         return [4 /*yield*/, FX.client.storage.from('frnxup-media').remove([uploadedPath])];
                     case 11:
-                        _c.sent();
+                        _d.sent();
                         return [3 /*break*/, 13];
                     case 12:
-                        _1 = _c.sent();
+                        _1 = _d.sent();
                         return [3 /*break*/, 13];
                     case 13:
                         toast(e_4.message || 'Campaign could not be created.');
@@ -592,6 +601,36 @@ var __values = (this && this.__values) || function(o) {
             });
         });
     }
+    function loadPaymentMethods(currency) {
+        return __awaiter(this, void 0, void 0, function () {
+            var select, _a, data, error, methods;
+            return __generator(this, function (_b) {
+                switch (_b.label) {
+                    case 0:
+                        select = $('#payment-method');
+                        select.innerHTML = '<option value="">Loading available methods…</option>';
+                        return [4 /*yield*/, FX.client.functions.invoke('frnxup-payment-methods', { method: 'GET' })];
+                    case 1:
+                        _a = _b.sent(), data = _a.data, error = _a.error;
+                        if (error)
+                            throw error;
+                        if (data === null || data === void 0 ? void 0 : data.error)
+                            throw new Error(data.error);
+                        methods = ((data === null || data === void 0 ? void 0 : data.methods) || []).filter(function (m) { return (m.currencies || []).includes(currency); });
+                        if (!methods.length) {
+                            select.innerHTML = '<option value="">No payment method is currently available for ' + FX.esc(currency) + '</option>';
+                            $('#payment-continue').disabled = true;
+                            $('#payment-method-description').textContent = 'Frnxup has not enabled a configured provider for this currency yet. Contact support; do not transfer funds to unofficial accounts.';
+                            return [2 /*return*/];
+                        }
+                        select.innerHTML = '<option value="">Choose a payment method</option>' + methods.map(function (m) { return '<option value="' + FX.esc(m.id) + '" data-description="' + FX.esc(m.description || '') + '">' + FX.esc(m.label) + '</option>'; }).join('');
+                        $('#payment-continue').disabled = false;
+                        $('#payment-method-description').textContent = 'Choose a secure provider checkout. Available methods are limited to the selected currency.';
+                        return [2 /*return*/];
+                }
+            });
+        });
+    }
     function openPayment(id) {
         var c = campaigns.find(function (x) { return x.id === id; });
         if (!c)
@@ -599,9 +638,11 @@ var __values = (this && this.__values) || function(o) {
         var form = $('#payment-form');
         form.reset();
         form.elements.campaign_id.value = id;
-        form.elements.amount.value = (Number(c.total_budget_kobo) / 100).toFixed(0);
-        $('#payment-campaign-label').textContent = "".concat(c.campaign_name, " \u00B7 ").concat(money(c.total_budget_kobo));
+        var currency = c.currency_code || 'NGN';
+        $('#payment-campaign-label').textContent = "".concat(c.campaign_name, " \u00B7 ").concat(money(c.total_budget_kobo, currency));
+        $('#payment-continue').disabled = true;
         $('#ads-modal').hidden = false;
+        loadPaymentMethods(currency).catch(function (e) { $('#payment-method').innerHTML = '<option value="">Methods unavailable</option>'; $('#payment-method-description').textContent = e.message || 'Payment methods could not be loaded.'; toast(e.message || 'Payment methods could not be loaded.'); });
     }
     function submitCampaign(id) {
         return __awaiter(this, void 0, void 0, function () {
@@ -659,82 +700,54 @@ var __values = (this && this.__values) || function(o) {
             });
         });
     }
-    function paystackCheckout() {
+    function startSecureCheckout(event) {
         return __awaiter(this, void 0, void 0, function () {
-            var form, campaignId, button, _a, data, error, checkoutUrl, e_7;
+            var form, campaignId, selected, button, campaign, parts, _a, data, error, checkoutUrl, e_7;
             return __generator(this, function (_b) {
                 switch (_b.label) {
                     case 0:
-                        form = $('#payment-form'), campaignId = form.elements.campaign_id.value, button = $('#paystack-checkout');
-                        if (!campaignId)
+                        event.preventDefault();
+                        form = event.currentTarget, campaignId = form.elements.campaign_id.value, selected = String(form.elements.payment_method.value || ''), button = $('#payment-continue');
+                        campaign = campaigns.find(function (x) { return x.id === campaignId; });
+                        if (!campaign || !selected) {
+                            toast('Choose an available payment method.');
                             return [2 /*return*/];
+                        }
+                        parts = selected.split(':');
+                        if (parts.length !== 2) {
+                            toast('The selected payment method is invalid.');
+                            return [2 /*return*/];
+                        }
                         button.disabled = true;
-                        button.textContent = 'Connecting to Paystack…';
+                        button.textContent = 'Connecting securely…';
                         _b.label = 1;
                     case 1:
                         _b.trys.push([1, 3, , 4]);
-                        return [4 /*yield*/, FX.client.functions.invoke('frnxup-ads-paystack-initialize', { body: { campaign_id: campaignId } })];
+                        return [4 /*yield*/, FX.client.functions.invoke('frnxup-payment-checkout', { body: { campaign_id: campaignId, provider: parts[0], method: parts[1] } })];
                     case 2:
                         _a = _b.sent(), data = _a.data, error = _a.error;
                         if (error)
                             throw error;
-                        checkoutUrl = safeUrl(data === null || data === void 0 ? void 0 : data.authorization_url);
+                        if (data === null || data === void 0 ? void 0 : data.error)
+                            throw new Error(data.error);
+                        checkoutUrl = safeUrl(data === null || data === void 0 ? void 0 : data.checkout_url);
                         if (!checkoutUrl)
-                            throw new Error((data === null || data === void 0 ? void 0 : data.error) || 'Paystack checkout could not be started.');
+                            throw new Error('The provider did not return a valid secure checkout URL.');
                         location.href = checkoutUrl;
                         return [3 /*break*/, 4];
                     case 3:
                         e_7 = _b.sent();
-                        toast(e_7.message || 'Paystack checkout is not available. You can submit a bank-transfer reference instead.');
+                        toast(e_7.message || 'Secure payment could not be started.');
                         button.disabled = false;
-                        button.textContent = 'Pay securely with Paystack';
+                        button.textContent = 'Continue to secure payment';
                         return [3 /*break*/, 4];
                     case 4: return [2 /*return*/];
                 }
             });
         });
     }
-    function submitPayment(event) {
-        return __awaiter(this, void 0, void 0, function () {
-            var form, f, id, campaign, amount, error, e_8;
-            return __generator(this, function (_a) {
-                switch (_a.label) {
-                    case 0:
-                        event.preventDefault();
-                        form = event.currentTarget, f = new FormData(form), id = String(f.get('campaign_id'));
-                        campaign = campaigns.find(function (x) { return x.id === id; });
-                        if (!campaign)
-                            return [2 /*return*/];
-                        amount = Math.round(Number(f.get('amount')) * 100);
-                        if (amount < Number(campaign.total_budget_kobo)) {
-                            toast('Payment claim must cover the full campaign budget.');
-                            return [2 /*return*/];
-                        }
-                        _a.label = 1;
-                    case 1:
-                        _a.trys.push([1, 4, , 5]);
-                        return [4 /*yield*/, FX.client.from('ad_campaign_payments').insert({ campaign_id: id, business_id: business.id, payer_user_id: FX.user.id, amount_kobo: amount, payment_method: 'bank_transfer', payment_reference: String(f.get('reference') || '').trim() || null, payer_note: String(f.get('note') || '').trim() || null, status: 'submitted' })];
-                    case 2:
-                        error = (_a.sent()).error;
-                        if (error)
-                            throw error;
-                        $('#ads-modal').hidden = true;
-                        return [4 /*yield*/, loadCampaigns()];
-                    case 3:
-                        _a.sent();
-                        toast('Payment details submitted for manual verification.');
-                        return [3 /*break*/, 5];
-                    case 4:
-                        e_8 = _a.sent();
-                        toast(e_8.message || 'Payment details could not be submitted.');
-                        return [3 /*break*/, 5];
-                    case 5: return [2 /*return*/];
-                }
-            });
-        });
-    }
     document.addEventListener('DOMContentLoaded', function () { return __awaiter(void 0, void 0, void 0, function () {
-        var e_9;
+        var e_8;
         return __generator(this, function (_a) {
             switch (_a.label) {
                 case 0:
@@ -758,7 +771,7 @@ var __values = (this && this.__values) || function(o) {
                 case 4:
                     _a.sent();
                     if (new URLSearchParams(location.search).get('payment') === 'return')
-                        showAlert('You returned from checkout. Payment confirmation is processed securely by the Paystack webhook; refresh to see the updated campaign status.', 'info');
+                        showAlert('You returned from the payment provider. Frnxup is verifying the transaction directly with the provider; refresh your campaigns in a moment to see the confirmed status.', 'info');
                     return [4 /*yield*/, Promise.all([loadSummary(), loadCampaigns()])];
                 case 5:
                     _a.sent();
@@ -767,8 +780,9 @@ var __values = (this && this.__values) || function(o) {
                     $('#campaign-form').addEventListener('submit', createCampaign);
                     $('#creative-file').addEventListener('change', previewCreativeFile);
                     ['headline', 'body', 'call_to_action', 'media_type'].forEach(function (name) { return $('#campaign-form').elements[name].addEventListener('input', renderCreativePreview); });
-                    $('#payment-form').addEventListener('submit', submitPayment);
-                    $('#paystack-checkout').addEventListener('click', paystackCheckout);
+                    $('#payment-form').addEventListener('submit', startSecureCheckout);
+                    $('#payment-method').addEventListener('change', function (e) { var _a; var o = e.target.options[e.target.selectedIndex]; $('#payment-method-description').textContent = ((_a = o === null || o === void 0 ? void 0 : o.dataset) === null || _a === void 0 ? void 0 : _a.description) || 'Payment method details will be provided by the selected payment provider.'; });
+                    $('#campaign-currency').addEventListener('change', function (e) { var c = e.target.value; var input = $('#campaign-form [name=total_budget]'); $('#campaign-budget-label').textContent = 'Total campaign budget (' + c + ')'; input.min = c === 'USD' ? Number(input.dataset.minimumUsd || 1000) / 100 : 1000; input.placeholder = c === 'USD' ? 'e.g. 50.00' : 'e.g. 50000'; input.step = c === 'USD' ? '0.01' : '100'; });
                     $('#ads-refresh').addEventListener('click', function () { return __awaiter(void 0, void 0, void 0, function () { return __generator(this, function (_a) {
                         switch (_a.label) {
                             case 0: return [4 /*yield*/, loadBusiness()];
@@ -796,8 +810,8 @@ var __values = (this && this.__values) || function(o) {
                         $('#ads-modal').hidden = true; });
                     return [3 /*break*/, 7];
                 case 6:
-                    e_9 = _a.sent();
-                    showAlert(e_9.message || 'Advertising workspace could not load.', 'error');
+                    e_8 = _a.sent();
+                    showAlert(e_8.message || 'Advertising workspace could not load.', 'error');
                     return [3 /*break*/, 7];
                 case 7: return [2 /*return*/];
             }

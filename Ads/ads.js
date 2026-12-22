@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const $ = (s, root = document) => root.querySelector(s);
-  const money = k => new Intl.NumberFormat('en-NG', {style:'currency', currency:'NGN', maximumFractionDigits:0}).format(Number(k || 0) / 100);
+  const money = (minor,currency='NGN') => new Intl.NumberFormat(currency==='USD'?'en-US':'en-NG', {style:'currency', currency:currency==='USD'?'USD':'NGN', maximumFractionDigits:2}).format(Number(minor || 0) / 100);
   const toast = msg => { const el = $('#ads-toast'); if (!el) return; el.textContent = msg; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 4000); };
   const statusLabel = s => ({draft:'Draft',pending_payment:'Awaiting payment',pending_review:'Under review',approved:'Approved',active:'Active',paused:'Paused',completed:'Completed',rejected:'Rejected',cancelled:'Cancelled'}[s] || s || 'Unknown');
   const safeUrl = value => { if (!value) return null; try { const u = new URL(value); return u.protocol === 'https:' ? u.href : null; } catch (_) { return null; } };
@@ -20,11 +20,12 @@
     $('#business-save').textContent = 'Update business profile';
   }
   async function loadSettings() {
-    const {data,error} = await FX.client.from('ad_platform_settings').select('payment_instructions,minimum_campaign_kobo,ads_enabled').eq('id',true).maybeSingle();
+    const {data,error} = await FX.client.from('ad_platform_settings').select('payment_instructions,minimum_campaign_kobo,minimum_campaign_usd_cents,ads_enabled').eq('id',true).maybeSingle();
     if (error) { $('#payment-instructions').textContent = 'Payment instructions are currently unavailable.'; return; }
     $('#payment-instructions').textContent = data?.payment_instructions || 'Contact Frnxup support for current advertising payment instructions.';
     const input = $('#campaign-form [name=total_budget]');
     if (input && data?.minimum_campaign_kobo) input.min = Math.ceil(data.minimum_campaign_kobo / 100);
+    if (input) input.dataset.minimumUsd = String(data?.minimum_campaign_usd_cents || 1000);
     if (data?.ads_enabled === false) showAlert('Frnxup advertising is temporarily paused by the platform administrator. Your existing records remain available.','error');
   }
   async function loadBusiness() {
@@ -57,15 +58,15 @@
     const {data,error} = await FX.client.rpc('frnxup_ads_business_summary');
     if (error) throw error;
     const v = data || {};
-    $('#ads-stats').innerHTML = `<article><small>Campaigns</small><b>${Number(v.campaign_count || 0).toLocaleString()}</b></article><article><small>Paid impressions</small><b>${Number(v.impressions || 0).toLocaleString()}</b></article><article><small>Paid clicks</small><b>${Number(v.clicks || 0).toLocaleString()}</b></article><article><small>Recorded ad spend</small><b>${money(v.spend_kobo || 0)}</b></article><article><small>Ad likes</small><b>${Number(v.likes || 0).toLocaleString()}</b></article><article><small>Ad comments</small><b>${Number(v.comments || 0).toLocaleString()}</b></article><article><small>Ad saves</small><b>${Number(v.saves || 0).toLocaleString()}</b></article><article><small>Ad shares</small><b>${Number(v.shares || 0).toLocaleString()}</b></article>`;
+    $('#ads-stats').innerHTML = `<article><small>Campaigns</small><b>${Number(v.campaign_count || 0).toLocaleString()}</b></article><article><small>Paid impressions</small><b>${Number(v.impressions || 0).toLocaleString()}</b></article><article><small>Paid clicks</small><b>${Number(v.clicks || 0).toLocaleString()}</b></article><article><small>Recorded ad spend · NGN</small><b>${money(v.spend_ngn_minor ?? v.spend_kobo ?? 0,'NGN')}</b></article><article><small>Recorded ad spend · USD</small><b>${money(v.spend_usd_cents || 0,'USD')}</b></article><article><small>Ad likes</small><b>${Number(v.likes || 0).toLocaleString()}</b></article><article><small>Ad comments</small><b>${Number(v.comments || 0).toLocaleString()}</b></article><article><small>Ad saves</small><b>${Number(v.saves || 0).toLocaleString()}</b></article><article><small>Ad shares</small><b>${Number(v.shares || 0).toLocaleString()}</b></article>`;
   }
   async function loadCampaigns() {
     const host = $('#campaign-list');
-    const {data,error} = await FX.client.from('ad_campaigns').select('id,campaign_name,total_budget_kobo,status,objective,ad_format,created_at,admin_notes,source_post_id,ad_creatives(review_status,review_notes)').order('created_at',{ascending:false});
+    const {data,error} = await FX.client.from('ad_campaigns').select('id,campaign_name,total_budget_kobo,currency_code,status,objective,ad_format,created_at,admin_notes,source_post_id,ad_creatives(review_status,review_notes)').order('created_at',{ascending:false});
     if (error) throw error;
     campaigns = data || [];
     if (!campaigns.length) { host.innerHTML = '<p class="fx-ads-muted">You have not created any campaigns yet.</p>'; return; }
-    host.innerHTML = campaigns.map(c => `<article class="fx-ads-campaign"><div><h3>${FX.esc(c.campaign_name)}</h3><p>${FX.esc(c.objective)} · ${FX.esc(String(c.ad_format || '').replaceAll('_',' '))} · ${new Date(c.created_at).toLocaleDateString()}</p>${c.source_post_id ? '<span class="fx-ads-source-tag">Promoted Page post</span>' : ''}${c.admin_notes ? `<small class="fx-ads-campaign-note">Frnxup review: ${FX.esc(c.admin_notes)}</small>` : ''}${(c.ad_creatives||[]).filter(x=>x.review_notes).map(x=>`<small class="fx-ads-campaign-note">Creative review: ${FX.esc(x.review_notes)}</small>`).join('')}</div><div class="fx-ads-campaign-side"><b>${money(c.total_budget_kobo)}</b><span class="fx-ads-pill ${FX.esc(c.status)}">${FX.esc(statusLabel(c.status))}</span>${c.status === 'draft' || c.status === 'rejected' ? `<button class="button subtle" data-submit-campaign="${c.id}">Submit campaign</button>` : ''}${c.status === 'pending_payment' ? `<button class="button subtle" data-pay-campaign="${c.id}">Submit payment details</button>` : ''}${['active','approved','pending_review'].includes(c.status) ? `<button class="button subtle" data-pause-campaign="${c.id}">Pause campaign</button>` : ''}</div></article>`).join('');
+    host.innerHTML = campaigns.map(c => `<article class="fx-ads-campaign"><div><h3>${FX.esc(c.campaign_name)}</h3><p>${FX.esc(c.objective)} · ${FX.esc(String(c.ad_format || '').replaceAll('_',' '))} · ${new Date(c.created_at).toLocaleDateString()}</p>${c.source_post_id ? '<span class="fx-ads-source-tag">Promoted Page post</span>' : ''}${c.admin_notes ? `<small class="fx-ads-campaign-note">Frnxup review: ${FX.esc(c.admin_notes)}</small>` : ''}${(c.ad_creatives||[]).filter(x=>x.review_notes).map(x=>`<small class="fx-ads-campaign-note">Creative review: ${FX.esc(x.review_notes)}</small>`).join('')}</div><div class="fx-ads-campaign-side"><b>${money(c.total_budget_kobo,c.currency_code || 'NGN')}</b><span class="fx-ads-pill ${FX.esc(c.status)}">${FX.esc(statusLabel(c.status))}</span>${c.status === 'draft' || c.status === 'rejected' ? `<button class="button subtle" data-submit-campaign="${c.id}">Submit campaign</button>` : ''}${c.status === 'pending_payment' ? `<button class="button subtle" data-pay-campaign="${c.id}">Submit payment details</button>` : ''}${['active','approved','pending_review'].includes(c.status) ? `<button class="button subtle" data-pause-campaign="${c.id}">Pause campaign</button>` : ''}</div></article>`).join('');
   }
   async function saveBusiness(event) {
     event.preventDefault();
@@ -195,8 +196,11 @@
     if (!business) { toast('Register a business first.'); return; }
     if (business.verification_status !== 'verified') { toast('Your business must be verified before campaign creation.'); return; }
     const form = event.currentTarget, f = new FormData(form);
+    const currency = String(f.get('currency_code') || 'NGN').toUpperCase();
     const amount = Math.round(Number(f.get('total_budget')) * 100);
-    if (!Number.isFinite(amount) || amount < 100000) { toast('Minimum campaign budget is ₦1,000.'); return; }
+    const minNgn = 100000, minUsd = Number($('#campaign-form [name=total_budget]')?.dataset.minimumUsd || 1000);
+    const minimum = currency === 'USD' ? minUsd : minNgn;
+    if (!['NGN','USD'].includes(currency) || !Number.isFinite(amount) || amount < minimum) { toast(currency === 'USD' ? 'Minimum campaign budget is $' + (minUsd / 100).toFixed(2) + '.' : 'Minimum campaign budget is ₦1,000.'); return; }
     const start = f.get('starts_at') ? new Date(f.get('starts_at') + 'T00:00:00').toISOString() : null;
     const end = f.get('ends_at') ? new Date(f.get('ends_at') + 'T23:59:59').toISOString() : null;
     if (start && end && new Date(end) <= new Date(start)) { toast('End date must be after start date.'); return; }
@@ -231,7 +235,7 @@
         business_id:business.id,owner_user_id:FX.user.id,campaign_name:String(f.get('campaign_name')).trim(),
         objective:String(f.get('objective')),ad_format:format,destination_url:url,
         target_country:String(f.get('target_country') || 'Nigeria').trim(),target_state:String(f.get('target_state') || '').trim() || null,
-        target_category:String(f.get('target_category') || '').trim() || null,total_budget_kobo:amount,
+        target_category:String(f.get('target_category') || '').trim() || null,total_budget_kobo:amount,currency_code:currency,
         starts_at:start,ends_at:end,status:'draft',source_post_id:promotedPost?.post?.id || null
       }).select().single();
       if (error) throw error;
@@ -261,13 +265,33 @@
       button.disabled = false;
     }
   }
+  async function loadPaymentMethods(currency) {
+    const select = $('#payment-method');
+    select.innerHTML = '<option value="">Loading available methods…</option>';
+    const {data,error} = await FX.client.functions.invoke('frnxup-payment-methods', { method: 'GET' });
+    if (error) throw error;
+    if (data?.error) throw new Error(data.error);
+    const methods = (data?.methods || []).filter(m => (m.currencies || []).includes(currency));
+    if (!methods.length) {
+      select.innerHTML = '<option value="">No payment method is currently available for ' + FX.esc(currency) + '</option>';
+      $('#payment-continue').disabled = true;
+      $('#payment-method-description').textContent = 'Frnxup has not enabled a configured provider for this currency yet. Contact support; do not transfer funds to unofficial accounts.';
+      return;
+    }
+    select.innerHTML = '<option value="">Choose a payment method</option>' + methods.map(m => '<option value="' + FX.esc(m.id) + '" data-description="' + FX.esc(m.description || '') + '">' + FX.esc(m.label) + '</option>').join('');
+    $('#payment-continue').disabled = false;
+    $('#payment-method-description').textContent = 'Choose a secure provider checkout. Available methods are limited to the selected currency.';
+  }
   function openPayment(id) {
     const c = campaigns.find(x => x.id === id); if (!c) return;
     const form = $('#payment-form'); form.reset(); form.elements.campaign_id.value = id;
-    form.elements.amount.value = (Number(c.total_budget_kobo) / 100).toFixed(0);
-    $('#payment-campaign-label').textContent = `${c.campaign_name} · ${money(c.total_budget_kobo)}`;
+    const currency = c.currency_code || 'NGN';
+    $('#payment-campaign-label').textContent = `${c.campaign_name} · ${money(c.total_budget_kobo,currency)}`;
+    $('#payment-continue').disabled = true;
     $('#ads-modal').hidden = false;
+    loadPaymentMethods(currency).catch(e => { $('#payment-method').innerHTML = '<option value="">Methods unavailable</option>'; $('#payment-method-description').textContent = e.message || 'Payment methods could not be loaded.'; toast(e.message || 'Payment methods could not be loaded.'); });
   }
+
   async function submitCampaign(id) {
     try { const {error} = await FX.client.rpc('frnxup_ads_submit_campaign',{p_campaign_id:id}); if (error) throw error; await loadCampaigns(); toast('Campaign submitted. Review the payment instructions and submit payment details.'); }
     catch (e) { toast(e.message || 'Campaign could not be submitted.'); }
@@ -277,29 +301,27 @@
     try { const {error} = await FX.client.rpc('frnxup_ads_advertiser_control',{p_campaign_id:id,p_action:'pause'}); if (error) throw error; await loadCampaigns(); toast('Campaign paused.'); }
     catch (e) { toast(e.message || 'Campaign could not be paused.'); }
   }
-  async function paystackCheckout() {
-    const form = $('#payment-form'), campaignId = form.elements.campaign_id.value, button = $('#paystack-checkout');
-    if (!campaignId) return; button.disabled = true; button.textContent = 'Connecting to Paystack…';
-    try {
-      const {data,error} = await FX.client.functions.invoke('frnxup-ads-paystack-initialize',{body:{campaign_id:campaignId}});
-      if (error) throw error;
-      const checkoutUrl = safeUrl(data?.authorization_url);
-      if (!checkoutUrl) throw new Error(data?.error || 'Paystack checkout could not be started.');
-      location.href = checkoutUrl;
-    } catch (e) { toast(e.message || 'Paystack checkout is not available. You can submit a bank-transfer reference instead.'); button.disabled = false; button.textContent = 'Pay securely with Paystack'; }
-  }
-  async function submitPayment(event) {
+  async function startSecureCheckout(event) {
     event.preventDefault();
-    const form = event.currentTarget, f = new FormData(form), id = String(f.get('campaign_id'));
-    const campaign = campaigns.find(x => x.id === id); if (!campaign) return;
-    const amount = Math.round(Number(f.get('amount')) * 100);
-    if (amount < Number(campaign.total_budget_kobo)) { toast('Payment claim must cover the full campaign budget.'); return; }
+    const form = event.currentTarget, campaignId = form.elements.campaign_id.value, selected = String(form.elements.payment_method.value || ''), button = $('#payment-continue');
+    const campaign = campaigns.find(x => x.id === campaignId);
+    if (!campaign || !selected) { toast('Choose an available payment method.'); return; }
+    const parts = selected.split(':');
+    if (parts.length !== 2) { toast('The selected payment method is invalid.'); return; }
+    button.disabled = true; button.textContent = 'Connecting securely…';
     try {
-      const {error} = await FX.client.from('ad_campaign_payments').insert({campaign_id:id,business_id:business.id,payer_user_id:FX.user.id,amount_kobo:amount,payment_method:'bank_transfer',payment_reference:String(f.get('reference') || '').trim() || null,payer_note:String(f.get('note') || '').trim() || null,status:'submitted'});
+      const {data,error} = await FX.client.functions.invoke('frnxup-payment-checkout',{body:{campaign_id:campaignId,provider:parts[0],method:parts[1]}});
       if (error) throw error;
-      $('#ads-modal').hidden = true; await loadCampaigns(); toast('Payment details submitted for manual verification.');
-    } catch (e) { toast(e.message || 'Payment details could not be submitted.'); }
+      if (data?.error) throw new Error(data.error);
+      const checkoutUrl = safeUrl(data?.checkout_url);
+      if (!checkoutUrl) throw new Error('The provider did not return a valid secure checkout URL.');
+      location.href = checkoutUrl;
+    } catch (e) {
+      toast(e.message || 'Secure payment could not be started.');
+      button.disabled = false; button.textContent = 'Continue to secure payment';
+    }
   }
+
 
   document.addEventListener('DOMContentLoaded', async () => {
     try {
@@ -309,15 +331,16 @@
       await loadSettings();
       await loadBusiness();
       await loadPromotedPost();
-      if (new URLSearchParams(location.search).get('payment') === 'return') showAlert('You returned from checkout. Payment confirmation is processed securely by the Paystack webhook; refresh to see the updated campaign status.','info');
+      if (new URLSearchParams(location.search).get('payment') === 'return') showAlert('You returned from the payment provider. Frnxup is verifying the transaction directly with the provider; refresh your campaigns in a moment to see the confirmed status.','info');
       await Promise.all([loadSummary(),loadCampaigns()]);
       $('#business-form').addEventListener('submit',saveBusiness);
       $('#business-close').addEventListener('click',closeBusiness);
       $('#campaign-form').addEventListener('submit',createCampaign);
       $('#creative-file').addEventListener('change',previewCreativeFile);
       ['headline','body','call_to_action','media_type'].forEach(name => $('#campaign-form').elements[name].addEventListener('input',renderCreativePreview));
-      $('#payment-form').addEventListener('submit',submitPayment);
-      $('#paystack-checkout').addEventListener('click',paystackCheckout);
+      $('#payment-form').addEventListener('submit',startSecureCheckout);
+      $('#payment-method').addEventListener('change',e=>{const o=e.target.options[e.target.selectedIndex];$('#payment-method-description').textContent=o?.dataset?.description||'Payment method details will be provided by the selected payment provider.';});
+      $('#campaign-currency').addEventListener('change',e=>{const c=e.target.value;const input=$('#campaign-form [name=total_budget]');$('#campaign-budget-label').textContent='Total campaign budget ('+c+')';input.min=c==='USD'?Number(input.dataset.minimumUsd||1000)/100:1000;input.placeholder=c==='USD'?'e.g. 50.00':'e.g. 50000';input.step=c==='USD'?'0.01':'100';});
       $('#ads-refresh').addEventListener('click',async () => { await loadBusiness(); await Promise.all([loadSummary(),loadCampaigns()]); toast('Advertising workspace refreshed.'); });
       $('#campaign-list').addEventListener('click',e => {
         const submit = e.target.closest('[data-submit-campaign]'), pay = e.target.closest('[data-pay-campaign]'), pause = e.target.closest('[data-pause-campaign]');
