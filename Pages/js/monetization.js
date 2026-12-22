@@ -2,11 +2,16 @@
   'use strict';
   var $ = function (selector) { return document.querySelector(selector); };
   var pageId = '', page = null, dashboard = null, busy = false;
-  var money = function (minor, currency) { currency = currency === 'USD' ? 'USD' : 'NGN'; return new Intl.NumberFormat(currency === 'USD' ? 'en-US' : 'en-NG', { style: 'currency', currency: currency, maximumFractionDigits: 2 }).format(Number(minor || 0) / 100); };
   var number = function (value) { return Number(value || 0).toLocaleString(); };
+  var moneyUSD = function (cents) { return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format(Number(cents || 0) / 100); };
   var esc = function (value) { return FX.esc(value == null ? '' : String(value)); };
-  function message(text, error) { var host = $('#fx-monetization-message'); host.textContent = text || ''; host.hidden = !text; host.classList.toggle('is-error', !!error); }
-  function statusLabel(status) { return ({ not_eligible: 'Not yet eligible', submitted: 'Application submitted', under_review: 'Application under review', approved: 'Monetization approved', restricted: 'Monetization restricted', suspended: 'Monetization suspended', terminated: 'Monetization terminated', rejected: 'Application not approved' })[status] || 'Monetization status'; }
+  function message(text, error) {
+    var host = $('#fx-monetization-message');
+    host.textContent = text || ''; host.hidden = !text; host.classList.toggle('is-error', !!error);
+  }
+  function statusLabel(status) {
+    return ({ not_eligible: 'Not yet eligible', submitted: 'Application submitted', under_review: 'Application under review', approved: 'Monetization approved', restricted: 'Monetization restricted', suspended: 'Monetization suspended', terminated: 'Monetization terminated', rejected: 'Application not approved' })[status] || 'Monetization status';
+  }
   function renderRequirements(data) {
     var host = $('#fx-monetization-requirements'), rows = data.requirements || [];
     host.innerHTML = rows.map(function (r) {
@@ -18,27 +23,73 @@
   }
   function renderEarnings(rows) {
     var host = $('#fx-monetization-earning-history');
-    if (!rows || !rows.length) { host.innerHTML = '<div class="fx-monetization-empty">No earnings have been recorded yet.</div>'; return; }
+    if (!rows || !rows.length) { host.innerHTML = '<div class="fx-monetization-empty">No USD earnings have been recorded yet.</div>'; return; }
     host.innerHTML = rows.map(function (entry) {
-      var positive = Number(entry.amount_kobo || 0) >= 0;
-      return '<article class="fx-monetization-history-row"><div><strong>' + (positive ? '+' : '−') + money(Math.abs(Number(entry.amount_kobo || 0)), entry.currency_code || 'NGN') + '</strong><small>' + esc(entry.description) + ' · ' + esc(new Date(entry.created_at).toLocaleDateString()) + '</small></div><em>' + esc(String(entry.entry_type || '').replace(/_/g, ' ')) + '</em></article>';
+      var cents = Number(entry.amount_usd_cents != null ? entry.amount_usd_cents : entry.amount_kobo || 0);
+      var positive = cents >= 0;
+      return '<article class="fx-monetization-history-row"><div><strong>' + (positive ? '+' : '−') + moneyUSD(Math.abs(cents)) + '</strong><small>' + esc(entry.description) + ' · ' + esc(new Date(entry.created_at).toLocaleDateString()) + (Number(entry.qualified_ad_impressions || 0) ? ' · ' + number(entry.qualified_ad_impressions) + ' attributed ad impressions' : '') + '</small></div><em>' + esc(String(entry.entry_type || '').replace(/_/g, ' ')) + '</em></article>'; 
     }).join('');
   }
-  function renderPayouts(rows) {
-    var host = $('#fx-monetization-payout-history');
-    if (!rows || !rows.length) { host.innerHTML = '<div class="fx-monetization-empty">No payout requests yet.</div>'; return; }
-    host.innerHTML = rows.map(function (p) {
-      return '<article class="fx-monetization-history-row"><div><strong>' + money(p.amount_kobo, p.currency_code || 'NGN') + '</strong><small>' + esc(new Date(p.created_at).toLocaleDateString()) + '</small></div><em>' + esc(String(p.status || '').replace(/_/g, ' ')) + '</em></article>';
-    }).join('');
+  function renderEarningsChart(rows) {
+    var host = $('#fx-monetization-earnings-chart');
+    if (!host) return;
+    rows = rows || [];
+    if (!rows.length) {
+      host.innerHTML = '<div class="fx-monetization-empty">Your earnings trend will appear after the first reconciled revenue allocation.</div>';
+      return;
+    }
+    var max = Math.max.apply(null, rows.map(function (row) { return Number(row.amount_usd_cents || 0); }).concat([1]));
+    host.innerHTML = '<div class="fx-monetization-chart-list" role="img" aria-label="Daily validated creator earnings in US dollars for the last 30 days">' + rows.map(function (row) {
+      var amount = Number(row.amount_usd_cents || 0);
+      var width = Math.max(2, Math.min(100, amount / max * 100));
+      return '<div class="fx-monetization-chart-row"><span class="fx-monetization-chart-day">' + esc(row.day) + '</span><span class="fx-monetization-chart-track"><i style="width:' + width.toFixed(2) + '%"></i></span><b>' + moneyUSD(amount) + '</b></div>';
+    }).join('') + '</div>';
+  }
+  function contentStatus(status) {
+    return ({ under_review: 'Under review', monetized: 'Monetized', limited: 'Limited', not_eligible: 'Not eligible', suspended: 'Suspended', appeal_pending: 'Appeal pending' })[status] || 'Review';
+  }
+  function renderContent(rows) {
+    var host = $('#fx-monetization-content-list');
+    if (!host) return;
+    if (!rows || !rows.length) {
+      host.innerHTML = '<div class="fx-monetization-empty">Your eligible Page posts will appear here after monetization approval. New content is reviewed before it can earn.</div>';
+      return;
+    }
+    host.innerHTML = '<div class="fx-monetization-content-list">' + rows.map(function (item) {
+      var title = (item.body_preview || '').trim();
+      if (!title) title = String(item.content_type || 'Page content').replace(/_/g, ' ');
+      var watch = Math.floor(Number(item.qualified_watch_seconds || 0) / 60);
+      var appeal = item.can_appeal ? '<button type="button" class="fx-monetization-button secondary" data-content-appeal="' + esc(item.post_id) + '">Appeal decision</button>' : '';
+      return '<article class="fx-monetization-content-item"><div class="fx-monetization-content-main"><b>' +
+        esc(title.slice(0, 150)) + '</b><small>' + esc(String(item.content_type || 'content').replace(/_/g, ' ')) +
+        ' · ' + esc(item.post_created_at ? new Date(item.post_created_at).toLocaleDateString() : '') +
+        '</small><small>' + number(item.qualified_ad_impressions) + ' attributed ad impressions · ' + number(item.qualified_unique_viewers) +
+        ' qualified viewers · ' + number(watch) + ' qualified minutes</small><small class="fx-monetization-content-earned">Attributed content earnings: ' +
+        moneyUSD(item.lifetime_earned_usd_cents) + '</small>' +
+        (item.review_note ? '<small class="fx-monetization-review-note">' + esc(item.review_note) + '</small>' : '') +
+        '</div><div class="fx-monetization-content-state"><span class="fx-monetization-state fx-state-' + esc(item.status) + '">' +
+        esc(contentStatus(item.status)) + '</span>' + appeal + '</div></article>';
+    }).join('') + '</div>';
+  }
+  function renderApplicationTracker(data) {
+    var host = $('#fx-monetization-application-tracker'), status = data.status || 'not_eligible';
+    if (!data.application) { host.hidden = true; host.innerHTML = ''; return; }
+    host.hidden = false;
+    var steps = [
+      ['Application submitted', ['submitted','under_review','approved','rejected'].indexOf(status) >= 0],
+      ['Frnxup review', ['under_review','approved','rejected'].indexOf(status) >= 0],
+      [status === 'approved' ? 'Monetization approved' : status === 'rejected' ? 'Decision issued' : 'Decision pending', ['approved','rejected'].indexOf(status) >= 0]
+    ];
+    host.innerHTML = '<div class="fx-monetization-tracker-title"><b>Application progress</b><small>Submitted ' + esc(data.application.created_at ? new Date(data.application.created_at).toLocaleDateString() : '') + '</small></div><div class="fx-monetization-tracker-steps">' + steps.map(function (step) { return '<div class="fx-monetization-tracker-step ' + (step[1] ? 'is-done' : '') + '"><span>' + (step[1] ? '✓' : '○') + '</span><b>' + esc(step[0]) + '</b></div>'; }).join('') + '</div>';
   }
   function render(data) {
     dashboard = data;
     var e = data.eligibility || {}, m = e.metrics || {}, status = data.status || 'not_eligible';
     $('#fx-monetization-page-name').textContent = data.page_name || page.name;
     $('#fx-monetization-status-title').textContent = statusLabel(status);
-    $('#fx-monetization-status-copy').textContent = status === 'approved' ? 'Your Page is approved. Earnings are based on validated Creator Feeds advertising revenue.' : status === 'submitted' || status === 'under_review' ? 'Your application is with the Frnxup review team. You will be notified when a decision is made.' : status === 'rejected' ? ((data.application && data.application.review_note) || 'Your application was not approved. Review the feedback and eligibility requirements before reapplying.') : status === 'suspended' || status === 'restricted' || status === 'terminated' ? 'Your monetization access is currently limited. Check the notice from Frnxup support.' : (!data.program_enabled ? 'The Frnxup Monetization programme is not open yet. You can review the requirements while the programme is being prepared.' : (!data.applications_open ? 'Applications are temporarily closed. Keep building an authentic community of supporters and check again later.' : e.eligible ? 'Your Page meets the published eligibility checks. You can submit an application for administrator review.' : 'Your Page must meet every mandatory eligibility requirement before applying.'));
+    $('#fx-monetization-status-copy').textContent = status === 'approved' ? 'Your Page is approved. Eligible creator revenue is calculated and recorded in US dollars.' : status === 'submitted' || status === 'under_review' ? 'Your application is with the Frnxup review team. You will be notified when a decision is made.' : status === 'rejected' ? ((data.application && data.application.review_note) || 'Your application was not approved. Review the feedback and eligibility requirements before reapplying.') : status === 'suspended' || status === 'restricted' || status === 'terminated' ? 'Your monetization access is currently limited. Check the notice from Frnxup support.' : (!data.program_enabled ? 'The Frnxup Monetization programme is not open yet. You can review the requirements while the programme is being prepared.' : (!data.applications_open ? 'Applications are temporarily closed. Keep building an authentic community of supporters and check again later.' : e.eligible ? 'Your Page meets the published eligibility checks. You can submit an application for administrator review.' : 'Your Page must meet every mandatory eligibility requirement before applying.'));
     $('#fx-monetization-status-icon').textContent = status === 'approved' ? '✓' : status === 'submitted' || status === 'under_review' ? '◷' : '◇';
-    $('#fx-monetization-supporters').textContent = number(m.qualified_supporters || m.qualified_followers);
+    $('#fx-monetization-supporters').textContent = number(m.qualified_supporters);
     $('#fx-monetization-watch-time').textContent = number(m.qualified_watch_minutes) + ' min';
     $('#fx-monetization-views').textContent = number(m.qualified_views);
     $('#fx-monetization-age').textContent = number(m.page_age_days) + ' days';
@@ -53,43 +104,27 @@
     } else $('#fx-monetization-appeal-status').textContent = data.application && data.application.review_note ? 'Decision feedback: ' + data.application.review_note : '';
     $('#fx-monetization-appeal-form').hidden = !data.can_appeal || !!(data.appeal && data.appeal.status === 'submitted');
     $('#fx-monetization-earnings-panel').hidden = status !== 'approved';
-    if (status === 'not_eligible' && data.can_apply && e.eligible) $('#fx-monetization-status-title').textContent = 'Eligible to apply';
+    $('#fx-monetization-content-panel').hidden = status !== 'approved';
     if (status === 'approved') {
-      $('#fx-monetization-available').textContent = money(data.earnings && data.earnings.available_kobo, 'NGN');
-      $('#fx-monetization-reserved').textContent = money(data.earnings && data.earnings.reserved_kobo, 'NGN');
-      $('#fx-monetization-paid').textContent = money(data.earnings && data.earnings.paid_kobo, 'NGN');
-      $('#fx-monetization-available-usd').textContent = money(data.earnings && data.earnings.available_usd_cents, 'USD');
-      $('#fx-monetization-reserved-usd').textContent = money(data.earnings && data.earnings.reserved_usd_cents, 'USD');
-      $('#fx-monetization-paid-usd').textContent = money(data.earnings && data.earnings.paid_usd_cents, 'USD');
-      var method = data.payout_method;
-      if (method) {
-        $('#fx-monetization-method-view').innerHTML = '<b>Payout destination</b><br>' + esc(method.account_name) + ' · ' + esc(method.bank_name) + ' · ' + esc(method.masked_account) + '<br><small>Status: ' + esc(method.verification_status) + (method.verification_note ? ' · ' + esc(method.verification_note) : '') + '</small>' + (method.verification_status === 'pending' || method.verification_status === 'rejected' || method.verification_status === 'verified' ? '<br><button type="button" class="fx-monetization-button secondary" id="fx-monetization-change-method">' + (method.verification_status === 'verified' ? 'Change payout destination' : 'Replace payout destination') + '</button>' : '');
-        $('#fx-monetization-method-form').hidden = true;
-        $('#fx-monetization-payout-form').hidden = method.verification_status !== 'verified' || Number(data.earnings.available_kobo || 0) < Number(data.minimum_payout_kobo || 0);
-      } else {
-        $('#fx-monetization-method-view').textContent = 'Add a verified bank destination to request creator payouts.';
-        $('#fx-monetization-method-form').hidden = false;
-        $('#fx-monetization-payout-form').hidden = true;
-      }
-      $('#fx-monetization-payout-minimum').textContent = 'Minimum NGN payout: ' + money(data.minimum_payout_kobo, 'NGN') + '. Trusted, verified creators may use automatic payout when enabled; flagged requests go to manual review.';
-      renderPayouts(data.payouts || []);
+      var earnings = data.earnings || {};
+      $('#fx-monetization-available-usd').textContent = moneyUSD(earnings.available_usd_cents);
+      $('#fx-monetization-lifetime-usd').textContent = moneyUSD(earnings.lifetime_usd_cents);
+      $('#fx-monetization-reserved-usd').textContent = moneyUSD(earnings.reserved_usd_cents);
+      $('#fx-monetization-paid-usd').textContent = moneyUSD(earnings.paid_usd_cents);
+      $('#fx-monetization-payout-status').textContent = data.payout_note || 'Creator earnings are denominated in USD.';
       renderEarnings(data.earning_history || []);
+      renderEarningsChart(data.daily_earnings || []);
+      renderContent(data.content || []);
     }
-    if (status === 'not_eligible' && !e.eligible && data.program_enabled) message('Your Page is not eligible yet. Likes and comments do not replace the requirements above.', false);
+    if (status === 'not_eligible' && !e.eligible && data.program_enabled) message('Your Page is not eligible yet. Reactions and comments do not replace the requirements above.', false);
     else if (!data.program_enabled) message('Monetization is currently disabled by Frnxup administrators.', false);
     else message('', false);
   }
-  function renderApplicationTracker(data) {
-    var host = $('#fx-monetization-application-tracker');
-    var status = data.status || 'not_eligible';
-    if (!data.application) { host.hidden = true; host.innerHTML = ''; return; }
-    host.hidden = false;
-    var steps = [
-      ['Application submitted', ['submitted','under_review','approved','rejected'].indexOf(status) >= 0],
-      ['Frnxup review', ['under_review','approved','rejected'].indexOf(status) >= 0],
-      [status === 'approved' ? 'Monetization approved' : status === 'rejected' ? 'Decision issued' : 'Decision pending', ['approved','rejected'].indexOf(status) >= 0]
-    ];
-    host.innerHTML = '<div class="fx-monetization-tracker-title"><b>Application progress</b><small>Submitted ' + esc(data.application.created_at ? new Date(data.application.created_at).toLocaleDateString() : '') + '</small></div><div class="fx-monetization-tracker-steps">' + steps.map(function (step) { return '<div class="fx-monetization-tracker-step ' + (step[1] ? 'is-done' : '') + '"><span>' + (step[1] ? '✓' : '○') + '</span><b>' + esc(step[0]) + '</b></div>'; }).join('') + '</div>';
+  async function loadDashboard() {
+    var response = await FX.client.rpc('frnxup_monetization_creator_dashboard_v3', { p_page_id: page.id });
+    if (response.error) throw response.error;
+    dashboard = response.data || {};
+    render(dashboard);
   }
   async function init() {
     try {
@@ -103,11 +138,7 @@
       if (!result.data) throw new Error('This Page is not attached to your signed-in account.');
       page = result.data;
       $('#fx-monetization-back').href = '/Pages/page.html?id=' + encodeURIComponent(page.id);
-      var response = await FX.client.rpc('frnxup_monetization_creator_dashboard_v2', { p_page_id: page.id });
-      if (response.error) throw response.error;
-      dashboard = response.data || {};
-      render(dashboard);
-      if (dashboard.status === 'approved' && !$('#fx-monetization-method-form').hidden) await loadPayoutBanks();
+      await loadDashboard();
     } catch (error) {
       message(error && error.message ? error.message : 'Creator monetization could not be loaded. Apply the included Supabase migration and try again.', true);
       $('#fx-monetization-status-title').textContent = 'Unable to load monetization';
@@ -127,7 +158,7 @@
         p_confirm_policy_compliance: form.elements.policy_compliance.checked, p_application_note: form.elements.application_note.value || ''
       });
       if (result.error) throw result.error;
-      FX.toast('Your monetization application has been submitted.'); await init();
+      FX.toast('Your monetization application has been submitted.'); await loadDashboard();
     } catch (error) { message(error.message || 'Application could not be submitted.', true); }
     finally { busy = false; button.disabled = false; }
   });
@@ -140,64 +171,22 @@
         p_appeal_note: form.elements.appeal_note.value.trim()
       });
       if (result.error) throw result.error;
-      form.reset(); FX.toast('Your monetization appeal has been submitted.'); await init();
+      form.reset(); FX.toast('Your monetization appeal has been submitted.'); await loadDashboard();
     } catch (error) { message(error.message || 'Your appeal could not be submitted.', true); }
     finally { busy = false; button.disabled = false; }
   });
-  $('#fx-monetization-method-view').addEventListener('click', function (event) {
-    if (event.target && event.target.id === 'fx-monetization-change-method') {
-      $('#fx-monetization-method-form').hidden = false;
-      event.target.hidden = true;
-      loadPayoutBanks().catch(function (error) { message(error.message || 'Bank list could not be loaded.', true); });
-    }
-  });
-  $('#fx-monetization-bank').addEventListener('change', function (event) {
-    var option = event.target.options[event.target.selectedIndex];
-    $('#fx-monetization-method-form').elements.bank_name.value = option ? option.getAttribute('data-bank-name') || option.textContent : '';
-  });
-  async function loadPayoutBanks() {
-    var select = $('#fx-monetization-bank');
-    if (select.dataset.loaded === '1') return;
-    select.innerHTML = '<option value="">Loading supported banks…</option>';
-    var result = await FX.client.functions.invoke('frnxup-creator-payout-banks', { body: {} });
-    if (result.error || (result.data && result.data.error)) throw new Error((result.data && result.data.error) || (result.error && result.error.message) || 'Supported banks could not be loaded.');
-    var banks = result.data && result.data.banks || [];
-    if (!banks.length) throw new Error('No supported payout banks were returned.');
-    select.innerHTML = '<option value="">Choose your bank</option>' + banks.map(function (bank) {
-      return '<option value="' + esc(bank.code) + '" data-bank-name="' + esc(bank.name) + '">' + esc(bank.name) + '</option>';
-    }).join('');
-    select.dataset.loaded = '1';
-  }
-  $('#fx-monetization-method-form').addEventListener('submit', async function (event) {
-    event.preventDefault(); if (busy) return; busy = true;
-    var form = event.currentTarget, button = form.querySelector('button[type="submit"]'); button.disabled = true;
+  $('#fx-monetization-content-list').addEventListener('click', async function (event) {
+    var button = event.target.closest('[data-content-appeal]');
+    if (!button || busy) return;
+    var note = window.prompt('Explain why this content decision should be reviewed (10–2,000 characters):');
+    if (note == null || note.trim().length < 10) return;
+    busy = true; button.disabled = true;
     try {
-      var result = await FX.client.functions.invoke('frnxup-creator-payout-recipient', { body: {
-        page_id: page.id, bank_code: form.elements.bank_code.value.trim(), account_number: form.elements.account_number.value.trim(),
-        account_name: form.elements.account_name.value.trim(), bank_name: form.elements.bank_name.value.trim()
-      } });
+      var result = await FX.client.rpc('frnxup_monetization_submit_content_appeal', { p_post_id: button.getAttribute('data-content-appeal'), p_appeal_note: note.trim() });
       if (result.error) throw result.error;
-      if (result.data && result.data.error) throw new Error(result.data.error);
-      message((result.data && result.data.message) || 'Payout destination submitted for verification.', false); await init();
-    } catch (error) { message(error.message || 'Payout destination could not be registered.', true); }
-    finally { busy = false; button.disabled = false; }
-  });
-  $('#fx-monetization-payout-form').addEventListener('submit', async function (event) {
-    event.preventDefault(); if (busy) return; busy = true;
-    var form = event.currentTarget, button = form.querySelector('button[type="submit"]'); button.disabled = true;
-    try {
-      var naira = Number(form.elements.amount.value);
-      if (!isFinite(naira) || naira <= 0 || naira * 100 > Number.MAX_SAFE_INTEGER) throw new Error('Enter a valid payout amount.');
-      var result = await FX.client.rpc('frnxup_monetization_request_payout', { p_page_id: page.id, p_amount_kobo: Math.round(naira * 100) });
-      if (result.error) throw result.error;
-      if (result.data && result.data.auto_approved) {
-        var transfer = await FX.client.functions.invoke('frnxup-creator-payout', { body: { payout_id: result.data.payout_id } });
-        if (transfer.error || (transfer.data && transfer.data.error)) message((transfer.data && transfer.data.error) || transfer.error.message || 'Payout approved but provider transfer did not start. Frnxup will review it.', true);
-        else message((transfer.data && transfer.data.message) || 'Payout approved and sent to the payment provider.', false);
-      } else message('Payout request submitted for Frnxup review.', false);
-      form.reset(); await init();
-    } catch (error) { message(error.message || 'Payout request could not be submitted.', true); }
-    finally { busy = false; button.disabled = false; }
+      FX.toast('Your content appeal has been submitted.'); await loadDashboard();
+    } catch (error) { message(error.message || 'The content appeal could not be submitted.', true); button.disabled = false; }
+    finally { busy = false; }
   });
   document.addEventListener('DOMContentLoaded', init, { once: true });
 })();
