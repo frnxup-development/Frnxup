@@ -45,11 +45,15 @@
     </section>
     <section class="fx-monetization-panel" id="fx-monetization-earnings-panel" hidden>
       <div class="fx-monetization-panel-heading"><div><h2>Creator earnings</h2><p>Only validated shares of reconciled Creator Feeds advertising revenue are credited.</p></div><span class="fx-monetization-lock">₦</span></div>
-      <div class="fx-monetization-money-grid">
-        <article><small>Available balance</small><strong id="fx-monetization-available">₦0</strong></article>
-        <article><small>Pending payout</small><strong id="fx-monetization-reserved">₦0</strong></article>
-        <article><small>Total paid</small><strong id="fx-monetization-paid">₦0</strong></article>
+      <div class="fx-monetization-money-grid fx-monetization-dual-money-grid">
+        <article><small>Available · NGN</small><strong id="fx-monetization-available">₦0.00</strong></article>
+        <article><small>Pending payout · NGN</small><strong id="fx-monetization-reserved">₦0.00</strong></article>
+        <article><small>Total paid · NGN</small><strong id="fx-monetization-paid">₦0.00</strong></article>
+        <article><small>Available · USD</small><strong id="fx-monetization-available-usd">$0.00</strong></article>
+        <article><small>Pending payout · USD</small><strong id="fx-monetization-reserved-usd">$0.00</strong></article>
+        <article><small>Total paid · USD</small><strong id="fx-monetization-paid-usd">$0.00</strong></article>
       </div>
+      <p class="fx-monetization-note">NGN and USD earnings are recorded separately and are never added together or silently converted. USD creator withdrawals are not enabled until Frnxup configures an approved USD disbursement rail.</p>
       <div class="fx-monetization-history-heading"><h3>Earnings history</h3><span>Latest 12 ledger entries</span></div>
       <div id="fx-monetization-earning-history" class="fx-monetization-history"><div class="fx-monetization-empty">No earnings have been recorded yet.</div></div>
       <div class="fx-monetization-method" id="fx-monetization-method-view"></div>
