@@ -74,7 +74,9 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
     function loadSettingsForm() {
         var s = state.settings || {}, f = $('#fx-m-settings-form');
         ['program_enabled', 'applications_open', 'automatic_payouts_enabled', 'paystack_transfers_enabled'].forEach(function (k) { f.elements[k].checked = !!s[k]; });
-        ['min_page_age_days', 'min_followers', 'min_qualified_views', 'min_public_posting_days', 'activity_window_days', 'min_viewer_account_age_days', 'creator_pool_percent'].forEach(function (k) { f.elements[k].value = s[k] == null ? '' : s[k]; });
+        ['min_page_age_days', 'min_supporters', 'min_qualified_views', 'min_qualified_watch_minutes', 'min_public_posting_days', 'activity_window_days', 'min_viewer_account_age_days', 'creator_pool_percent'].forEach(function (k) { f.elements[k].value = s[k] == null ? '' : s[k]; });
+        f.elements.min_supporters.value = s.min_supporters == null ? (s.min_followers || 500) : s.min_supporters;
+        f.elements.min_qualified_watch_minutes.value = s.min_qualified_watch_minutes == null ? 120 : s.min_qualified_watch_minutes;
         f.elements.minimum_payout_naira.value = Number(s.minimum_payout_kobo || 500000) / 100;
         f.elements.minimum_payout_usd.value = Number(s.minimum_payout_usd_cents || 5000) / 100;
     }
@@ -82,9 +84,17 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
         var rows = (state.applications || []).map(function (a) {
             var reqs = (a.eligibility && a.eligibility.requirements || []).map(function (r) { return (r.passed ? '✓ ' : '○ ') + r.label + ': ' + r.current + ' / ' + r.required; }).join('<br>');
             var actions = '<div class="fx-m-admin-actions">' + (['submitted', 'under_review'].indexOf(a.status) >= 0 ? (a.status === 'submitted' ? action('Start review', 'app', 'review', a.id) : '') + action('Approve', 'app', 'approve', a.id) + action('Reject', 'app', 'reject', a.id, 'action-yellow') : 'Decision recorded') + '</div>';
-            return '<tr><td><b>' + esc(a.page_name) + '</b><br><small>@' + esc(a.username) + '</small><br><small>' + esc(a.page_id) + '</small></td><td><small>' + esc(a.display_name || a.username || 'Creator') + '</small><br><small>' + date(a.created_at) + '</small></td><td>' + pill(a.status) + '<br><small>' + esc(a.application_note || 'No note supplied') + '</small></td><td><small>' + reqs + '</small></td><td>' + actions + '</td></tr>';
+            var profile = '<b>' + esc(a.content_category || 'other').replace(/_/g, ' ') + '</b> · ' + esc(a.content_format || 'mixed') + (a.portfolio_url ? '<br><a href="' + esc(a.portfolio_url) + '" target="_blank" rel="noopener noreferrer">Open portfolio ↗</a>' : '<br><small>No portfolio link supplied</small>');
+            return '<tr><td><b>' + esc(a.page_name) + '</b><br><small>@' + esc(a.username) + '</small><br><small>' + esc(a.page_id) + '</small></td><td><small>' + esc(a.display_name || a.username || 'Creator') + '</small><br><small>' + date(a.created_at) + '</small></td><td>' + pill(a.status) + '<br><small>' + esc(a.application_note || 'No note supplied') + '</small></td><td><small>' + profile + '</small></td><td><small>' + reqs + '</small></td><td>' + actions + '</td></tr>';
         }).join('');
-        $('#fx-m-applications').innerHTML = table(['Creator Page', 'Applicant', 'Application', 'Eligibility recheck', 'Review'], rows);
+        $('#fx-m-applications').innerHTML = table(['Creator Page', 'Applicant', 'Application', 'Creator profile', 'Eligibility recheck', 'Review'], rows);
+    }
+    function renderAppeals() {
+        var rows = (state.appeals || []).filter(function (a) { return a.status === 'submitted'; }).map(function (a) {
+            var controls = '<div class="fx-m-admin-actions">' + action('Reopen application', 'appeal', 'reopen', a.id) + action('Uphold decision', 'appeal', 'uphold', a.id, 'action-yellow') + '</div>';
+            return '<tr><td><b>' + esc(a.page_name) + '</b><br><small>@' + esc(a.username) + '</small></td><td><small>' + esc(a.appeal_note) + '</small></td><td>' + date(a.created_at) + '</td><td>' + controls + '</td></tr>';
+        }).join('');
+        $('#fx-m-appeals').innerHTML = table(['Creator Page', 'Appeal evidence', 'Submitted', 'Decision'], rows);
     }
     function renderMethods() {
         var rows = (state.payout_methods || []).map(function (m) {
@@ -145,13 +155,14 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
             var data;
             return __generator(this, function (_a) {
                 switch (_a.label) {
-                    case 0: return [4 /*yield*/, rpc('frnxup_monetization_admin_overview')];
+                    case 0: return [4 /*yield*/, rpc('frnxup_monetization_admin_overview_v2')];
                     case 1:
                         data = _a.sent();
                         state = data || {};
                         renderStats();
                         loadSettingsForm();
                         renderApplications();
+                        renderAppeals();
                         renderMethods();
                         renderCreators();
                         renderFlags();
@@ -187,11 +198,11 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                                             naira = Number(f.elements.minimum_payout_naira.value);
                                             if (!Number.isFinite(naira) || naira < 100 || naira * 100 > Number.MAX_SAFE_INTEGER)
                                                 throw new Error('Enter a valid minimum payout amount.');
-                                            return [4 /*yield*/, rpc('frnxup_monetization_admin_save_settings', {
+                                            return [4 /*yield*/, rpc('frnxup_monetization_admin_save_settings_v2', {
                                                     p_program_enabled: f.elements.program_enabled.checked, p_applications_open: f.elements.applications_open.checked,
                                                     p_automatic_payouts_enabled: f.elements.automatic_payouts_enabled.checked, p_paystack_transfers_enabled: f.elements.paystack_transfers_enabled.checked,
-                                                    p_min_page_age_days: Number(f.elements.min_page_age_days.value), p_min_followers: Number(f.elements.min_followers.value),
-                                                    p_min_qualified_views: Number(f.elements.min_qualified_views.value), p_min_public_posting_days: Number(f.elements.min_public_posting_days.value),
+                                                    p_min_page_age_days: Number(f.elements.min_page_age_days.value), p_min_supporters: Number(f.elements.min_supporters.value),
+                                                    p_min_qualified_views: Number(f.elements.min_qualified_views.value), p_min_qualified_watch_minutes: Number(f.elements.min_qualified_watch_minutes.value), p_min_public_posting_days: Number(f.elements.min_public_posting_days.value),
                                                     p_activity_window_days: Number(f.elements.activity_window_days.value), p_min_viewer_account_age_days: Number(f.elements.min_viewer_account_age_days.value),
                                                     p_minimum_payout_kobo: Math.round(naira * 100), p_creator_pool_percent: Number(f.elements.creator_pool_percent.value)
                                                 })];
@@ -348,7 +359,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                                             if (!b || busy)
                                                 return [2 /*return*/];
                                             parts = b.dataset.mAction.split(':'), entity = parts[0], actionName = parts[1], id = b.dataset.id, note = '';
-                                            if (['reject', 'restrict', 'suspend', 'terminate', 'manual_paid', 'resolve', 'dismiss'].indexOf(actionName) >= 0) {
+                                            if (['reject', 'restrict', 'suspend', 'terminate', 'manual_paid', 'resolve', 'dismiss', 'uphold'].indexOf(actionName) >= 0) {
                                                 note = window.prompt(actionName === 'reject' ? 'Enter the reason for rejection:' : actionName === 'manual_paid' ? 'Enter the verified manual bank transfer reference / reconciliation note:' : 'Optional administrator note:') || '';
                                                 if (actionName === 'reject' && !note.trim())
                                                     return [2 /*return*/];
@@ -359,69 +370,79 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                                                 return [2 /*return*/];
                                             if (actionName === 'finalize' && !window.confirm('Finalize this revenue period and credit creator earnings using qualified Page visitor-days? This action cannot be repeated.'))
                                                 return [2 /*return*/];
+                                            if (actionName === 'reopen' && !window.confirm('Reopen this application for a fresh eligibility and administrator review?'))
+                                                return [2 /*return*/];
+                                            if (actionName === 'uphold' && !note.trim())
+                                                return [2 /*return*/];
                                             b.disabled = true;
                                             busy = true;
                                             _a.label = 1;
                                         case 1:
-                                            _a.trys.push([1, 17, 18, 19]);
+                                            _a.trys.push([1, 19, 20, 21]);
                                             if (!(entity === 'app')) return [3 /*break*/, 3];
                                             return [4 /*yield*/, rpc('frnxup_monetization_admin_review_application', { p_application_id: id, p_action: actionName, p_note: note || null })];
                                         case 2:
                                             _a.sent();
-                                            return [3 /*break*/, 15];
+                                            return [3 /*break*/, 17];
                                         case 3:
-                                            if (!(entity === 'creator')) return [3 /*break*/, 5];
-                                            return [4 /*yield*/, rpc('frnxup_monetization_admin_set_creator', { p_page_id: id, p_action: actionName, p_note: note || null })];
+                                            if (!(entity === 'appeal')) return [3 /*break*/, 5];
+                                            return [4 /*yield*/, rpc('frnxup_monetization_admin_review_appeal', { p_appeal_id: id, p_action: actionName, p_note: note || null })];
                                         case 4:
                                             _a.sent();
-                                            return [3 /*break*/, 15];
+                                            return [3 /*break*/, 17];
                                         case 5:
-                                            if (!(entity === 'method')) return [3 /*break*/, 7];
-                                            return [4 /*yield*/, rpc('frnxup_monetization_admin_verify_payout_method', { p_method_id: id, p_action: actionName, p_note: note || null })];
+                                            if (!(entity === 'creator')) return [3 /*break*/, 7];
+                                            return [4 /*yield*/, rpc('frnxup_monetization_admin_set_creator', { p_page_id: id, p_action: actionName, p_note: note || null })];
                                         case 6:
                                             _a.sent();
-                                            return [3 /*break*/, 15];
+                                            return [3 /*break*/, 17];
                                         case 7:
-                                            if (!(entity === 'flag')) return [3 /*break*/, 9];
-                                            return [4 /*yield*/, rpc('frnxup_monetization_admin_resolve_risk', { p_flag_id: id, p_action: actionName, p_note: note || null })];
+                                            if (!(entity === 'method')) return [3 /*break*/, 9];
+                                            return [4 /*yield*/, rpc('frnxup_monetization_admin_verify_payout_method', { p_method_id: id, p_action: actionName, p_note: note || null })];
                                         case 8:
                                             _a.sent();
-                                            return [3 /*break*/, 15];
+                                            return [3 /*break*/, 17];
                                         case 9:
-                                            if (!(entity === 'payout' && actionName === 'send')) return [3 /*break*/, 11];
-                                            return [4 /*yield*/, FX.client.functions.invoke('frnxup-creator-payout', { body: { payout_id: id } })];
+                                            if (!(entity === 'flag')) return [3 /*break*/, 11];
+                                            return [4 /*yield*/, rpc('frnxup_monetization_admin_resolve_risk', { p_flag_id: id, p_action: actionName, p_note: note || null })];
                                         case 10:
+                                            _a.sent();
+                                            return [3 /*break*/, 17];
+                                        case 11:
+                                            if (!(entity === 'payout' && actionName === 'send')) return [3 /*break*/, 13];
+                                            return [4 /*yield*/, FX.client.functions.invoke('frnxup-creator-payout', { body: { payout_id: id } })];
+                                        case 12:
                                             transfer = _a.sent();
                                             if (transfer.error || (transfer.data && transfer.data.error))
                                                 throw new Error((transfer.data && transfer.data.error) || transfer.error.message || 'Paystack transfer could not be started.');
-                                            return [3 /*break*/, 15];
-                                        case 11:
-                                            if (!(entity === 'payout')) return [3 /*break*/, 13];
-                                            return [4 /*yield*/, rpc('frnxup_monetization_admin_review_payout', { p_payout_id: id, p_action: actionName === 'manual_paid' ? 'mark_paid' : actionName, p_note: note || null })];
-                                        case 12:
-                                            _a.sent();
-                                            return [3 /*break*/, 15];
+                                            return [3 /*break*/, 17];
                                         case 13:
-                                            if (!(entity === 'period')) return [3 /*break*/, 15];
-                                            return [4 /*yield*/, rpc('frnxup_monetization_admin_finalize_revenue_period', { p_period_id: id })];
+                                            if (!(entity === 'payout')) return [3 /*break*/, 15];
+                                            return [4 /*yield*/, rpc('frnxup_monetization_admin_review_payout', { p_payout_id: id, p_action: actionName === 'manual_paid' ? 'mark_paid' : actionName, p_note: note || null })];
                                         case 14:
                                             _a.sent();
-                                            _a.label = 15;
+                                            return [3 /*break*/, 17];
                                         case 15:
-                                            toast('Monetization action completed.');
-                                            return [4 /*yield*/, refresh()];
+                                            if (!(entity === 'period')) return [3 /*break*/, 17];
+                                            return [4 /*yield*/, rpc('frnxup_monetization_admin_finalize_revenue_period', { p_period_id: id })];
                                         case 16:
                                             _a.sent();
-                                            return [3 /*break*/, 19];
+                                            _a.label = 17;
                                         case 17:
+                                            toast('Monetization action completed.');
+                                            return [4 /*yield*/, refresh()];
+                                        case 18:
+                                            _a.sent();
+                                            return [3 /*break*/, 21];
+                                        case 19:
                                             error_5 = _a.sent();
                                             toast(error_5.message || 'Monetization action could not be completed.');
                                             b.disabled = false;
-                                            return [3 /*break*/, 19];
-                                        case 18:
+                                            return [3 /*break*/, 21];
+                                        case 20:
                                             busy = false;
                                             return [7 /*endfinally*/];
-                                        case 19: return [2 /*return*/];
+                                        case 21: return [2 /*return*/];
                                     }
                                 });
                             });
