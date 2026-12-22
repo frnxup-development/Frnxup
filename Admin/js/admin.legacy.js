@@ -113,7 +113,7 @@ var __values = (this && this.__values) || function(o) {
                         FX.adminRole = access.role;
                         if (view === 'admins' && access.role !== 'owner')
                             throw new Error('Only the platform owner can manage administrator roles.');
-                        if (['ads', 'members', 'member-profile-settings', 'settings', 'payments', 'market-boosts', 'audit', 'appeals', 'verification', 'edu-afrika', 'events', 'posts-interactions-flow'].includes(view) && !['owner', 'admin'].includes(access.role))
+                        if (['ads', 'monetization', 'members', 'settings', 'payments', 'market-boosts', 'audit', 'appeals', 'verification', 'edu-afrika', 'events', 'posts-interactions-flow', 'music-library'].includes(view) && !['owner', 'admin'].includes(access.role))
                             throw new Error('This administrator page is restricted to admins and the owner.');
                         return [2 /*return*/];
                 }
@@ -127,10 +127,10 @@ var __values = (this && this.__values) || function(o) {
             return;
         var pages = [
             ['index.html', '▦ Overview', 'DASHBOARD'], ['control-room.html', '⌘ Action control room', 'DASHBOARD'], ['edu-afrika.html', '🎓 EDU-AFRIKA Exam Automation Room', 'LEARNING & EXAMINATIONS'],
-            ['members.html', '♙ Members', 'PEOPLE & ACCESS'], ['member-profile-settings.html', '♙ Member profile & signup rules', 'PEOPLE & ACCESS'], ['admins.html', '♜ Administrators', 'PEOPLE & ACCESS'], ['staff-management.html', '＋ Add staff / manage roles', 'PEOPLE & ACCESS'],
+            ['members.html', '♙ Members', 'PEOPLE & ACCESS'], ['admins.html', '♜ Administrators', 'PEOPLE & ACCESS'], ['staff-management.html', '＋ Add staff / manage roles', 'PEOPLE & ACCESS'],
             ['content.html', '▤ Posts', 'MODERATION'], ['comments.html', '▧ Comments', 'MODERATION'], ['posts-interactions-flow.html', '▣ Posts Interactions Flow', 'MODERATION'], ['music-library.html', '♫ Music Library', 'CONTENT & LICENSING'], ['reports.html', '⚑ Reports', 'MODERATION'], ['verification.html', '✓ Verification', 'MODERATION'], ['appeals.html', '↗ Appeals', 'MODERATION'],
             ['groups.html', '◉ Groups & chats', 'COMMUNITY'], ['rooms.html', '# Rooms', 'COMMUNITY'], ['pages.html', '▣ Frnxup Pages', 'COMMUNITY'],
-            ['ads.html', '📣 Frnxup Ads', 'MARKET & FINANCE'], ['market.html', '🛍 Market listings', 'MARKET & FINANCE'], ['market-reports.html', '⚑ Market reports', 'MARKET & FINANCE'], ['market-boosts.html', '🚀 Market boosts', 'MARKET & FINANCE'], ['payments.html', '₦ Payments', 'MARKET & FINANCE'],
+            ['ads.html', '📣 Frnxup Ads', 'MARKET & FINANCE'], ['monetization.html', '₦ Creator Monetization', 'MARKET & FINANCE'], ['market.html', '🛍 Market listings', 'MARKET & FINANCE'], ['market-reports.html', '⚑ Market reports', 'MARKET & FINANCE'], ['market-boosts.html', '🚀 Market boosts', 'MARKET & FINANCE'], ['payments.html', '₦ Payments', 'MARKET & FINANCE'],
             ['activity.html', '▤ Site activity', 'OPERATIONS'], ['audit-logs.html', '▧ Admin audit logs', 'OPERATIONS'], ['events.html', '🎉 Celebrations & Events Manager', 'OPERATIONS'], ['settings.html', '⚙ Site settings', 'OPERATIONS'],
             ['../index.html', '↩ Return to website', 'WEBSITE']
         ];
@@ -154,8 +154,8 @@ var __values = (this && this.__values) || function(o) {
         }
         var role = FX.adminRole || 'guest';
         var ownerOnly = new Set(['admins.html', 'staff-management.html', 'settings.html']);
-        var adminOnly = new Set(['ads.html', 'members.html', 'member-profile-settings.html', 'verification.html', 'appeals.html', 'market-boosts.html', 'payments.html', 'audit-logs.html', 'edu-afrika.html', 'events.html', 'posts-interactions-flow.html','music-library.html']);
-        var moderatorHidden = new Set(['members.html', 'member-profile-settings.html', 'admins.html', 'verification.html', 'appeals.html', 'audit-logs.html', 'market-boosts.html', 'payments.html', 'settings.html', 'events.html', 'posts-interactions-flow.html','music-library.html']);
+        var adminOnly = new Set(['ads.html', 'members.html', 'verification.html', 'appeals.html', 'market-boosts.html', 'payments.html', 'audit-logs.html', 'edu-afrika.html', 'events.html', 'posts-interactions-flow.html', 'music-library.html', 'monetization.html']);
+        var moderatorHidden = new Set(['members.html', 'admins.html', 'verification.html', 'appeals.html', 'audit-logs.html', 'market-boosts.html', 'payments.html', 'settings.html', 'events.html', 'posts-interactions-flow.html', 'music-library.html']);
         nav.replaceChildren();
         var groupName = '';
         var groupNode = null;
@@ -363,7 +363,6 @@ var __values = (this && this.__values) || function(o) {
         });
     }
     function loadSection() {
-        if (view === 'member-profile-settings' && typeof window.refreshMemberProfileAdmin === 'function') return window.refreshMemberProfileAdmin();
         return __awaiter(this, arguments, void 0, function (q) {
             var adminHost, data, headers, rows, _a, modeData, error, selected, cards_1, radios, updateCards_1, mode, _b, sm, mode;
             var _this = this;
@@ -877,16 +876,16 @@ var __values = (this && this.__values) || function(o) {
         });
     }
     document.addEventListener('DOMContentLoaded', function () { return __awaiter(void 0, void 0, void 0, function () {
-        var sideFoot, b, e_5, e_6, e_7, e_8, e_9, warning;
-        var _a, _b, _c, _d, _e;
-        return __generator(this, function (_f) {
-            switch (_f.label) {
+        var sideFoot, b, e_5, e_6, e_7, e_8, e_9, e_10, warning;
+        var _a, _b, _c, _d, _e, _f;
+        return __generator(this, function (_g) {
+            switch (_g.label) {
                 case 0:
-                    _f.trys.push([0, 21, , 22]);
+                    _g.trys.push([0, 26, , 27]);
                     installAdminNav();
                     return [4 /*yield*/, ensureAdmin()];
                 case 1:
-                    _f.sent();
+                    _g.sent();
                     installAdminNav();
                     sideFoot = document.querySelector('.side-foot');
                     if (sideFoot && !document.getElementById('admin-signout')) {
@@ -930,7 +929,7 @@ var __values = (this && this.__values) || function(o) {
                         sideFoot.appendChild(b);
                     }
                     // Install page controls before loading data so a failed table query never disables navigation.
-                    (_a = $('#admin-refresh')) === null || _a === void 0 ? void 0 : _a.addEventListener('click', function () { var _a, _b, _c; if (view === 'overview')
+                    (_a = $('#admin-refresh')) === null || _a === void 0 ? void 0 : _a.addEventListener('click', function () { var _a, _b, _c, _d; if (view === 'overview')
                         overview().catch(function (e) { return showPageError(e, 'Dashboard'); });
                     else if (view === 'control-room')
                         location.reload();
@@ -938,78 +937,94 @@ var __values = (this && this.__values) || function(o) {
                         (_a = window.refreshEduAfrikaAdmin) === null || _a === void 0 ? void 0 : _a.call(window).catch(function (e) { return showPageError(e, 'EDU-AFRIKA data'); });
                     else if (view === 'ads')
                         (_b = window.refreshFrnxupAdsAdmin) === null || _b === void 0 ? void 0 : _b.call(window).catch(function (e) { return showPageError(e, 'Frnxup Ads data'); });
+                    else if (view === 'monetization')
+                        (_c = window.refreshFrnxupMonetizationAdmin) === null || _c === void 0 ? void 0 : _c.call(window).catch(function (e) { return showPageError(e, 'Creator Monetization data'); });
                     else
-                        loadSection(((_c = $('#admin-search')) === null || _c === void 0 ? void 0 : _c.value) || '').catch(function (e) { return showPageError(e, 'Page data'); }); });
+                        loadSection(((_d = $('#admin-search')) === null || _d === void 0 ? void 0 : _d.value) || '').catch(function (e) { return showPageError(e, 'Page data'); }); });
                     (_b = $('#admin-search-btn')) === null || _b === void 0 ? void 0 : _b.addEventListener('click', function () { return loadSection($('#admin-search').value).catch(function (e) { return showPageError(e, 'Search'); }); });
                     (_c = $('#admin-table')) === null || _c === void 0 ? void 0 : _c.addEventListener('click', function (e) { var b = e.target.closest('[data-action]'); if (b)
                         handleAction(b.dataset.action, b.dataset.id, b.dataset.next, b); });
                     document.querySelectorAll('[data-content-tab]').forEach(function (b) { return b.addEventListener('click', function () { var _a; document.body.dataset.contentTab = b.dataset.contentTab; document.querySelectorAll('[data-content-tab]').forEach(function (x) { return x.classList.toggle('active', x === b); }); loadSection(((_a = $('#admin-search')) === null || _a === void 0 ? void 0 : _a.value) || '').catch(function (e) { return showPageError(e, 'Content data'); }); }); });
                     document.querySelectorAll('[data-market-tab]').forEach(function (b) { return b.addEventListener('click', function () { var _a; document.body.dataset.marketTab = b.dataset.marketTab; document.querySelectorAll('[data-market-tab]').forEach(function (x) { return x.classList.toggle('active', x === b); }); loadSection(((_a = $('#admin-search')) === null || _a === void 0 ? void 0 : _a.value) || '').catch(function (e) { return showPageError(e, 'Marketplace data'); }); }); });
                     if (!(view === 'overview')) return [3 /*break*/, 6];
-                    _f.label = 2;
+                    _g.label = 2;
                 case 2:
-                    _f.trys.push([2, 4, , 5]);
+                    _g.trys.push([2, 4, , 5]);
                     return [4 /*yield*/, overview()];
                 case 3:
-                    _f.sent();
+                    _g.sent();
                     return [3 /*break*/, 5];
                 case 4:
-                    e_5 = _f.sent();
+                    e_5 = _g.sent();
                     showPageError(e_5, 'Dashboard data');
                     return [3 /*break*/, 5];
-                case 5: return [3 /*break*/, 20];
+                case 5: return [3 /*break*/, 25];
                 case 6:
                     if (!(view === 'control-room')) return [3 /*break*/, 7];
-                    return [3 /*break*/, 20];
+                    return [3 /*break*/, 25];
                 case 7:
                     if (!(view === 'edu-afrika')) return [3 /*break*/, 12];
-                    _f.label = 8;
+                    _g.label = 8;
                 case 8:
-                    _f.trys.push([8, 10, , 11]);
+                    _g.trys.push([8, 10, , 11]);
                     return [4 /*yield*/, ((_d = window.initEduAfrikaAdmin) === null || _d === void 0 ? void 0 : _d.call(window))];
                 case 9:
-                    _f.sent();
+                    _g.sent();
                     return [3 /*break*/, 11];
                 case 10:
-                    e_6 = _f.sent();
+                    e_6 = _g.sent();
                     showPageError(e_6, 'EDU-AFRIKA setup');
                     return [3 /*break*/, 11];
-                case 11: return [3 /*break*/, 20];
+                case 11: return [3 /*break*/, 25];
                 case 12:
                     if (!(view === 'ads')) return [3 /*break*/, 17];
-                    _f.label = 13;
+                    _g.label = 13;
                 case 13:
-                    _f.trys.push([13, 15, , 16]);
+                    _g.trys.push([13, 15, , 16]);
                     return [4 /*yield*/, ((_e = window.initFrnxupAdsAdmin) === null || _e === void 0 ? void 0 : _e.call(window))];
                 case 14:
-                    _f.sent();
+                    _g.sent();
                     return [3 /*break*/, 16];
                 case 15:
-                    e_7 = _f.sent();
+                    e_7 = _g.sent();
                     showPageError(e_7, 'Frnxup Ads setup');
                     return [3 /*break*/, 16];
-                case 16: return [3 /*break*/, 20];
+                case 16: return [3 /*break*/, 25];
                 case 17:
-                    _f.trys.push([17, 19, , 20]);
-                    return [4 /*yield*/, loadSection()];
+                    if (!(view === 'monetization')) return [3 /*break*/, 22];
+                    _g.label = 18;
                 case 18:
-                    _f.sent();
-                    return [3 /*break*/, 20];
+                    _g.trys.push([18, 20, , 21]);
+                    return [4 /*yield*/, ((_f = window.initFrnxupMonetizationAdmin) === null || _f === void 0 ? void 0 : _f.call(window))];
                 case 19:
-                    e_8 = _f.sent();
-                    showPageError(e_8, 'Page data');
-                    return [3 /*break*/, 20];
-                case 20: return [3 /*break*/, 22];
-                case 21:
-                    e_9 = _f.sent();
+                    _g.sent();
+                    return [3 /*break*/, 21];
+                case 20:
+                    e_8 = _g.sent();
+                    showPageError(e_8, 'Creator Monetization setup');
+                    return [3 /*break*/, 21];
+                case 21: return [3 /*break*/, 25];
+                case 22:
+                    _g.trys.push([22, 24, , 25]);
+                    return [4 /*yield*/, loadSection()];
+                case 23:
+                    _g.sent();
+                    return [3 /*break*/, 25];
+                case 24:
+                    e_9 = _g.sent();
+                    showPageError(e_9, 'Page data');
+                    return [3 /*break*/, 25];
+                case 25: return [3 /*break*/, 27];
+                case 26:
+                    e_10 = _g.sent();
                     warning = $('#admin-warning');
                     if (warning) {
-                        warning.textContent = e_9.message;
+                        warning.textContent = e_10.message;
                         warning.classList.add('admin-warning-error');
                     }
-                    showAdminError(e_9, 'Administrator access');
-                    return [3 /*break*/, 22];
-                case 22: return [2 /*return*/];
+                    showAdminError(e_10, 'Administrator access');
+                    return [3 /*break*/, 27];
+                case 27: return [2 /*return*/];
             }
         });
     }); });
