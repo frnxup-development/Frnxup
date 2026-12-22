@@ -425,7 +425,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         return ''; var total = results.reduce(function (n, r) { return n + Number(r.vote_count || 0); }, 0), closed = new Date(poll.expires_at) <= new Date(), reveal = myVote !== undefined || closed; return "<div class=\"poll-widget\"><div class=\"poll-question\">".concat(FX.esc(poll.question), "</div>").concat((poll.options || []).map(function (label, index) { var r = results.find(function (x) { return Number(x.option_index) === index; }), count = Number((r === null || r === void 0 ? void 0 : r.vote_count) || 0), pct = total ? Math.round(count * 100 / total) : 0; return reveal ? "<div class=\"poll-result\"><span class=\"poll-result-bar\" style=\"width:".concat(pct, "%\"></span><div class=\"poll-result-label\"><b>").concat(FX.esc(label), " ").concat(myVote === index ? '✓' : '', "</b><span>").concat(pct, "% \u00B7 ").concat(count, "</span></div></div>") : "<button class=\"poll-choice\" data-poll-vote=\"".concat(postId, "\" data-option=\"").concat(index, "\">").concat(FX.esc(label), "</button>"); }).join(''), "<div class=\"poll-meta\">").concat(total, " vote").concat(total === 1 ? '' : 's', " \u00B7 ").concat(closed ? 'Poll closed' : "Closes ".concat(FX.time(poll.expires_at)), "</div></div>"); }
     function appendSponsoredAds(host) {
         return __awaiter(this, void 0, void 0, function () {
-            var destinationKey_1, _a, ads, error, existing_1, cards, articles_1, children, anchor_1, adNodes, observer_1, target_1, error_1;
+            var destinationKey_1, _a, ads, error, existing_1, cards, articles_1, children, anchor_1, monetizedContext_1, anchorIndex, i, candidate, recordAdImpression_1, adNodes, observer_1, target_1, error_1;
             var _this = this;
             var _b;
             return __generator(this, function (_c) {
@@ -482,21 +482,39 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         articles_1 = [];
                         cards.forEach(function (html) { var wrap = document.createElement('div'); wrap.innerHTML = html.trim(); var article = wrap.firstElementChild; if (article)
                             articles_1.push(article); });
-                        children = host.children, anchor_1 = children[Math.min(3, children.length)] || null;
-                        articles_1.forEach(function (article) { return host.insertBefore(article, anchor_1); });
+                        children = Array.from(host.children), anchor_1 = children[Math.min(3, children.length)] || null;
+                        monetizedContext_1 = null;
+                        if (destinationKey_1 === 'creator_feeds') {
+                            anchorIndex = anchor_1 ? children.indexOf(anchor_1) : children.length;
+                            for (i = anchorIndex - 1; i >= 0; i--) {
+                                candidate = children[i];
+                                if (candidate.dataset.monetizationContentPage && candidate.dataset.monetizationContentPost) {
+                                    monetizedContext_1 = { page: candidate.dataset.monetizationContentPage, post: candidate.dataset.monetizationContentPost };
+                                    break;
+                                }
+                            }
+                        }
+                        articles_1.forEach(function (article) { if (monetizedContext_1) {
+                            article.dataset.monetizationContextPage = monetizedContext_1.page;
+                            article.dataset.monetizationContextPost = monetizedContext_1.post;
+                        } host.insertBefore(article, anchor_1); });
                         (_b = window.FXAdInteractions) === null || _b === void 0 ? void 0 : _b.hydrate(host, destinationKey_1);
+                        recordAdImpression_1 = function (el) { return FX.client.rpc('frnxup_ads_record_impression', {
+                            p_campaign_id: el.dataset.adCard, p_creative_id: el.dataset.adCreative, p_destination: destinationKey_1,
+                            p_monetized_page_id: el.dataset.monetizationContextPage || null, p_monetized_post_id: el.dataset.monetizationContextPost || null
+                        }).catch(function () { }); };
                         adNodes = articles_1.filter(function (n) { return n.dataset.adTracked !== '1'; });
                         if ('IntersectionObserver' in window) {
                             observer_1 = new IntersectionObserver(function (entries) { return entries.forEach(function (entry) { if (entry.isIntersecting) {
                                 var el = entry.target;
                                 el.dataset.adTracked = '1';
-                                FX.client.rpc('frnxup_ads_record_impression', { p_campaign_id: el.dataset.adCard, p_creative_id: el.dataset.adCreative, p_destination: destinationKey_1 }).catch(function () { });
+                                recordAdImpression_1(el);
                                 observer_1.unobserve(el);
                             } }); }, { threshold: .5 });
                             adNodes.forEach(function (n) { return observer_1.observe(n); });
                         }
                         else
-                            adNodes.forEach(function (n) { n.dataset.adTracked = '1'; FX.client.rpc('frnxup_ads_record_impression', { p_campaign_id: n.dataset.adCard, p_creative_id: n.dataset.adCreative, p_destination: destinationKey_1 }).catch(function () { }); });
+                            adNodes.forEach(function (n) { n.dataset.adTracked = '1'; recordAdImpression_1(n); });
                         host.querySelectorAll('[data-ad-click]').forEach(function (link) { if (link.dataset.adClickBound === '1')
                             return; link.dataset.adClickBound = '1'; link.addEventListener('click', function (event) { var href = link.href; if (!href || href.endsWith('#'))
                             return; event.preventDefault(); window.open(href, '_blank', 'noopener,noreferrer'); FX.client.rpc('frnxup_ads_record_click', { p_campaign_id: link.dataset.adClick, p_creative_id: link.dataset.adCreative, p_destination: destinationKey_1 }).catch(function () { }); }); });
@@ -1088,7 +1106,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     case 32:
                         pollMap = Object.fromEntries(polls.map(function (x) { return [x.post_id, x]; }));
                         return [4 /*yield*/, Promise.all(data.map(function (p, postIndex) { return __awaiter(_this, void 0, void 0, function () {
-                                var mine, pResults, media, galleryKey, page, supportPage, authorName, authorHandle, authorLink, avatarUrl, supportBadge, storedContentType, hasVideo, contentType, gallery, mediaRenderError_1, isPage, followId, following, canFollow, watchAttrs, followButton, isReel, shouldCollapseCaption, postCaption, myReaction, actions, visibleActions;
+                                var mine, pResults, media, galleryKey, page, supportPage, authorName, authorHandle, authorLink, avatarUrl, supportBadge, storedContentType, hasVideo, contentType, gallery, mediaRenderError_1, isPage, followId, following, canFollow, watchAttrs, followButton, isReel, shouldCollapseCaption, postCaption, myReaction, actions, visibleActions, monetizationContentAttrs;
                                 var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o;
                                 return __generator(this, function (_p) {
                                     switch (_p.label) {
@@ -1150,7 +1168,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                             myReaction = ((_k = (_j = p.post_reactions) === null || _j === void 0 ? void 0 : _j.find(function (reaction) { return reaction.user_id === FX.user.id; })) === null || _k === void 0 ? void 0 : _k.reaction) || '';
                                             actions = ((_l = window.FXPostReactions) === null || _l === void 0 ? void 0 : _l.markup(p.id, p.post_reactions || [], commentCounts.get(p.id) || 0, actionCounts.get(p.id) || {})) || "<div class=\"post-actions\"><button data-comment=\"".concat(p.id, "\">Comments</button></div>");
                                             visibleActions = actions;
-                                            return [2 /*return*/, { createdAt: Date.parse(p.created_at) || 0, html: "<article class=\"card post-card fx-post-card-".concat(FX.esc(contentType), "\" data-post=\"").concat(p.id, "\" data-owner=\"").concat(p.user_id, "\" data-content-type=\"").concat(FX.esc(contentType), "\" data-my-reaction=\"").concat(FX.esc(myReaction), "\"><div class=\"post-header\"><a class=\"avatar\" href=\"").concat(authorLink, "\">").concat(avatarUrl ? "<img src=\"".concat(FX.esc(avatarUrl), "\" alt=\"\">") : FX.esc(authorName.slice(0, 2).toUpperCase()), "</a><div class=\"post-head-copy\"><div class=\"fx-post-author-line\"><b><a href=\"").concat(authorLink, "\">").concat(FX.esc(authorName), "</a></b>").concat(supportBadge, "</div><small>@").concat(FX.esc(authorHandle), " \u00B7 ").concat(FX.relative(p.created_at), " \u00B7 ").concat(FX.esc(p.visibility), "</small></div><button class=\"post-more\" data-post-menu=\"").concat(p.id, "\" aria-label=\"Post options\" title=\"Post options\">\u2022\u2022\u2022</button></div>").concat(p.repost_of ? "<div class=\"repost-label\">\u21BB Reposted from ".concat(FX.esc(((_m = repostAuthors.get(p.repost_of)) === null || _m === void 0 ? void 0 : _m.display_name) || ((_o = repostAuthors.get(p.repost_of)) === null || _o === void 0 ? void 0 : _o.username) || 'another member'), "</div>") : '').concat(postCaption).concat(gallery).concat(pollMarkup(p.id, pollMap[p.id], votes[p.id], pResults)).concat(visibleActions, "</article>") }];
+                                            monetizationContentAttrs = page && page.owner_user_id === p.user_id && p.visibility === 'public' ? "data-monetization-content-page=\"".concat(FX.esc(page.id), "\" data-monetization-content-post=\"").concat(FX.esc(p.id), "\"") : '';
+                                            return [2 /*return*/, { createdAt: Date.parse(p.created_at) || 0, html: "<article class=\"card post-card fx-post-card-".concat(FX.esc(contentType), "\" ").concat(monetizationContentAttrs, " data-post=\"").concat(p.id, "\" data-owner=\"").concat(p.user_id, "\" data-content-type=\"").concat(FX.esc(contentType), "\" data-my-reaction=\"").concat(FX.esc(myReaction), "\"><div class=\"post-header\"><a class=\"avatar\" href=\"").concat(authorLink, "\">").concat(avatarUrl ? "<img src=\"".concat(FX.esc(avatarUrl), "\" alt=\"\">") : FX.esc(authorName.slice(0, 2).toUpperCase()), "</a><div class=\"post-head-copy\"><div class=\"fx-post-author-line\"><b><a href=\"").concat(authorLink, "\">").concat(FX.esc(authorName), "</a></b>").concat(supportBadge, "</div><small>@").concat(FX.esc(authorHandle), " \u00B7 ").concat(FX.relative(p.created_at), " \u00B7 ").concat(FX.esc(p.visibility), "</small></div><button class=\"post-more\" data-post-menu=\"").concat(p.id, "\" aria-label=\"Post options\" title=\"Post options\">\u2022\u2022\u2022</button></div>").concat(p.repost_of ? "<div class=\"repost-label\">\u21BB Reposted from ".concat(FX.esc(((_m = repostAuthors.get(p.repost_of)) === null || _m === void 0 ? void 0 : _m.display_name) || ((_o = repostAuthors.get(p.repost_of)) === null || _o === void 0 ? void 0 : _o.username) || 'another member'), "</div>") : '').concat(postCaption).concat(gallery).concat(pollMarkup(p.id, pollMap[p.id], votes[p.id], pResults)).concat(visibleActions, "</article>") }];
                                     }
                                 });
                             }); }))];

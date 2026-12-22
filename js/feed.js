@@ -137,14 +137,23 @@ async function appendSponsoredAds(host){
   if(!cards.length)return;
   const articles=[];
   cards.forEach(html=>{const wrap=document.createElement('div');wrap.innerHTML=html.trim();const article=wrap.firstElementChild;if(article)articles.push(article);});
-  const children=host.children,anchor=children[Math.min(3,children.length)]||null;
-  articles.forEach(article=>host.insertBefore(article,anchor));
+  const children=Array.from(host.children),anchor=children[Math.min(3,children.length)]||null;
+  let monetizedContext=null;
+  if(destinationKey==='creator_feeds'){
+   const anchorIndex=anchor?children.indexOf(anchor):children.length;
+   for(let i=anchorIndex-1;i>=0;i--){const candidate=children[i];if(candidate.dataset.monetizationContentPage&&candidate.dataset.monetizationContentPost){monetizedContext={page:candidate.dataset.monetizationContentPage,post:candidate.dataset.monetizationContentPost};break;}}
+  }
+  articles.forEach(article=>{if(monetizedContext){article.dataset.monetizationContextPage=monetizedContext.page;article.dataset.monetizationContextPost=monetizedContext.post;}host.insertBefore(article,anchor);});
   window.FXAdInteractions?.hydrate(host,destinationKey);
+  const recordAdImpression=el=>FX.client.rpc('frnxup_ads_record_impression',{
+   p_campaign_id:el.dataset.adCard,p_creative_id:el.dataset.adCreative,p_destination:destinationKey,
+   p_monetized_page_id:el.dataset.monetizationContextPage||null,p_monetized_post_id:el.dataset.monetizationContextPost||null
+  }).catch(()=>{});
   const adNodes=articles.filter(n=>n.dataset.adTracked!=='1');
   if('IntersectionObserver'in window){
-   const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){const el=entry.target;el.dataset.adTracked='1';FX.client.rpc('frnxup_ads_record_impression',{p_campaign_id:el.dataset.adCard,p_creative_id:el.dataset.adCreative,p_destination:destinationKey}).catch(()=>{});observer.unobserve(el);}}),{threshold:.5});
+   const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){const el=entry.target;el.dataset.adTracked='1';recordAdImpression(el);observer.unobserve(el);}}),{threshold:.5});
    adNodes.forEach(n=>observer.observe(n));
-  }else adNodes.forEach(n=>{n.dataset.adTracked='1';FX.client.rpc('frnxup_ads_record_impression',{p_campaign_id:n.dataset.adCard,p_creative_id:n.dataset.adCreative,p_destination:destinationKey}).catch(()=>{});});
+  }else adNodes.forEach(n=>{n.dataset.adTracked='1';recordAdImpression(n);});
   host.querySelectorAll('[data-ad-click]').forEach(link=>{if(link.dataset.adClickBound==='1')return;link.dataset.adClickBound='1';link.addEventListener('click',event=>{const href=link.href;if(!href||href.endsWith('#'))return;event.preventDefault();window.open(href,'_blank','noopener,noreferrer');FX.client.rpc('frnxup_ads_record_click',{p_campaign_id:link.dataset.adClick,p_creative_id:link.dataset.adCreative,p_destination:destinationKey}).catch(()=>{});});});
   if(location.hash&&location.hash.indexOf('#fx-ad-')===0){const target=document.getElementById(location.hash.slice(1));if(target)setTimeout(()=>target.scrollIntoView({behavior:'smooth',block:'center'}),250);}
  }catch(error){console.warn('Sponsored placement could not be rendered; organic feed remains available.',error?.message||error);}
@@ -413,7 +422,8 @@ async function loadFeed(){
    const postCaption=p.body?(isReel?captionMarkup(p.body,'reel'):shouldCollapseCaption?captionMarkup(p.body):`<div class="post-text">${FX.esc(p.body)}</div>`):'';
    const myReaction=p.post_reactions?.find(reaction=>reaction.user_id===FX.user.id)?.reaction||'';const actions=window.FXPostReactions?.markup(p.id,p.post_reactions||[],commentCounts.get(p.id)||0,actionCounts.get(p.id)||{})||`<div class="post-actions"><button data-comment="${p.id}">Comments</button></div>`;
    const visibleActions=actions;
-   return {createdAt:Date.parse(p.created_at)||0,html:`<article class="card post-card fx-post-card-${FX.esc(contentType)}" data-post="${p.id}" data-owner="${p.user_id}" data-content-type="${FX.esc(contentType)}" data-my-reaction="${FX.esc(myReaction)}"><div class="post-header"><a class="avatar" href="${authorLink}">${avatarUrl?`<img src="${FX.esc(avatarUrl)}" alt="">`:FX.esc(authorName.slice(0,2).toUpperCase())}</a><div class="post-head-copy"><div class="fx-post-author-line"><b><a href="${authorLink}">${FX.esc(authorName)}</a></b>${supportBadge}</div><small>@${FX.esc(authorHandle)} · ${FX.relative(p.created_at)} · ${FX.esc(p.visibility)}</small></div><button class="post-more" data-post-menu="${p.id}" aria-label="Post options" title="Post options">•••</button></div>${p.repost_of?`<div class="repost-label">↻ Reposted from ${FX.esc(repostAuthors.get(p.repost_of)?.display_name||repostAuthors.get(p.repost_of)?.username||'another member')}</div>`:''}${postCaption}${gallery}${pollMarkup(p.id,pollMap[p.id],votes[p.id],pResults)}${visibleActions}</article>`};
+   const monetizationContentAttrs=page&&page.owner_user_id===p.user_id&&p.visibility==='public'?`data-monetization-content-page="${FX.esc(page.id)}" data-monetization-content-post="${FX.esc(p.id)}"`:'';
+   return {createdAt:Date.parse(p.created_at)||0,html:`<article class="card post-card fx-post-card-${FX.esc(contentType)}" ${monetizationContentAttrs} data-post="${p.id}" data-owner="${p.user_id}" data-content-type="${FX.esc(contentType)}" data-my-reaction="${FX.esc(myReaction)}"><div class="post-header"><a class="avatar" href="${authorLink}">${avatarUrl?`<img src="${FX.esc(avatarUrl)}" alt="">`:FX.esc(authorName.slice(0,2).toUpperCase())}</a><div class="post-head-copy"><div class="fx-post-author-line"><b><a href="${authorLink}">${FX.esc(authorName)}</a></b>${supportBadge}</div><small>@${FX.esc(authorHandle)} · ${FX.relative(p.created_at)} · ${FX.esc(p.visibility)}</small></div><button class="post-more" data-post-menu="${p.id}" aria-label="Post options" title="Post options">•••</button></div>${p.repost_of?`<div class="repost-label">↻ Reposted from ${FX.esc(repostAuthors.get(p.repost_of)?.display_name||repostAuthors.get(p.repost_of)?.username||'another member')}</div>`:''}${postCaption}${gallery}${pollMarkup(p.id,pollMap[p.id],votes[p.id],pResults)}${visibleActions}</article>`};
  }));
  const mergedFeedCards=renderedPostCards.concat(roomFeedCards).sort((a,b)=>b.createdAt-a.createdAt);
  host.innerHTML=mergedFeedCards.map(item=>item.html).join('');installFeedMediaRetry(host);window.FXMusicPlayback?.scan(host);await appendSponsoredAds(host);FXStates.loaded(host);setupPostCaptions(host);observeFeedVideos(host);

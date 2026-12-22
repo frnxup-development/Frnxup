@@ -45,7 +45,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const supportBadge=authorPage?`<a class="fx-post-support-badge" href="${supportHref}" aria-label="Open ${FX.esc(name)}’s Frnxup Page" title="Open Frnxup Page">SUPPORT</a>`:'';
     const authorAvatar=post.profiles?.avatar_path?await FX.mediaUrl(post.profiles.avatar_path):'';
     const engagement=window.FXPostReactions?.markup(post.id,post.post_reactions||[],commentsResult.data?.length||0,actionCounts.get(post.id)||{})||`<div class="post-actions"><button data-comment="${post.id}">Comments</button></div>`;
-    postHost.innerHTML = `<article class="card post-card" data-post="${post.id}" data-owner="${post.user_id}" data-my-reaction="${FX.esc(myReaction)}">
+    const monetizationContentAttrs=post.page_id&&post.visibility==='public'?`data-monetization-content-page="${FX.esc(post.page_id)}" data-monetization-content-post="${FX.esc(post.id)}"`:'';
+    postHost.innerHTML = `<article class="card post-card" ${monetizationContentAttrs} data-post="${post.id}" data-owner="${post.user_id}" data-my-reaction="${FX.esc(myReaction)}">
       <div class="post-header">
         <a class="avatar" href="${authorHref}">${authorAvatar?`<img src="${FX.esc(authorAvatar)}" alt="">`:FX.esc(name.slice(0, 2).toUpperCase())}</a>
         <div class="post-head-copy"><b><a href="${authorHref}">${FX.esc(name)}</a> ${supportBadge}</b><small>@${FX.esc(post.profiles?.username || 'member')} · ${FX.esc(FX.relative(post.created_at))} · ${FX.esc(post.visibility)}</small></div>
