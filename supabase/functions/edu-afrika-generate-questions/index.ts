@@ -158,7 +158,7 @@ async function providerRequest(provider: Provider, config: any, apiKey: string, 
   }
 
   const url = `${config.api_base_url.replace(/\/$/, '')}/chat/completions`;
-  const baseBody = { model: config.model, messages, temperature: 0.2, max_tokens: maxTokens };
+  const baseBody = { model: config.model, messages, temperature: 0.2, max_tokens: maxTokens, ...(provider.code === 'gemini' ? { reasoning_effort: 'none' } : {}) };
   let response = await retryTransientFetch(url, {
     method: 'POST',
     headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', ...(provider.code === 'openrouter' ? { 'HTTP-Referer': 'https://frnxup.com', 'X-Title': 'EDU-AFRIKA' } : {}) },
@@ -394,7 +394,7 @@ Deno.serve(async (req) => {
       const result = await providerRequest(provider, config, apiKey, [
         { role: 'system', content: 'You are a connection test. Reply with a short JSON object only.' },
         { role: 'user', content: 'Return exactly {"ok":true,"provider":"connected"}.' },
-      ], 100, 25000);
+      ], 512, 25000);
       if (!result.text) throw new Error('The provider responded but returned no text. Check whether the selected model supports chat completions.');
       await service.from('edu_ai_provider_configs').update({ last_tested_at: new Date().toISOString(), last_test_status: 'success', last_test_message: 'Connection successful.', updated_at: new Date().toISOString() }).eq('provider_code', providerCode);
       return json({ ok: true, message: `${provider.name} connected successfully.`, model: config.model });
