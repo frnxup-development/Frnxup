@@ -128,3 +128,161 @@ body.fx-home-page .action-link svg {
 @media (prefers-reduced-motion: reduce) {
   .action-link svg.fx-notification-bell-shake { animation: none !important; }
 }
+
+/* Function-coloured 3D icon treatment for the shared second header only.
+   The route classes are emitted by layout.js/layout.legacy.js; dashboard icons
+   and the unified navigation drawer are intentionally outside this scope. */
+.action-header,
+body.fx-home-page .action-header {
+  min-height: 72px !important;
+  height: 72px !important;
+}
+.action-link {
+  --fx-action-accent: #7438B8;
+  --fx-action-tint: #FBF7FF;
+  --fx-action-shade: #DCC2F4;
+  --fx-action-border: #C7A5E7;
+  --fx-action-depth: rgba(79, 39, 126, .38);
+  --fx-action-shadow: rgba(79, 39, 126, .20);
+  overflow: visible !important;
+  isolation: isolate;
+}
+.action-link::before {
+  content: "" !important;
+  position: absolute !important;
+  z-index: 0 !important;
+  left: 50% !important;
+  top: 50% !important;
+  width: 45px !important;
+  height: 45px !important;
+  box-sizing: border-box !important;
+  border: 1px solid var(--fx-action-border) !important;
+  border-radius: 14px !important;
+  background: linear-gradient(145deg, #FFFFFF 0%, var(--fx-action-tint) 36%, var(--fx-action-shade) 100%) !important;
+  box-shadow: 0 3px 0 var(--fx-action-depth), 0 6px 10px var(--fx-action-shadow), inset 0 1px 2px rgba(255,255,255,.96), inset 0 -2px 3px rgba(53,25,78,.10) !important;
+  opacity: .98 !important;
+  transform: translate(-50%, -50%) !important;
+  transition: transform .18s ease, box-shadow .18s ease, filter .18s ease !important;
+  pointer-events: none !important;
+}
+.action-link svg {
+  position: relative !important;
+  z-index: 1 !important;
+  width: 36px !important;
+  height: 36px !important;
+  fill: none !important;
+  stroke: var(--fx-action-accent) !important;
+  stroke-width: 2.25 !important;
+  stroke-linecap: round !important;
+  stroke-linejoin: round !important;
+  filter: drop-shadow(0 1px 0 rgba(255,255,255,.94)) drop-shadow(0 2px 2px var(--fx-action-depth)) !important;
+  transition: filter .18s ease, transform .18s ease !important;
+}
+.action-link.action-link--home {
+  --fx-action-accent: #7438B8;
+  --fx-action-tint: #FBF7FF;
+  --fx-action-shade: #DCC2F4;
+  --fx-action-border: #C7A5E7;
+  --fx-action-depth: rgba(79, 39, 126, .38);
+  --fx-action-shadow: rgba(79, 39, 126, .20);
+}
+.action-link.action-link--friends {
+  --fx-action-accent: #1976D2;
+  --fx-action-tint: #F4FAFF;
+  --fx-action-shade: #B8DEFF;
+  --fx-action-border: #91C8F2;
+  --fx-action-depth: rgba(20, 91, 157, .38);
+  --fx-action-shadow: rgba(20, 91, 157, .20);
+}
+.action-link.action-link--messages {
+  --fx-action-accent: #008F83;
+  --fx-action-tint: #F1FFFC;
+  --fx-action-shade: #A9E8DD;
+  --fx-action-border: #7BCFC0;
+  --fx-action-depth: rgba(0, 104, 94, .38);
+  --fx-action-shadow: rgba(0, 104, 94, .19);
+}
+.action-link.action-link--reel {
+  --fx-action-accent: #C02678;
+  --fx-action-tint: #FFF5FB;
+  --fx-action-shade: #F4B7D8;
+  --fx-action-border: #E99BC7;
+  --fx-action-depth: rgba(138, 26, 87, .38);
+  --fx-action-shadow: rgba(138, 26, 87, .19);
+}
+.action-link.action-link--notifications {
+  --fx-action-accent: #E12F48;
+  --fx-action-tint: #FFF6F5;
+  --fx-action-shade: #FFC1C6;
+  --fx-action-border: #F39BA5;
+  --fx-action-depth: rgba(160, 25, 44, .42);
+  --fx-action-shadow: rgba(160, 25, 44, .22);
+}
+.action-link.action-link--market {
+  --fx-action-accent: #C56A08;
+  --fx-action-tint: #FFFAF1;
+  --fx-action-shade: #F7D59A;
+  --fx-action-border: #E8BE76;
+  --fx-action-depth: rgba(141, 78, 4, .38);
+  --fx-action-shadow: rgba(141, 78, 4, .19);
+}
+.action-link.action-link--analytics {
+  --fx-action-accent: #07875E;
+  --fx-action-tint: #F1FFF8;
+  --fx-action-shade: #AEE8CC;
+  --fx-action-border: #7BCFA7;
+  --fx-action-depth: rgba(0, 104, 68, .38);
+  --fx-action-shadow: rgba(0, 104, 68, .19);
+}
+/* Higher-specificity SVG rule also overrides the legacy home-feed purple tint. */
+body .action-link.action-link--home svg,
+body .action-link.action-link--friends svg,
+body .action-link.action-link--messages svg,
+body .action-link.action-link--reel svg,
+body .action-link.action-link--notifications svg,
+body .action-link.action-link--market svg,
+body .action-link.action-link--analytics svg {
+  stroke: var(--fx-action-accent) !important;
+}
+.action-link:hover::before,
+.action-link:focus-visible::before {
+  transform: translate(-50%, -50%) translateY(-1px) !important;
+  filter: saturate(1.12) brightness(1.02) !important;
+  box-shadow: 0 4px 0 var(--fx-action-depth), 0 8px 13px var(--fx-action-shadow), inset 0 1px 2px rgba(255,255,255,.98), inset 0 -2px 3px rgba(53,25,78,.10) !important;
+}
+.action-link:active::before,
+.action-link.selected::before,
+.action-link[aria-current="page"]::before {
+  box-shadow: 0 2px 0 var(--fx-action-depth), 0 4px 8px var(--fx-action-shadow), inset 0 1px 2px rgba(255,255,255,.92), inset 0 -2px 3px rgba(53,25,78,.13) !important;
+  transform: translate(-50%, -50%) translateY(1px) !important;
+}
+.dark .action-link::before {
+  background: linear-gradient(145deg, #51445C 0%, var(--fx-action-shade) 34%, #29202F 100%) !important;
+  border-color: var(--fx-action-accent) !important;
+  box-shadow: 0 3px 0 rgba(0,0,0,.48), 0 6px 11px rgba(0,0,0,.34), inset 0 1px 2px rgba(255,255,255,.22), inset 0 -2px 3px rgba(0,0,0,.28) !important;
+}
+.dark .action-link svg {
+  filter: drop-shadow(0 1px 0 rgba(255,255,255,.28)) drop-shadow(0 2px 2px rgba(0,0,0,.58)) !important;
+}
+@media (max-width: 520px) {
+  .action-header,
+  body.fx-home-page .action-header {
+    min-height: 66px !important;
+    height: 66px !important;
+  }
+  .action-link::before {
+    width: 42px !important;
+    height: 42px !important;
+    border-radius: 13px !important;
+  }
+  .action-link svg {
+    width: 33px !important;
+    height: 33px !important;
+    stroke-width: 2.3 !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .action-link::before,
+  .action-link svg { transition: none !important; }
+}
+
