@@ -1,0 +1,214 @@
+/* Frnxup dashboard profile layout + colour-rich navigation refresh. */
+
+/* Keep the avatar on the cover edge and reserve its space above the member name.
+   The older hero rule positioned it inside the profile-copy area. */
+.user-dashboard .fx-dashboard-app .fx-profile-hero {
+  --fx-center-avatar-size: 156px !important;
+  overflow: visible !important;
+}
+.user-dashboard .fx-dashboard-app .fx-profile-hero > .fx-profile-bar {
+  padding: calc(var(--fx-center-avatar-size) / 2 + 20px) 18px 22px !important;
+  gap: 9px !important;
+  overflow: visible !important;
+}
+.user-dashboard .fx-dashboard-app .fx-profile-hero .fx-avatar-holder {
+  top: calc(var(--fx-center-avatar-size) / -2) !important;
+  left: 50% !important;
+  width: max-content !important;
+  min-width: var(--fx-center-avatar-size) !important;
+  height: var(--fx-center-avatar-size) !important;
+  display: flex !important;
+  align-items: flex-end !important;
+  justify-content: center !important;
+  gap: 0 !important;
+  transform: translateX(-50%) !important;
+}
+.user-dashboard .fx-dashboard-app .fx-profile-hero .fx-profile-avatar {
+  width: var(--fx-center-avatar-size) !important;
+  height: var(--fx-center-avatar-size) !important;
+  min-width: var(--fx-center-avatar-size) !important;
+  min-height: var(--fx-center-avatar-size) !important;
+  flex: 0 0 var(--fx-center-avatar-size) !important;
+  border-width: 6px !important;
+}
+.user-dashboard .fx-dashboard-app .fx-profile-hero .fx-avatar-secondary {
+  width: calc(var(--fx-center-avatar-size) * .78) !important;
+  height: calc(var(--fx-center-avatar-size) * .78) !important;
+  flex: 0 0 calc(var(--fx-center-avatar-size) * .78) !important;
+  margin: 0 0 0 -13px !important;
+  border: 5px solid #fff !important;
+}
+.user-dashboard .fx-dashboard-app .fx-profile-hero .fx-profile-copy {
+  position: relative !important;
+  z-index: 2 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+.user-dashboard .fx-dashboard-app .fx-profile-hero .fx-profile-copy h1 {
+  justify-content: center !important;
+  max-width: 100% !important;
+  line-height: 1.22 !important;
+  overflow-wrap: anywhere !important;
+  word-break: normal !important;
+}
+.user-dashboard .fx-dashboard-app .fx-profile-hero .fx-profile-copy h1 > span:first-child {
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+.user-dashboard .fx-dashboard-app .fx-profile-hero .fx-profile-copy > p,
+.user-dashboard .fx-dashboard-app .fx-profile-hero .fx-bio {
+  max-width: min(100%, 760px) !important;
+  overflow-wrap: anywhere !important;
+}
+.user-dashboard .fx-dashboard-app .fx-profile-hero .fx-avatar-camera {
+  right: 5px !important;
+  left: auto !important;
+  bottom: 5px !important;
+}
+
+/* Make the five dashboard actions recognisable at a glance. */
+.user-dashboard .fx-action-card {
+  gap: 8px !important;
+  min-height: 90px !important;
+  padding: 10px 8px !important;
+}
+.user-dashboard .fx-action-card .fx-action-icon {
+  display: grid !important;
+  place-items: center !important;
+  flex: 0 0 46px !important;
+  width: 46px !important;
+  height: 46px !important;
+  border-radius: 15px !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.72), 0 4px 12px rgba(45,20,65,.09) !important;
+}
+.user-dashboard .fx-action-card .fx-action-icon svg {
+  display: block !important;
+  width: 27px !important;
+  height: 27px !important;
+  fill: none !important;
+  stroke: currentColor !important;
+  stroke-width: 1.9 !important;
+  stroke-linecap: round !important;
+  stroke-linejoin: round !important;
+}
+.user-dashboard .fx-action-icon-create { color: #8b3fd1 !important; background: linear-gradient(145deg,#f3e8ff,#e5d2ff) !important; }
+.user-dashboard .fx-action-icon-group { color: #087fb7 !important; background: linear-gradient(145deg,#e0f2fe,#c8e8fb) !important; }
+.user-dashboard .fx-action-icon-friends { color: #0a986b !important; background: linear-gradient(145deg,#dcfce7,#c6f1d8) !important; }
+.user-dashboard .fx-action-icon-video { color: #d76512 !important; background: linear-gradient(145deg,#ffedd5,#ffdfb5) !important; }
+.user-dashboard .fx-action-icon-saved { color: #cf397e !important; background: linear-gradient(145deg,#fce7f3,#f8d4e8) !important; }
+
+/* Larger, individual colour accents for every primary drawer destination. */
+.fx-unified-sidebar .fx-menu-tile > span.fx-menu-tile-icon {
+  flex: 0 0 50px !important;
+  width: 50px !important;
+  height: 50px !important;
+  border-radius: 16px !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.68), 0 3px 9px rgba(35,18,50,.08) !important;
+}
+.fx-unified-sidebar .fx-menu-tile-icon svg {
+  width: 29px !important;
+  height: 29px !important;
+  stroke: currentColor !important;
+  stroke-width: 2.05 !important;
+}
+.fx-unified-sidebar a[data-sidebar-route="dashboard"] .fx-menu-tile-icon { color:#8144c7 !important; background:linear-gradient(145deg,#f1e6ff,#dfc8ff) !important; }
+.fx-unified-sidebar a[data-sidebar-route="rooms"] .fx-menu-tile-icon { color:#087fb7 !important; background:linear-gradient(145deg,#e0f2fe,#c7e7fb) !important; }
+.fx-unified-sidebar a[data-sidebar-route="messages"] .fx-menu-tile-icon { color:#c23f91 !important; background:linear-gradient(145deg,#fce7f3,#f5cde5) !important; }
+.fx-unified-sidebar a[data-sidebar-route="friends"] .fx-menu-tile-icon { color:#07865d !important; background:linear-gradient(145deg,#dcfce7,#c7efd6) !important; }
+.fx-unified-sidebar a[data-sidebar-route="notifications"] .fx-menu-tile-icon { color:#d35b28 !important; background:linear-gradient(145deg,#ffedd5,#ffdab9) !important; }
+.fx-unified-sidebar a[data-sidebar-route="reels"] .fx-menu-tile-icon { color:#bd3c66 !important; background:linear-gradient(145deg,#ffe4e6,#ffcbd4) !important; }
+.fx-unified-sidebar a[data-sidebar-route="market"] .fx-menu-tile-icon { color:#a16b08 !important; background:linear-gradient(145deg,#fef3c7,#fce7a1) !important; }
+.fx-unified-sidebar a[data-sidebar-route="pages"] .fx-menu-tile-icon { color:#5365c5 !important; background:linear-gradient(145deg,#e0e7ff,#cfd8ff) !important; }
+.fx-unified-sidebar a[data-sidebar-route="saved"] .fx-menu-tile-icon { color:#a14bc2 !important; background:linear-gradient(145deg,#f3e8ff,#e8d5fa) !important; }
+.fx-unified-sidebar a[data-sidebar-route="memories"] .fx-menu-tile-icon { color:#0e8a91 !important; background:linear-gradient(145deg,#ccfbf1,#b7eee5) !important; }
+.fx-unified-sidebar a[data-sidebar-route="birthdays"] .fx-menu-tile-icon { color:#c34c9d !important; background:linear-gradient(145deg,#fce7f3,#f8d2ed) !important; }
+.fx-unified-sidebar a[data-sidebar-route="celebrations"] .fx-menu-tile-icon { color:#bd6a13 !important; background:linear-gradient(145deg,#ffedd5,#ffe0b7) !important; }
+.fx-unified-sidebar a[data-sidebar-route="events"] .fx-menu-tile-icon,
+.fx-unified-sidebar a[data-sidebar-route="live-events"] .fx-menu-tile-icon { color:#32834e !important; background:linear-gradient(145deg,#dcfce7,#c7efd6) !important; }
+.fx-unified-sidebar a[data-sidebar-route="feeds"] .fx-menu-tile-icon { color:#176fba !important; background:linear-gradient(145deg,#dbeafe,#c7e2fc) !important; }
+.fx-unified-sidebar a[data-sidebar-route="ads"] .fx-menu-tile-icon { color:#9a55b8 !important; background:linear-gradient(145deg,#f3e8ff,#e5d4fa) !important; }
+.fx-unified-sidebar .fx-menu-tile:hover .fx-menu-tile-icon { transform:scale(1.04) !important; }
+
+/* Give secondary menu controls the same clearer, larger icon language. */
+.fx-unified-sidebar .fx-menu-switch-row > svg,
+.fx-unified-sidebar .fx-menu-invite-row > svg {
+  width: 29px !important;
+  height: 29px !important;
+  padding: 7px !important;
+  border-radius: 12px !important;
+  box-sizing: content-box !important;
+  stroke-width: 2 !important;
+}
+.fx-unified-sidebar .fx-menu-switch-row > svg { color:#7650c8 !important; background:#eee7ff !important; stroke:currentColor !important; }
+.fx-unified-sidebar .fx-menu-invite-row > svg { color:#07865d !important; background:#def7e8 !important; stroke:currentColor !important; }
+.fx-unified-sidebar .fx-menu-accordion > summary > svg {
+  width: 27px !important;
+  height: 27px !important;
+  padding: 6px !important;
+  border-radius: 11px !important;
+  box-sizing: content-box !important;
+  stroke: currentColor !important;
+  stroke-width: 2 !important;
+  background:#f0e9fb !important;
+}
+.fx-unified-sidebar .fx-menu-accordion:nth-child(1) > summary > svg { color:#8151bd !important; background:#eee6fb !important; }
+.fx-unified-sidebar .fx-menu-accordion:nth-child(2) > summary > svg { color:#087fb7 !important; background:#e0f2fe !important; }
+.fx-unified-sidebar .fx-menu-accordion:nth-child(3) > summary > svg { color:#ca7a19 !important; background:#fff0d9 !important; }
+.fx-unified-sidebar .fx-menu-accordion-content > a svg,
+.fx-unified-sidebar .fx-menu-accordion-content > button svg {
+  width: 22px !important;
+  height: 22px !important;
+  padding: 4px !important;
+  border-radius: 9px !important;
+  box-sizing: content-box !important;
+  stroke: currentColor !important;
+  stroke-width: 2 !important;
+  background:#f2eafb !important;
+  color:#8050b4 !important;
+}
+.fx-unified-sidebar .fx-menu-accordion-content > a:nth-child(2n) svg { color:#087fb7 !important; background:#e0f2fe !important; }
+.fx-unified-sidebar .fx-menu-footer-action svg,
+.fx-unified-sidebar .fx-sidebar-auth svg,
+.fx-unified-sidebar .fx-sidebar-logout svg {
+  width: 23px !important;
+  height: 23px !important;
+  stroke-width: 2.1 !important;
+}
+.fx-unified-sidebar .fx-menu-footer-action svg { color:#8050b4 !important; stroke:currentColor !important; }
+.fx-unified-sidebar .fx-sidebar-auth svg { color:#07865d !important; stroke:currentColor !important; }
+.fx-unified-sidebar .fx-sidebar-logout svg { color:#d34d6e !important; stroke:currentColor !important; }
+.fx-unified-sidebar .fx-sidebar-close svg { width:25px !important; height:25px !important; }
+
+/* Dark mode: keep the bright icon colours while deepening their icon tiles. */
+html.dark .fx-unified-sidebar .fx-menu-tile > span.fx-menu-tile-icon { box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 3px 10px rgba(0,0,0,.22) !important; }
+html.dark .fx-unified-sidebar .fx-menu-accordion > summary > svg,
+html.dark .fx-unified-sidebar .fx-menu-accordion-content > a svg,
+html.dark .fx-unified-sidebar .fx-menu-accordion-content > button svg { filter:brightness(1.12) saturate(1.1) !important; }
+
+@media (max-width: 600px) {
+  .user-dashboard .fx-dashboard-app .fx-profile-hero { --fx-center-avatar-size: 144px !important; }
+  .user-dashboard .fx-dashboard-app .fx-profile-hero > .fx-profile-bar { padding: calc(var(--fx-center-avatar-size) / 2 + 18px) 13px 19px !important; }
+  .user-dashboard .fx-dashboard-app .fx-profile-hero .fx-profile-avatar { border-width: 5px !important; }
+  .user-dashboard .fx-dashboard-app .fx-profile-hero .fx-avatar-holder .fx-avatar-camera,
+  .user-dashboard .fx-dashboard-app .fx-profile-hero .fx-media-menu-avatar .fx-media-menu-toggle { width:38px !important;height:38px !important;min-width:38px !important;min-height:38px !important; }
+  .user-dashboard .fx-action-card { min-height:72px !important; flex-direction:row !important; justify-content:flex-start !important; gap:11px !important; padding:9px 12px !important; }
+  .user-dashboard .fx-action-card .fx-action-icon { flex-basis:44px !important;width:44px !important;height:44px !important; }
+  .user-dashboard .fx-action-card .fx-action-icon svg { width:26px !important;height:26px !important; }
+  .user-dashboard .fx-action-card b { font-size:11px !important;text-align:left !important; }
+  .fx-unified-sidebar .fx-menu-tile { min-height:72px !important; }
+  .fx-unified-sidebar .fx-menu-tile > span.fx-menu-tile-icon { flex-basis:48px !important;width:48px !important;height:48px !important; }
+  .fx-unified-sidebar .fx-menu-tile-icon svg { width:28px !important;height:28px !important; }
+}
+@media (max-width: 380px) {
+  .user-dashboard .fx-dashboard-app .fx-profile-hero { --fx-center-avatar-size: 132px !important; }
+  .user-dashboard .fx-dashboard-app .fx-profile-hero > .fx-profile-bar { padding: calc(var(--fx-center-avatar-size) / 2 + 16px) 10px 18px !important; }
+  .user-dashboard .fx-dashboard-app .fx-profile-hero .fx-profile-copy h1 { font-size:17px !important; }
+  .fx-unified-sidebar .fx-menu-tile { gap:8px !important;padding:8px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-unified-sidebar .fx-menu-tile-icon,
+  .user-dashboard .fx-action-card { transition:none !important; }
+}
