@@ -115,6 +115,41 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                 esc(contentStatus(item.status)) + '</span>' + appeal + '</div></article>';
         }).join('') + '</div>';
     }
+    function renderIntegrity(data) {
+        var panel = $('#fx-monetization-integrity-panel');
+        if (!panel)
+            return;
+        data = data || {};
+        var caseId = data.id || '';
+        var status = data.status || '';
+        var held = Number(data.held_usd_cents || 0);
+        var appealStatus = data.appeal_status || '';
+        panel.hidden = !caseId;
+        if (!caseId)
+            return;
+        var copy = status === 'open' || status === 'in_review'
+            ? 'Frnxup is reviewing unusual monetization activity on this Page. These signals are not a final finding. A reviewer will assess the evidence before making a decision.'
+            : status === 'awaiting_creator'
+                ? 'Frnxup has requested additional information. Please provide relevant context or evidence below so the review team can consider it.'
+                : status === 'confirmed_violation'
+                    ? 'A monetization policy decision has been recorded for this Page. You may submit one appeal with relevant evidence for an independent review.'
+                    : 'Your monetization integrity review is being updated.';
+        $('#fx-monetization-integrity-copy').textContent = copy;
+        $('#fx-monetization-integrity-status').textContent = 'Review status: ' + status.replace(/_/g, ' ');
+        $('#fx-monetization-integrity-held').textContent = 'USD earnings currently held: ' + moneyUSD(held);
+        var form = $('#fx-monetization-integrity-appeal-form');
+        form.hidden = !data.can_appeal || appealStatus === 'submitted';
+        var appealCopy = appealStatus === 'submitted'
+            ? 'Your integrity appeal has been submitted and is awaiting administrator review.'
+            : appealStatus === 'accepted'
+                ? 'Your appeal was accepted. The associated USD hold has been released where applicable.'
+                : appealStatus === 'declined'
+                    ? 'Your appeal was reviewed and the original decision was upheld.'
+                    : status === 'open' || status === 'in_review'
+                        ? 'You do not need to appeal while the review is still in progress.'
+                        : data.can_appeal ? 'You may submit one appeal for this integrity case.' : 'The review team will update this notice if any action is required.';
+        $('#fx-monetization-integrity-appeal-status').textContent = appealCopy;
+    }
     function renderApplicationTracker(data) {
         var host = $('#fx-monetization-application-tracker'), status = data.status || 'not_eligible';
         if (!data.application) {
@@ -155,6 +190,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
         $('#fx-monetization-appeal-form').hidden = !data.can_appeal || !!(data.appeal && data.appeal.status === 'submitted');
         $('#fx-monetization-earnings-panel').hidden = status !== 'approved';
         $('#fx-monetization-content-panel').hidden = status !== 'approved';
+        renderIntegrity(data.integrity || {});
         if (status === 'approved') {
             var earnings = data.earnings || {};
             $('#fx-monetization-available-usd').textContent = moneyUSD(earnings.available_usd_cents);
@@ -178,7 +214,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
             var response;
             return __generator(this, function (_a) {
                 switch (_a.label) {
-                    case 0: return [4 /*yield*/, FX.client.rpc('frnxup_monetization_creator_dashboard_v3', { p_page_id: page.id })];
+                    case 0: return [4 /*yield*/, FX.client.rpc('frnxup_monetization_creator_dashboard_v4', { p_page_id: page.id })];
                     case 1:
                         response = _a.sent();
                         if (response.error)
@@ -321,9 +357,53 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
             });
         });
     });
+    $('#fx-monetization-integrity-appeal-form').addEventListener('submit', function (event) {
+        return __awaiter(this, void 0, void 0, function () {
+            var form, button, result, error_4;
+            return __generator(this, function (_a) {
+                switch (_a.label) {
+                    case 0:
+                        event.preventDefault();
+                        if (busy)
+                            return [2 /*return*/];
+                        form = event.currentTarget, button = form.querySelector('button[type="submit"]');
+                        if (!dashboard || !dashboard.integrity || !dashboard.integrity.id)
+                            return [2 /*return*/];
+                        busy = true;
+                        button.disabled = true;
+                        _a.label = 1;
+                    case 1:
+                        _a.trys.push([1, 4, 5, 6]);
+                        return [4 /*yield*/, FX.client.rpc('frnxup_monetization_submit_integrity_appeal', {
+                                p_case_id: dashboard.integrity.id,
+                                p_appeal_note: form.elements.appeal_note.value.trim()
+                            })];
+                    case 2:
+                        result = _a.sent();
+                        if (result.error)
+                            throw result.error;
+                        form.reset();
+                        FX.toast('Your integrity appeal has been submitted.');
+                        return [4 /*yield*/, loadDashboard()];
+                    case 3:
+                        _a.sent();
+                        return [3 /*break*/, 6];
+                    case 4:
+                        error_4 = _a.sent();
+                        message(error_4.message || 'Your integrity appeal could not be submitted.', true);
+                        return [3 /*break*/, 6];
+                    case 5:
+                        busy = false;
+                        button.disabled = false;
+                        return [7 /*endfinally*/];
+                    case 6: return [2 /*return*/];
+                }
+            });
+        });
+    });
     $('#fx-monetization-content-list').addEventListener('click', function (event) {
         return __awaiter(this, void 0, void 0, function () {
-            var button, note, result, error_4;
+            var button, note, result, error_5;
             return __generator(this, function (_a) {
                 switch (_a.label) {
                     case 0:
@@ -349,8 +429,8 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                         _a.sent();
                         return [3 /*break*/, 6];
                     case 4:
-                        error_4 = _a.sent();
-                        message(error_4.message || 'The content appeal could not be submitted.', true);
+                        error_5 = _a.sent();
+                        message(error_5.message || 'The content appeal could not be submitted.', true);
                         button.disabled = false;
                         return [3 /*break*/, 6];
                     case 5:
