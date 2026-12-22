@@ -30,3 +30,40 @@
 .dark .fx-monetization-tracker-step.is-done{background:#40304e;color:#ead7f8}
 .dark .fx-monetization-form select{background:#211827;border-color:#51405e;color:#f5eef9}
 @media(max-width:620px){.fx-monetization-tracker{padding:15px}.fx-monetization-tracker-steps{grid-template-columns:1fr}.fx-monetization-tracker-title{align-items:flex-start;flex-direction:column}}
+
+/* USD-only creator earnings and reviewed content management. */
+.fx-monetization-usd-money-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.fx-monetization-payout-notice{margin:14px 0;padding:13px 15px;border:1px solid #d9c8e8;border-radius:12px;background:#f7f1fb;color:#613b82;font-size:12px;line-height:1.6}
+.fx-monetization-content-list{display:grid;gap:10px}
+.fx-monetization-content-item{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:14px;border:1px solid var(--line,#e9e1ee);border-radius:13px;background:var(--surface,#fff)}
+.fx-monetization-content-main{display:grid;gap:5px;min-width:0}
+.fx-monetization-content-main>b{font-size:12px;overflow-wrap:anywhere}
+.fx-monetization-content-main>small{font-size:10px;color:var(--muted,#857b8d);line-height:1.5}
+.fx-monetization-review-note{color:#8b5d35!important}
+.fx-monetization-content-state{display:grid;justify-items:end;gap:9px;flex:0 0 auto}
+.fx-monetization-state{display:inline-flex;padding:6px 9px;border-radius:100px;background:#f1edf5;color:#665a70;font-size:10px;font-weight:850;white-space:nowrap}
+.fx-state-monetized{background:#e6f5ed;color:#20734e}
+.fx-state-under_review,.fx-state-appeal_pending{background:#fff4df;color:#8b5c17}
+.fx-state-limited,.fx-state-not_eligible,.fx-state-suspended{background:#fcebed;color:#9a3f50}
+.dark .fx-monetization-payout-notice{background:#33253e;border-color:#584469;color:#ecdaf8}
+.dark .fx-monetization-content-item{background:var(--surface,#211827);border-color:var(--line,#493956)}
+.dark .fx-monetization-state{background:#40364a;color:#e5d9ef}
+.dark .fx-state-monetized{background:#1e4535;color:#b5f0d0}
+.dark .fx-state-under_review,.dark .fx-state-appeal_pending{background:#503d25;color:#f4d69f}
+.dark .fx-state-limited,.dark .fx-state-not_eligible,.dark .fx-state-suspended{background:#542d37;color:#ffcbd4}
+@media(max-width:760px){.fx-monetization-usd-money-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.fx-monetization-usd-money-grid{grid-template-columns:1fr}.fx-monetization-content-item{flex-direction:column}.fx-monetization-content-state{display:flex;align-items:center;justify-items:start;flex-wrap:wrap}}
+
+.fx-monetization-content-earned{font-weight:850;color:#6f3e98!important}
+.dark .fx-monetization-content-earned{color:#dfc2f6!important}
+
+/* USD creator earnings trend and ad-attributed content metrics. */
+.fx-monetization-earnings-chart{margin:8px 0 22px;padding:14px;border:1px solid var(--fx-monetization-border,#e8e2f2);border-radius:16px;background:var(--fx-monetization-soft,#faf8ff)}
+.fx-monetization-chart-list{display:grid;gap:10px}
+.fx-monetization-chart-row{display:grid;grid-template-columns:minmax(76px,110px) minmax(60px,1fr) minmax(78px,105px);align-items:center;gap:10px;font-size:12px}
+.fx-monetization-chart-day{color:var(--fx-monetization-muted,#6d647a);font-variant-numeric:tabular-nums}
+.fx-monetization-chart-track{height:9px;overflow:hidden;border-radius:999px;background:rgba(139,92,246,.12)}
+.fx-monetization-chart-track i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#8b5cf6,#c4b5fd)}
+.fx-monetization-chart-row>b{text-align:right;font-variant-numeric:tabular-nums}
+.fx-monetization-content-earned{font-weight:700;color:#6d28d9}
+@media(max-width:540px){.fx-monetization-chart-row{grid-template-columns:72px minmax(45px,1fr) 82px;gap:7px;font-size:11px}}
