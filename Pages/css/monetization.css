@@ -10,3 +10,23 @@
 .fx-monetization-policy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}.fx-monetization-policy-grid article{padding:14px;border-radius:13px;background:#faf7fc}.fx-monetization-policy-grid b{font-size:12px}.fx-monetization-policy-grid p{margin:6px 0 0;color:#857b8d;font-size:11px;line-height:1.6}.fx-monetization-note{margin:15px 0 0;color:var(--muted,#8a8291);font-size:10px;line-height:1.6}.fx-monetization-footer{text-align:center;margin:22px 0 0;color:var(--muted,#92899a);font-size:10px}
 .dark .fx-monetization-status-card,.dark .fx-monetization-panel,.dark .fx-monetization-stat{background:var(--surface,#211827);border-color:var(--line,#493956)}.dark .fx-monetization-status-heading h2,.dark .fx-monetization-stat strong,.dark .fx-monetization-panel-heading h2,.dark .fx-monetization-policy h2{color:var(--text,#f6effb)}.dark .fx-monetization-message{background:#34253f;color:#e3d0f1}.dark .fx-monetization-message.is-error{background:#492b34;color:#ffcbd0}.dark .fx-monetization-status-icon,.dark .fx-monetization-lock{background:#40304e;color:#e3c7f5}.dark .fx-monetization-money-grid article,.dark .fx-monetization-method,.dark .fx-monetization-policy-grid article{background:#2a2032}.dark .fx-monetization-money-grid strong{color:#e1c5f6}.dark .fx-monetization-field input,.dark .fx-monetization-field textarea{background:#211827;border-color:#51405e;color:#f5eef9}.dark .fx-monetization-check{color:#e9dfef}.dark .fx-monetization-requirement{border-color:#493956}.dark .fx-monetization-requirement .fx-req-bar{background:#43364d}.dark .fx-monetization-history-row{border-color:#493956}.dark .fx-monetization-button.secondary{background:#463454;color:#f1e3fa}
 @media(max-width:760px){.fx-monetization-main{padding:14px 12px 32px}.fx-monetization-hero{padding:21px 19px;border-radius:19px}.fx-monetization-mark{width:52px;height:52px;flex-basis:52px;border-radius:16px;font-size:26px}.fx-monetization-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.fx-monetization-stat{padding:13px}.fx-monetization-stat strong{font-size:23px}.fx-monetization-status-card,.fx-monetization-panel{padding:17px}.fx-monetization-money-grid{grid-template-columns:1fr}.fx-monetization-fields-two,.fx-monetization-policy-grid{grid-template-columns:1fr}.fx-monetization-status-foot{align-items:flex-start;flex-direction:column}}
+
+/* Application progress and review feedback. */
+.fx-monetization-tracker{margin:14px 0;padding:18px 20px;border:1px solid var(--line,#e9e1ee);border-radius:16px;background:var(--surface,#fff);box-shadow:0 4px 20px #25152e08}
+.fx-monetization-tracker[hidden]{display:none}
+.fx-monetization-tracker-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.fx-monetization-tracker-title b{font-size:13px;color:var(--text,#302738)}
+.fx-monetization-tracker-title small{font-size:10px;color:var(--muted,#857b8d)}
+.fx-monetization-tracker-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.fx-monetization-tracker-step{display:flex;align-items:center;gap:8px;padding:11px;border-radius:11px;background:#f7f3f9;color:#887d90;font-size:11px;font-weight:750}
+.fx-monetization-tracker-step span{display:grid;place-items:center;width:23px;height:23px;flex:0 0 23px;border-radius:50%;background:#e8e0ed;color:#80738a;font-size:12px}
+.fx-monetization-tracker-step.is-done{background:#f0e8f7;color:#673b8d}
+.fx-monetization-tracker-step.is-done span{background:#7d4ca2;color:#fff}
+.fx-monetization-form select{box-sizing:border-box;width:100%;padding:12px 13px;border:1px solid var(--line,#e5dce9);border-radius:11px;background:var(--surface,#fff);color:var(--text,#302738);font:inherit;font-size:13px}
+.fx-monetization-form select:focus{border-color:#9e70c1;box-shadow:0 0 0 3px #9e70c11b;outline:0}
+.dark .fx-monetization-tracker{background:var(--surface,#211827);border-color:var(--line,#493956)}
+.dark .fx-monetization-tracker-title b{color:var(--text,#f6effb)}
+.dark .fx-monetization-tracker-step{background:#2a2032;color:#b7a9c2}
+.dark .fx-monetization-tracker-step.is-done{background:#40304e;color:#ead7f8}
+.dark .fx-monetization-form select{background:#211827;border-color:#51405e;color:#f5eef9}
+@media(max-width:620px){.fx-monetization-tracker{padding:15px}.fx-monetization-tracker-steps{grid-template-columns:1fr}.fx-monetization-tracker-title{align-items:flex-start;flex-direction:column}}
