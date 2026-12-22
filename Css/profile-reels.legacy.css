@@ -14,8 +14,8 @@
 .fx-profile-reels-actions{display:flex;gap:9px;flex-wrap:wrap;padding:14px 18px 17px}
 .fx-profile-reels-actions button, .fx-profile-reels-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:39px;border:0;border-radius:11px;padding:0 16px;text-decoration:none;font-size:calc(13px * var(--fx-font-scale, 1));font-weight:900;cursor:pointer}
 .fx-profile-reels-upload{background:linear-gradient(115deg,#945CBC,#653785);color:#fff;box-shadow:0 5px 15px #6D3B902B}
-.fx-profile-reels-follow{background:#8E52B8;color:#fff}
-.fx-profile-reels-follow.following{background:#F2ECF7;color:#60347F}
+.fx-profile-reels-support{background:#8E52B8;color:#fff}
+.fx-profile-reels-support.following{background:#F2ECF7;color:#60347F}
 .fx-profile-reels-edit{background:#F3EDF7;color:#49315B}
 .fx-profile-reels-tabs{display:flex;gap:4px;overflow-x:auto;margin:14px 0 13px;border-bottom:1px solid #E8DFEE;scrollbar-width:none}
 .fx-profile-reels-tabs::-webkit-scrollbar{display:none}
