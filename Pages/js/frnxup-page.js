@@ -434,7 +434,11 @@
         : `<img loading="lazy" decoding="async" src="${esc(item.url)}" alt="Photo shared by ${esc(authorName)}">`).join('');
       const mediaFlow = items.length>1 && window.FXPostMediaInteractions
         ? await window.FXPostMediaInteractions.render(items,{scope:'post',parentId:post.id,title:'Page photos and videos',hideTileActions:true}) : '';
-      const gallery = mediaFlow || window.FXMediaTools?.collage(items, `frnxup-page-post-${post.id}`, 'Page media') || fallback;
+      let gallery = mediaFlow || window.FXMediaTools?.collage(items, `frnxup-page-post-${post.id}`, 'Page media') || fallback;
+      if (post.page_id === page.id && gallery) {
+        const watchAttrs = `data-monetization-watch-page="${esc(page.id)}" data-monetization-watch-post="${esc(post.id)}"`;
+        gallery = gallery.replace(/<video\b/g, `<video ${watchAttrs}`);
+      }
       const badgeDestination = mention ? supportUrlsByUser.get(post.user_id) : supportDestinationUrl;
       const authorBadge = badgeDestination ? `<a class="fx-page-support-badge" href="${esc(badgeDestination)}" title="Open this member's primary Frnxup Page">SUPPORT</a>` : '';
       const meta = mention ? `Mentioned @${esc(page.slug)} · ${esc(FX.relative(post.created_at))}` : `Page update · ${esc(FX.relative(post.created_at))}`;

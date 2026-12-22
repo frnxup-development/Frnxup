@@ -113,11 +113,10 @@ var __values = (this && this.__values) || function(o) {
         ['◎', 'Change profile picture', 'Upload or replace the Page profile picture.', 'profile-photo'],
         ['▰', 'Change cover picture', 'Upload or replace the Page cover picture.', 'cover-photo'],
         ['＋', 'Create a post', 'Publish a text, photo or video post as this Page.', 'create-post'],
-        ['♙', 'Manage supporters', 'View or remove Page supporters.', 'followers'],
+        ['♙', 'Manage supporters', 'View or remove Page supporters.', 'supporters'],
         ['✎', 'Edit Page details', 'Change the Page name, category and description.', 'edit-details'],
         ['⚙', 'Page settings', 'Control supporter count and public visibility.', 'settings'],
         ['◷', 'Add to story', 'Share a photo or video story for 24 hours.', 'story'],
-        ['↩', 'Switch to personal account', 'Leave Page mode and return to your personal account.', 'switch-account']
     ];
     function stateError(host, error, retry) { if (host)
         FXStates.fail(host, error, { retry: retry, title: 'Could not load this Page section' }); }
@@ -387,20 +386,6 @@ var __values = (this && this.__values) || function(o) {
             });
         }); };
     }
-    function switchAccount() {
-        var _this = this;
-        frame('Switch to personal account', 'This ends Page mode on this device. Your Page and its posts remain unchanged.', "<section class=\"pa-panel\"><div class=\"pa-notice\"><b>What happens next?</b><p>You will return to your personal Frnxup dashboard. You can switch back to this Page at any time.</p></div><div class=\"pa-buttons\"><button class=\"pa-primary\" id=\"confirm-switch-personal\" type=\"button\">Switch to personal account</button><a class=\"pa-secondary\" href=\"".concat(dashboard(), "\">Stay on this Page</a></div></section>"));
-        $('#confirm-switch-personal').onclick = function () { return __awaiter(_this, void 0, void 0, function () { return __generator(this, function (_a) {
-            switch (_a.label) {
-                case 0: return [4 /*yield*/, log('switched_to_personal_account')];
-                case 1:
-                    _a.sent();
-                    FX.setActivePage(null, true);
-                    location.assign('/Dashboard/index.html');
-                    return [2 /*return*/];
-            }
-        }); }); };
-    }
     function sharePage() {
         var _this = this;
         var url = shareUrl();
@@ -446,21 +431,21 @@ var __values = (this && this.__values) || function(o) {
             }
         }); }); };
     }
-    function followers() {
+    function supporters() {
         return __awaiter(this, void 0, void 0, function () {
             var host, _a, rows, error, ids, _b, members, memberError, map, _c;
             var _this = this;
             return __generator(this, function (_d) {
                 switch (_d.label) {
                     case 0:
-                        frame('Manage supporters', 'Review the members who support this Page. Removing a supporter does not block their personal account.', "<section class=\"pa-panel\"><div id=\"page-followers-list\" class=\"pa-list\"><p>Loading supporters\u2026</p></div></section>");
-                        host = $('#page-followers-list');
+                        frame('Manage supporters', 'Review the members who support this Page. Removing a supporter does not block their personal account.', "<section class=\"pa-panel\"><div id=\"page-supporters-list\" class=\"pa-list\"><p>Loading supporters\u2026</p></div></section>");
+                        host = $('#page-supporters-list');
                         FXStates.loading(host, { title: 'Loading Page supporters', message: 'Fetching members who support this Page.' });
                         return [4 /*yield*/, FX.client.from('frnxup_page_followers').select('user_id,created_at').eq('page_id', page.id).order('created_at', { ascending: false })];
                     case 1:
                         _a = _d.sent(), rows = _a.data, error = _a.error;
                         if (error) {
-                            stateError(host, error, followers);
+                            stateError(host, error, supporters);
                             return [2 /*return*/];
                         }
                         if (!(rows === null || rows === void 0 ? void 0 : rows.length)) {
@@ -472,7 +457,7 @@ var __values = (this && this.__values) || function(o) {
                     case 2:
                         _b = _d.sent(), members = _b.data, memberError = _b.error;
                         if (memberError) {
-                            stateError(host, memberError, followers);
+                            stateError(host, memberError, supporters);
                             return [2 /*return*/];
                         }
                         map = new Map((members || []).map(function (m) { return [m.id, m]; }));
@@ -491,19 +476,19 @@ var __values = (this && this.__values) || function(o) {
                                         _b.label = 3;
                                     case 3:
                                         avatar = _a;
-                                        return [2 /*return*/, "<article class=\"pa-member-row\"><div class=\"pa-member-avatar\">".concat(avatar ? "<img src=\"".concat(esc(avatar), "\" alt=\"\">") : esc((m.display_name || m.username || 'F').slice(0, 1).toUpperCase()), "</div><div class=\"pa-member-copy\"><b>").concat(esc(m.display_name || m.username || 'Frnxup member'), "</b><small>@").concat(esc(m.username || 'member'), " \u00B7 ").concat(esc(FX.relative(row.created_at)), "</small></div><button type=\"button\" class=\"pa-secondary\" data-remove-follower=\"").concat(esc(row.user_id), "\">Remove</button></article>")];
+                                        return [2 /*return*/, "<article class=\"pa-member-row\"><div class=\"pa-member-avatar\">".concat(avatar ? "<img src=\"".concat(esc(avatar), "\" alt=\"\">") : esc((m.display_name || m.username || 'F').slice(0, 1).toUpperCase()), "</div><div class=\"pa-member-copy\"><b>").concat(esc(m.display_name || m.username || 'Frnxup member'), "</b><small>@").concat(esc(m.username || 'member'), " \u00B7 ").concat(esc(FX.relative(row.created_at)), "</small></div><button type=\"button\" class=\"pa-secondary\" data-remove-supporter=\"").concat(esc(row.user_id), "\">Remove</button></article>")];
                                 }
                             }); }); })).then(function (x) { return x.join(''); })];
                     case 3:
                         _c.innerHTML = _d.sent();
                         FXStates.loaded(host);
-                        host.querySelectorAll('[data-remove-follower]').forEach(function (button) { return button.onclick = function () { return __awaiter(_this, void 0, void 0, function () { var removeError; return __generator(this, function (_a) {
+                        host.querySelectorAll('[data-remove-supporter]').forEach(function (button) { return button.onclick = function () { return __awaiter(_this, void 0, void 0, function () { var removeError; return __generator(this, function (_a) {
                             switch (_a.label) {
                                 case 0:
                                     if (!confirm('Remove this member from your Page supporters?'))
                                         return [2 /*return*/];
                                     button.disabled = true;
-                                    return [4 /*yield*/, FX.client.from('frnxup_page_followers').delete().eq('page_id', page.id).eq('user_id', button.dataset.removeFollower)];
+                                    return [4 /*yield*/, FX.client.from('frnxup_page_followers').delete().eq('page_id', page.id).eq('user_id', button.dataset.removeSupporter)];
                                 case 1:
                                     removeError = (_a.sent()).error;
                                     if (removeError) {
@@ -511,7 +496,7 @@ var __values = (this && this.__values) || function(o) {
                                         button.disabled = false;
                                         return [2 /*return*/];
                                     }
-                                    return [4 /*yield*/, log('follower_removed', { user_id: button.dataset.removeFollower })];
+                                    return [4 /*yield*/, log('supporter_removed', { user_id: button.dataset.removeSupporter })];
                                 case 2:
                                     _a.sent();
                                     button.closest('.pa-member-row').remove();
@@ -555,12 +540,12 @@ var __values = (this && this.__values) || function(o) {
     }
     function settings() {
         var _this = this;
-        frame('Page settings', 'Control your supporter count and public discoverability.', "<form class=\"pa-panel\" id=\"page-settings-form\"><label class=\"pa-check\"><input id=\"show-follower-count\" type=\"checkbox\" ".concat(page.follower_count_visible ? 'checked' : '', "><span><b>Show supporter count publicly</b><small>When disabled, only you can see the exact count.</small></span></label><label class=\"pa-label\" for=\"page-visibility\">Page visibility</label><select class=\"pa-input\" id=\"page-visibility\"><option value=\"public\" ").concat(page.visibility_mode !== 'hidden' ? 'selected' : '', ">Public \u2014 anyone can view and support</option><option value=\"hidden\" ").concat(page.visibility_mode === 'hidden' ? 'selected' : '', ">Hidden \u2014 only you can view and manage it</option></select><div class=\"pa-buttons\"><button class=\"pa-primary\" type=\"submit\">Save settings</button><a class=\"pa-secondary\" href=\"").concat(dashboard(), "\">Cancel</a></div></form>"));
+        frame('Page settings', 'Control your supporter count and public discoverability.', "<form class=\"pa-panel\" id=\"page-settings-form\"><label class=\"pa-check\"><input id=\"show-supporter-count\" type=\"checkbox\" ".concat(page.follower_count_visible ? 'checked' : '', "><span><b>Show supporter count publicly</b><small>When disabled, only you can see the exact count.</small></span></label><label class=\"pa-label\" for=\"page-visibility\">Page visibility</label><select class=\"pa-input\" id=\"page-visibility\"><option value=\"public\" ").concat(page.visibility_mode !== 'hidden' ? 'selected' : '', ">Public \u2014 anyone can view and support</option><option value=\"hidden\" ").concat(page.visibility_mode === 'hidden' ? 'selected' : '', ">Hidden \u2014 only you can view and manage it</option></select><div class=\"pa-buttons\"><button class=\"pa-primary\" type=\"submit\">Save settings</button><a class=\"pa-secondary\" href=\"").concat(dashboard(), "\">Cancel</a></div></form>"));
         $('#page-settings-form').onsubmit = function (e) { return __awaiter(_this, void 0, void 0, function () { var payload, btn, error; return __generator(this, function (_a) {
             switch (_a.label) {
                 case 0:
                     e.preventDefault();
-                    payload = { follower_count_visible: $('#show-follower-count').checked, visibility_mode: $('#page-visibility').value };
+                    payload = { follower_count_visible: $('#show-supporter-count').checked, visibility_mode: $('#page-visibility').value };
                     btn = e.submitter;
                     btn.disabled = true;
                     return [4 /*yield*/, FX.client.from('frnxup_pages').update(payload).eq('id', page.id).eq('owner_user_id', FX.user.id)];
@@ -981,11 +966,56 @@ var __values = (this && this.__values) || function(o) {
         }); }); };
     }
     function story() {
-        if (window.FXStoryCreator && page) {
-            window.FXStoryCreator.openPage({ id: page.id, name: page.name });
-            return;
-        }
-        message('The Frnxup Story creator is unavailable. Refresh this page and try again.', 'error');
+        return __awaiter(this, void 0, void 0, function () {
+            var input;
+            var _this = this;
+            return __generator(this, function (_a) {
+                frame('Add to Page story', 'Share one photo or video with your Page supporters. Stories expire automatically after 24 hours.', "<form class=\"pa-panel\" id=\"page-story-form\"><label class=\"pa-label\" for=\"story-caption\">Caption (optional)</label><textarea class=\"pa-input\" id=\"story-caption\" maxlength=\"500\" rows=\"3\"></textarea><label class=\"pa-label\" for=\"story-file\">Photo or video</label><input class=\"pa-input\" id=\"story-file\" type=\"file\" accept=\"image/*,video/*\" required><div id=\"story-preview\" class=\"pa-preview-grid\"></div><div class=\"pa-buttons\"><button class=\"pa-primary\" type=\"submit\">Share story</button><a class=\"pa-secondary\" href=\"".concat(dashboard(), "\">Cancel</a></div></form>"));
+                input = $('#story-file');
+                input.onchange = function () { var _a; var f = (_a = input.files) === null || _a === void 0 ? void 0 : _a[0]; if (!f)
+                    return; var url = URL.createObjectURL(f), el = document.createElement(f.type.startsWith('video/') ? 'video' : 'img'); el.src = url; if (el.tagName === 'VIDEO') {
+                    el.controls = true;
+                    el.playsInline = true;
+                } $('#story-preview').replaceChildren(el); };
+                $('#page-story-form').onsubmit = function (e) { return __awaiter(_this, void 0, void 0, function () { var f, btn, path, error, err_3; var _a; return __generator(this, function (_b) {
+                    switch (_b.label) {
+                        case 0:
+                            e.preventDefault();
+                            f = (_a = input.files) === null || _a === void 0 ? void 0 : _a[0];
+                            if (!f || (!f.type.startsWith('image/') && !f.type.startsWith('video/')))
+                                return [2 /*return*/, message('Choose a photo or video.', 'error')];
+                            btn = e.submitter;
+                            btn.disabled = true;
+                            btn.textContent = 'Uploading…';
+                            _b.label = 1;
+                        case 1:
+                            _b.trys.push([1, 5, , 6]);
+                            return [4 /*yield*/, FX.upload(f, 'pages-stories')];
+                        case 2:
+                            path = _b.sent();
+                            return [4 /*yield*/, FX.client.from('frnxup_page_stories').insert({ page_id: page.id, owner_user_id: FX.user.id, media_path: path, media_type: f.type.startsWith('video/') ? 'video' : 'image', caption: $('#story-caption').value.trim() })];
+                        case 3:
+                            error = (_b.sent()).error;
+                            if (error)
+                                throw error;
+                            return [4 /*yield*/, log('story_published', { media_type: f.type.startsWith('video/') ? 'video' : 'image' })];
+                        case 4:
+                            _b.sent();
+                            message('Your Page story is live for 24 hours.', 'success');
+                            setTimeout(function () { return location.assign(dashboard()); }, 700);
+                            return [3 /*break*/, 6];
+                        case 5:
+                            err_3 = _b.sent();
+                            FXStates.failUpload($('#action-message'), err_3, { retry: function () { return $('#page-story-form').requestSubmit(); } });
+                            btn.disabled = false;
+                            btn.textContent = 'Share story';
+                            return [3 /*break*/, 6];
+                        case 6: return [2 /*return*/];
+                    }
+                }); }); };
+                return [2 /*return*/];
+            });
+        });
     }
     function activity() {
         return __awaiter(this, void 0, void 0, function () {
@@ -1019,7 +1049,7 @@ var __values = (this && this.__values) || function(o) {
             return [2 /*return*/];
         }); });
     }
-    var views = { actions: menu, 'profile-photo': function () { return imageEditor('profile-photo'); }, 'cover-photo': function () { return imageEditor('cover-photo'); }, 'create-post': createPost, 'switch-account': switchAccount, share: sharePage, followers: followers, 'edit-details': editDetails, settings: settings, status: status, 'action-button': actionButton, invite: invite, advertise: advertise, archive: archivedPosts, 'review-posts': reviewPosts, highlights: highlights, search: search, story: story, 'activity-log': activity };
+    var views = { actions: menu, 'profile-photo': function () { return imageEditor('profile-photo'); }, 'cover-photo': function () { return imageEditor('cover-photo'); }, 'create-post': createPost, share: sharePage, supporters: supporters, 'edit-details': editDetails, settings: settings, status: status, 'action-button': actionButton, invite: invite, advertise: advertise, archive: archivedPosts, 'review-posts': reviewPosts, highlights: highlights, search: search, story: story, 'activity-log': activity };
     function init() {
         return __awaiter(this, void 0, void 0, function () {
             var error_1;

@@ -94,7 +94,7 @@ var __read = (this && this.__read) || function (o, n) {
             });
         });
     }
-    function getFollowerCount(page) {
+    function getSupporterCount(page) {
         return __awaiter(this, void 0, void 0, function () {
             var _a, data, error, _1;
             var _b;
@@ -126,7 +126,7 @@ var __read = (this && this.__read) || function (o, n) {
                     case 0: return [4 /*yield*/, Promise.all([
                             page.avatar_path ? FX.mediaUrl(page.avatar_path) : Promise.resolve(''),
                             page.cover_path ? FX.mediaUrl(page.cover_path) : Promise.resolve(''),
-                            getFollowerCount(page)
+                            getSupporterCount(page)
                         ])];
                     case 1:
                         _a = __read.apply(void 0, [_b.sent(), 3]), avatar = _a[0], cover = _a[1], count = _a[2];

@@ -116,7 +116,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function refresh() {
         return __awaiter(this, void 0, void 0, function () {
-            var end, start, startIso, startKey, results, analytics, postsResult, followersResult, totalFollowersResult, posts, postIds, engagement, reactionRows, commentRows, extra, statsRows, views, reach, reactionCount, top, host, cards, i, post, mediaUrl, _a, error_1;
+            var end, start, startIso, startKey, results, analytics, postsResult, supportersResult, totalSupportersResult, posts, postIds, engagement, reactionRows, commentRows, extra, statsRows, views, reach, reactionCount, top, host, cards, i, post, mediaUrl, _a, error_1;
             return __generator(this, function (_b) {
                 switch (_b.label) {
                     case 0:
@@ -141,7 +141,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             ])];
                     case 2:
                         results = _b.sent();
-                        analytics = results[0], postsResult = results[1], followersResult = results[2], totalFollowersResult = results[3];
+                        analytics = results[0], postsResult = results[1], supportersResult = results[2], totalSupportersResult = results[3];
                         posts = postsResult.error ? [] : (postsResult.data || []), postIds = posts.map(function (post) { return post.id; });
                         engagement = 0, reactionRows = [], commentRows = [];
                         if (!postIds.length) return [3 /*break*/, 4];
@@ -161,9 +161,9 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         reach = statsRows.reduce(function (sum, row) { return sum + Number(row.unique_visitors || 0); }, 0);
                         $('#fx-metric-views').textContent = fmt(views);
                         $('#fx-metric-engagement').textContent = fmt(engagement);
-                        $('#fx-metric-followers').textContent = fmt(followersResult.error ? 0 : (followersResult.count || (followersResult.data || []).length));
+                        $('#fx-metric-supporters').textContent = fmt(supportersResult.error ? 0 : (supportersResult.count || (supportersResult.data || []).length));
                         $('#fx-metric-reach').textContent = fmt(reach);
-                        $('#fx-metric-followers-note').textContent = fmt(totalFollowersResult.error ? 0 : (totalFollowersResult.count || 0)) + ' total Page followers';
+                        $('#fx-metric-supporters-note').textContent = fmt(totalSupportersResult.error ? 0 : (totalSupportersResult.count || 0)) + ' total Page supporters';
                         $('#fx-metric-views-note').textContent = analytics.error ? 'Install analytics migration to record views' : 'Recorded public Page views';
                         drawChart(statsRows, start, end);
                         reactionCount = new Map();
@@ -200,7 +200,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         _b.label = 12;
                     case 12:
                         if (analytics.error)
-                            showMessage('Your Page posts and follower metrics are available. Install the included Creator Analytics SQL migration to start recording Page views and reach.', false);
+                            showMessage('Your Page posts and supporter metrics are available. Install the included Creator Analytics SQL migration to start recording Page views and reach.', false);
                         else
                             showMessage('Analytics updated for the last ' + selectedDays + ' days.', false);
                         return [3 /*break*/, 15];

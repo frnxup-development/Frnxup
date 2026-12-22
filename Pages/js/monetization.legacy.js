@@ -49,7 +49,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
             var current = Number(r.current || 0), required = Number(r.required || 0), pass = !!r.passed;
             var pct = required > 0 ? Math.max(0, Math.min(100, current / required * 100)) : (pass ? 100 : 0);
             var value = r.unit === 'check' ? (pass ? 'Verified' : 'Required') : number(current) + ' / ' + number(required) + ' ' + esc(r.unit || '');
-            return '<article class="fx-monetization-requirement ' + (pass ? 'is-passed' : '') + '"><div><b>' + esc(r.label) + '</b><br><small>' + value + '</small></div><span class="fx-req-state">' + (pass ? '✓ Met' : 'Not met') + '</span><div class="fx-req-bar"><i style="width:' + pct + '%"></i></div></article>';
+            return '<article class="fx-monetization-requirement ' + (pass ? 'is-passed' : '') + '"><div><b>' + esc(r.label) + '</b><br><small>' + value + (r.note ? '<br>' + esc(r.note) : '') + '</small></div><span class="fx-req-state">' + (pass ? '✓ Met' : 'Not met') + '</span><div class="fx-req-bar"><i style="width:' + pct + '%"></i></div></article>';
         }).join('') || '<div class="fx-monetization-empty">Eligibility requirements are not available.</div>';
     }
     function renderEarnings(rows) {
@@ -78,14 +78,24 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
         var e = data.eligibility || {}, m = e.metrics || {}, status = data.status || 'not_eligible';
         $('#fx-monetization-page-name').textContent = data.page_name || page.name;
         $('#fx-monetization-status-title').textContent = statusLabel(status);
-        $('#fx-monetization-status-copy').textContent = status === 'approved' ? 'Your Page is approved. Earnings are based on validated Creator Feeds advertising revenue.' : status === 'submitted' || status === 'under_review' ? 'Your application is with the Frnxup review team. You will be notified when a decision is made.' : status === 'rejected' ? ((data.application && data.application.review_note) || 'Your application was not approved. Review the feedback and eligibility requirements before reapplying.') : status === 'suspended' || status === 'restricted' || status === 'terminated' ? 'Your monetization access is currently limited. Check the notice from Frnxup support.' : (!data.program_enabled ? 'The Frnxup Monetization programme is not open yet. You can review the requirements while the programme is being prepared.' : (!data.applications_open ? 'Applications are temporarily closed. Keep building an authentic audience and check again later.' : e.eligible ? 'Your Page meets the published eligibility checks. You can submit an application for administrator review.' : 'Your Page must meet every mandatory eligibility requirement before applying.'));
+        $('#fx-monetization-status-copy').textContent = status === 'approved' ? 'Your Page is approved. Earnings are based on validated Creator Feeds advertising revenue.' : status === 'submitted' || status === 'under_review' ? 'Your application is with the Frnxup review team. You will be notified when a decision is made.' : status === 'rejected' ? ((data.application && data.application.review_note) || 'Your application was not approved. Review the feedback and eligibility requirements before reapplying.') : status === 'suspended' || status === 'restricted' || status === 'terminated' ? 'Your monetization access is currently limited. Check the notice from Frnxup support.' : (!data.program_enabled ? 'The Frnxup Monetization programme is not open yet. You can review the requirements while the programme is being prepared.' : (!data.applications_open ? 'Applications are temporarily closed. Keep building an authentic community of supporters and check again later.' : e.eligible ? 'Your Page meets the published eligibility checks. You can submit an application for administrator review.' : 'Your Page must meet every mandatory eligibility requirement before applying.'));
         $('#fx-monetization-status-icon').textContent = status === 'approved' ? '✓' : status === 'submitted' || status === 'under_review' ? '◷' : '◇';
-        $('#fx-monetization-followers').textContent = number(m.qualified_followers);
+        $('#fx-monetization-supporters').textContent = number(m.qualified_supporters || m.qualified_followers);
+        $('#fx-monetization-watch-time').textContent = number(m.qualified_watch_minutes) + ' min';
         $('#fx-monetization-views').textContent = number(m.qualified_views);
         $('#fx-monetization-age').textContent = number(m.page_age_days) + ' days';
         $('#fx-monetization-post-days').textContent = number(m.public_posting_days);
         renderRequirements(e);
         $('#fx-monetization-application-panel').hidden = !(data.can_apply && status !== 'approved');
+        renderApplicationTracker(data);
+        var appealPanel = $('#fx-monetization-appeal-panel');
+        appealPanel.hidden = !(data.can_appeal || (data.appeal && data.appeal.status));
+        if (data.appeal && data.appeal.status) {
+            $('#fx-monetization-appeal-status').textContent = data.appeal.status === 'submitted' ? 'Your appeal is awaiting administrator review.' : data.appeal.status === 'accepted' ? 'Your appeal was accepted. The original application has returned to the review queue.' : data.appeal.status === 'declined' ? 'Your appeal was reviewed and the original decision was upheld.' : 'Appeal status: ' + data.appeal.status.replace(/_/g, ' ');
+        }
+        else
+            $('#fx-monetization-appeal-status').textContent = data.application && data.application.review_note ? 'Decision feedback: ' + data.application.review_note : '';
+        $('#fx-monetization-appeal-form').hidden = !data.can_appeal || !!(data.appeal && data.appeal.status === 'submitted');
         $('#fx-monetization-earnings-panel').hidden = status !== 'approved';
         if (status === 'not_eligible' && data.can_apply && e.eligible)
             $('#fx-monetization-status-title').textContent = 'Eligible to apply';
@@ -118,6 +128,22 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
         else
             message('', false);
     }
+    function renderApplicationTracker(data) {
+        var host = $('#fx-monetization-application-tracker');
+        var status = data.status || 'not_eligible';
+        if (!data.application) {
+            host.hidden = true;
+            host.innerHTML = '';
+            return;
+        }
+        host.hidden = false;
+        var steps = [
+            ['Application submitted', ['submitted', 'under_review', 'approved', 'rejected'].indexOf(status) >= 0],
+            ['Frnxup review', ['under_review', 'approved', 'rejected'].indexOf(status) >= 0],
+            [status === 'approved' ? 'Monetization approved' : status === 'rejected' ? 'Decision issued' : 'Decision pending', ['approved', 'rejected'].indexOf(status) >= 0]
+        ];
+        host.innerHTML = '<div class="fx-monetization-tracker-title"><b>Application progress</b><small>Submitted ' + esc(data.application.created_at ? new Date(data.application.created_at).toLocaleDateString() : '') + '</small></div><div class="fx-monetization-tracker-steps">' + steps.map(function (step) { return '<div class="fx-monetization-tracker-step ' + (step[1] ? 'is-done' : '') + '"><span>' + (step[1] ? '✓' : '○') + '</span><b>' + esc(step[0]) + '</b></div>'; }).join('') + '</div>';
+    }
     function init() {
         return __awaiter(this, void 0, void 0, function () {
             var params, result, response, error_1;
@@ -147,7 +173,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                             throw new Error('This Page is not attached to your signed-in account.');
                         page = result.data;
                         $('#fx-monetization-back').href = '/Pages/page.html?id=' + encodeURIComponent(page.id);
-                        return [4 /*yield*/, FX.client.rpc('frnxup_monetization_creator_dashboard', { p_page_id: page.id })];
+                        return [4 /*yield*/, FX.client.rpc('frnxup_monetization_creator_dashboard_v2', { p_page_id: page.id })];
                     case 3:
                         response = _a.sent();
                         if (response.error)
@@ -187,8 +213,10 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                     case 1:
                         _a.trys.push([1, 4, 5, 6]);
                         form = event.currentTarget;
-                        return [4 /*yield*/, FX.client.rpc('frnxup_monetization_apply', {
-                                p_page_id: page.id, p_confirm_content_rights: form.elements.content_rights.checked,
+                        return [4 /*yield*/, FX.client.rpc('frnxup_monetization_apply_v2', {
+                                p_page_id: page.id, p_content_category: form.elements.content_category.value,
+                                p_content_format: form.elements.content_format.value, p_portfolio_url: form.elements.portfolio_url.value.trim(),
+                                p_confirm_content_rights: form.elements.content_rights.checked,
                                 p_confirm_authentic_engagement: form.elements.authentic_engagement.checked,
                                 p_confirm_policy_compliance: form.elements.policy_compliance.checked, p_application_note: form.elements.application_note.value || ''
                             })];
@@ -204,6 +232,48 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                     case 4:
                         error_2 = _a.sent();
                         message(error_2.message || 'Application could not be submitted.', true);
+                        return [3 /*break*/, 6];
+                    case 5:
+                        busy = false;
+                        button.disabled = false;
+                        return [7 /*endfinally*/];
+                    case 6: return [2 /*return*/];
+                }
+            });
+        });
+    });
+    $('#fx-monetization-appeal-form').addEventListener('submit', function (event) {
+        return __awaiter(this, void 0, void 0, function () {
+            var form, button, result, error_3;
+            return __generator(this, function (_a) {
+                switch (_a.label) {
+                    case 0:
+                        event.preventDefault();
+                        if (busy)
+                            return [2 /*return*/];
+                        busy = true;
+                        form = event.currentTarget, button = form.querySelector('button[type="submit"]');
+                        button.disabled = true;
+                        _a.label = 1;
+                    case 1:
+                        _a.trys.push([1, 4, 5, 6]);
+                        return [4 /*yield*/, FX.client.rpc('frnxup_monetization_submit_appeal', {
+                                p_application_id: dashboard && dashboard.application && dashboard.application.id,
+                                p_appeal_note: form.elements.appeal_note.value.trim()
+                            })];
+                    case 2:
+                        result = _a.sent();
+                        if (result.error)
+                            throw result.error;
+                        form.reset();
+                        FX.toast('Your monetization appeal has been submitted.');
+                        return [4 /*yield*/, init()];
+                    case 3:
+                        _a.sent();
+                        return [3 /*break*/, 6];
+                    case 4:
+                        error_3 = _a.sent();
+                        message(error_3.message || 'Your appeal could not be submitted.', true);
                         return [3 /*break*/, 6];
                     case 5:
                         busy = false;
@@ -254,7 +324,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
     }
     $('#fx-monetization-method-form').addEventListener('submit', function (event) {
         return __awaiter(this, void 0, void 0, function () {
-            var form, button, result, error_3;
+            var form, button, result, error_4;
             return __generator(this, function (_a) {
                 switch (_a.label) {
                     case 0:
@@ -283,8 +353,8 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                         _a.sent();
                         return [3 /*break*/, 6];
                     case 4:
-                        error_3 = _a.sent();
-                        message(error_3.message || 'Payout destination could not be registered.', true);
+                        error_4 = _a.sent();
+                        message(error_4.message || 'Payout destination could not be registered.', true);
                         return [3 /*break*/, 6];
                     case 5:
                         busy = false;
@@ -297,7 +367,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
     });
     $('#fx-monetization-payout-form').addEventListener('submit', function (event) {
         return __awaiter(this, void 0, void 0, function () {
-            var form, button, naira, result, transfer, error_4;
+            var form, button, naira, result, transfer, error_5;
             return __generator(this, function (_a) {
                 switch (_a.label) {
                     case 0:
@@ -337,8 +407,8 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                         _a.sent();
                         return [3 /*break*/, 9];
                     case 7:
-                        error_4 = _a.sent();
-                        message(error_4.message || 'Payout request could not be submitted.', true);
+                        error_5 = _a.sent();
+                        message(error_5.message || 'Payout request could not be submitted.', true);
                         return [3 /*break*/, 9];
                     case 8:
                         busy = false;

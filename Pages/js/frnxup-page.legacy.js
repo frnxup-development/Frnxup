@@ -659,7 +659,7 @@ var __values = (this && this.__values) || function(o) {
                             return [2 /*return*/];
                         postCache = new Map(filtered.map(function (post) { return [post.id, post]; }));
                         return [4 /*yield*/, Promise.all(filtered.map(function (post) { return __awaiter(_this, void 0, void 0, function () {
-                                var items, mention, mentionProfile, authorName, avatarUrl, _a, avatar, fallback, mediaFlow, _b, gallery, badgeDestination, authorBadge, meta, ownPost, reactions, ownReaction, engagement, visibleEngagement;
+                                var items, mention, mentionProfile, authorName, avatarUrl, _a, avatar, fallback, mediaFlow, _b, gallery, watchAttrs, badgeDestination, authorBadge, meta, ownPost, reactions, ownReaction, engagement, visibleEngagement;
                                 var _c, _d, _e, _f;
                                 return __generator(this, function (_g) {
                                     switch (_g.label) {
@@ -708,6 +708,10 @@ var __values = (this && this.__values) || function(o) {
                                         case 6:
                                             mediaFlow = _b;
                                             gallery = mediaFlow || ((_c = window.FXMediaTools) === null || _c === void 0 ? void 0 : _c.collage(items, "frnxup-page-post-".concat(post.id), 'Page media')) || fallback;
+                                            if (post.page_id === page.id && gallery) {
+                                                watchAttrs = "data-monetization-watch-page=\"".concat(esc(page.id), "\" data-monetization-watch-post=\"").concat(esc(post.id), "\"");
+                                                gallery = gallery.replace(/<video\b/g, "<video ".concat(watchAttrs));
+                                            }
                                             badgeDestination = mention ? supportUrlsByUser.get(post.user_id) : supportDestinationUrl;
                                             authorBadge = badgeDestination ? "<a class=\"fx-page-support-badge\" href=\"".concat(esc(badgeDestination), "\" title=\"Open this member's primary Frnxup Page\">SUPPORT</a>") : '';
                                             meta = mention ? "Mentioned @".concat(esc(page.slug), " \u00B7 ").concat(esc(FX.relative(post.created_at))) : "Page update \u00B7 ".concat(esc(FX.relative(post.created_at)));

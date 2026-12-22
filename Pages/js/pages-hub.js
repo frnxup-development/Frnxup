@@ -30,7 +30,7 @@
     return user;
   }
 
-  async function getFollowerCount(page) {
+  async function getSupporterCount(page) {
     if (page.follower_count_visible === false && page.owner_user_id !== FX.user?.id) return null;
     try {
       const { data, error } = await withTimeout(FX.client.rpc('frnxup_page_follower_count', { p_page_id: page.id }), 'Loading supporter count');
@@ -42,7 +42,7 @@
     const [avatar, cover, count] = await Promise.all([
       page.avatar_path ? FX.mediaUrl(page.avatar_path) : Promise.resolve(''),
       page.cover_path ? FX.mediaUrl(page.cover_path) : Promise.resolve(''),
-      getFollowerCount(page)
+      getSupporterCount(page)
     ]);
     const avatarMarkup = avatar ? `<img src="${esc(avatar)}" alt="${esc(page.name)} profile picture" loading="lazy">` : `<span>${esc((page.name || 'F').slice(0, 1).toUpperCase())}</span>`;
     const countText = count === null ? 'Supporter count hidden' : `${count.toLocaleString()} supporters`;
