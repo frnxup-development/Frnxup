@@ -168,7 +168,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         $('#profile-reels-back').href = "/Dashboard/profile.html?id=".concat(encodeURIComponent(profileId));
                         $('#profile-reels-upload').hidden = !ownProfile;
                         $('#profile-reels-edit').hidden = !ownProfile;
-                        $('#profile-reels-follow').hidden = ownProfile;
+                        $('#profile-reels-support').hidden = ownProfile;
                         if (!!ownProfile) return [3 /*break*/, 8];
                         return [4 /*yield*/, syncFollowState()];
                     case 7:
@@ -187,18 +187,18 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             var _a, data, error, row;
             return __generator(this, function (_b) {
                 switch (_b.label) {
-                    case 0: return [4 /*yield*/, FX.client.rpc('frnxup_user_follow_counts', { p_profile_id: profileId })];
+                    case 0: return [4 /*yield*/, FX.client.rpc('frnxup_user_support_counts', { p_profile_id: profileId })];
                     case 1:
                         _a = _b.sent(), data = _a.data, error = _a.error;
                         if (error) {
-                            $('#profile-reels-followers').textContent = '—';
-                            $('#profile-reels-following').textContent = '—';
+                            $('#profile-reels-supporters').textContent = '—';
+                            $('#profile-reels-supporting').textContent = '—';
                             console.warn('Profile follow counts unavailable:', error.message);
                             return [2 /*return*/];
                         }
                         row = Array.isArray(data) ? data[0] : data;
-                        $('#profile-reels-followers').textContent = formatCount((row === null || row === void 0 ? void 0 : row.followers) || 0);
-                        $('#profile-reels-following').textContent = formatCount((row === null || row === void 0 ? void 0 : row.following) || 0);
+                        $('#profile-reels-supporters').textContent = formatCount((row === null || row === void 0 ? void 0 : row.supporters) || 0);
+                        $('#profile-reels-supporting').textContent = formatCount((row === null || row === void 0 ? void 0 : row.supporting) || 0);
                         return [2 /*return*/];
                 }
             });
@@ -217,12 +217,12 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     case 1:
                         _a = _b.sent(), data = _a.data, error = _a.error;
                         if (error) {
-                            console.warn('Follow status unavailable:', error.message);
+                            console.warn('Support status unavailable:', error.message);
                             return [2 /*return*/];
                         }
-                        button = $('#profile-reels-follow');
+                        button = $('#profile-reels-support');
                         button.dataset.following = data ? 'true' : 'false';
-                        button.textContent = data ? 'Following ✓' : 'Follow';
+                        button.textContent = data ? 'Supporting ✓' : 'Support';
                         button.classList.toggle('following', !!data);
                         return [2 /*return*/];
                 }
@@ -235,7 +235,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             return __generator(this, function (_b) {
                 switch (_b.label) {
                     case 0:
-                        button = $('#profile-reels-follow');
+                        button = $('#profile-reels-support');
                         if (!FX.user || !profileId || ownProfile)
                             return [2 /*return*/];
                         following = button.dataset.following === 'true';
@@ -257,7 +257,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         if (result.error && result.error.code !== '23505')
                             throw result.error;
                         button.dataset.following = following ? 'false' : 'true';
-                        button.textContent = following ? 'Follow' : 'Following ✓';
+                        button.textContent = following ? 'Support' : 'Supporting ✓';
                         button.classList.toggle('following', !following);
                         return [4 /*yield*/, loadFollowCounts()];
                     case 6:
@@ -265,7 +265,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         return [3 /*break*/, 9];
                     case 7:
                         error_1 = _b.sent();
-                        FX.toast(error_1.message || 'Your follow status could not be updated.');
+                        FX.toast(error_1.message || 'Your support status could not be updated.');
                         return [3 /*break*/, 9];
                     case 8:
                         button.disabled = false;
@@ -538,7 +538,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     });
     $$('[data-profile-filter]').forEach(function (button) { return button.addEventListener('click', function () { return setActiveTab(button.dataset.profileFilter); }); });
     $('#profile-reels-upload').addEventListener('click', openUpload);
-    $('#profile-reels-follow').addEventListener('click', toggleFollow);
+    $('#profile-reels-support').addEventListener('click', toggleFollow);
     $('#profile-reel-close').addEventListener('click', closeUpload);
     modal.addEventListener('click', function (event) { if (event.target === modal)
         closeUpload(); });

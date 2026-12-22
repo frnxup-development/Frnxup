@@ -50,11 +50,10 @@ var __read = (this && this.__read) || function (o, n) {
     }
     return ar;
 };
-var _this = this;
-document.addEventListener('DOMContentLoaded', function () { return __awaiter(_this, void 0, void 0, function () {
+document.addEventListener('DOMContentLoaded', function () { return __awaiter(void 0, void 0, void 0, function () {
     function loadPost() {
         return __awaiter(this, void 0, void 0, function () {
-            var postHost, _a, post, error, _b, mediaResult, commentsResult, actionCounts, mediaItems, mediaUrls, media, galleryKey, mediaFlow, _c, gallery, myReaction, name, _d, authorPage, pageError, authorHref, supportHref, supportBadge, authorAvatar, _e, engagement, linkedMediaId;
+            var postHost, _a, post, error, _b, mediaResult, commentsResult, actionCounts, mediaItems, mediaUrls, media, galleryKey, mediaFlow, _c, gallery, watchAttrs, myReaction, name, _d, authorPage, pageError, authorHref, supportHref, supportBadge, authorAvatar, _e, engagement, linkedMediaId;
             var _this = this;
             var _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t;
             return __generator(this, function (_u) {
@@ -110,6 +109,11 @@ document.addEventListener('DOMContentLoaded', function () { return __awaiter(_th
                         gallery = mediaFlow || (media.length > 1
                             ? (((_h = window.FXMediaTools) === null || _h === void 0 ? void 0 : _h.collage(media, galleryKey, 'Photos and videos in post')) || '')
                             : (((_j = window.FXMediaTools) === null || _j === void 0 ? void 0 : _j.collage(media, galleryKey, 'Post media')) || ''));
+                        // Count qualified watch time only for public videos published through a Frnxup Page.
+                        if (post.page_id && post.visibility === 'public' && media.some(function (item) { return item.type === 'video'; })) {
+                            watchAttrs = "data-monetization-watch-page=\"".concat(FX.esc(post.page_id), "\" data-monetization-watch-post=\"").concat(FX.esc(post.id), "\"");
+                            gallery = gallery.replace(/<video\b/gi, "<video ".concat(watchAttrs));
+                        }
                         myReaction = ((_l = (_k = post.post_reactions) === null || _k === void 0 ? void 0 : _k.find(function (reaction) { var _a; return reaction.user_id === ((_a = FX.user) === null || _a === void 0 ? void 0 : _a.id); })) === null || _l === void 0 ? void 0 : _l.reaction) || '';
                         name = ((_m = post.profiles) === null || _m === void 0 ? void 0 : _m.display_name) || ((_o = post.profiles) === null || _o === void 0 ? void 0 : _o.username) || 'Frnxup member';
                         return [4 /*yield*/, FX.client.from('frnxup_pages')

@@ -252,7 +252,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         }
                         if (!host.querySelector('.fx-story-row'))
                             FXStates.loading(host, { title: 'Loading stories and status', message: 'Checking for new updates from your community.' });
-                        return [4 /*yield*/, FX.client.from('statuses').select('id,user_id,text,media_path,media_type,created_at,expires_at,music_track_id,background_color,background_photo,profiles!statuses_user_id_fkey(username,display_name,avatar_path)').gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(60)];
+                        return [4 /*yield*/, FX.client.from('statuses').select('id,user_id,text,media_path,media_type,created_at,expires_at,profiles!statuses_user_id_fkey(username,display_name,avatar_path)').gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(60)];
                     case 1:
                         _a = _j.sent(), data = _a.data, error = _a.error;
                         if (error) {
@@ -315,8 +315,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         FXStates.loaded(host);
                         host.onclick = function (event) {
                             if (event.target.closest('[data-add-status]')) {
-                                if (window.FXStoryCreator) window.FXStoryCreator.openPersonal();
-                                else $('#status-modal').classList.add('open');
+                                $('#status-modal').classList.add('open');
                                 return;
                             }
                             var card = event.target.closest('[data-story-user]');
@@ -330,7 +329,6 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                 return __generator(this, function (_e) {
                                     switch (_e.label) {
                                         case 0:
-                                            if (window.FXMusicPlayback) FXMusicPlayback.stop();
                                             row = rows[index];
                                             if (!row.media_path) return [3 /*break*/, 2];
                                             return [4 /*yield*/, FX.mediaUrl(row.media_path)];
@@ -349,10 +347,9 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                                 document.body.append(modal);
                                             }
                                             owner = ((_b = row.profiles) === null || _b === void 0 ? void 0 : _b.display_name) || ((_c = row.profiles) === null || _c === void 0 ? void 0 : _c.username) || 'Frnxup member';
-                                            modal.innerHTML = "<section class=\"fx-story-panel\"><header><b>".concat(FX.esc(owner), "</b><small>").concat(FX.esc(FX.relative(row.created_at)), "</small><button class=\"fx-story-close\" type=\"button\">\u00D7</button></header><div class=\"fx-story-content\" style=\"background:").concat(FX.esc(row.background_color || '#21172B'), ";\">").concat(row.text ? "<p>".concat(FX.esc(row.text), "</p>") : '').concat(url ? (row.media_type === 'video' ? "<video src=\"".concat(FX.esc(url), "\" controls autoplay playsinline></video>") : "<img src=\"".concat(FX.esc(url), "\" alt=\"Status photo\">")) : '', "</div><div data-story-viewer-music class=\"fx-story-viewer-music\"></div><footer><span>").concat(index + 1, " / ").concat(rows.length, "</span>").concat(url ? '<button type="button" class="fx-story-save">↓ Save to device</button>' : '', "<button type=\"button\" class=\"fx-story-prev\" ").concat(index === 0 ? 'disabled' : '', ">Previous</button><button type=\"button\" class=\"fx-story-next\" ").concat(index >= rows.length - 1 ? 'disabled' : '', ">Next</button></footer><small class=\"fx-story-expiry\">Expires ").concat(FX.time(row.expires_at), "</small></section>");
+                                            modal.innerHTML = "<section class=\"fx-story-panel\"><header><b>".concat(FX.esc(owner), "</b><small>").concat(FX.esc(FX.relative(row.created_at)), "</small><button class=\"fx-story-close\" type=\"button\">\u00D7</button></header><div class=\"fx-story-content\">").concat(row.text ? "<p>".concat(FX.esc(row.text), "</p>") : '').concat(url ? (row.media_type === 'video' ? "<video src=\"".concat(FX.esc(url), "\" controls autoplay playsinline></video>") : "<img src=\"".concat(FX.esc(url), "\" alt=\"Status photo\">")) : '', "</div><footer><span>").concat(index + 1, " / ").concat(rows.length, "</span>").concat(url ? '<button type="button" class="fx-story-save">↓ Save to device</button>' : '', "<button type=\"button\" class=\"fx-story-prev\" ").concat(index === 0 ? 'disabled' : '', ">Previous</button><button type=\"button\" class=\"fx-story-next\" ").concat(index >= rows.length - 1 ? 'disabled' : '', ">Next</button></footer><small class=\"fx-story-expiry\">Expires ").concat(FX.time(row.expires_at), "</small></section>");
                                             modal.classList.add('open');
-                                            if (row.music_track_id && FX.client && window.FXMusicPlayback) FX.client.from('music_tracks').select('id,title,artist').eq('id', row.music_track_id).maybeSingle().then(function (trackResult) { var musicHost = modal.querySelector('[data-story-viewer-music]'); if (musicHost && modal.classList.contains('open') && trackResult.data) musicHost.innerHTML = FXMusicPlayback.markup(trackResult.data); });
-                                            modal.querySelector('.fx-story-close').onclick = function () { if (window.FXMusicPlayback) FXMusicPlayback.stop(); return modal.classList.remove('open'); };
+                                            modal.querySelector('.fx-story-close').onclick = function () { return modal.classList.remove('open'); };
                                             modal.querySelector('.fx-story-prev').onclick = function () { if (index > 0) {
                                                 index--;
                                                 show();
@@ -1091,7 +1088,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     case 32:
                         pollMap = Object.fromEntries(polls.map(function (x) { return [x.post_id, x]; }));
                         return [4 /*yield*/, Promise.all(data.map(function (p, postIndex) { return __awaiter(_this, void 0, void 0, function () {
-                                var mine, pResults, media, galleryKey, page, supportPage, authorName, authorHandle, authorLink, avatarUrl, supportBadge, storedContentType, hasVideo, contentType, gallery, mediaRenderError_1, isPage, followId, following, canFollow, followButton, isReel, shouldCollapseCaption, postCaption, myReaction, actions, visibleActions;
+                                var mine, pResults, media, galleryKey, page, supportPage, authorName, authorHandle, authorLink, avatarUrl, supportBadge, storedContentType, hasVideo, contentType, gallery, mediaRenderError_1, isPage, followId, following, canFollow, watchAttrs, followButton, isReel, shouldCollapseCaption, postCaption, myReaction, actions, visibleActions;
                                 var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o;
                                 return __generator(this, function (_p) {
                                     switch (_p.label) {
@@ -1128,12 +1125,12 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                             return [3 /*break*/, 4];
                                         case 4:
                                             if (!gallery && contentType === 'reel' && ((_e = media[0]) === null || _e === void 0 ? void 0 : _e.type) === 'video' && media.length === 1) {
-                                                isPage = !!page, followId = isPage ? page.id : p.user_id, following = isPage ? followingPages.has(followId) : followingMembers.has(followId), canFollow = isPage ? page.owner_user_id !== FX.user.id : p.user_id !== FX.user.id;
-                                                followButton = canFollow && !isPage ? "<button type=\"button\" class=\"fx-feed-reel-follow ".concat(following ? 'following' : '', "\" data-feed-follow-id=\"").concat(FX.esc(followId), "\" data-feed-follow-kind=\"member\" data-feed-following=\"").concat(following ? '1' : '0', "\">").concat(following ? 'Following ✓' : 'Follow', "</button>") : '';
-                                                gallery = "<section class=\"fx-feed-reel-media\"><video data-feed-video=\"".concat(p.id, "\" class=\"fx-feed-auto-video fx-feed-reel-video\" src=\"").concat(FX.esc(media[0].url), "\" muted loop playsinline preload=\"metadata\" aria-label=\"Reel video\"></video><div class=\"fx-feed-reel-shade\"></div><button class=\"fx-feed-video-sound\" type=\"button\" data-feed-sound=\"").concat(p.id, "\" aria-label=\"Turn sound on\">\uD83D\uDD07</button><div class=\"fx-feed-reel-info\"><div class=\"fx-feed-reel-creator\"><b>").concat(FX.esc(authorName), "</b>").concat(supportBadge).concat(followButton, "</div><span>").concat(FX.esc(((_f = p.profiles) === null || _f === void 0 ? void 0 : _f.username) ? "@".concat(p.profiles.username) : 'Frnxup creator'), "</span>").concat(p.body ? captionMarkup(p.body, 'reel') : '', "<a href=\"/Reels/index.html?post=").concat(encodeURIComponent(p.id), "\">Open full-screen Reels \u2197</a></div></section>");
+                                                isPage = !!page, followId = isPage ? page.id : p.user_id, following = isPage ? followingPages.has(followId) : followingMembers.has(followId), canFollow = isPage ? page.owner_user_id !== FX.user.id : p.user_id !== FX.user.id, watchAttrs = isPage ? "data-monetization-watch-page=\"".concat(FX.esc(page.id), "\" data-monetization-watch-post=\"").concat(FX.esc(p.id), "\"") : '';
+                                                followButton = canFollow && !isPage ? "<button type=\"button\" class=\"fx-feed-reel-follow ".concat(following ? 'following' : '', "\" data-feed-follow-id=\"").concat(FX.esc(followId), "\" data-feed-follow-kind=\"member\" data-feed-following=\"").concat(following ? '1' : '0', "\">").concat(following ? 'Supporting ✓' : 'Support', "</button>") : '';
+                                                gallery = "<section class=\"fx-feed-reel-media\"><video ".concat(watchAttrs, " data-feed-video=\"").concat(p.id, "\" class=\"fx-feed-auto-video fx-feed-reel-video\" src=\"").concat(FX.esc(media[0].url), "\" muted loop playsinline preload=\"metadata\" aria-label=\"Reel video\"></video><div class=\"fx-feed-reel-shade\"></div><button class=\"fx-feed-video-sound\" type=\"button\" data-feed-sound=\"").concat(p.id, "\" aria-label=\"Turn sound on\">\uD83D\uDD07</button><div class=\"fx-feed-reel-info\"><div class=\"fx-feed-reel-creator\"><b>").concat(FX.esc(authorName), "</b>").concat(supportBadge).concat(followButton, "</div><span>").concat(FX.esc(((_f = p.profiles) === null || _f === void 0 ? void 0 : _f.username) ? "@".concat(p.profiles.username) : 'Frnxup creator'), "</span>").concat(p.body ? captionMarkup(p.body, 'reel') : '', "<a href=\"/Reels/index.html?post=").concat(encodeURIComponent(p.id), "\">Open full-screen Reels \u2197</a></div></section>");
                                             }
                                             else if (!gallery && media.length === 1 && ((_g = media[0]) === null || _g === void 0 ? void 0 : _g.type) === 'video') {
-                                                gallery = "<div class=\"fx-feed-video-card\"><video data-feed-video=\"".concat(p.id, "\" class=\"fx-feed-auto-video\" src=\"").concat(FX.esc(media[0].url), "\" muted playsinline controls preload=\"metadata\" aria-label=\"Video post\"></video><button type=\"button\" class=\"fx-feed-video-sound\" data-feed-sound=\"").concat(p.id, "\" aria-label=\"Turn sound on\">\uD83D\uDD07 Sound</button></div>");
+                                                gallery = "<div class=\"fx-feed-video-card\"><video ".concat(watchAttrs, " data-feed-video=\"").concat(p.id, "\" class=\"fx-feed-auto-video\" src=\"").concat(FX.esc(media[0].url), "\" muted playsinline controls preload=\"metadata\" aria-label=\"Video post\"></video><button type=\"button\" class=\"fx-feed-video-sound\" data-feed-sound=\"").concat(p.id, "\" aria-label=\"Turn sound on\">\uD83D\uDD07 Sound</button></div>");
                                             }
                                             else if (!gallery && media.length) {
                                                 try {
@@ -1540,7 +1537,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         $('#publish-post-top').onclick = createPost;
                     $('#add-poll-option').onclick = function () { var fields = document.querySelectorAll('.poll-option'); if (fields.length >= 6)
                         return FX.toast('A poll can have up to six options.'); var input = document.createElement('input'); input.className = 'poll-option'; input.maxLength = 80; input.placeholder = "Option ".concat(fields.length + 1); $('#poll-options').append(input); };
-                    $('#add-status').onclick = function () { if (!FX.user) return location.href = '/Auth/index.html'; if (window.FXStoryCreator) return window.FXStoryCreator.openPersonal(); $('#status-modal').classList.add('open'); };
+                    $('#add-status').onclick = function () { if (!FX.user)
+                        return location.href = '/Auth/index.html'; $('#status-modal').classList.add('open'); };
                     $('#publish-post').onclick = createPost;
                     $('#publish-status').onclick = createStatus;
                     FX.qsa('[data-close]').forEach(function (b) { return b.onclick = function () { document.getElementById(b.dataset.close).classList.remove('open'); document.body.classList.remove('fx-create-post-open'); }; });
@@ -1674,7 +1672,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                     throw result.error;
                                 next = !following;
                                 b.dataset.feedFollowing = next ? '1' : '0';
-                                b.textContent = next ? 'Following ✓' : 'Follow';
+                                b.textContent = next ? 'Supporting ✓' : 'Support';
                                 b.classList.toggle('following', next);
                                 return [3 /*break*/, 32];
                             case 31:

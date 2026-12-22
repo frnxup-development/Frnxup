@@ -74,37 +74,37 @@
     $('#profile-reels-back').href = `/Dashboard/profile.html?id=${encodeURIComponent(profileId)}`;
     $('#profile-reels-upload').hidden = !ownProfile;
     $('#profile-reels-edit').hidden = !ownProfile;
-    $('#profile-reels-follow').hidden = ownProfile;
+    $('#profile-reels-support').hidden = ownProfile;
     if (!ownProfile) await syncFollowState();
     await loadFollowCounts();
   }
 
   async function loadFollowCounts() {
-    const { data, error } = await FX.client.rpc('frnxup_user_follow_counts', { p_profile_id: profileId });
+    const { data, error } = await FX.client.rpc('frnxup_user_support_counts', { p_profile_id: profileId });
     if (error) {
-      $('#profile-reels-followers').textContent = '—';
-      $('#profile-reels-following').textContent = '—';
+      $('#profile-reels-supporters').textContent = '—';
+      $('#profile-reels-supporting').textContent = '—';
       console.warn('Profile follow counts unavailable:', error.message);
       return;
     }
     const row = Array.isArray(data) ? data[0] : data;
-    $('#profile-reels-followers').textContent = formatCount(row?.followers || 0);
-    $('#profile-reels-following').textContent = formatCount(row?.following || 0);
+    $('#profile-reels-supporters').textContent = formatCount(row?.supporters || 0);
+    $('#profile-reels-supporting').textContent = formatCount(row?.supporting || 0);
   }
 
   async function syncFollowState() {
     if (!FX.user || !profileId) return;
     const { data, error } = await FX.client.from('user_follows')
       .select('follower_id').eq('follower_id', FX.user.id).eq('following_id', profileId).maybeSingle();
-    if (error) { console.warn('Follow status unavailable:', error.message); return; }
-    const button = $('#profile-reels-follow');
+    if (error) { console.warn('Support status unavailable:', error.message); return; }
+    const button = $('#profile-reels-support');
     button.dataset.following = data ? 'true' : 'false';
-    button.textContent = data ? 'Following ✓' : 'Follow';
+    button.textContent = data ? 'Supporting ✓' : 'Support';
     button.classList.toggle('following', !!data);
   }
 
   async function toggleFollow() {
-    const button = $('#profile-reels-follow');
+    const button = $('#profile-reels-support');
     if (!FX.user || !profileId || ownProfile) return;
     const following = button.dataset.following === 'true';
     button.disabled = true;
@@ -114,11 +114,11 @@
         : await FX.client.from('user_follows').insert({ follower_id: FX.user.id, following_id: profileId });
       if (result.error && result.error.code !== '23505') throw result.error;
       button.dataset.following = following ? 'false' : 'true';
-      button.textContent = following ? 'Follow' : 'Following ✓';
+      button.textContent = following ? 'Support' : 'Supporting ✓';
       button.classList.toggle('following', !following);
       await loadFollowCounts();
     } catch (error) {
-      FX.toast(error.message || 'Your follow status could not be updated.');
+      FX.toast(error.message || 'Your support status could not be updated.');
     } finally { button.disabled = false; }
   }
 
@@ -312,7 +312,7 @@
   });
   $$('[data-profile-filter]').forEach(button => button.addEventListener('click', () => setActiveTab(button.dataset.profileFilter)));
   $('#profile-reels-upload').addEventListener('click', openUpload);
-  $('#profile-reels-follow').addEventListener('click', toggleFollow);
+  $('#profile-reels-support').addEventListener('click', toggleFollow);
   $('#profile-reel-close').addEventListener('click', closeUpload);
   modal.addEventListener('click', event => { if (event.target === modal) closeUpload(); });
   publishButton.addEventListener('click', publishReel);

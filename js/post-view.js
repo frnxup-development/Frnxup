@@ -24,9 +24,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     const galleryKey=`post-detail-${post.id}`;
     const mediaFlow = media.length>1&&media.every(item=>item.id)&&window.FXPostMediaInteractions
       ? await window.FXPostMediaInteractions.render(media,{scope:'post',parentId:post.id,title:'Photos and videos in post'}) : '';
-    const gallery = mediaFlow || (media.length>1
+    let gallery = mediaFlow || (media.length>1
       ? (window.FXMediaTools?.collage(media,galleryKey,'Photos and videos in post')||'')
       : (window.FXMediaTools?.collage(media,galleryKey,'Post media') || ''));
+    // Count qualified watch time only for public videos published through a Frnxup Page.
+    if (post.page_id && post.visibility === 'public' && media.some(item => item.type === 'video')) {
+      const watchAttrs = `data-monetization-watch-page="${FX.esc(post.page_id)}" data-monetization-watch-post="${FX.esc(post.id)}"`;
+      gallery = gallery.replace(/<video\b/gi, `<video ${watchAttrs}`);
+    }
     const myReaction = post.post_reactions?.find(reaction => reaction.user_id === FX.user?.id)?.reaction || '';
     const name = post.profiles?.display_name || post.profiles?.username || 'Frnxup member';
     const {data:authorPage,error:pageError}=await FX.client.from('frnxup_pages')
