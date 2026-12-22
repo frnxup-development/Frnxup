@@ -6,8 +6,8 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#6f35a5">
   <title>Creator Monetization · Frnxup</title>
   <link rel="icon" href="/Asset/frnxup-mark.svg">
-  <link rel="stylesheet" href="/Css/app.legacy.css?v=20261222-eligibility-supporters-v3">
-  <link rel="stylesheet" href="/Pages/css/monetization.legacy.css?v=20261222-eligibility-supporters-v3">
+  <link rel="stylesheet" href="/Css/app.legacy.css?v=20261222-creator-usd-earnings-v5">
+  <link rel="stylesheet" href="/Pages/css/monetization.legacy.css?v=20261222-creator-usd-earnings-v5">
 <link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
 </head>
 <body class="fx-monetization-page" data-frnxup-shell-page="creator-monetization">
@@ -15,8 +15,8 @@
   <main class="fx-monetization-main">
     <div class="fx-monetization-top"><a href="/Pages/page.html" id="fx-monetization-back">‹ Back to your Page</a><span>FRNXUP CREATOR STUDIO</span></div>
     <header class="fx-monetization-hero">
-      <div><span class="fx-monetization-eyebrow">CREATOR PROGRAMME</span><h1>Monetization</h1><p>Earn from eligible advertising revenue by building an authentic, active Frnxup Page.</p></div>
-      <span class="fx-monetization-mark" aria-hidden="true">₦</span>
+      <div><span class="fx-monetization-eyebrow">CREATOR PROGRAMME</span><h1>Monetization</h1><p>Earn a share of validated Creator Feeds advertising revenue. Creator earnings are calculated and recorded in US dollars.</p></div>
+      <span class="fx-monetization-mark" aria-hidden="true">$</span>
     </header>
     <div id="fx-monetization-message" class="fx-monetization-message" role="status" aria-live="polite">Loading your monetization information…</div>
     <section class="fx-monetization-status-card" aria-labelledby="fx-monetization-status-title">
@@ -59,40 +59,29 @@
       </form>
     </section>
     <section class="fx-monetization-panel" id="fx-monetization-earnings-panel" hidden>
-      <div class="fx-monetization-panel-heading"><div><h2>Creator earnings</h2><p>Only validated shares of reconciled Creator Feeds advertising revenue are credited.</p></div><span class="fx-monetization-lock">₦</span></div>
-      <div class="fx-monetization-money-grid fx-monetization-dual-money-grid">
-        <article><small>Available · NGN</small><strong id="fx-monetization-available">₦0.00</strong></article>
-        <article><small>Pending payout · NGN</small><strong id="fx-monetization-reserved">₦0.00</strong></article>
-        <article><small>Total paid · NGN</small><strong id="fx-monetization-paid">₦0.00</strong></article>
-        <article><small>Available · USD</small><strong id="fx-monetization-available-usd">$0.00</strong></article>
-        <article><small>Pending payout · USD</small><strong id="fx-monetization-reserved-usd">$0.00</strong></article>
+      <div class="fx-monetization-panel-heading"><div><h2>Creator earnings</h2><p>Your creator revenue is calculated, credited and displayed exclusively in US dollars.</p></div><span class="fx-monetization-lock">$</span></div>
+      <div class="fx-monetization-money-grid fx-monetization-usd-money-grid">
+        <article><small>Available earnings · USD</small><strong id="fx-monetization-available-usd">$0.00</strong></article>
+        <article><small>Lifetime earnings · USD</small><strong id="fx-monetization-lifetime-usd">$0.00</strong></article>
+        <article><small>Reserved · USD</small><strong id="fx-monetization-reserved-usd">$0.00</strong></article>
         <article><small>Total paid · USD</small><strong id="fx-monetization-paid-usd">$0.00</strong></article>
       </div>
-      <p class="fx-monetization-note">NGN and USD earnings are recorded separately and are never added together or silently converted. USD creator withdrawals are not enabled until Frnxup configures an approved USD disbursement rail.</p>
-      <div class="fx-monetization-history-heading"><h3>Earnings history</h3><span>Latest 12 ledger entries</span></div>
-      <div id="fx-monetization-earning-history" class="fx-monetization-history"><div class="fx-monetization-empty">No earnings have been recorded yet.</div></div>
-      <div class="fx-monetization-method" id="fx-monetization-method-view"></div>
-      <form id="fx-monetization-method-form" class="fx-monetization-form" hidden>
-        <h3>Set up your bank destination</h3>
-        <p>Bank details are sent directly to Paystack to create a recipient. Frnxup stores only the recipient token and masked account number. Your payout destination still requires Frnxup verification.</p>
-        <div class="fx-monetization-fields-two"><label class="fx-monetization-field">Bank<select name="bank_code" id="fx-monetization-bank" required><option value="">Loading supported banks…</option></select><input type="hidden" name="bank_name"></label><label class="fx-monetization-field">Account number<input name="account_number" maxlength="10" inputmode="numeric" pattern="[0-9]{10}" required placeholder="10-digit account number" autocomplete="off"></label></div>
-        <label class="fx-monetization-field">Account holder name<input name="account_name" maxlength="120" required placeholder="Name registered with your bank" autocomplete="name"></label>
-        <button class="fx-monetization-button secondary" type="submit">Register payout destination</button>
-      </form>
-      <form id="fx-monetization-payout-form" class="fx-monetization-form" hidden>
-        <h3>Request a payout</h3>
-        <p id="fx-monetization-payout-minimum">Minimum payout applies. Requests may be automatically routed for trusted creators or sent for manual review.</p>
-        <label class="fx-monetization-field">Amount (NGN)<input name="amount" type="number" min="1" step="0.01" required placeholder="Enter amount"></label>
-        <button class="fx-monetization-button" type="submit">Request payout</button>
-      </form>
-      <div class="fx-monetization-history-heading"><h3>Payout history</h3><span>Latest 10 requests</span></div>
-      <div id="fx-monetization-payout-history" class="fx-monetization-history"><div class="fx-monetization-empty">No payout requests yet.</div></div>
+      <p class="fx-monetization-note">Advertisers may pay Frnxup in NGN or USD. Where a reconciled Creator Feeds advertising settlement is in NGN, Frnxup records the approved exchange-rate snapshot and converts the eligible creator pool into USD before allocating earnings. Your creator ledger never contains NGN earnings, and no exchange rate is silently applied later.</p>
+      <div class="fx-monetization-payout-notice" id="fx-monetization-payout-status">USD payout setup is being prepared.</div>
+      <div class="fx-monetization-history-heading"><h3>USD earnings · last 30 days</h3><span>Validated creator revenue</span></div>
+      <div id="fx-monetization-earnings-chart" class="fx-monetization-earnings-chart"><div class="fx-monetization-empty">Your earnings trend will appear after the first reconciled revenue allocation.</div></div>
+      <div class="fx-monetization-history-heading"><h3>USD earnings history</h3><span>Latest ledger entries</span></div>
+      <div id="fx-monetization-earning-history" class="fx-monetization-history"><div class="fx-monetization-empty">No USD earnings have been recorded yet.</div></div>
+    </section>
+    <section class="fx-monetization-panel" id="fx-monetization-content-panel" hidden>
+      <div class="fx-monetization-panel-heading"><div><h2>Content monetization</h2><p>Each public Page post is reviewed individually. Only approved content can receive attributed Creator Feeds ad impressions. Those verified impressions determine revenue allocation; reactions and comments never create earnings.</p></div><span class="fx-monetization-lock">✓</span></div>
+      <div id="fx-monetization-content-list" class="fx-monetization-content-list-host"><div class="fx-monetization-empty">Loading your content review status…</div></div>
     </section>
     <section class="fx-monetization-panel fx-monetization-policy">
       <h2>How Frnxup monetization works</h2>
       <div class="fx-monetization-policy-grid">
         <article><b>Advertising revenue only</b><p>Initial creator earnings come from the net advertising revenue Frnxup reconciles for Creator Feeds.</p></article>
-        <article><b>Authentic audience activity</b><p>Qualified Page supporter activity and verified video watch time are used for eligibility and audience quality. Raw likes and comments do not create earnings.</p></article>
+        <article><b>Authentic audience activity</b><p>Qualified Page supporter activity and verified video watch time are used for eligibility and audience quality. Qualified watch time and authentic audience checks help protect the programme. Only verified ad impressions attributed to approved content determine the creator revenue split; likes and comments never create earnings.</p></article>
         <article><b>Integrity reviews</b><p>Frnxup may exclude suspicious activity, review content rights and hold payouts when risk signals require investigation.</p></article>
         <article><b>Clear payment records</b><p>Every earning adjustment and payout has a financial record. Estimated or unreconciled revenue is not spendable.</p></article>
       </div>
@@ -105,6 +94,6 @@
   <script src="/js/config.legacy.js?v=20261204-support-purple-v1"></script>
   <script src="/js/core.legacy.js?v=20261220-page-mode-stability-v3"></script>
   <script src="/js/layout.legacy.js?v=20261221-menu-profile-hero-v3"></script>
-  <script src="/Pages/js/monetization.legacy.js?v=20261222-eligibility-supporters-v3"></script>
+  <script src="/Pages/js/monetization.legacy.js?v=20261222-creator-usd-earnings-v5"></script>
 </body>
 </html>
