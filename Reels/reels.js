@@ -145,8 +145,8 @@
       const commentCounts = new Map();
       commentRows.forEach((comment) => commentCounts.set(comment.post_id, (commentCounts.get(comment.post_id) || 0) + 1));
 
-      // User follow table is introduced by the included migration. If it has not
-      // yet been applied, playback still works and follow actions show a clear error.
+      // Member support relationship table is introduced by the included migration. If it has not
+      // yet been applied, playback still works and support actions show a clear error.
       const followIds = [...new Set(normalized.filter((post) => post.user_id !== FX.user.id).map((post) => post.user_id))];
       let followingUsers = new Set();
       if (followIds.length) {
@@ -201,10 +201,10 @@
       const followButton = reel.creator.supportLink
         ? `<a class="fx-reels-support-badge" href="${esc(reel.creator.supportLink)}" aria-label="Open this member's Frnxup Page">SUPPORT</a>`
         : reel.creator.canFollow
-          ? `<button class="fx-reels-follow ${reel.following ? 'following' : ''}" type="button" data-follow-kind="member" data-follow-id="${esc(reel.creator.id)}">${reel.following ? 'Following ✓' : 'Follow'}</button>`
+          ? `<button class="fx-reels-follow ${reel.following ? 'following' : ''}" type="button" data-follow-kind="member" data-follow-id="${esc(reel.creator.id)}">${reel.following ? 'Supporting ✓' : 'Support'}</button>`
           : '';
       return `<article class="fx-reels-slide" data-reel-id="${esc(reel.id)}" data-reel-index="${index}">
-        <video class="fx-reels-video" data-reel-video="${esc(reel.id)}" src="${esc(reel.url)}" playsinline loop muted preload="metadata" aria-label="Reel video"></video>
+        <video class="fx-reels-video" data-reel-video="${esc(reel.id)}" ${reel.page_id ? `data-monetization-watch-page="${esc(reel.page_id)}" data-monetization-watch-post="${esc(reel.id)}"` : ''} src="${esc(reel.url)}" playsinline loop muted preload="metadata" aria-label="Reel video"></video>
         <div class="fx-reels-video-shade"></div>
         <div class="fx-reels-tap-state">▶</div>
         <button class="fx-reels-sound" type="button" data-sound="${esc(reel.id)}" aria-label="Turn sound on">◖))</button>
@@ -322,10 +322,10 @@
       reels.filter((item) => item.creator.id === targetId && item.creator.kind === kind).forEach((item) => { item.following = updated; });
       $$(`[data-follow-kind="${CSS.escape(kind)}"][data-follow-id="${CSS.escape(targetId)}"]`, feed).forEach((el) => {
         el.classList.toggle('following', updated);
-        el.textContent = updated ? 'Following ✓' : 'Follow';
+        el.textContent = updated ? 'Supporting ✓' : 'Support';
       });
     } catch (error) {
-      FX.toast(error.message || 'Follow could not be updated.');
+      FX.toast(error.message || 'Support could not be updated.');
     } finally { button.disabled = false; }
   }
 
