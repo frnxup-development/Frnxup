@@ -5,3 +5,5 @@
 .fx-ad-date-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .fx-ad-approval-controls button{align-self:flex-start;white-space:normal}
 @media(max-width:700px){.fx-ad-approval-controls{min-width:190px}.fx-ad-date-grid{grid-template-columns:1fr}}
+
+.fx-ads-budget-row{display:grid;grid-template-columns:minmax(160px,220px) minmax(0,1fr);gap:10px}.fx-ads-form{display:grid;gap:12px}.fx-ads-form label{display:grid;gap:6px}@media(max-width:640px){.fx-ads-budget-row{grid-template-columns:1fr}}
