@@ -23,3 +23,29 @@
 @media(max-width:600px){.fx-room-cover-hero{height:220px;border-radius:14px}.fx-room-detail-heading{padding:13px}.fx-room-page{padding:0 10px;margin-top:12px}.fx-room-page-body{padding:14px}.fx-room-feeling-list{grid-template-columns:1fr 1fr}.fx-room-tool-row{font-size:15px}.fx-room-header-actions .button,.fx-room-top-actions .button{flex:1 1 100px}.fx-room-ownerline img{width:43px;height:43px}}
 .fx-room-poll-card{margin:12px 0;padding:14px;border:1px solid #e5d7ef;border-radius:15px;background:#faf7fd}.fx-room-poll-question{display:block;margin-bottom:10px;color:#33263e}.fx-room-poll-options{display:grid;gap:8px}.fx-room-poll-option{position:relative;text-align:left;border:1px solid #e4d8ed;border-radius:11px;background:#fff;color:#35283f;padding:10px;display:grid;gap:6px}.fx-room-poll-option:disabled{opacity:1;cursor:default}.fx-room-poll-option-bar{height:6px;border-radius:99px;background:#efe7f5;overflow:hidden}.fx-room-poll-option-bar i{display:block;height:100%;background:#9871b9;border-radius:99px}.fx-room-poll-option small,.fx-room-poll-total{color:#756b7d}.fx-room-poll-selected{color:#76509b}.dark .fx-room-poll-card,.dark .fx-room-poll-option{background:#2d2435;border-color:#51415d;color:#f5eff9}.dark .fx-room-poll-option-bar{background:#453650}
 .fx-room-home-composer-row{display:flex;align-items:center;gap:9px}.fx-room-home-composer-row .fx-room-composer-trigger{flex:1;min-width:0}.fx-room-home-photo-shortcut{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:68px;min-height:66px;border:1px solid #eadff2;border-radius:14px;background:#fff;color:#76509b;font-weight:700}.fx-room-home-photo-shortcut span{font-size:24px}.fx-room-home-shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 5px}.fx-room-home-shortcuts button{border:1px solid #e7dcef;background:#fbf8fe;color:#654287;border-radius:14px;min-height:48px;font-weight:700;font-size:15px}.fx-room-home-shortcuts button span{font-size:19px;margin-right:6px}.dark .fx-room-home-photo-shortcut,.dark .fx-room-home-shortcuts button{background:#2c2333;color:#d8bfea;border-color:#51415d}
+
+/* Room action buttons form balanced controls and use the full available width. */
+.fx-room-header-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 8px;
+  width: min(100%, 420px);
+  flex: 0 1 420px;
+}
+.fx-room-header-actions .button {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  white-space: normal;
+}
+.fx-room-header-actions .button:only-child {
+  grid-column: 1 / -1;
+}
+@media (max-width: 760px) {
+  .fx-room-header-actions {
+    width: 100%;
+    max-width: none;
+    flex: 1 1 100%;
+  }
+}

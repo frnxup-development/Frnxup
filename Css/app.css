@@ -347,3 +347,36 @@ body a:not(.brand):not(.fx-sidebar-brand){font-size:calc(15px * var(--fx-font-sc
 
 /* Clickable EDU-AFRIKA challenge links delivered in Frnxup direct messages. */
 .messages-page .message-challenge-link{display:inline-block;margin-top:5px;padding:6px 9px;border-radius:8px;background:var(--surface-2);color:var(--message-link);font-weight:700;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
+
+/* Frnxup global UI cleanup: keep native scrolling, hide vertical scrollbar tracks,
+   and prevent focus outlines from drawing boxes around text links and actions. */
+html,
+body,
+* {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+html::-webkit-scrollbar:vertical,
+body::-webkit-scrollbar:vertical,
+*::-webkit-scrollbar:vertical {
+  display: none !important;
+  width: 0 !important;
+  min-width: 0 !important;
+}
+
+/* Hide only the focus rectangle; retain the controls' normal visual styling. */
+a:focus,
+a:focus-visible,
+button:focus,
+button:focus-visible,
+[role="link"]:focus,
+[role="link"]:focus-visible,
+[role="button"]:focus,
+[role="button"]:focus-visible,
+[role="tab"]:focus,
+[role="tab"]:focus-visible,
+[role="menuitem"]:focus,
+[role="menuitem"]:focus-visible {
+  outline: 0 !important;
+  outline-offset: 0 !important;
+}

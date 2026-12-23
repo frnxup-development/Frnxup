@@ -151,3 +151,8 @@ html.fx-no-flex-gap .fx-room-member-actions{margin-right:calc(-1 * (5px)) !impor
 /* Soft lavender Room page canvas; cards remain crisp white in light mode. */
 body.fx-rooms-page-background,body.fx-room-detail-page-background{background:#FAF7FD;}
 html.dark body.fx-rooms-page-background,html.dark body.fx-room-detail-page-background{background:#17121B;}
+
+
+/* Room tabs remain clean text-first controls without a surrounding link border. */
+.fx-room-tabs a { border: 0 !important; }
+.fx-room-tabs a.is-active, .fx-room-tabs a:hover { border: 0 !important; }

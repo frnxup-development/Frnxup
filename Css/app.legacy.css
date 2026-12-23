@@ -398,3 +398,36 @@ html.fx-no-flex-gap .fx-post-page-badge > * + *{margin-left:5px !important;margi
 html.fx-no-flex-gap .fx-profile-page-badge > * + *{margin-left:5px !important;margin-top:5px !important}
 html.fx-no-flex-gap .fx-post-page-badge > * + *{margin-left:5px !important;margin-top:5px !important}
 html.fx-no-flex-gap .fx-profile-page-badge > * + *{margin-left:5px !important;margin-top:5px !important}
+
+/* Frnxup global UI cleanup: keep native scrolling, hide vertical scrollbar tracks,
+   and prevent focus outlines from drawing boxes around text links and actions. */
+html,
+body,
+* {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+html::-webkit-scrollbar:vertical,
+body::-webkit-scrollbar:vertical,
+*::-webkit-scrollbar:vertical {
+  display: none !important;
+  width: 0 !important;
+  min-width: 0 !important;
+}
+
+/* Hide only the focus rectangle; retain the controls' normal visual styling. */
+a:focus,
+a:focus-visible,
+button:focus,
+button:focus-visible,
+[role="link"]:focus,
+[role="link"]:focus-visible,
+[role="button"]:focus,
+[role="button"]:focus-visible,
+[role="tab"]:focus,
+[role="tab"]:focus-visible,
+[role="menuitem"]:focus,
+[role="menuitem"]:focus-visible {
+  outline: 0 !important;
+  outline-offset: 0 !important;
+}
