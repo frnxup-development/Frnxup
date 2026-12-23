@@ -210,3 +210,47 @@ html.fx-no-flex-gap .fx-page-invite-search > * + *{margin-left:8px !important;ma
 html.fx-no-flex-gap .fx-page-invite-footer > *{margin-right:8px !important;margin-bottom:8px !important}
 html.fx-no-flex-gap .fx-page-invite-footer{margin-right:calc(-1 * (8px)) !important;margin-bottom:calc(-1 * (8px)) !important}
 html.fx-no-flex-gap .fx-page-owner-post-tools .fx-page-promote-post > * + *{margin-left:6px !important;margin-top:6px !important}
+
+/* Page identity and action controls use the available width instead of a narrow side column. */
+.fx-page-identity {
+  grid-template-columns: 120px minmax(0, 1fr);
+}
+.fx-page-main-actions {
+  grid-column: 1 / -1;
+  display: grid;
+  width: 100%;
+  max-width: none;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  justify-content: stretch;
+  gap: 8px;
+  padding: 0 0 2px;
+}
+.fx-page-main-actions .fx-page-btn {
+  width: 100%;
+  min-width: 0;
+  min-height: 43px;
+}
+#page-support-button,
+#page-more-button {
+  grid-column: 1 / -1;
+}
+@media (max-width: 900px) {
+  .fx-page-identity { grid-template-columns: 100px minmax(0, 1fr); }
+  .fx-page-main-actions { grid-column: 1 / -1; }
+}
+@media (max-width: 600px) {
+  .fx-page-identity { grid-template-columns: minmax(0, 1fr); }
+  .fx-page-main-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    padding-top: 4px;
+  }
+  .fx-page-main-actions .fx-page-btn {
+    min-height: 42px;
+    padding: 8px 9px;
+    font-size: 12px;
+    white-space: normal;
+    text-align: center;
+  }
+}
