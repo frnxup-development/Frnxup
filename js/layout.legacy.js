@@ -125,7 +125,7 @@ var _this = this;
         var styleLink = document.createElement('link');
         styleLink.id = 'fx-unified-sidebar-css';
         styleLink.rel = 'stylesheet';
-        styleLink.href = "".concat(appHref('/Css/unified-sidebar.css'), "?v=20261222-3d-menu-icons-v1");
+        styleLink.href = "".concat(appHref('/Css/unified-sidebar.css'), "?v=20261224-facebook-style-menu-v1");
         document.head.appendChild(styleLink);
     }
     if (!document.getElementById('fx-frnxup-menu-profile-hero-css')) {
@@ -249,13 +249,13 @@ var _this = this;
         '<h1 class="fx-menu-title" id="fx-menu-title">Menu</h1>',
         '<button class="fx-sidebar-close" type="button" aria-label="Close menu">' + icon('close') + '</button>',
         '</div>',
+        '<nav class="fx-sidebar-scroll" aria-label="Frnxup menu">',
         '<a class="fx-sidebar-account" id="fx-sidebar-account" href="' + appHref('/Dashboard/profile.html') + '" hidden>',
         '<span class="fx-sidebar-avatar" id="fx-sidebar-avatar">F</span>',
         '<span class="fx-sidebar-account-copy"><b id="fx-sidebar-name">Frnxup member</b><small id="fx-sidebar-handle">View your profile</small></span>',
         '<span class="fx-menu-account-chevron">⌄</span></a>',
         '<a class="fx-menu-switch-row" id="fx-menu-switch-account" href="' + appHref('/Account/account-management.html') + '">' + icon('switch') + '<span><b>Switch account</b><small>Personal account and your Pages</small></span><span class="fx-menu-row-arrow">›</span></a>',
         '<a class="fx-menu-invite-row" href="' + appHref('/Friends/index.html') + '">' + icon('invite') + '<span>Invite friends</span><span class="fx-menu-row-arrow">›</span></a>',
-        '<nav class="fx-sidebar-scroll" aria-label="Frnxup menu">',
         '<div class="fx-menu-section-title" data-menu-personal-label>Explore Frnxup</div>',
         '<div class="fx-menu-grid">',
         menuTile('dashboard', '/Dashboard/index.html', 'profile', 'Your Dashboard', 'data-fx-menu-personal-only'),
@@ -302,12 +302,19 @@ var _this = this;
         '<a href="' + appHref('/Edu-Afrika/index.html') + '">' + icon('education') + '<span>EDU-AFRIKA</span></a>',
         '</div></details>',
         '</div>',
-        '</nav>',
         '<div class="fx-sidebar-footer">',
         '<a class="fx-menu-footer-action" id="fx-menu-add-account" href="' + appHref('/Account/account-management.html') + '">' + icon('add') + '<span>Add account</span></a>',
         '<a class="fx-sidebar-link fx-sidebar-auth" id="fx-sidebar-login" href="' + appHref('/Auth/index.html') + '">' + icon('login') + '<span>Log in / Sign up</span></a>',
         '<button class="fx-sidebar-logout" id="fx-sidebar-logout" type="button" hidden>' + icon('logout') + '<span>Log out</span></button>',
         '</div>',
+        '</nav>',
+        '<nav class="fx-menu-bottom-nav" aria-label="Quick navigation">',
+        '<a class="fx-menu-dock-link" id="fx-menu-dock-home" href="' + appHref(homeDestination) + '"><span class="fx-menu-dock-icon">' + icon('home') + '</span><span>Home</span></a>',
+        '<a class="fx-menu-dock-link" href="' + appHref('/Friends/suggestions.html') + '"><span class="fx-menu-dock-icon">' + icon('friends') + '</span><span>Discover</span></a>',
+        '<a class="fx-menu-dock-link fx-menu-dock-create" id="fx-menu-dock-create" href="' + appHref('/Dashboard/index.html#create-post') + '"><span class="fx-menu-dock-create-icon">' + icon('add') + '</span><span>Create</span></a>',
+        '<a class="fx-menu-dock-link" href="' + appHref('/Reels/index.html') + '"><span class="fx-menu-dock-icon">' + icon('reel') + '</span><span>Reels</span></a>',
+        '<button class="fx-menu-dock-link is-current" type="button" data-fx-menu-dock-close aria-label="Close menu" aria-current="page"><span class="fx-menu-dock-icon">' + icon('menu') + '</span><span>Menu</span></button>',
+        '</nav>',
         '</div>'
     ].join('');
     var backdrop = document.createElement('div');
@@ -433,6 +440,8 @@ var _this = this;
             openSidebar(trigger);
     }); });
     (_b = sidebar.querySelector('.fx-sidebar-close')) === null || _b === void 0 ? void 0 : _b.addEventListener('click', function () { return closeSidebar(); });
+    var dockCloseButton = sidebar.querySelector('[data-fx-menu-dock-close]');
+    if (dockCloseButton) dockCloseButton.addEventListener('click', function () { closeSidebar(); });
     backdrop.addEventListener('click', function () { return closeSidebar(); });
     document.addEventListener('keydown', function (event) {
         if (event.key === 'Escape' && isOpen) {
@@ -574,6 +583,10 @@ var _this = this;
         menu.classList.toggle('fx-menu-personal-mode', !isPage);
         document.body.dataset.fxMenuMode = isPage ? 'page' : 'personal';
         if (title) title.textContent = isPage ? 'Frnxup Page Menu' : 'Menu';
+        var dockHome = document.getElementById('fx-menu-dock-home');
+        var dockCreate = document.getElementById('fx-menu-dock-create');
+        if (dockHome) dockHome.href = appHref(isPage ? '/Pages/creators-feed.html' : homeDestination);
+        if (dockCreate) dockCreate.href = appHref(isPage ? '/Pages/create-post.html' : '/Dashboard/index.html#create-post');
         menu.querySelectorAll('[data-fx-menu-page-only]').forEach(function (node) { node.hidden = !isPage; });
         menu.querySelectorAll('[data-fx-menu-personal-only]').forEach(function (node) { node.hidden = isPage; });
         var switchRow = document.getElementById('fx-menu-switch-account');
