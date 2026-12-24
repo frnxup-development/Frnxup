@@ -26,7 +26,7 @@
 
     <section class="fx-phase-notice fx-transaction-explainer">
       <b>Ledger-backed financial history</b>
-      <p>Only recorded USD creator ledger entries are displayed here. This page does not create transactions, change balances or initiate withdrawals. Payout processing remains unavailable until Frnxup completes and verifies its USD disbursement system.</p>
+      <p>This statement combines recorded creator USD ledger entries with Phase 7 payout requests. Pending requests show their current status but affect net USD activity only after provider settlement is verified.</p>
     </section>
 
     <section class="fx-transaction-summary" aria-label="Filtered transaction totals">
@@ -45,7 +45,7 @@
         <label class="fx-transaction-search"><span>Search</span><input type="search" id="fx-transaction-search" placeholder="Reference or description" autocomplete="off"></label>
         <label><span>From</span><input type="date" id="fx-transaction-from"></label>
         <label><span>To</span><input type="date" id="fx-transaction-to"></label>
-        <label><span>Type</span><select id="fx-transaction-type"><option value="all">All activity</option><option value="earning">Earnings</option><option value="adjustment">Adjustments</option><option value="reversal">Reversals</option></select></label>
+        <label><span>Type</span><select id="fx-transaction-type"><option value="all">All activity</option><option value="earning">Earnings</option><option value="adjustment">Adjustments</option><option value="reversal">Reversals</option><option value="payout">Payouts</option></select></label>
         <div class="fx-transaction-filter-actions"><button type="submit" class="fx-transaction-button">Apply filters</button><button type="button" class="fx-transaction-button fx-transaction-button-light" id="fx-transaction-reset">Reset</button></div>
       </form>
       <div class="fx-transaction-table-wrap">
