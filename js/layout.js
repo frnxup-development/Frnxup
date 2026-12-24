@@ -93,7 +93,7 @@
   const homeDestination = creatorHeaderMode ? '/Pages/creators-feed.html' : '/index.html';
   const headerLinks = [
     ['Home', homeDestination, 'home'],
-    ['Friends', '/Friends/index.html', 'friends'],
+    ['Friends', '/Friends/suggestions.html', 'friends'],
     ['Messages', '/Messages/index.html', 'messages'],
     ['Reels', '/Reels/index.html', 'reel'],
     ['Notifications', '/Notifications/index.html', 'notifications'],

@@ -183,7 +183,7 @@ var _this = this;
     var homeDestination = creatorHeaderMode ? '/Pages/creators-feed.html' : '/index.html';
     var headerLinks = [
         ['Home', homeDestination, 'home'],
-        ['Friends', '/Friends/index.html', 'friends'],
+        ['Friends', '/Friends/suggestions.html', 'friends'],
         ['Messages', '/Messages/index.html', 'messages'],
         ['Reels', '/Reels/index.html', 'reel'],
         ['Notifications', '/Notifications/index.html', 'notifications'],
