@@ -56,7 +56,7 @@
     $('#fx-transaction-net').textContent = money(summary.net_usd_cents || 0);
   }
   function typeLabel(type) {
-    return ({ earning: 'Earning', adjustment: 'Adjustment', reversal: 'Reversal' })[type] || String(type || 'Activity').replace(/_/g, ' ');
+    return ({ earning: 'Earning', adjustment: 'Adjustment', reversal: 'Reversal', payout: 'Payout' })[type] || String(type || 'Activity').replace(/_/g, ' ');
   }
   function formatDate(value, includeTime) {
     if (!value) return '—';
@@ -80,7 +80,7 @@
         '<td data-label="Description" class="fx-transaction-description">' + esc(row.description || 'Creator ledger activity') + '</td>' +
         '<td data-label="Type"><span class="fx-transaction-type fx-transaction-type-' + esc(row.entry_type) + '">' + esc(typeLabel(row.entry_type)) + '</span></td>' +
         '<td data-label="Amount" class="is-numeric fx-transaction-amount ' + (amount < 0 ? 'is-negative' : 'is-positive') + '">' + esc(sign + money(amount)) + '</td>' +
-        '<td data-label="Status"><span class="fx-transaction-recorded">Recorded</span></td>' +
+        '<td data-label="Status"><span class="fx-transaction-recorded">' + esc(row.entry_type === 'payout' ? String(row.status || 'under review').replace(/_/g, ' ') : 'Recorded') + '</span></td>' +
         '<td data-label="Details"><button type="button" class="fx-transaction-view" data-transaction-index="' + index + '">Details</button></td>' +
         '</tr>';
     }).join('');
@@ -130,9 +130,9 @@
     $('#fx-detail-date').textContent = formatDate(row.created_at, true);
     $('#fx-detail-type').textContent = typeLabel(row.entry_type);
     $('#fx-detail-amount').textContent = money(row.amount_usd_cents);
-    $('#fx-detail-status').textContent = 'Recorded in creator USD ledger';
+    $('#fx-detail-status').textContent = row.entry_type === 'payout' ? String(row.status || 'under review').replace(/_/g, ' ') : 'Recorded in creator USD ledger';
     $('#fx-detail-impressions').textContent = number(row.qualified_ad_impressions || 0);
-    $('#fx-detail-description').textContent = row.description || 'Creator ledger activity';
+    $('#fx-detail-description').textContent = (row.description || 'Creator ledger activity') + (row.entry_type === 'payout' ? ' · Provider: ' + (row.provider || '—') + ' · Destination: ' + (row.destination_currency_code || '—') + ' · Recipient amount: ' + (row.destination_amount_minor == null ? '—' : (Number(row.destination_amount_minor) / Math.pow(10, Number(row.destination_minor_digits || 0))).toLocaleString() + ' ' + row.destination_currency_code) : '');
     $('#fx-detail-id').textContent = row.id || '—';
     $('#fx-transaction-detail-title').textContent = typeLabel(row.entry_type) + ' · ' + (row.reference || 'Transaction');
     $('#fx-transaction-detail').hidden = false;
@@ -162,7 +162,7 @@
         csvCell(typeLabel(row.entry_type)),
         csvCell(row.description),
         Number(row.amount_usd_cents || 0) / 100,
-        csvCell('Recorded'),
+        csvCell(row.entry_type === 'payout' ? String(row.status || 'under_review').replace(/_/g, ' ') : 'Recorded'),
         Number(row.qualified_ad_impressions || 0),
         csvCell(row.id)
       ].join(','));
