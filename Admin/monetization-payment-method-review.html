@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head>
+  <script src="/js/frnxup-legacy-compat.js?v=20261207-legacy-compat-v1"></script><script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script><script src="../js/theme.legacy.js"></script>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#7137a5"><title>Creator payout methods & FX rates · Frnxup Admin</title>
+  <link rel="stylesheet" href="css/admin.legacy.css"><link rel="stylesheet" href="css/monetization-payment-method-review.legacy.css?v=20261224-phase6-v1"><link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
+</head>
+<body>
+  <aside class="admin-side"><a class="brand" href="index.html"><img src="../Asset/frnxup-mark.svg"><span class="frnxup-wordmark-text frnxup-on-dark" role="img" aria-label="FRNXUP"><span class="frnxup-navy">FRN</span><span class="frnxup-x">X</span><span class="frnxup-navy">UP</span></span></a><small>PLATFORM CONTROL CENTRE</small>
+    <nav><a href="index.html">▦ Overview</a><a href="ads.html">📣 Frnxup Ads</a><a href="monetization.html">$ Creator Monetization</a><a href="monetization-payment-method-review.html" class="active">💱 Phase 6 · Payout methods & FX</a><a href="monetization-integrity.html">◇ Monetization Integrity</a><a href="payment-hub.html">💳 Payment Hub</a><a href="payments.html">₦ Payments</a><a href="../index.html">↩ Return to website</a></nav>
+    <div class="side-foot">FRNXUP ADMIN<br><span>Privileged actions are logged.</span></div>
+  </aside>
+  <main class="admin-main fx6-admin">
+    <header><div><small>FRNXUP / CREATOR FINANCE</small><h1>Phase 6 · Payout methods & FX rates</h1><p>Review creator beneficiary destinations and publish time-limited USD conversion rates for creator payout previews.</p></div><button id="fx6-admin-refresh" type="button">↻ Refresh</button></header>
+    <div class="fx6-admin-alert"><b>Financial control:</b> Creator earnings remain USD-denominated. FX rates published here are indicative payout-conversion inputs. This page does not activate withdrawals, execute transfers or modify creator ledger balances. Phase 7 must obtain a fresh provider quote and preserve the final settlement snapshot.</div>
+    <section class="admin-panel"><div class="panel-head"><div><h2>Creator payout destination reviews</h2><p>Only approve a destination after checking the provider-verified beneficiary and the creator's ownership. Full account numbers are not stored by Frnxup.</p></div></div><div id="fx6-admin-methods" class="table-wrap">Loading payout destination records…</div></section>
+    <section class="admin-panel"><div class="panel-head"><div><h2>Publish USD conversion rate</h2><p>Enter the verified target-currency units per USD quote from your approved payout / FX source. Rates expire automatically after the selected validity window.</p></div></div>
+      <form id="fx6-admin-rate-form" class="fx6-admin-form">
+        <label>Target currency<select name="currency_code" id="fx6-admin-currency" required><option value="">Loading currencies…</option></select></label>
+        <label>Target-currency units per 1 USD<input name="units_per_usd" type="number" min="0.00000001" max="1000000000" step="0.00000001" required placeholder="Enter verified rate"></label>
+        <label>Rate source<input name="rate_source" type="text" minlength="3" maxlength="100" required placeholder="e.g. payout provider treasury quote"></label>
+        <label>Source reference / quote ID<input name="source_reference" type="text" maxlength="500" placeholder="Provider reference or evidence URL"></label>
+        <label>Rate validity<select name="valid_for_hours"><option value="1">1 hour</option><option value="6">6 hours</option><option value="12">12 hours</option><option value="24" selected>24 hours</option><option value="48">48 hours</option><option value="72">72 hours</option></select></label>
+        <div class="fx6-admin-submit"><button class="button primary" id="fx6-admin-rate-save" type="submit">Publish FX rate</button><span class="fx6-admin-muted">A new rate supersedes the previous active rate for that currency. History remains auditable.</span></div>
+      </form>
+    </section>
+    <section class="admin-panel"><div class="panel-head"><div><h2>FX rate history</h2><p>Active, expired, superseded and revoked rates. Expired rates cannot be used in a creator preview.</p></div></div><div id="fx6-admin-rates" class="table-wrap">Loading FX rate history…</div></section>
+    <section class="admin-panel"><div class="panel-head"><div><h2>Currency and payout-rail reference</h2><p>Currency preferences can be stored before every payout route is available. Only Phase 7 can enable settlement for a currency after provider validation.</p></div></div><div id="fx6-admin-currencies" class="table-wrap">Loading currency catalog…</div></section>
+    <div id="fx6-admin-message" class="fx6-admin-message" role="status" aria-live="polite"></div>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script><script src="../js/config.legacy.js"></script><script src="../js/core.legacy.js?v=20261220-page-mode-stability-v3"></script><script src="js/monetization-payment-method-review.legacy.js?v=20261224-phase6-v1"></script>
+</body></html>
