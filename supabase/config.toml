@@ -89,3 +89,24 @@ verify_jwt = true
 
 [functions.frnxup-payment-webhook]
 verify_jwt = false
+
+[functions.frnxup-creator-payout-directory]
+verify_jwt = true
+
+[functions.frnxup-creator-payout-destination]
+verify_jwt = true
+
+[functions.frnxup-creator-payout-quote]
+verify_jwt = true
+
+[functions.frnxup-creator-payout-dispatch]
+verify_jwt = true
+
+[functions.frnxup-creator-payout-flw-webhook]
+verify_jwt = false
+
+[functions.frnxup-creator-payout-treasury]
+verify_jwt = true
+
+[functions.frnxup-creator-payout-reconcile]
+verify_jwt = true
