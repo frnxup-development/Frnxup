@@ -73,7 +73,7 @@ values
   ('flutterwave','NG','USD','bank','Nigeria · USD domiciliary account','USD payout corridor must be validated for the specific bank and account.'),
   ('flutterwave','US','USD','bank','United States · USD bank account','US bank payout corridor.'),
   ('flutterwave','GB','GBP','bank','United Kingdom · GBP bank account','GBP bank payout corridor.'),
-  ('flutterwave','GB','EUR','bank','United Kingdom · EUR bank account','Enable only if provider confirms the account's actual SEPA/GBP route.'),
+  ('flutterwave','GB','EUR','bank','United Kingdom · EUR bank account','Enable only if provider confirms the account''s actual SEPA/GBP route.'),
   ('flutterwave','GH','GHS','bank','Ghana · Cedi bank account','GHS bank payout corridor.'),
   ('flutterwave','KE','KES','bank','Kenya · Shilling bank account','KES bank payout corridor.'),
   ('flutterwave','UG','UGX','bank','Uganda · Shilling bank account','UGX bank payout corridor.'),
