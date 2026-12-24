@@ -1,0 +1,15 @@
+FRNXUP PATCH: HOME FEED + TOP NAV DESTINATIONS
+
+Deploy
+1. Extract this ZIP into the same project/public root that contains the existing index.html.
+2. Allow the files to merge and overwrite the existing files at matching paths.
+3. Purge the site's CDN cache or hard-refresh the browser after deployment if your hosting platform caches HTML aggressively.
+
+Fixes
+- Restores the personal Frnxup Home Feed at /index.html. The Your Pages workspace remains at /Pages/index.html.
+- Keeps Page identity/feed routing on /Pages/creators-feed.html.
+- Changes the second top-row shortcut (Friends) to open /Friends/suggestions.html.
+- Leaves the Friends destination in the unified drawer/menu pointing to /Friends/index.html.
+- Updates the shared layout script cache key on all pages using the shared menu, avoiding stale navigation JavaScript.
+
+Changed project files: 151 (149 HTML pages and 2 layout JavaScript files).
