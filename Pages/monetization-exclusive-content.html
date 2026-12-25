@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head>
+  <script src="/js/frnxup-legacy-compat.js?v=20261207-legacy-compat-v1"></script>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#6f35a5">
+  <title>Exclusive Content Studio · Frnxup</title><link rel="icon" href="/Asset/frnxup-mark.svg">
+  <link rel="stylesheet" href="/Css/app.legacy.css?v=20261223-global-scroll-focus-cleanup-v1"><link rel="stylesheet" href="/Pages/css/monetization.legacy.css?v=20261222-integrity-centre-v1"><link rel="stylesheet" href="/Pages/css/monetization-phase9.legacy.css?v=20261225-phase9-v1"><link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
+</head><body class="fx-monetization-page" data-frnxup-shell-page="creator-monetization" data-phase9-view="creator">
+  <div data-frnxup-shell></div><main class="fx-monetization-main fx9-wrap">
+    <div class="fx9-top"><a id="p9-back" href="/Pages/monetization-memberships.html">‹ Paid memberships</a><span>PHASE 9 · CREATOR STUDIO</span></div>
+    <header class="fx9-hero"><div><span class="fx9-eyebrow">CREATOR MONETIZATION</span><h1>Exclusive content studio</h1><p>Publish posts and announcements for active paid members. Your public posts and free Page Support stay separate.</p></div><span class="fx9-number">09</span></header>
+    <div id="p9-message" class="fx9-message" role="status" aria-live="polite">Loading creator tools…</div>
+    <section class="fx9-stats"><article><span>Active members</span><strong id="p9-active-members">—</strong></article><article><span>Exclusive posts</span><strong id="p9-post-count">—</strong></article><article><span>Subscriber feed</span><a id="p9-feed-link" href="#">Open member feed</a></article><article><span>Community</span><a id="p9-community-link" href="#">Open community</a></article></section>
+    <section class="fx9-panel"><div class="fx9-heading"><div><h2>Create exclusive content</h2><p>Only active paid members and the Page owner can read published items.</p></div></div>
+      <form id="p9-content-form" class="fx9-form"><input type="hidden" id="p9-content-id"><div class="fx9-two"><label>Content type<select id="p9-content-type"><option value="post">Member post</option><option value="announcement">Announcement</option><option value="video">Video link</option></select></label><label>Title<input id="p9-title" maxlength="140" minlength="3" required placeholder="A title your members will recognise"></label></div>
+        <label>Content<textarea id="p9-body" rows="7" maxlength="15000" required placeholder="Write your exclusive update for paying members…"></textarea></label><label id="p9-video-url-field" hidden>HTTPS video link<input id="p9-video-url" type="url" placeholder="https://…"><small>The link is returned only to the creator and active paid members. External video providers may still allow viewers to share the link.</small></label>
+        <label class="fx9-check"><input id="p9-comments-enabled" type="checkbox" checked><span>Allow member comments on this post</span></label>
+        <div class="fx9-actions"><button class="fx9-button" type="submit" data-save-status="published" id="p9-publish">Publish to members</button><button class="fx9-button secondary" type="submit" data-save-status="draft" id="p9-draft">Save draft</button><button class="fx9-button quiet" type="button" id="p9-clear">Clear</button></div>
+      </form>
+    </section>
+    <section class="fx9-panel"><div class="fx9-heading"><div><h2>Your exclusive posts</h2><p>Edit drafts, publish updates or archive old content.</p></div><span class="fx9-chip">Private to members</span></div><div id="p9-content-list" class="fx9-list"><p class="fx9-empty">Loading your content…</p></div></section>
+    <section class="fx9-panel"><div class="fx9-heading"><div><h2>Subscriber-only live sessions</h2><p>Schedule an event and reveal its HTTPS joining link only while you mark it live.</p></div></div>
+      <form id="p9-session-form" class="fx9-form"><input type="hidden" id="p9-session-id"><div class="fx9-two"><label>Session title<input id="p9-session-title" maxlength="120" minlength="3" required placeholder="Monthly members gathering"></label><label>Start date and time<input id="p9-session-start" type="datetime-local" required></label></div>
+        <label>Description<textarea id="p9-session-description" rows="3" maxlength="1500" placeholder="What will members experience in this session?"></textarea></label><label>HTTPS joining link<input id="p9-session-url" type="url" placeholder="https://…"><small>Use your chosen live meeting provider. The link is shown to active members only after you mark the event live.</small></label>
+        <div class="fx9-actions"><button class="fx9-button" type="submit" id="p9-save-session">Save scheduled session</button><button class="fx9-button quiet" type="button" id="p9-session-clear">Clear</button></div>
+      </form><div id="p9-session-list" class="fx9-list"><p class="fx9-empty">Loading sessions…</p></div>
+    </section>
+    <section class="fx9-policy"><b>Access and safety</b><p>Phase 9 checks current paid membership on the server before returning posts, comments or live-session details. Do not put passwords or private credentials in a post or joining URL. The meeting itself is hosted by the provider you choose.</p></section>
+    <footer class="fx9-footer">Frnxup Creator Monetization · Phase 9</footer>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script><script src="/js/config.legacy.js"></script><script src="/js/core.legacy.js?v=20261220-page-mode-stability-v3"></script><script src="/js/layout.legacy.js?v=20261221-menu-profile-hero-v3"></script><script src="/Pages/js/monetization-phase9.legacy.js?v=20261225-phase9-v1"></script>
+</body></html>
