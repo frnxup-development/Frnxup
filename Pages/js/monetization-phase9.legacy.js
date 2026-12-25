@@ -160,21 +160,39 @@
       $('#p9-session-form').addEventListener('submit', submitSession); $('#p9-session-clear').addEventListener('click', clearSessionForm);
     }).catch(function (e) { msg(e.message || 'The exclusive content studio could not load. Apply the Phase 9 migration after Phase 8.', 'error'); });
   }
-  function memberInit() {
-    FX.loadUser().then(function () {
-      if (!FX.user) { location.replace('/Auth/index.html?next=' + encodeURIComponent(location.pathname + location.search)); throw new Error('Sign in with the account that purchased the membership.'); }
-      pageId = queryParam('page_id') || queryParam('id'); if (!pageId) throw new Error('The creator Page ID is missing from this link.');
-      return rpc('frnxup_memberships_member_feed', { p_page_id: pageId, p_limit: 40 });
-    }).then(function (data) {
+  function loadMemberPage(selectedPageId) {
+    pageId = selectedPageId;
+    return rpc('frnxup_memberships_member_feed', { p_page_id: pageId, p_limit: 40 }).then(function (data) {
       feed = data.items || []; $('#p9-page-title').textContent = (data.page_name || 'Creator') + (view === 'feed' ? ' · Subscriber feed' : ' · Subscriber community');
       if ($('#p9-community-link')) $('#p9-community-link').href = '/Pages/monetization-subscriber-community.html?page_id=' + encodeURIComponent(pageId);
-      if ($('#p9-membership-link')) $('#p9-membership-link').href = '/Pages/membership.html?page_id=' + encodeURIComponent(pageId);
+      if ($('#p9-membership-link')) $('#p9-membership-link').href = '/Pages/monetization-memberships.html?id=' + encodeURIComponent(pageId);
       if ($('#p9-back')) $('#p9-back').href = '/Pages/monetization-subscriber-feed.html?page_id=' + encodeURIComponent(pageId);
       msg(data.is_owner ? 'Creator preview: this feed is private to your Page and active paid members.' : 'Membership verified. You have access to this subscriber feed.', 'success');
       if (view === 'feed') renderMemberFeed(); else return initCommunity();
+    });
+  }
+  function chooseMemberPage(rows) {
+    var host = document.getElementById('p9-page-picker');
+    if (!rows || !rows.length) throw new Error('No active paid memberships were found for this account. Open the creator Page and purchase a membership first.');
+    if (rows.length === 1) return loadMemberPage(rows[0].page_id);
+    if (!host) throw new Error('Choose a creator Page using a link that includes its Page ID.');
+    host.hidden = false;
+    host.innerHTML = '<label class="fx9-select-label">Choose the creator Page<select id="p9-member-page-choice"><option value="">Select a subscribed Page…</option>' + rows.map(function (row) { return '<option value="' + esc(row.page_id) + '">' + esc(row.page_name || 'Creator Page') + '</option>'; }).join('') + '</select></label>';
+    msg('You have active memberships on more than one Page. Choose which subscriber space to open.', 'success');
+    document.getElementById('p9-member-page-choice').addEventListener('change', function () {
+      if (!this.value) return; var chosen = this.value; this.disabled = true;
+      loadMemberPage(chosen).catch(function (e) { msg(e.message || 'Could not open this subscriber Page.', 'error'); var pick = document.getElementById('p9-member-page-choice'); if (pick) pick.disabled = false; });
+    });
+  }
+  function memberInit() {
+    FX.loadUser().then(function () {
+      if (!FX.user) { location.replace('/Auth/index.html?next=' + encodeURIComponent(location.pathname + location.search)); throw new Error('Sign in with the account that purchased the membership.'); }
+      pageId = queryParam('page_id') || queryParam('id');
+      if (pageId) return loadMemberPage(pageId);
+      return rpc('frnxup_memberships_member_pages', {}).then(chooseMemberPage);
     }).catch(function (e) {
       msg(e.message || 'Subscriber content could not be loaded.', 'error');
-      if ($('#p9-feed-list')) $('#p9-feed-list').innerHTML = '<div class="fx9-empty">This area requires an active paid membership. Visit the creator membership page to review available levels.</div>';
+      if ($('#p9-feed-list')) $('#p9-feed-list').innerHTML = '<div class="fx9-empty">This area requires an active paid membership. Visit a creator Page to review available membership levels.</div>';
       if ($('#p9-comments')) $('#p9-comments').innerHTML = '<div class="fx9-empty">An active membership is required to participate.</div>';
     });
   }
