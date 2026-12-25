@@ -70,7 +70,7 @@ Deno.serve(async(req)=>{
       verified={ok:Number(tx.orderStatus)===2,amount:Number(tx.amount),currency:String(tx.currency||""),providerReference:String(tx.orderNo||""),providerStatus:String(tx.orderStatus||"")};
     }
     if(!merchantRef)return ack(provider,{received:true,ignored:true});
-    const {data:txn,error:lookupError}=await admin.from("frnxup_payment_transactions").select("id,user_id,campaign_id,campaign_payment_id,amount_minor,currency_code,status,provider,merchant_reference").eq("provider",provider).eq("merchant_reference",merchantRef).maybeSingle();
+    const {data:txn,error:lookupError}=await admin.from("frnxup_payment_transactions").select("id,user_id,product_type,campaign_id,campaign_payment_id,membership_subscription_id,amount_minor,currency_code,status,provider,merchant_reference").eq("provider",provider).eq("merchant_reference",merchantRef).maybeSingle();
     if(lookupError)throw lookupError;if(!txn)return ack(provider,{received:true,ignored:true});
     const {error:eventError}=await admin.from("frnxup_payment_webhook_events").insert({provider,event_key:providerEvent||merchantRef,merchant_reference:merchantRef,processing_status:"received",safe_payload:{provider_status:verified.providerStatus||"unknown"}});
     if(eventError&&(eventError as any).code==="23505"){const {data:prior}=await admin.from("frnxup_payment_webhook_events").select("processing_status").eq("provider",provider).eq("event_key",providerEvent||merchantRef).maybeSingle();if(prior?.processing_status==="processed"||prior?.processing_status==="ignored")return ack(provider,{received:true,duplicate:true});await admin.from("frnxup_payment_webhook_events").update({processing_status:"received",safe_payload:{provider_status:verified.providerStatus||"unknown"}}).eq("provider",provider).eq("event_key",providerEvent||merchantRef);}else if(eventError)throw eventError;
@@ -81,13 +81,25 @@ Deno.serve(async(req)=>{
       await admin.from("frnxup_payment_webhook_events").update({processing_status:"received",processed_at:null}).eq("provider",provider).eq("event_key",providerEvent||merchantRef);
       return ack(provider,{received:true,verified:false});
     }
-    const {data:settlement,error:settlementError}=await admin.rpc("frnxup_payment_confirm_campaign",{
-      p_transaction_id:txn.id,
-      p_provider_reference:verified.providerReference||merchantRef,
-      p_provider_status:verified.providerStatus||"success"
-    });
-    if(settlementError)throw settlementError;
-    if(!settlement?.ok)throw new Error("The verified payment could not be settled into the Frnxup campaign ledger.");
+    let settlement:any;
+    if(txn.product_type==="creator_membership"){
+      const {data,error}=await admin.rpc("frnxup_payment_confirm_membership",{
+        p_transaction_id:txn.id,
+        p_provider_reference:verified.providerReference||merchantRef,
+        p_provider_status:verified.providerStatus||"success"
+      });
+      if(error)throw error;settlement=data;
+    }else if(txn.product_type==="ads_campaign"){
+      const {data,error}=await admin.rpc("frnxup_payment_confirm_campaign",{
+        p_transaction_id:txn.id,
+        p_provider_reference:verified.providerReference||merchantRef,
+        p_provider_status:verified.providerStatus||"success"
+      });
+      if(error)throw error;settlement=data;
+    }else{
+      throw new Error("Unsupported payment product in the verified transaction.");
+    }
+    if(!settlement?.ok)throw new Error("The verified payment could not be settled into the Frnxup financial ledger.");
     const now=new Date().toISOString();
     await admin.from("frnxup_payment_webhook_events").update({processing_status:"processed",processed_at:now}).eq("provider",provider).eq("event_key",providerEvent||merchantRef);
     return ack(provider,{received:true,verified:true});
