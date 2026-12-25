@@ -5,7 +5,27 @@
   var pageId = '', selectedPlan = null, methods = [], plans = [], salesAvailable = false;
   function esc(v) { return FX.esc(v == null ? '' : String(v)); }
   function rpc(name, args) { return FX.client.rpc(name, args || {}).then(function (r) { if (r.error) throw r.error; return r.data; }); }
-  function invoke(name, options) { return FX.client.functions.invoke(name, options || {}).then(function (r) { if (r.error) throw r.error; if (r.data && r.data.error) throw new Error(r.data.error); return r.data || {}; }); }
+  function invoke(name, options) {
+    return FX.client.functions.invoke(name, options || {}).then(function (r) {
+      if (r.error) {
+        var edgeError = r.error;
+        var response = edgeError.context;
+        if (response && typeof response.clone === 'function') {
+          return response.clone().text().then(function (raw) {
+            var body = null;
+            try { body = raw ? JSON.parse(raw) : null; } catch (_) {}
+            var detail = body && (body.error || body.message || body.msg);
+            throw new Error(detail || edgeError.message || 'The payment service rejected this request. Check the Supabase Edge Function logs for details.');
+          }, function () {
+            throw new Error(edgeError.message || 'The payment service rejected this request. Check the Supabase Edge Function logs for details.');
+          });
+        }
+        throw new Error(edgeError.message || 'The payment service rejected this request. Check the Supabase Edge Function logs for details.');
+      }
+      if (r.data && r.data.error) throw new Error(r.data.error);
+      return r.data || {};
+    });
+  }
   function msg(text, error) { var el = $('#fxm-message'); el.textContent = text || ''; el.className = 'fx8-message' + (error ? ' is-error' : ''); }
   function naira(minor) { return '₦' + (Number(minor || 0) / 100).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function date(value) { if (!value) return '—'; var d = new Date(value); return isNaN(d.getTime()) ? '—' : d.toLocaleDateString(); }
