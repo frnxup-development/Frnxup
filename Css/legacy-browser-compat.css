@@ -253,3 +253,332 @@ html.fx-no-aspect-ratio .market-item-hero img {
   width: 100%;
   height: 100%;
 }
+
+
+/* FRNXUP ADMIN THEME HARMONISATION v20261225 */
+/* Frnxup admin theme harmonisation: scoped to Admin UI only. */
+html[data-theme="light"] {
+  color-scheme: light;
+  --fxa-bg: #F9F6FB;
+  --fxa-surface: #FFFFFF;
+  --fxa-surface-alt: #F5F0F8;
+  --fxa-text: #21172A;
+  --fxa-muted: #62596A;
+  --fxa-line: #E4DCEB;
+  --fxa-accent: #684A89;
+  --fxa-accent-soft: #F1EAF8;
+  --fxa-accent-line: #DCCFE9;
+  --fxa-control: #F1EAF8;
+  --fxa-control-text: #563A75;
+  --fxa-control-border: #D8C9E6;
+  --fxa-input: #FFFFFF;
+  --fxa-input-text: #21172A;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --fxa-bg: #151019;
+  --fxa-surface: #211827;
+  --fxa-surface-alt: #2A2030;
+  --fxa-text: #F8F5FA;
+  --fxa-muted: #C6B9CF;
+  --fxa-line: #493B52;
+  --fxa-accent: #D8C6EB;
+  --fxa-accent-soft: #382D43;
+  --fxa-accent-line: #5A4865;
+  --fxa-control: #392D45;
+  --fxa-control-text: #F0E5F8;
+  --fxa-control-border: #655174;
+  --fxa-input: #1E1724;
+  --fxa-input-text: #F8F5FA;
+}
+
+/* Admin workspace and navigation. */
+html[data-theme] body .admin-main,
+html[data-theme] body .admin-side {
+  color: var(--fxa-text) !important;
+}
+html[data-theme] body .admin-main {
+  background: var(--fxa-bg) !important;
+}
+html[data-theme] body .admin-side {
+  background: var(--fxa-surface) !important;
+  border-color: var(--fxa-line) !important;
+  box-shadow: 0 8px 30px rgba(20, 10, 30, .06);
+}
+html[data-theme] body .admin-side .brand { color: var(--fxa-text) !important; }
+html[data-theme] body .admin-side > small,
+html[data-theme] body .admin-side .side-foot,
+html[data-theme] body .admin-side .side-foot span { color: var(--fxa-muted) !important; }
+html[data-theme] body .admin-side nav a {
+  color: var(--fxa-muted) !important;
+  border: 1px solid transparent;
+}
+html[data-theme] body .admin-side nav a:hover,
+html[data-theme] body .admin-side nav a.active {
+  color: var(--fxa-accent) !important;
+  background: var(--fxa-accent-soft) !important;
+  border-color: var(--fxa-accent-line) !important;
+}
+
+/* Headings and normal content: enforce readable foregrounds over either surface. */
+html[data-theme] body .admin-main,
+html[data-theme] body .admin-main h1,
+html[data-theme] body .admin-main h2,
+html[data-theme] body .admin-main h3,
+html[data-theme] body .admin-main h4,
+html[data-theme] body .admin-main h5,
+html[data-theme] body .admin-main h6,
+html[data-theme] body .admin-main li,
+html[data-theme] body .admin-main td,
+html[data-theme] body .admin-main label,
+html[data-theme] body .admin-main legend,
+html[data-theme] body .admin-main strong,
+html[data-theme] body .admin-main b,
+html[data-theme] body .admin-main summary,
+html[data-theme] body .admin-main code,
+html[data-theme] body .admin-main pre {
+  color: var(--fxa-text) !important;
+}
+html[data-theme] body .admin-main p,
+html[data-theme] body .admin-main small,
+html[data-theme] body .admin-main .muted,
+html[data-theme] body .admin-main .sub,
+html[data-theme] body .admin-main .meta,
+html[data-theme] body .admin-main .hint,
+html[data-theme] body .admin-main .description,
+html[data-theme] body .admin-main .empty-admin,
+html[data-theme] body .admin-main .panel-head p,
+html[data-theme] body .admin-main header p,
+html[data-theme] body .admin-main .stats-grid article small,
+html[data-theme] body .admin-main .stats-grid article span,
+html[data-theme] body .admin-main .fx-integrity-detail,
+html[data-theme] body .admin-main .fx-integrity-factor-list span,
+html[data-theme] body .admin-main .fx-integrity-empty {
+  color: var(--fxa-muted) !important;
+}
+html[data-theme] body .admin-main a:not(.button):not(.btn):not([role="button"]),
+html[data-theme] body .admin-side a:not(.brand) {
+  color: var(--fxa-accent) !important;
+}
+html[data-theme] body .admin-main header small,
+html[data-theme] body .admin-main .eyebrow,
+html[data-theme] body .admin-main .panel-head a {
+  color: var(--fxa-accent) !important;
+}
+
+/* Cards, tables and bespoke admin panels. */
+html[data-theme] body .admin-main .admin-panel,
+html[data-theme] body .admin-main .stats-grid > article,
+html[data-theme] body .admin-main .admin-grid > article,
+html[data-theme] body .admin-main .staff-card,
+html[data-theme] body .admin-main .fx-integrity-notice,
+html[data-theme] body .admin-main .fx-integrity-stats > article,
+html[data-theme] body .admin-main .fx7-admin-panel,
+html[data-theme] body .admin-main .fx7-card,
+html[data-theme] body .admin-main .fx9-admin-panel,
+html[data-theme] body .admin-main [class*="-panel"]:not(.fx-integrity-scan-panel),
+html[data-theme] body .admin-main [class*="-card"] {
+  background: var(--fxa-surface) !important;
+  color: var(--fxa-text) !important;
+  border-color: var(--fxa-line) !important;
+  box-shadow: 0 4px 18px rgba(20, 10, 30, .045);
+}
+html[data-theme] body .admin-main .fx-integrity-notice {
+  background: var(--fxa-surface-alt) !important;
+  color: var(--fxa-text) !important;
+}
+html[data-theme] body .admin-main .fx-integrity-notice b,
+html[data-theme] body .admin-main .fx-integrity-notice strong { color: var(--fxa-text) !important; }
+html[data-theme] body .admin-main .admin-table th,
+html[data-theme] body .admin-main .staff-table th,
+html[data-theme] body .admin-main table th {
+  color: var(--fxa-muted) !important;
+  border-color: var(--fxa-line) !important;
+}
+html[data-theme] body .admin-main .admin-table td,
+html[data-theme] body .admin-main .staff-table td,
+html[data-theme] body .admin-main table td {
+  color: var(--fxa-text) !important;
+  border-color: var(--fxa-line) !important;
+}
+html[data-theme] body .admin-main .table-wrap { border-color: var(--fxa-line) !important; }
+
+/* Keep the integrity scan call-to-action dark and its copy fully legible. */
+html[data-theme] body .admin-main .fx-integrity-scan-panel {
+  background: #24152F !important;
+  border-color: #503866 !important;
+  color: #FAF8FC !important;
+}
+html[data-theme] body .admin-main .fx-integrity-scan-panel h1,
+html[data-theme] body .admin-main .fx-integrity-scan-panel h2,
+html[data-theme] body .admin-main .fx-integrity-scan-panel h3,
+html[data-theme] body .admin-main .fx-integrity-scan-panel p,
+html[data-theme] body .admin-main .fx-integrity-scan-panel span,
+html[data-theme] body .admin-main .fx-integrity-scan-panel small {
+  color: #FAF8FC !important;
+}
+
+/* Inputs, selects, textareas and file controls. */
+html[data-theme] body .admin-main input:not([type="checkbox"]):not([type="radio"]),
+html[data-theme] body .admin-main select,
+html[data-theme] body .admin-main textarea,
+html[data-theme] body .admin-main .fx-integrity-toolbar input,
+html[data-theme] body .admin-main .fx-integrity-toolbar select,
+html[data-theme] body.admin-auth-theme input:not([type="checkbox"]):not([type="radio"]),
+html[data-theme] body.admin-auth-theme select,
+html[data-theme] body.admin-auth-theme textarea {
+  color: var(--fxa-input-text) !important;
+  background: var(--fxa-input) !important;
+  border-color: var(--fxa-line) !important;
+}
+html[data-theme] body .admin-main input::placeholder,
+html[data-theme] body .admin-main textarea::placeholder,
+html[data-theme] body.admin-auth-theme input::placeholder {
+  color: var(--fxa-muted) !important;
+  opacity: 1;
+}
+html[data-theme] body .admin-main input:focus,
+html[data-theme] body .admin-main select:focus,
+html[data-theme] body .admin-main textarea:focus,
+html[data-theme] body.admin-auth-theme input:focus {
+  outline: 2px solid var(--fxa-accent-line) !important;
+  outline-offset: 1px;
+  border-color: var(--fxa-accent) !important;
+}
+html[data-theme] body input[type="checkbox"],
+html[data-theme] body input[type="radio"] { accent-color: #9875B7; }
+
+/* Buttons have a consistent visible focus state; semantic danger/review colours remain distinct. */
+html[data-theme] body .admin-main button,
+html[data-theme] body .admin-main .admin-action,
+html[data-theme] body .admin-main .button,
+html[data-theme] body .admin-main .btn,
+html[data-theme] body .admin-side button {
+  color: var(--fxa-control-text) !important;
+  background: var(--fxa-control) !important;
+  border: 1px solid var(--fxa-control-border) !important;
+}
+html[data-theme] body .admin-main button.primary,
+html[data-theme] body .admin-main .button.primary,
+html[data-theme] body .admin-main .btn-primary,
+html[data-theme] body .admin-main button[type="submit"],
+html[data-theme] body .admin-main .staff-btn:not(.yellow):not(.red) {
+  color: #FFFFFF !important;
+  background: #684A89 !important;
+  border-color: #684A89 !important;
+}
+html[data-theme] body .admin-main .danger,
+html[data-theme] body .admin-main .danger-button,
+html[data-theme] body .admin-main .action-red,
+html[data-theme] body .admin-main button[class*="danger"],
+html[data-theme] body .admin-main button[class*="red"],
+html[data-theme] body .admin-main .staff-btn.red {
+  color: #FFFFFF !important;
+  background: #922F3B !important;
+  border-color: #C44D5D !important;
+}
+html[data-theme] body .admin-main .action-yellow,
+html[data-theme] body .admin-main .staff-btn.yellow {
+  color: #2B2106 !important;
+  background: #F4C84A !important;
+  border-color: #DFAA1C !important;
+}
+html[data-theme] body .admin-main button:disabled,
+html[data-theme] body .admin-main .button:disabled { opacity: .58; }
+html[data-theme] body .admin-main button:focus-visible,
+html[data-theme] body .admin-main a:focus-visible,
+html[data-theme] body .admin-side a:focus-visible {
+  outline: 3px solid #A98BCB !important;
+  outline-offset: 2px !important;
+}
+
+/* Status chips preserve meaning with adequate contrast in both themes. */
+html[data-theme] body .admin-main .badge,
+html[data-theme] body .admin-main .fx-integrity-score,
+html[data-theme] body .admin-main [class*="status-pill"] {
+  background: var(--fxa-accent-soft) !important;
+  color: var(--fxa-accent) !important;
+  border-color: var(--fxa-accent-line) !important;
+}
+html[data-theme] body .admin-main .fx-integrity-score.high,
+html[data-theme] body .admin-main .status-danger,
+html[data-theme] body .admin-main .status-error {
+  background: #FBE8EA !important; color: #8D2633 !important; border-color: #E9BBC1 !important;
+}
+html[data-theme] body .admin-main .fx-integrity-score.medium,
+html[data-theme] body .admin-main .status-warning {
+  background: #FFF2D9 !important; color: #79510D !important; border-color: #F0D69D !important;
+}
+html[data-theme] body .admin-main .fx-integrity-score.low,
+html[data-theme] body .admin-main .status-success {
+  background: #E5F3EB !important; color: #245E3D !important; border-color: #B9DCC7 !important;
+}
+html[data-theme="dark"] body .admin-main .fx-integrity-score.high,
+html[data-theme="dark"] body .admin-main .status-danger,
+html[data-theme="dark"] body .admin-main .status-error {
+  background: #48272F !important; color: #FFC6CD !important; border-color: #70404A !important;
+}
+html[data-theme="dark"] body .admin-main .fx-integrity-score.medium,
+html[data-theme="dark"] body .admin-main .status-warning {
+  background: #45351C !important; color: #F4D69B !important; border-color: #69532F !important;
+}
+html[data-theme="dark"] body .admin-main .fx-integrity-score.low,
+html[data-theme="dark"] body .admin-main .status-success {
+  background: #1F3A2D !important; color: #BCE8CA !important; border-color: #315844 !important;
+}
+
+/* Alert surfaces and toast messages. */
+html[data-theme="light"] body .admin-main .admin-warning,
+html[data-theme="light"] body .admin-main .staff-error,
+html[data-theme="light"] body .admin-main .fx9-admin-message {
+  background: #FFF3E8 !important; color: #713C1D !important; border-color: #EBC9AD !important;
+}
+html[data-theme="dark"] body .admin-main .admin-warning,
+html[data-theme="dark"] body .admin-main .staff-error,
+html[data-theme="dark"] body .admin-main .fx9-admin-message {
+  background: #3B2720 !important; color: #FFDCC8 !important; border-color: #704A3D !important;
+}
+html[data-theme] body .admin-main .toast,
+html[data-theme] body .admin-main [role="status"].toast {
+  background: #38204A !important; color: #FFFFFF !important; border-color: #65477A !important;
+}
+
+/* Dedicated admin sign-in and registration screens. */
+html[data-theme] body.admin-auth-theme {
+  min-height: 100vh;
+  background: var(--fxa-bg) !important;
+  background-image: none !important;
+  color: var(--fxa-text) !important;
+}
+html[data-theme] body.admin-auth-theme .card {
+  background: var(--fxa-surface) !important;
+  color: var(--fxa-text) !important;
+  border-color: var(--fxa-line) !important;
+  box-shadow: 0 16px 48px rgba(20, 10, 30, .10) !important;
+}
+html[data-theme] body.admin-auth-theme .card h1,
+html[data-theme] body.admin-auth-theme .card label,
+html[data-theme] body.admin-auth-theme .card strong,
+html[data-theme] body.admin-auth-theme .card b { color: var(--fxa-text) !important; }
+html[data-theme] body.admin-auth-theme .card p,
+html[data-theme] body.admin-auth-theme .card .hint,
+html[data-theme] body.admin-auth-theme .card .security,
+html[data-theme] body.admin-auth-theme .card .back { color: var(--fxa-muted) !important; }
+html[data-theme] body.admin-auth-theme .card .eyebrow { color: var(--fxa-accent) !important; }
+html[data-theme] body.admin-auth-theme .card a { color: var(--fxa-accent) !important; }
+html[data-theme] body.admin-auth-theme .card button,
+html[data-theme] body.admin-auth-theme .card .btn {
+  color: #FFFFFF !important; background: #684A89 !important; border-color: #684A89 !important;
+}
+html[data-theme] body.admin-auth-theme .card .message,
+html[data-theme] body.admin-auth-theme .card .staff-error { color: #A12D3B !important; }
+html[data-theme="dark"] body.admin-auth-theme .card .message,
+html[data-theme="dark"] body.admin-auth-theme .card .staff-error { color: #FFC6CD !important; }
+
+@media (max-width: 650px) {
+  html[data-theme] body .admin-main > header { flex-wrap: wrap; }
+  html[data-theme] body .admin-main .filter-bar,
+  html[data-theme] body .admin-main .fx-integrity-toolbar { min-width: 0; }
+  html[data-theme] body .admin-main .admin-panel,
+  html[data-theme] body .admin-main .stats-grid > article { box-shadow: none; }
+}
