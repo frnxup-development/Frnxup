@@ -4,6 +4,8 @@
   var $ = function (s) { return document.querySelector(s); };
   var view = document.body.getAttribute('data-phase9-view') || '';
   var page = null, pageId = '', dashboard = null, feed = [], selectedContentId = '', busy = false;
+  var memberPageName = 'Frnxup creator', memberPageSlug = '', memberPageAvatarUrl = '';
+  var memberActionCounts = {}, memberActionsReady = false;
   function esc(value) { return FX.esc(value == null ? '' : String(value)); }
   function rpc(name, args) {
     return FX.client.rpc(name, args || {}).then(function (r) {
@@ -163,12 +165,28 @@
   function loadMemberPage(selectedPageId) {
     pageId = selectedPageId;
     return rpc('frnxup_memberships_member_feed', { p_page_id: pageId, p_limit: 40 }).then(function (data) {
-      feed = data.items || []; $('#p9-page-title').textContent = (data.page_name || 'Creator') + (view === 'feed' ? ' · Subscriber feed' : ' · Subscriber community');
-      if ($('#p9-community-link')) $('#p9-community-link').href = '/Pages/monetization-subscriber-community.html?page_id=' + encodeURIComponent(pageId);
-      if ($('#p9-membership-link')) $('#p9-membership-link').href = '/Pages/monetization-memberships.html?id=' + encodeURIComponent(pageId);
-      if ($('#p9-back')) $('#p9-back').href = '/Pages/monetization-subscriber-feed.html?page_id=' + encodeURIComponent(pageId);
-      msg(data.is_owner ? 'Creator preview: this feed is private to your Page and active paid members.' : 'Membership verified. You have access to this subscriber feed.', 'success');
-      if (view === 'feed') renderMemberFeed(); else return initCommunity();
+      feed = data.items || [];
+      memberPageName = data.page_name || 'Frnxup creator';
+      memberPageSlug = data.page_slug || '';
+      memberPageAvatarUrl = '';
+      var avatarPromise = data.page_avatar_path && FX.mediaUrl
+        ? Promise.resolve(FX.mediaUrl(data.page_avatar_path)).then(function (url) { memberPageAvatarUrl = url || ''; }).catch(function () { memberPageAvatarUrl = ''; })
+        : Promise.resolve();
+      return avatarPromise.then(function () {
+        if ($('#p9-page-title')) $('#p9-page-title').textContent = memberPageName + (view === 'feed' ? ' · Subscriber feed' : ' · Subscriber community');
+        if ($('#p9-community-link')) $('#p9-community-link').href = '/Pages/monetization-subscriber-community.html?page_id=' + encodeURIComponent(pageId);
+        if ($('#p9-membership-link')) $('#p9-membership-link').href = '/Pages/monetization-memberships.html?id=' + encodeURIComponent(pageId);
+        if ($('#p9-back')) $('#p9-back').href = '/Pages/monetization-subscriber-feed.html?page_id=' + encodeURIComponent(pageId);
+        var avatar = $('#p9-page-avatar');
+        if (avatar) avatar.innerHTML = memberPageAvatarUrl ? '<img src="' + esc(memberPageAvatarUrl) + '" alt="">' : esc(memberPageName.slice(0, 2).toUpperCase());
+        return loadMemberActionCounts();
+      }).then(function () {
+        msg(data.is_owner ? 'Creator preview: this feed is private to your Page and active paid members.' : 'Membership verified. You have access to this subscriber feed.', 'success');
+        if (view === 'feed') {
+          renderMemberFeed();
+          if (!memberActionsReady) msg('Your membership is verified. Likes, saves and share counts will activate after the Subscriber Feed Engagement SQL migration is installed.', '');
+        } else return initCommunity();
+      });
     });
   }
   function chooseMemberPage(rows) {
@@ -196,12 +214,207 @@
       if ($('#p9-comments')) $('#p9-comments').innerHTML = '<div class="fx9-empty">An active membership is required to participate.</div>';
     });
   }
+  function loadMemberActionCounts() {
+    memberActionsReady = false; memberActionCounts = {};
+    if (view !== 'feed' || !feed.length) { memberActionsReady = true; return Promise.resolve(true); }
+    return rpc('frnxup_memberships_content_action_counts', { p_content_ids: feed.map(function (item) { return item.id; }) }).then(function (rows) {
+      (rows || []).forEach(function (row) {
+        memberActionCounts[row.content_id] = {
+          likes: Number(row.likes_count || 0), comments: Number(row.comments_count || 0),
+          saves: Number(row.saves_count || 0), shares: Number(row.shares_count || 0),
+          liked: !!row.user_liked, saved: !!row.user_saved
+        };
+      });
+      memberActionsReady = true;
+      return true;
+    }).catch(function (error) {
+      memberActionsReady = false;
+      if (window.console && console.warn) console.warn('Subscriber feed engagement is not enabled yet:', error.message || error);
+      return false;
+    });
+  }
+  function getMemberActionStats(item) {
+    var current = memberActionCounts[item.id] || {};
+    return {
+      likes: Number(current.likes || 0),
+      comments: current.comments == null ? Number(item.comments_count || 0) : Number(current.comments || 0),
+      saves: Number(current.saves || 0), shares: Number(current.shares || 0),
+      liked: !!current.liked, saved: !!current.saved
+    };
+  }
+  function actionCountLabel(value) {
+    var n = Math.max(0, Number(value) || 0);
+    if (n >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
+    if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K';
+    return String(n);
+  }
+  var memberActionIcons = {
+    like: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v11H3V10h4Zm0 10h10.2a2 2 0 0 0 1.95-1.55l1.5-6.5A2 2 0 0 0 18.7 9H14l.7-3.2A2.3 2.3 0 0 0 12.45 3L7 10v10Z"/></svg>',
+    comment: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.5a8.5 8.5 0 0 1-8.5 8.5 8.8 8.8 0 0 1-4.1-1l-4.4 1 1.1-4.1a8.5 8.5 0 1 1 15.9-4.4Z"/></svg>',
+    save: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.75h12a1 1 0 0 1 1 1v16l-7-4.5-7 4.5v-16a1 1 0 0 1 1-1Z"/></svg>',
+    share: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4.5 21 11l-7 6.5v-4c-5.1 0-8.1 1.7-10 5.5.4-6.7 3.5-10 10-10V4.5Z"/></svg>'
+  };
+  function memberActionButton(kind, label, count, active, attribute, disabled, disabledMessage) {
+    return '<button type="button" class="fx-post-action-button fx-post-action-' + kind + (active ? ' active' : '') + '" ' + attribute + (disabled ? ' disabled aria-disabled="true" title="' + esc(disabledMessage || 'Run the Subscriber Feed Engagement SQL migration to enable this action.') + '"' : '') + ' aria-label="' + label + ', ' + actionCountLabel(count) + '" aria-pressed="' + (active ? 'true' : 'false') + '">' + memberActionIcons[kind] + '<b data-p9-count="' + kind + '">' + actionCountLabel(count) + '</b></button>';
+  }
+  function memberActionBar(item) {
+    var stats = getMemberActionStats(item), disabled = !memberActionsReady;
+    var commentsDisabled = item.allow_comments === false;
+    return '<div class="post-actions fx-post-actions-v4 fx9-member-action-bar" data-p9-action-bar="' + esc(item.id) + '" role="group" aria-label="Subscriber post actions">' +
+      memberActionButton('like', 'Like', stats.likes, stats.liked, 'data-p9-like="' + esc(item.id) + '"', disabled) +
+      memberActionButton('comment', 'Comment', stats.comments, false, 'data-p9-comment="' + esc(item.id) + '"', commentsDisabled, 'Comments are turned off for this post.') +
+      memberActionButton('save', 'Save', stats.saves, stats.saved, 'data-p9-save="' + esc(item.id) + '"', disabled) +
+      memberActionButton('share', 'Share', stats.shares, false, 'data-p9-share="' + esc(item.id) + '"', disabled) +
+      '</div>';
+  }
+  function memberPageAvatarMarkup() {
+    return memberPageAvatarUrl ? '<img src="' + esc(memberPageAvatarUrl) + '" alt="">' : esc(memberPageName.slice(0, 2).toUpperCase());
+  }
   function renderMemberFeed() {
     var host = $('#p9-feed-list');
-    if (!feed.length) { host.innerHTML = '<div class="fx9-empty">There are no published exclusive posts yet. Check back for the creator’s next update.</div>'; return; }
+    if (!feed.length) { host.innerHTML = '<div class="card fx9-feed-empty"><div class="avatar">' + esc(memberPageName.slice(0, 2).toUpperCase()) + '</div><h2>No exclusive posts yet</h2><p>The creator has not published subscriber-only content. Check back for the next update.</p></div>'; return; }
+    var pageHref = memberPageSlug ? '/Pages/view.html?slug=' + encodeURIComponent(memberPageSlug) : '/Pages/index.html';
     host.innerHTML = feed.map(function (item) {
-      return '<article class="fx9-feed-card"><span class="fx9-status published">' + esc(item.content_type) + '</span><h2>' + esc(item.title) + '</h2><span class="fx9-meta">' + esc(item.author_name || 'Creator') + ' · ' + esc(dateLabel(item.published_at)) + '</span><p class="fx9-content-body">' + esc(item.body) + '</p>' + (item.media_url ? '<p><a href="' + esc(item.media_url) + '" target="_blank" rel="noopener noreferrer">Watch exclusive video</a></p>' : '') + '<div class="fx9-actions"><a class="fx9-button secondary" href="/Pages/monetization-subscriber-community.html?page_id=' + encodeURIComponent(pageId) + '&content_id=' + encodeURIComponent(item.id) + '">Discuss · ' + Number(item.comments_count || 0) + '</a></div></article>';
+      var stats = getMemberActionStats(item), commentsBlock = item.allow_comments === false
+        ? '<div class="fx9-comment-closed">Comments are turned off for this post.</div>'
+        : '<form class="fx9-inline-comment-form" data-p9-inline-form="' + esc(item.id) + '"><textarea data-p9-comment-body maxlength="3000" rows="2" placeholder="Write a comment…" aria-label="Write a comment"></textarea><button type="submit" class="button primary" data-p9-comment-submit>Comment</button></form>';
+      var media = item.media_url ? '<div class="fx9-exclusive-media"><a href="' + esc(item.media_url) + '" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">▶</span> Watch exclusive video</a></div>' : '';
+      return '<article id="p9-content-' + esc(item.id) + '" class="card post-card fx9-feed-card" data-p9-content-id="' + esc(item.id) + '">' +
+        '<div class="post-header"><a class="avatar" href="' + pageHref + '" aria-label="Open ' + esc(memberPageName) + ' Page">' + memberPageAvatarMarkup() + '</a>' +
+        '<div class="post-head-copy"><div class="fx-post-author-line"><b><a href="' + pageHref + '">' + esc(memberPageName) + '</a></b><span class="fx9-member-badge">PAID MEMBERS</span></div><small>' + esc(dateLabel(item.published_at)) + ' · Exclusive to active subscribers</small></div><span class="fx9-exclusive-label">' + esc(item.content_type || 'post') + '</span></div>' +
+        '<h2 class="fx9-feed-post-title">' + esc(item.title) + '</h2><div class="post-text fx9-feed-post-body">' + esc(item.body) + '</div>' + media + memberActionBar(item) +
+        '<section class="fx9-inline-comments" data-p9-comment-panel hidden><div class="fx9-inline-comments-list" data-p9-comment-list><div class="fx9-empty">Open comments to load the discussion.</div></div>' + commentsBlock + '</section>' +
+        '</article>';
     }).join('');
+    if (!host.getAttribute('data-p9-feed-actions-bound')) {
+      host.setAttribute('data-p9-feed-actions-bound', '1');
+      host.addEventListener('click', handleMemberFeedClick);
+      host.addEventListener('submit', handleMemberFeedSubmit);
+    }
+    if (location.hash && location.hash.indexOf('#p9-content-') === 0) {
+      var target = document.getElementById(location.hash.slice(1));
+      if (target) window.setTimeout(function () { target.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 150);
+    }
+  }
+  function findMemberFeedCard(contentId) {
+    var cards = document.querySelectorAll('[data-p9-content-id]'), i;
+    for (i = 0; i < cards.length; i += 1) if (cards[i].getAttribute('data-p9-content-id') === contentId) return cards[i];
+    return null;
+  }
+  function updateMemberActionBar(contentId) {
+    var card = findMemberFeedCard(contentId); if (!card) return;
+    var bar = card.querySelector('[data-p9-action-bar]'); if (!bar) return;
+    var item = null; feed.forEach(function (row) { if (row.id === contentId) item = row; }); if (!item) return;
+    var stats = getMemberActionStats(item), values = { like: stats.likes, comment: stats.comments, save: stats.saves, share: stats.shares };
+    Object.keys(values).forEach(function (kind) {
+      var node = bar.querySelector('[data-p9-count="' + kind + '"]'); if (node) node.textContent = actionCountLabel(values[kind]);
+    });
+    var like = bar.querySelector('[data-p9-like]'), save = bar.querySelector('[data-p9-save]');
+    if (like) { like.classList.toggle('active', stats.liked); like.setAttribute('aria-pressed', String(stats.liked)); }
+    if (save) { save.classList.toggle('active', stats.saved); save.setAttribute('aria-pressed', String(stats.saved)); }
+  }
+  function refreshMemberActionCounts(contentId) {
+    return rpc('frnxup_memberships_content_action_counts', { p_content_ids: [contentId] }).then(function (rows) {
+      if (rows && rows[0]) {
+        var row = rows[0]; memberActionCounts[contentId] = {
+          likes: Number(row.likes_count || 0), comments: Number(row.comments_count || 0),
+          saves: Number(row.saves_count || 0), shares: Number(row.shares_count || 0),
+          liked: !!row.user_liked, saved: !!row.user_saved
+        };
+        memberActionsReady = true; updateMemberActionBar(contentId);
+      }
+      return rows;
+    });
+  }
+  function memberToast(text) {
+    if (window.FX && typeof FX.toast === 'function') FX.toast(text);
+    else msg(text, 'success');
+  }
+  function toggleMemberFeedAction(kind, contentId, button) {
+    if (!memberActionsReady) { msg('Apply the Subscriber Feed Engagement SQL migration to enable likes, saves and shares.', 'error'); return; }
+    if (button) button.disabled = true;
+    var rpcName = kind === 'like' ? 'frnxup_memberships_toggle_content_like' : 'frnxup_memberships_toggle_content_save';
+    rpc(rpcName, { p_content_id: contentId }).then(function (result) {
+      var stats = memberActionCounts[contentId] || {};
+      if (kind === 'like') { stats.liked = !!result.liked; stats.likes = Number(result.likes_count || 0); }
+      else { stats.saved = !!result.saved; stats.saves = Number(result.saves_count || 0); }
+      memberActionCounts[contentId] = stats; updateMemberActionBar(contentId);
+      memberToast(kind === 'like' ? (stats.liked ? 'You liked this subscriber post.' : 'Like removed.') : (stats.saved ? 'Post added to your saved items.' : 'Post removed from your saved items.'));
+    }).catch(function (error) { msg(error.message || 'This action could not be completed.', 'error'); })
+      .then(function () { if (button) button.disabled = false; });
+  }
+  function loadCardComments(contentId) {
+    var card = findMemberFeedCard(contentId), list = card && card.querySelector('[data-p9-comment-list]');
+    if (!list) return Promise.resolve();
+    list.innerHTML = '<div class="fx9-empty">Loading comments…</div>';
+    return rpc('frnxup_memberships_content_comments', { p_content_id: contentId }).then(function (data) {
+      var rows = data.comments || [];
+      if (!rows.length) { list.innerHTML = '<div class="fx9-no-comments">No comments yet. Start a friendly conversation.</div>'; return; }
+      list.innerHTML = rows.map(function (c) {
+        return '<article class="fx9-inline-comment"><b>' + esc(c.author_name || 'Member') + '</b>' + (c.is_member ? '<span class="fx9-member-badge">PAID MEMBER</span>' : '') + '<small>' + esc(dateLabel(c.created_at)) + '</small><p>' + esc(c.body) + '</p></article>';
+      }).join('');
+    }).catch(function (error) { list.innerHTML = '<div class="fx9-empty">' + esc(error.message || 'Comments could not be loaded.') + '</div>'; });
+  }
+  function handleMemberFeedClick(event) {
+    var like = event.target.closest('[data-p9-like]');
+    if (like) { event.preventDefault(); toggleMemberFeedAction('like', like.getAttribute('data-p9-like'), like); return; }
+    var save = event.target.closest('[data-p9-save]');
+    if (save) { event.preventDefault(); toggleMemberFeedAction('save', save.getAttribute('data-p9-save'), save); return; }
+    var comment = event.target.closest('[data-p9-comment]');
+    if (comment) {
+      event.preventDefault(); var card = comment.closest('[data-p9-content-id]'), panel = card && card.querySelector('[data-p9-comment-panel]');
+      if (!panel) return;
+      panel.hidden = !panel.hidden;
+      if (!panel.hidden && panel.getAttribute('data-loaded') !== '1') loadCardComments(comment.getAttribute('data-p9-comment')).then(function () { panel.setAttribute('data-loaded', '1'); });
+      return;
+    }
+    var share = event.target.closest('[data-p9-share]');
+    if (share) { event.preventDefault(); shareMemberContent(share.getAttribute('data-p9-share'), share); }
+  }
+  function handleMemberFeedSubmit(event) {
+    var form = event.target;
+    if (!form || !form.getAttribute || !form.getAttribute('data-p9-inline-form')) return;
+    event.preventDefault();
+    var contentId = form.getAttribute('data-p9-inline-form'), input = form.querySelector('[data-p9-comment-body]'), button = form.querySelector('[data-p9-comment-submit]');
+    var body = input ? input.value.trim() : ''; if (!body) return;
+    if (button) button.disabled = true;
+    rpc('frnxup_memberships_comment_content', { p_content_id: contentId, p_body: body }).then(function () {
+      if (input) input.value = '';
+      return loadCardComments(contentId);
+    }).then(function () {
+      return refreshMemberActionCounts(contentId).catch(function () {});
+    }).then(function () { memberToast('Your comment was posted.'); })
+      .catch(function (error) { msg(error.message || 'Your comment could not be posted.', 'error'); })
+      .then(function () { if (button) button.disabled = false; });
+  }
+  function copyMemberLink(url) {
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(url);
+    var field = document.createElement('textarea'); field.value = url; field.setAttribute('readonly', 'readonly');
+    field.style.position = 'fixed'; field.style.opacity = '0'; document.body.appendChild(field); field.select();
+    var copied = false; try { copied = document.execCommand('copy'); } catch (error) { copied = false; }
+    document.body.removeChild(field);
+    return copied ? Promise.resolve() : Promise.reject(new Error('Copy is unavailable in this browser.'));
+  }
+  function shareMemberContent(contentId, button) {
+    if (!memberActionsReady) { msg('Apply the Subscriber Feed Engagement SQL migration to enable sharing.', 'error'); return; }
+    var url = location.origin + '/Pages/monetization-subscriber-feed.html?page_id=' + encodeURIComponent(pageId) + '#p9-content-' + encodeURIComponent(contentId);
+    if (button) button.disabled = true;
+    var sharePromise;
+    if (navigator.share) {
+      sharePromise = navigator.share({ title: memberPageName + ' · Frnxup', text: 'Exclusive subscriber content on Frnxup', url: url }).then(function () { return true; }).catch(function (error) {
+        if (error && error.name === 'AbortError') return false;
+        return copyMemberLink(url).then(function () { memberToast('Subscriber link copied. Only active members can open it.'); return true; });
+      });
+    } else {
+      sharePromise = copyMemberLink(url).then(function () { memberToast('Subscriber link copied. Only active members can open it.'); return true; });
+    }
+    sharePromise.then(function (shared) {
+      if (!shared) return null;
+      return rpc('frnxup_memberships_record_content_share', { p_content_id: contentId }).then(function (result) {
+        var stats = memberActionCounts[contentId] || {}; stats.shares = Number(result.shares_count || (stats.shares || 0) + 1); memberActionCounts[contentId] = stats; updateMemberActionBar(contentId);
+      });
+    }).catch(function (error) { msg(error.message || 'The subscriber post could not be shared.', 'error'); })
+      .then(function () { if (button) button.disabled = false; });
   }
   function renderComments(rows) {
     var host = $('#p9-comments');
