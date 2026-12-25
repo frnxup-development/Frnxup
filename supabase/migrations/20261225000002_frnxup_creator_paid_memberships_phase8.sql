@@ -468,7 +468,7 @@ create or replace function public.frnxup_memberships_admin_set_settings(p_sales_
 returns jsonb language plpgsql security definer set search_path=public,auth,pg_temp as $$
 begin
   if not public.is_admin() then raise exception 'Administrator access required'; end if;
-  if p_platform_fee_bps is null or p_platform_fee_bps not between 0 and 5000 then raise exception 'Platform fee must be between 0% and 50%'; end if;
+  if p_platform_fee_bps is null or p_platform_fee_bps not between 0 and 5000 then raise exception 'Platform fee must be between 0%% and 50%%'; end if;
   if p_sales_enabled and not exists(select 1 from public.frnxup_monetization_fx_rates where target_currency_code='NGN' and status='active' and valid_from<=now() and expires_at>now()) then
     raise exception 'Publish a current NGN/USD FX rate before enabling creator memberships';
   end if;
