@@ -1,3 +1,51 @@
 <!doctype html>
-<html lang="en"><head><script src="/js/frnxup-legacy-compat.js?v=20261207-legacy-compat-v1"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#6f35a5"><title>Paid creator memberships · Frnxup</title><link rel="icon" href="/Asset/frnxup-mark.svg"><link rel="stylesheet" href="/Css/app.legacy.css?v=20261223-global-scroll-focus-cleanup-v1"><link rel="stylesheet" href="/Pages/css/monetization.legacy.css?v=20261222-integrity-centre-v1"><link rel="stylesheet" href="/Pages/css/monetization-phases.legacy.css?v=20261224-phase-pages-v1"><link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1"></head>
-<body class="fx-monetization-page" data-frnxup-shell-page="creator-monetization"><div data-frnxup-shell></div><main class="fx-monetization-main fx-monetization-phase-main"><div class="fx-monetization-top"><a href="/Pages/monetization.html">‹ Monetization Studio</a><span>PHASE 8</span></div><header class="fx-monetization-hero fx-phase-hero"><div><span class="fx-monetization-eyebrow">PHASE 8 · CREATOR MONETIZATION</span><h1>Paid creator memberships</h1><p>Create recurring paid membership levels and manage your subscribers.</p></div><span class="fx-monetization-mark" aria-hidden="true">08</span></header><section class="fx-phase-status-card"><div><span class="fx-monetization-eyebrow">PHASE STATUS</span><h2>Planned · not active</h2><p>This phase will add separate paid memberships without changing the existing free Page SUPPORT feature.</p></div><span class="fx-phase-status-pill fx-phase-status-pending">Coming later</span></section><section class="fx-phase-notice"><b>Current availability</b><p>Paid memberships are not active yet. No member is being charged through this page.</p></section><section class="fx-phase-section"><div class="fx-phase-section-heading"><div><h2>Planned features</h2><p>This phase has its own page and will be implemented separately from the other monetization phases.</p></div></div><div class="fx-phase-future-grid"><span>Monthly and yearly membership levels</span><span>Creator-defined benefits and pricing</span><span>Subscriber access and renewals</span><span>Cancellation and expiry controls</span><span>Membership revenue reporting</span></div></section><footer class="fx-monetization-footer">Frnxup Creator Monetization · Phase 8</footer></main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script><script src="/js/config.legacy.js"></script><script src="/js/core.legacy.js?v=20261220-page-mode-stability-v3"></script><script src="/js/layout.legacy.js?v=20261221-menu-profile-hero-v3"></script></body></html>
+<html lang="en">
+<head>
+  <script src="/js/frnxup-legacy-compat.js?v=20261207-legacy-compat-v1"></script>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#6f35a5">
+  <title>Paid Creator Memberships · Frnxup</title><link rel="icon" href="/Asset/frnxup-mark.svg">
+  <link rel="stylesheet" href="/Css/app.legacy.css?v=20261223-global-scroll-focus-cleanup-v1">
+  <link rel="stylesheet" href="/Pages/css/monetization.legacy.css?v=20261222-integrity-centre-v1">
+  <link rel="stylesheet" href="/Pages/css/monetization-phases.legacy.css?v=20261224-phase-pages-v1">
+  <link rel="stylesheet" href="/Pages/css/monetization-memberships.legacy.css?v=20261225-phase8-v1">
+  <link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
+</head>
+<body class="fx-monetization-page" data-frnxup-shell-page="creator-monetization">
+  <div data-frnxup-shell></div>
+  <main class="fx-monetization-main fx-monetization-phase-main fx8-wrap">
+    <div class="fx-monetization-top"><a id="fx8-back" href="/Pages/monetization.html">‹ Monetization Studio</a><span>PHASE 8</span></div>
+    <header class="fx-monetization-hero fx-phase-hero"><div><span class="fx-monetization-eyebrow">PHASE 8 · CREATOR MONETIZATION</span><h1>Paid creator memberships</h1><p>Offer monthly or yearly membership levels with benefits you define, and manage your subscribers from one place.</p></div><span class="fx-monetization-mark" aria-hidden="true">08</span></header>
+    <div id="fx8-message" class="fx8-message" role="status" aria-live="polite">Loading your membership studio…</div>
+    <section class="fx8-overview-grid" aria-label="Membership overview">
+      <article class="fx8-stat"><span>Membership sales</span><strong id="fx8-sales-state">Checking…</strong><small>Frnxup-wide sales control</small></article>
+      <article class="fx8-stat"><span>Creator standing</span><strong id="fx8-creator-state">Checking…</strong><small>Approval and integrity checks</small></article>
+      <article class="fx8-stat"><span>Active subscribers</span><strong id="fx8-active-subs">—</strong><small>Current paid access</small></article>
+      <article class="fx8-stat"><span>Creator earnings</span><strong id="fx8-usd-earned">$0.00</strong><small>Credited to your USD ledger</small></article>
+    </section>
+    <section class="fx-monetization-panel fx8-panel">
+      <div class="fx-monetization-panel-heading"><div><h2>Your membership link</h2><p>Share this link with your audience. Visitors can view active tiers and join after signing in.</p></div><span class="fx8-chip">Public Page</span></div>
+      <div class="fx8-share-row"><input id="fx8-share-link" type="text" readonly aria-label="Public membership link" value="Loading membership link…"><button id="fx8-copy-link" type="button" class="fx-monetization-button">Copy link</button></div>
+      <div class="fx8-note">Free Page Support remains unchanged and separate. Paid membership checkout uses the shared Frnxup Payment Hub.</div>
+    </section>
+    <section class="fx-monetization-panel fx8-panel">
+      <div class="fx-monetization-panel-heading"><div><h2>Create a membership level</h2><p>Choose the price and benefits your subscribers receive. Prices are collected in NGN; creator revenue is converted and credited in USD using the checkout FX snapshot.</p></div></div>
+      <form id="fx8-plan-form" class="fx8-form">
+        <input type="hidden" id="fx8-plan-id" value="">
+        <div class="fx8-fields-two">
+          <label>Membership level name<input id="fx8-title" type="text" minlength="3" maxlength="60" required placeholder="e.g. Insider Circle"></label>
+          <label>Price in Nigerian naira<input id="fx8-price" type="number" min="100" max="1000000000" step="1" required placeholder="e.g. 2500"></label>
+        </div>
+        <label>Description<textarea id="fx8-description" rows="3" maxlength="600" placeholder="Explain who this level is for and what members receive."></textarea></label>
+        <label>Billing interval<select id="fx8-interval"><option value="monthly">Monthly</option><option value="yearly">Yearly</option></select></label>
+        <label>Member benefits <span class="fx8-muted">(one benefit per line, up to 8)</span><textarea id="fx8-benefits" rows="5" maxlength="1000" placeholder="Members-only updates&#10;Early access to selected posts&#10;Monthly community session"></textarea></label>
+        <div class="fx8-form-actions"><button type="submit" id="fx8-save-plan" class="fx-monetization-button">Save as draft</button><button type="button" id="fx8-reset-plan" class="fx8-secondary">Clear form</button></div>
+      </form>
+      <p class="fx8-note">A saved level starts as a draft. Publishing is blocked until Frnxup enables memberships and your Page meets creator approval, public Page, integrity and current FX requirements.</p>
+    </section>
+    <section class="fx-monetization-panel fx8-panel"><div class="fx-monetization-panel-heading"><div><h2>Your membership levels</h2><p>Edit, publish, pause or archive your plans.</p></div></div><div id="fx8-plans" class="fx8-list"><div class="fx8-empty">Loading membership levels…</div></div></section>
+    <section class="fx-monetization-panel fx8-panel"><div class="fx-monetization-panel-heading"><div><h2>Subscribers</h2><p>Current and previous membership records for your Page.</p></div><span class="fx8-chip">NGN <span id="fx8-gross-collected">0.00</span> gross collected</span></div><div id="fx8-subscribers" class="fx8-list"><div class="fx8-empty">Loading subscriber records…</div></div></section>
+    <section class="fx8-policy"><b>Renewals and cancellations</b><p>Memberships renew manually in this release. Frnxup does not store card details or silently charge a saved payment method. A member can schedule cancellation at the end of the paid period; access continues until that date. Refunds are handled separately through the applicable payment-provider and Frnxup review process.</p></section>
+    <footer class="fx-monetization-footer">Frnxup Creator Monetization · Phase 8 · Paid memberships</footer>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script><script src="/js/config.legacy.js"></script><script src="/js/core.legacy.js?v=20261220-page-mode-stability-v3"></script><script src="/js/layout.legacy.js?v=20261221-menu-profile-hero-v3"></script><script src="/Pages/js/monetization-memberships.legacy.js?v=20261225-phase8-v1"></script>
+</body></html>
