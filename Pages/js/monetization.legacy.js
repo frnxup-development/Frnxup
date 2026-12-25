@@ -255,6 +255,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                             throw new Error('This Page is not attached to your signed-in account.');
                         page = result.data;
                         $('#fx-monetization-back').href = '/Pages/page.html?id=' + encodeURIComponent(page.id);
+                        if ($('#fx8-open-memberships')) $('#fx8-open-memberships').href = '/Pages/monetization-memberships.html?id=' + encodeURIComponent(page.id);
                         return [4 /*yield*/, loadDashboard()];
                     case 3:
                         _a.sent();
