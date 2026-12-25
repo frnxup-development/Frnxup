@@ -47,3 +47,29 @@
         button.setAttribute('aria-label', next === 'dark' ? 'Switch to light appearance' : 'Switch to dark appearance');
     });
 })();
+
+/* Frnxup Admin Experience loader. Admin-only: does not change public-site layouts. */
+(function () {
+    if (!/(^|\/)Admin(\/|$)/i.test(window.location.pathname)) return;
+    function loadAdminExperience() {
+        if (!document.getElementById('frnxup-admin-experience-css')) {
+            var css = document.createElement('link');
+            css.id = 'frnxup-admin-experience-css';
+            css.rel = 'stylesheet';
+            css.href = '/Admin/css/admin-experience.css?v=20261225-deluxe-v1';
+            document.head.appendChild(css);
+        }
+        if (!document.getElementById('frnxup-admin-experience-js')) {
+            var script = document.createElement('script');
+            script.id = 'frnxup-admin-experience-js';
+            script.src = '/Admin/js/admin-experience.js?v=20261225-deluxe-v1';
+            script.async = false;
+            document.head.appendChild(script);
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadAdminExperience, { once: true });
+    } else {
+        loadAdminExperience();
+    }
+})();
