@@ -45,7 +45,7 @@ Deno.serve(async(req)=>{
       const d=event?.data||{};merchantRef=String(d.tx_ref||"");providerEvent=String(d.id||`${merchantRef}:${event?.event||"event"}`);
       if(!d.id||!merchantRef)return json({received:true,ignored:true});
       const v=await api(`https://api.flutterwave.com/v3/transactions/${encodeURIComponent(String(d.id))}/verify`,{headers:{Authorization:`Bearer ${Deno.env.get("FLW_SECRET_KEY")}`} });const tx=v?.data||{};
-      verified={ok:tx.status==="successful"&&tx.tx_ref===merchantRef,amount:Math.round(Number(tx.amount)*100),currency:String(tx.currency||""),providerReference:String(tx.id||""),providerStatus:String(tx.status||"")};
+      verified={ok:tx.status==="successful"&&tx.tx_ref===merchantRef,amount:Number(tx.amount),amountIsMajor:true,currency:String(tx.currency||""),providerReference:String(tx.id||""),providerStatus:String(tx.status||"")};
     }else if(provider==="monnify"){
       const signature=req.headers.get("monnify-signature")||"",key=Deno.env.get("MONNIFY_SECRET_KEY")||"";
       if(Deno.env.get("MONNIFY_ENV")==="live"&&(!signature||!key||!equal((await hmacHex(key,raw)).toLowerCase(),signature.toLowerCase())))return json({error:"Invalid Monnify signature."},401);
@@ -54,7 +54,7 @@ Deno.serve(async(req)=>{
       const base=baseUrl("MONNIFY_API_BASE",Deno.env.get("MONNIFY_ENV")==="live"?"https://api.monnify.com":"https://sandbox.monnify.com");const basic=btoa(`${Deno.env.get("MONNIFY_API_KEY")}:${key}`);
       const tokenData=await api(`${base}/api/v1/auth/login`,{method:"POST",headers:{Authorization:`Basic ${basic}`,"Content-Type":"application/json"},body:"{}"});const token=tokenData?.responseBody?.accessToken;if(!token)throw new Error("Monnify authentication failed during payment verification.");
       const v=await api(`${base}/api/v2/merchant/transactions/query?paymentReference=${encodeURIComponent(merchantRef)}`,{headers:{Authorization:`Bearer ${token}`} });const tx=v?.responseBody||{};
-      verified={ok:String(tx.paymentStatus||tx.status||"").toUpperCase()==="PAID",amount:Math.round(Number(tx.amountPaid??tx.amount)*100),currency:String(tx.currencyCode||""),providerReference:String(tx.transactionReference||""),providerStatus:String(tx.paymentStatus||tx.status||"")};
+      verified={ok:String(tx.paymentStatus||tx.status||"").toUpperCase()==="PAID",amount:Number(tx.amountPaid??tx.amount),amountIsMajor:true,currency:String(tx.currencyCode||""),providerReference:String(tx.transactionReference||""),providerStatus:String(tx.paymentStatus||tx.status||"")};
     }else if(provider==="opay"){
       merchantRef=String(event?.reference||event?.data?.reference||"");providerEvent=String(event?.orderNo||event?.reference||merchantRef);if(!merchantRef)return json({received:true,ignored:true});
       const body={reference:merchantRef,country:"NG"},bodyText=JSON.stringify(body),signature=await hmacHex(Deno.env.get("OPAY_PRIVATE_KEY")||"",bodyText);
@@ -70,12 +70,19 @@ Deno.serve(async(req)=>{
       verified={ok:Number(tx.orderStatus)===2,amount:Number(tx.amount),currency:String(tx.currency||""),providerReference:String(tx.orderNo||""),providerStatus:String(tx.orderStatus||"")};
     }
     if(!merchantRef)return ack(provider,{received:true,ignored:true});
-    const {data:txn,error:lookupError}=await admin.from("frnxup_payment_transactions").select("id,user_id,product_type,campaign_id,campaign_payment_id,membership_subscription_id,digital_product_id,amount_minor,currency_code,status,provider,merchant_reference").eq("provider",provider).eq("merchant_reference",merchantRef).maybeSingle();
+    const {data:txn,error:lookupError}=await admin.from("frnxup_payment_transactions").select("id,user_id,product_type,campaign_id,campaign_payment_id,membership_subscription_id,digital_product_id,wallet_topup_order_id,amount_minor,currency_code,status,provider,merchant_reference").eq("provider",provider).eq("merchant_reference",merchantRef).maybeSingle();
     if(lookupError)throw lookupError;if(!txn)return ack(provider,{received:true,ignored:true});
     const {error:eventError}=await admin.from("frnxup_payment_webhook_events").insert({provider,event_key:providerEvent||merchantRef,merchant_reference:merchantRef,processing_status:"received",safe_payload:{provider_status:verified.providerStatus||"unknown"}});
     if(eventError&&(eventError as any).code==="23505"){const {data:prior}=await admin.from("frnxup_payment_webhook_events").select("processing_status").eq("provider",provider).eq("event_key",providerEvent||merchantRef).maybeSingle();if(prior?.processing_status==="processed"||prior?.processing_status==="ignored")return ack(provider,{received:true,duplicate:true});await admin.from("frnxup_payment_webhook_events").update({processing_status:"received",safe_payload:{provider_status:verified.providerStatus||"unknown"}}).eq("provider",provider).eq("event_key",providerEvent||merchantRef);}else if(eventError)throw eventError;
     if(txn.status==="successful")return ack(provider,{received:true,already_processed:true});
-    const exact=verified.ok&&Number(verified.amount)===Number(txn.amount_minor)&&String(verified.currency).toUpperCase()===txn.currency_code;
+    let verifiedMinor=Number(verified.amount);
+    if(verified.amountIsMajor){
+      const {data:currencySpec,error:currencyError}=await admin.from("frnxup_monetization_currency_catalog").select("minor_unit_digits").eq("currency_code",txn.currency_code).maybeSingle();
+      if(currencyError)throw currencyError;
+      const digits=Number(currencySpec?.minor_unit_digits??2);
+      verifiedMinor=Math.round(verifiedMinor*Math.pow(10,digits));
+    }
+    const exact=verified.ok&&Number.isSafeInteger(verifiedMinor)&&verifiedMinor===Number(txn.amount_minor)&&String(verified.currency).toUpperCase()===txn.currency_code;
     if(!exact){
       await admin.from("frnxup_payment_transactions").update({status:verified.ok?"under_review":txn.status,provider_status:verified.providerStatus||"verification_mismatch",failure_reason:verified.ok?"Provider amount or currency did not match the stored order.":null,updated_at:new Date().toISOString()}).eq("id",txn.id);
       await admin.from("frnxup_payment_webhook_events").update({processing_status:"received",processed_at:null}).eq("provider",provider).eq("event_key",providerEvent||merchantRef);
@@ -98,6 +105,13 @@ Deno.serve(async(req)=>{
       if(error)throw error;settlement=data;
     }else if(txn.product_type==="digital_product"){
       const {data,error}=await admin.rpc("frnxup_payment_confirm_digital_product",{
+        p_transaction_id:txn.id,
+        p_provider_reference:verified.providerReference||merchantRef,
+        p_provider_status:verified.providerStatus||"success"
+      });
+      if(error)throw error;settlement=data;
+    }else if(txn.product_type==="wallet_topup"){
+      const {data,error}=await admin.rpc("frnxup_wallet_confirm_topup",{
         p_transaction_id:txn.id,
         p_provider_reference:verified.providerReference||merchantRef,
         p_provider_status:verified.providerStatus||"success"
