@@ -1,147 +1,114 @@
 <!doctype html>
 <html lang="en">
 <head>
-<script src="/js/frnxup-legacy-compat.js?v=20261207-legacy-compat-v1"></script>
-
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#6f35a5">
-  <title>Creator Monetization · Frnxup</title>
-  <link rel="icon" href="/Asset/frnxup-mark.svg">
-  <link rel="stylesheet" href="/Css/app.legacy.css?v=20261223-global-scroll-focus-cleanup-v1">
-  <link rel="stylesheet" href="/Pages/css/monetization.legacy.css?v=20261222-integrity-centre-v1">
-  <link rel="stylesheet" href="/Pages/css/monetization-products.legacy.css?v=20261226-phase10-v3">
-  <link rel="stylesheet" href="/Pages/css/monetization-phases.legacy.css?v=20261226-phase-navigation-v1">
-  <link rel="stylesheet" href="/Pages/css/monetization-phase-navigation.legacy.css?v=20261226-phase-navigation-v1">
-<link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
+  <script src="/js/frnxup-legacy-compat.js?v=20261207-legacy-compat-v1"></script>
+  <script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
+  <script src="../js/theme.legacy.js"></script>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#7137a5">
+  <title>Creator Monetization · Frnxup Admin</title>
+  <link rel="stylesheet" href="css/admin.legacy.css">
+  <link rel="stylesheet" href="css/monetization-admin.legacy.css?v=20261222-creator-usd-earnings-v5">
+  <link rel="stylesheet" href="css/monetization-phase-navigation.legacy.css?v=20261226-phase-navigation-v1">
+  <link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
 </head>
-<body class="fx-monetization-page" data-frnxup-shell-page="creator-monetization">
-  <div data-frnxup-shell></div>
-  <main class="fx-monetization-main" id="creator-overview">
-    <div class="fx-monetization-top"><a href="/Pages/page.html" id="fx-monetization-back">‹ Back to your Page</a><span>FRNXUP CREATOR STUDIO</span></div>
-    <header class="fx-monetization-hero">
-      <div><span class="fx-monetization-eyebrow">CREATOR PROGRAMME</span><h1>Monetization</h1><p>Earn a share of validated Creator Feeds advertising revenue. Creator earnings are calculated and recorded in US dollars.</p></div>
-      <span class="fx-monetization-mark" aria-hidden="true">$</span>
-    </header>
-    <section class="fx-p10-panel fx-p10-creator-entry" aria-label="Digital products and purchases">
-      <div class="fx-p10-creator-entry-art" aria-hidden="true">✦</div>
-      <div><span class="fx-p10-eyebrow">SELL YOUR KNOWLEDGE</span><h2>Digital products</h2><p>Sell premium articles, videos, templates and private downloads from your Frnxup Page. Product sales are reviewed before publication and creator proceeds are credited in USD.</p>
-        <div class="fx-p10-card-actions"><a class="fx-p10-btn primary" href="/Pages/monetization-products.html">Open product studio</a><a class="fx-p10-btn secondary" href="/Pages/monetization-purchases.html">My purchases</a></div>
+<body data-view="monetization">
+  <aside class="admin-side">
+    <a class="brand" href="index.html"><img src="../Asset/frnxup-mark.svg"><span class="frnxup-wordmark-text frnxup-on-dark" role="img" aria-label="FRNXUP"><span class="frnxup-navy">FRN</span><span class="frnxup-x">X</span><span class="frnxup-navy">UP</span></span></a>
+    <small>PLATFORM CONTROL CENTRE</small>
+    <nav><a href="index.html">▦ Overview</a><a href="ads.html">📣 Frnxup Ads</a><a href="monetization.html" class="active">$ Creator Monetization</a><a href="members.html">♙ Members</a><a href="pages.html">▣ Frnxup Pages</a><a href="payments.html">₦ Payments</a><a href="settings.html">⚙ Site settings</a><a href="../index.html">↩ Return to website</a></nav>
+    <div class="side-foot">FRNXUP ADMIN<br><span>Privileged actions are logged.</span></div>
+  </aside>
+  <main class="admin-main fx-monetization-admin">
+    <header class="fx-monetization-admin-header"><div><small>FRNXUP / CREATOR PROGRAMME</small><h1>Creator Monetization</h1><p>Review monetized content, reconcile eligible advertising revenue and manage USD creator earnings.</p></div><div class="fx-integrity-header-actions"><button id="admin-refresh" type="button">↻ Refresh</button></div></header>
+
+    <section class="fx-admin-phase-nav" aria-labelledby="fx-admin-phase-nav-title">
+      <div class="fx-admin-phase-nav-head"><div><small>PLATFORM CONTROL CENTRE</small><h2 id="fx-admin-phase-nav-title">Monetization phase controls</h2><p>Direct access to the administration tools available for each released monetization phase.</p></div><span class="fx-admin-phase-nav-mark" aria-hidden="true">$</span></div>
+      <div class="fx-admin-phase-nav-grid">
+        <a href="monetization-readiness.html"><span>00</span><b>Phase 0 · Readiness</b><small>Pre-launch configuration and readiness review</small><i>Open →</i></a>
+        <a href="#fx-m-settings-form"><span>01</span><b>Phase 1 · Programme overview</b><small>Programme switches and eligibility thresholds</small><i>Open section ↓</i></a>
+        <a href="#fx-m-applications"><span>02</span><b>Phase 2 · Applications</b><small>Creator applications and appeals</small><i>Open section ↓</i></a>
+        <a href="#fx-m-content-queue"><span>03</span><b>Phase 3 · Content review</b><small>Monetized content and content appeals</small><i>Open section ↓</i></a>
+        <a href="#fx-m-creator-balances"><span>04</span><b>Phase 4 · USD earnings</b><small>Creator balances and financial reporting</small><i>Open section ↓</i></a>
+        <a href="monetization-payment-method-review.html"><span>06</span><b>Phase 6 · Payment methods & FX</b><small>Review payout rails and exchange-rate settings</small><i>Open →</i></a>
+        <a href="monetization-payout-operations.html"><span>07</span><b>Phase 7 · Payout operations</b><small>Review, approve and reconcile creator withdrawals</small><i>Open →</i></a>
+        <a href="monetization-payout-treasury.html"><span>07</span><b>Phase 7 · Treasury</b><small>Funding, reconciliation and treasury controls</small><i>Open →</i></a>
+        <a href="monetization-memberships.html"><span>08</span><b>Phase 8 · Paid memberships</b><small>Membership settings and creator plan oversight</small><i>Open →</i></a>
+        <a href="monetization-subscriptions.html"><span>09</span><b>Phase 9 · Subscriber community</b><small>Subscription moderation and member oversight</small><i>Open →</i></a>
+        <a href="monetization-products.html"><span>10</span><b>Phase 10 · Digital products</b><small>Product approvals, sales settings and disputes</small><i>Open →</i></a>
+        <a href="payment-provider-configuration.html"><span>10</span><b>Phase 10 · Payment providers</b><small>Provider readiness and collection options</small><i>Open →</i></a>
+        <a href="monetization-integrity.html"><span>◇</span><b>Integrity Centre</b><small>Risk signals, evidence and human review</small><i>Open →</i></a>
+        <a href="monetization-operations.html"><span>13</span><b>Phase 13 · Operations</b><small>Operational oversight and reconciliation</small><i>Open →</i></a>
+        <a href="monetization-launch.html"><span>14</span><b>Phase 14 · Launch checks</b><small>Launch gates and final platform checks</small><i>Open →</i></a>
       </div>
+      <p class="fx-admin-phase-nav-note">Creator-facing Phase 5 transaction statements and Phases 11–12 earning workspaces are linked from the Creator Monetization page. This control panel lists admin routes only where an administrator page is available.</p>
+    </section>
+    <div class="fx-m-admin-notice" id="fx-m-admin-notice">The programme is OFF by default. Creator earnings are USD-only. Configure the eligibility rules and finance reconciliation before launch.</div>
+    <section class="fx-m-admin-stats" id="fx-m-admin-stats"><article><small>Programme</small><b>—</b><span>Checking settings</span></article><article><small>Open applications</small><b>—</b><span>Loading queue</span></article><article><small>Approved creators</small><b>—</b><span>Loading accounts</span></article><article><small>Allocated creator pool</small><b>—</b><span>USD lifetime</span></article></section>
+
+    <section class="admin-panel" id="phase-admin-programme"><div class="panel-head"><div><h2>Programme settings</h2><p>All eligibility thresholds are checked on the server. Advertising revenue sharing is the only earning method in this launch.</p></div></div>
+      <form id="fx-m-settings-form" class="fx-m-admin-form">
+        <div class="fx-m-admin-switches"><label><input type="checkbox" name="program_enabled"> Enable monetization programme</label><label><input type="checkbox" name="applications_open"> Accept creator applications</label></div>
+        <div class="fx-m-admin-fields">
+          <label>Minimum Page age (days)<input name="min_page_age_days" type="number" min="30" max="730" required></label>
+          <label>Minimum qualified Page supporters<input name="min_supporters" type="number" min="0" max="10000000" required></label>
+          <label>Minimum qualified Page visitor-days<input name="min_qualified_views" type="number" min="0" max="100000000" required></label>
+          <label>Minimum qualified video watch time (minutes)<input name="min_qualified_watch_minutes" type="number" min="0" max="10000000" required></label>
+          <label>Minimum public posting days<input name="min_public_posting_days" type="number" min="0" max="90" required></label>
+          <label>Activity window (days)<input name="activity_window_days" type="number" min="30" max="365" required></label>
+          <label>Minimum audience account age (days)<input name="min_viewer_account_age_days" type="number" min="0" max="365" required></label>
+          <label>Creator pool share (%)<input name="creator_pool_percent" type="number" min="0" max="90" step="0.5" required></label>
+          <label>Future minimum USD payout<input name="minimum_payout_usd" type="number" min="1" step="1" required></label>
+        </div>
+        <p class="fx-m-admin-help">Creators must own an active public Page, pass identity and email checks, build an authentic community of supporters, meet qualified visitor and watch-time requirements, publish consistently and maintain good standing. Reactions, comments and supporter counts do not generate earnings. Payout execution is not enabled in this phase; USD revenue accrues to the creator ledger.</p>
+        <button class="button primary" type="submit">Save monetization settings</button>
+      </form>
     </section>
 
-    <section class="fx-phase-section fx-phase-navigation" aria-labelledby="fx-phase-navigation-title">
-      <div class="fx-phase-section-heading">
-        <div><span class="fx-monetization-eyebrow">CREATOR MONETIZATION ROADMAP</span><h2 id="fx-phase-navigation-title">All monetization phases</h2><p>Open each creator workspace separately. Your Page is carried into the selected phase automatically.</p></div>
-      </div>
-      <div class="fx-phase-link-grid" aria-label="Creator monetization phases">
-        <a class="fx-phase-link-card" href="/Pages/monetization.html#creator-overview"><span class="fx-phase-link-icon">◈</span><span><b>Phase 1 · Creator overview</b><small>Eligibility status, programme summary and creator earnings overview.</small></span><span class="fx-phase-arrow">›</span></a>
-        <a class="fx-phase-link-card" href="/Pages/monetization-eligibility.html" data-phase-link><span class="fx-phase-link-icon">✓</span><span><b>Phase 2 · Eligibility & applications</b><small>Review requirements, submit an application and track appeals.</small></span><span class="fx-phase-arrow">›</span></a>
-        <a class="fx-phase-link-card" href="/Pages/monetization-content.html" data-phase-link><span class="fx-phase-link-icon">▣</span><span><b>Phase 3 · Content monetization</b><small>Review eligible posts, status, attributed impressions and appeals.</small></span><span class="fx-phase-arrow">›</span></a>
-        <a class="fx-phase-link-card" href="/Pages/monetization-earnings.html" data-phase-link><span class="fx-phase-link-icon">＄</span><span><b>Phase 4 · Earnings & analytics</b><small>View validated USD earnings, trends and creator ledger history.</small></span><span class="fx-phase-arrow">›</span></a>
-        <a class="fx-phase-link-card" href="/Pages/monetization-transactions.html" data-phase-link><span class="fx-phase-link-icon">≡</span><span><b>Phase 5 · Transactions & statements</b><small>Search financial activity, review transaction details and export statements.</small></span><span class="fx-phase-arrow">›</span></a>
-        <a class="fx-phase-link-card" href="/Pages/monetization-payment-methods.html" data-phase-link><span class="fx-phase-link-icon">▤</span><span><b>Phase 6 · Payment methods & FX</b><small>Manage payout destinations and review supported currency conversion.</small></span><span class="fx-phase-arrow">›</span></a>
-        <a class="fx-phase-link-card" href="/Pages/monetization-payouts.html" data-phase-link><span class="fx-phase-link-icon">↗</span><span><b>Phase 7 · Withdrawals</b><small>Request and track withdrawals from your available USD balance.</small></span><span class="fx-phase-arrow">›</span></a>
-        <a class="fx-phase-link-card" href="/Pages/monetization-memberships.html" data-phase-link><span class="fx-phase-link-icon">♛</span><span><b>Phase 8 · Paid memberships</b><small>Create monthly or yearly membership tiers and manage subscribers.</small></span><span class="fx-phase-arrow">›</span></a>
-        <a class="fx-phase-link-card" href="/Pages/monetization-exclusive-content.html" data-phase-link><span class="fx-phase-link-icon">✦</span><span><b>Phase 9 · Subscriber community</b><small>Publish exclusive content and offer private experiences to active members.</small></span><span class="fx-phase-arrow">›</span></a>
-        <a class="fx-phase-link-card" href="/Pages/monetization-products.html" data-phase-link><span class="fx-phase-link-icon">▧</span><span><b>Phase 10 · Paid content & digital products</b><small>Sell premium posts, videos, downloads, templates and bundles.</small></span><span class="fx-phase-arrow">›</span></a>
-        <a class="fx-phase-link-card" href="/Pages/monetization-live.html" data-phase-link><span class="fx-phase-link-icon">◉</span><span><b>Phase 11 · Live gifts</b><small>Explore creator live sessions and audience gifting tools.</small></span><span class="fx-phase-arrow">›</span></a>
-        <a class="fx-phase-link-card" href="/Pages/monetization-partnerships.html" data-phase-link><span class="fx-phase-link-icon">↔</span><span><b>Phase 12 · Brand partnerships</b><small>Discover creator and business partnership opportunities.</small></span><span class="fx-phase-arrow">›</span></a>
-      </div>
-      <div class="fx-phase-extra-links" aria-label="Additional creator monetization tools">
-        <b>Additional creator tools</b>
-        <a href="/Pages/monetization-tips.html" data-phase-link>♥ Tips & contributions</a>
-        <a href="/Pages/monetization-subscriber-feed.html" data-phase-link>▤ Subscriber feed</a>
-        <a href="/Pages/monetization-subscriber-community.html" data-phase-link>♧ Subscriber community</a>
-        <a href="/Pages/monetization-payout-destinations.html" data-phase-link>⌁ Payout destinations</a>
-        <a href="/Pages/monetization-product-discounts.html" data-phase-link>％ Product discounts</a>
-        <a href="/Pages/monetization-purchases.html" data-phase-link>▣ My purchases</a>
-      </div>
-      <p class="fx-phase-navigation-note">Admin-only programme readiness, operations and launch checks are available inside the Frnxup Platform Control Centre.</p>
+    <section class="admin-panel" id="phase-admin-applications"><div class="panel-head"><div><h2>Creator applications</h2><p>Recheck eligibility and review authenticity evidence before approval. Active high-risk flags block approval.</p></div></div><div id="fx-m-applications" class="table-wrap">Loading applications…</div></section>
+    <section class="admin-panel"><div class="panel-head"><div><h2>Application appeals</h2><p>Review a creator's submitted evidence. Returning an appeal sends the application to a fresh eligibility review.</p></div></div><div id="fx-m-appeals" class="table-wrap">Loading application appeals…</div></section>
+    <section class="admin-panel"><div class="panel-head"><div><h2>Approved creator Pages</h2><p>Control monetization access and authenticity standing. Restrictions are recorded in the audit log.</p></div></div><div id="fx-m-creators" class="table-wrap">Loading creator Pages…</div></section>
+
+    <section class="admin-panel" id="phase-admin-earnings"><div class="panel-head"><div><h2>Creator USD earnings report</h2><p>Per-Page USD balances reconciled against the USD creator ledger. Historical NGN records are not included or silently converted.</p></div></div><div id="fx-m-creator-balances" class="table-wrap">Loading creator USD balances…</div></section>
+    <section class="admin-panel" id="phase-admin-content"><div class="panel-head"><div><h2>Monetized content review queue</h2><p>Approve public Page content individually. Creator revenue is allocated by verified ad impressions served beside eligible content; watch time and viewer quality are safeguards, not direct payment units.</p></div></div><div id="fx-m-content-queue" class="table-wrap">Loading content review queue…</div></section>
+    <section class="admin-panel"><div class="panel-head"><div><h2>Content appeals</h2><p>Review creator challenges to content decisions. Accepted appeals return content to a fresh review, not automatic monetization.</p></div></div><div id="fx-m-content-appeals" class="table-wrap">Loading content appeals…</div></section>
+
+    <section class="admin-panel"><div class="panel-head"><div><h2>Monetization integrity review</h2><p>Use evidence-backed flags. Active flags exclude Page activity from earnings allocation until resolved.</p></div></div>
+      <form id="fx-m-risk-form" class="fx-m-admin-form"><div class="fx-m-admin-fields">
+        <label>Page ID<input name="page_id" required placeholder="Creator Page UUID"></label>
+        <label>Reason code<select name="reason_code" required><option value="">Choose reason</option><option value="artificial_supporters">Artificial or purchased supporters</option><option value="invalid_traffic">Invalid traffic / bot views</option><option value="coordinated_engagement">Coordinated engagement</option><option value="account_authenticity">Account authenticity</option><option value="content_rights">Content rights / reused content</option><option value="spam_activity">Spam or automation</option><option value="payout_integrity">Payout integrity</option><option value="other_review">Other investigation</option></select></label>
+        <label>Severity<select name="severity" required><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option><option value="critical">Critical</option></select></label>
+        <label class="fx-m-admin-wide">Evidence / review details<textarea name="details" rows="3" minlength="5" maxlength="2000" required></textarea></label>
+      </div><button class="button primary" type="submit">Create risk flag</button></form>
+      <div id="fx-m-risk-flags" class="table-wrap">Loading risk flags…</div>
     </section>
-    <div id="fx-monetization-message" class="fx-monetization-message" role="status" aria-live="polite">Loading your monetization information…</div>
-    <section class="fx-monetization-status-card" aria-labelledby="fx-monetization-status-title">
-      <div class="fx-monetization-status-heading"><div><span class="fx-monetization-eyebrow">YOUR CREATOR STATUS</span><h2 id="fx-monetization-status-title">Checking eligibility</h2><p id="fx-monetization-status-copy">We are checking your Page and account standing.</p></div><span id="fx-monetization-status-icon" class="fx-monetization-status-icon">◌</span></div>
-      <div class="fx-monetization-status-foot"><span id="fx-monetization-page-name">Your Frnxup Page</span><a href="/Pages/creators-analytics.html">Open Page analytics ↗</a></div>
+
+    <section class="admin-panel"><div class="panel-head"><div><h2>USD creator ledger adjustments</h2><p>Post a traceable USD correction or reversal. NGN is never posted to creator earnings.</p></div></div>
+      <form id="fx-m-adjust-form" class="fx-m-admin-form"><div class="fx-m-admin-fields">
+        <label>Creator Page ID<input name="page_id" required placeholder="Creator Page UUID"></label>
+        <label>Signed adjustment amount (USD)<input name="amount" type="number" step="0.01" required placeholder="e.g. 25.00 or -25.00"></label>
+        <label class="fx-m-admin-wide">Accounting reason<textarea name="description" rows="2" minlength="5" maxlength="500" required></textarea></label>
+      </div><button class="button primary" type="submit">Post USD ledger adjustment</button></form>
     </section>
-    <div id="fx-monetization-application-tracker" class="fx-monetization-tracker" hidden></div>
-    <section class="fx-monetization-grid" aria-label="Eligibility metrics">
-      <article class="fx-monetization-stat"><span>Qualified supporters</span><strong id="fx-monetization-supporters">—</strong><small>Active, verified Page supporters</small></article>
-      <article class="fx-monetization-stat"><span>Qualified Page visits</span><strong id="fx-monetization-views">—</strong><small>Verified audience activity</small></article>
-      <article class="fx-monetization-stat"><span>Page age</span><strong id="fx-monetization-age">—</strong><small>Since Page creation</small></article>
-      <article class="fx-monetization-stat"><span>Qualified video watch time</span><strong id="fx-monetization-watch-time">—</strong><small>Verified viewing minutes</small></article>
-      <article class="fx-monetization-stat"><span>Public posting days</span><strong id="fx-monetization-post-days">—</strong><small>Within the review window</small></article>
+
+    <section class="admin-panel"><div class="panel-head"><div><h2>Creator Feeds advertising revenue reconciliation</h2><p>Enter verified net ad revenue attributable to Creator Feeds placement only. Creator allocation is always USD and is split using qualified ad impressions attributed to approved monetized Page content. Likes, comments and watch time do not directly earn money. NGN settlements are converted using a recorded USD-per-NGN rate snapshot; the source value, rate, fees and accounting reference remain auditable.</p></div></div>
+      <form id="fx-m-revenue-form" class="fx-m-admin-form"><div class="fx-m-admin-fields">
+        <label>Period start<input name="period_start" type="date" required></label>
+        <label>Period end<input name="period_end" type="date" required></label>
+        <label>Settlement source currency<select name="source_currency_code"><option value="NGN">NGN · Naira</option><option value="USD">USD · US Dollar</option></select></label>
+        <label>Net Creator Feeds revenue in source currency<input name="source_net_revenue" type="number" min="0" step="0.01" required></label>
+        <label>USD per 1 NGN (required for NGN source)<input name="fx_rate_to_usd" type="number" min="0.00000001" step="0.00000001" required placeholder="Finance-approved FX snapshot"></label>
+        <label class="fx-m-admin-wide">Settlement reference / note<textarea name="note" rows="2" minlength="10" maxlength="2000" required placeholder="Provider settlement report, fees/refunds, period and finance reference."></textarea></label>
+      </div><p class="fx-m-admin-help" id="fx-m-fx-help">For NGN source revenue, enter the approved USD value of one NGN at reconciliation time. This exact snapshot is saved with the period and is not recalculated later. For USD source revenue, the rate is fixed at 1.0.</p><button class="button primary" type="submit">Create USD revenue period</button></form>
+      <div id="fx-m-usd-finance-summary" class="fx-m-usd-finance-summary"></div>
+      <div id="fx-m-revenue-periods" class="table-wrap">Loading revenue periods…</div>
     </section>
-    <section class="fx-monetization-panel">
-      <div class="fx-monetization-panel-heading"><div><h2>Eligibility requirements</h2><p>Every mandatory requirement must pass. Likes and comments alone never qualify a Page.</p></div><span class="fx-monetization-lock">✓</span></div>
-      <div id="fx-monetization-requirements" class="fx-monetization-requirements"><div class="fx-monetization-empty">Loading eligibility requirements…</div></div>
-    </section>
-    <section class="fx-monetization-panel" id="fx-monetization-application-panel" hidden>
-      <div class="fx-monetization-panel-heading"><div><h2>Apply for monetization</h2><p>Applications are reviewed by Frnxup. Submission does not guarantee approval.</p></div></div>
-      <form id="fx-monetization-application-form" class="fx-monetization-form">
-        <div class="fx-monetization-fields-two">
-          <label class="fx-monetization-field">Primary content category<select name="content_category" required><option value="">Choose a category</option><option value="education">Education</option><option value="entertainment">Entertainment</option><option value="lifestyle">Lifestyle</option><option value="business">Business</option><option value="technology">Technology</option><option value="news_commentary">News and commentary</option><option value="arts_culture">Arts and culture</option><option value="sports">Sports</option><option value="gaming">Gaming</option><option value="other">Other</option></select></label>
-          <label class="fx-monetization-field">Main content format<select name="content_format" required><option value="mixed">Mixed content</option><option value="video">Video</option><option value="photo">Photos</option><option value="writing">Writing</option></select></label>
-        </div>
-        <label class="fx-monetization-field">Public portfolio link (optional)<input name="portfolio_url" type="url" maxlength="500" placeholder="https://your-portfolio.example" autocomplete="url"></label>
-        <label class="fx-monetization-check"><input type="checkbox" name="content_rights" required><span>I own or have permission to monetize the content published on this Page.</span></label>
-        <label class="fx-monetization-check"><input type="checkbox" name="authentic_engagement" required><span>I have not purchased artificial supporters, views, reactions or comments, and I do not use automated engagement networks.</span></label>
-        <label class="fx-monetization-check"><input type="checkbox" name="policy_compliance" required><span>I agree to comply with Frnxup Monetization Policies and understand that violations can restrict or remove monetization.</span></label>
-        <label class="fx-monetization-field">Additional information (optional)<textarea name="application_note" maxlength="2000" rows="3" placeholder="Tell us briefly about your Page and the content you create."></textarea></label>
-        <button class="fx-monetization-button" type="submit">Submit monetization application</button>
-      </form>
-    </section>
-    <section class="fx-monetization-panel" id="fx-monetization-appeal-panel" hidden>
-      <div class="fx-monetization-panel-heading"><div><h2>Appeal an application decision</h2><p>You may submit one appeal within 30 days of a rejection. Explain the evidence or context you would like the review team to reconsider.</p></div></div>
-      <div id="fx-monetization-appeal-status" class="fx-monetization-method"></div>
-      <form id="fx-monetization-appeal-form" class="fx-monetization-form">
-        <label class="fx-monetization-field">Reason for appeal<textarea name="appeal_note" maxlength="2000" minlength="10" rows="4" required placeholder="Explain clearly why you believe the decision should be reviewed."></textarea></label>
-        <button class="fx-monetization-button" type="submit">Submit appeal</button>
-      </form>
-    </section>
-    <section class="fx-monetization-panel fx-monetization-integrity-panel" id="fx-monetization-integrity-panel" hidden>
-      <div class="fx-monetization-panel-heading"><div><h2>Monetization integrity review</h2><p id="fx-monetization-integrity-copy">Frnxup reviews unusual activity patterns carefully. A review signal is not a finding of wrongdoing.</p></div><span class="fx-monetization-lock">◇</span></div>
-      <div class="fx-monetization-integrity-meta"><span id="fx-monetization-integrity-status">Review status</span><strong id="fx-monetization-integrity-held">USD earnings currently held: $0.00</strong></div>
-      <form id="fx-monetization-integrity-appeal-form" class="fx-monetization-form" hidden>
-        <label class="fx-monetization-field">Respond or appeal this integrity decision<textarea name="appeal_note" minlength="10" maxlength="2000" rows="4" required placeholder="Explain the context or evidence you would like Frnxup to consider."></textarea></label>
-        <button class="fx-monetization-button" type="submit">Submit integrity appeal</button>
-      </form>
-      <p id="fx-monetization-integrity-appeal-status" class="fx-monetization-method" aria-live="polite"></p>
-    </section>
-    <section class="fx-monetization-panel" id="fx-monetization-earnings-panel" hidden>
-      <div class="fx-monetization-panel-heading"><div><h2>Creator earnings</h2><p>Your creator revenue is calculated, credited and displayed exclusively in US dollars.</p></div><span class="fx-monetization-lock">$</span></div>
-      <div class="fx-monetization-money-grid fx-monetization-usd-money-grid">
-        <article><small>Available earnings · USD</small><strong id="fx-monetization-available-usd">$0.00</strong></article>
-        <article><small>Lifetime earnings · USD</small><strong id="fx-monetization-lifetime-usd">$0.00</strong></article>
-        <article><small>Reserved · USD</small><strong id="fx-monetization-reserved-usd">$0.00</strong></article>
-        <article><small>Total paid · USD</small><strong id="fx-monetization-paid-usd">$0.00</strong></article>
-      </div>
-      <p class="fx-monetization-note">Advertisers may pay Frnxup in NGN or USD. Where a reconciled Creator Feeds advertising settlement is in NGN, Frnxup records the approved exchange-rate snapshot and converts the eligible creator pool into USD before allocating earnings. Your creator ledger never contains NGN earnings, and no exchange rate is silently applied later.</p>
-      <div class="fx-monetization-payout-notice" id="fx-monetization-payout-status">USD payout setup is being prepared.</div>
-      <div class="fx-monetization-history-heading"><h3>USD earnings · last 30 days</h3><span>Validated creator revenue</span></div>
-      <div id="fx-monetization-earnings-chart" class="fx-monetization-earnings-chart"><div class="fx-monetization-empty">Your earnings trend will appear after the first reconciled revenue allocation.</div></div>
-      <div class="fx-monetization-history-heading"><h3>USD earnings history</h3><span>Latest ledger entries</span></div>
-      <div id="fx-monetization-earning-history" class="fx-monetization-history"><div class="fx-monetization-empty">No USD earnings have been recorded yet.</div></div>
-    </section>
-    <section class="fx-monetization-panel" id="fx-monetization-content-panel" hidden>
-      <div class="fx-monetization-panel-heading"><div><h2>Content monetization</h2><p>Each public Page post is reviewed individually. Only approved content can receive attributed Creator Feeds ad impressions. Those verified impressions determine revenue allocation; reactions and comments never create earnings.</p></div><span class="fx-monetization-lock">✓</span></div>
-      <div id="fx-monetization-content-list" class="fx-monetization-content-list-host"><div class="fx-monetization-empty">Loading your content review status…</div></div>
-    </section>
-    <section class="fx-monetization-panel fx-monetization-policy">
-      <h2>How Frnxup monetization works</h2>
-      <div class="fx-monetization-policy-grid">
-        <article><b>Advertising revenue only</b><p>Initial creator earnings come from the net advertising revenue Frnxup reconciles for Creator Feeds.</p></article>
-        <article><b>Authentic audience activity</b><p>Qualified Page supporter activity and verified video watch time are used for eligibility and audience quality. Qualified watch time and authentic audience checks help protect the programme. Only verified ad impressions attributed to approved content determine the creator revenue split; likes and comments never create earnings.</p></article>
-        <article><b>Integrity reviews</b><p>Frnxup may exclude suspicious activity, review content rights and hold payouts when risk signals require investigation.</p></article>
-        <article><b>Clear payment records</b><p>Every earning adjustment and payout has a financial record. Estimated or unreconciled revenue is not spendable.</p></article>
-      </div>
-      <p class="fx-monetization-note">Programme thresholds, revenue pool percentage and payout minimum are set by Frnxup administrators and may change with notice. Monetization access is not guaranteed by account ownership, supporter numbers or engagement alone.</p>
-    </section>
-    <footer class="fx-monetization-footer">Frnxup Creator Monetization · Built to reward genuine creators.</footer>
+    <div id="admin-warning" class="admin-warning">Administrator permissions and staff credentials are checked securely by Frnxup.</div><div id="admin-toast" class="toast"></div>
   </main>
-  <div id="fx-toast" class="toast"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
-  <script src="/js/config.legacy.js?v=20261204-support-purple-v1"></script>
-  <script src="/js/core.legacy.js?v=20261220-page-mode-stability-v3"></script>
-  <script src="/js/layout.legacy.js?v=20261224-facebook-style-menu-v1"></script>
-  <script src="/Pages/js/monetization.legacy.js?v=20261222-integrity-centre-v1"></script>
+  <script src="../js/config.legacy.js"></script>
+  <script src="../js/core.legacy.js?v=20261220-page-mode-stability-v3"></script>
+  <script src="js/admin.legacy.js?v=20261222-eligibility-supporters-v3"></script>
+  <script src="js/monetization-admin.legacy.js?v=20261222-creator-usd-earnings-v5"></script>
+  <script src="/js/frnxup-prompts.legacy.js?v=20261209-branded-prompts-v1"></script>
 </body>
 </html>
