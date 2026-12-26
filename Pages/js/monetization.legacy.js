@@ -256,6 +256,16 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                         page = result.data;
                         $('#fx-monetization-back').href = '/Pages/page.html?id=' + encodeURIComponent(page.id);
                         if ($('#fx8-open-memberships')) $('#fx8-open-memberships').href = '/Pages/monetization-memberships.html?id=' + encodeURIComponent(page.id);
+                        // Carry the verified creator Page ID into every phase/tool link.
+                        var phaseLinks = document.querySelectorAll('[data-phase-link]');
+                        for (var phaseIndex = 0; phaseIndex < phaseLinks.length; phaseIndex++) {
+                            var phaseHref = phaseLinks[phaseIndex].getAttribute('href') || '';
+                            if (!phaseHref || phaseHref.charAt(0) === '#' || /(?:^|[?&])id=/.test(phaseHref)) continue;
+                            var hashIndex = phaseHref.indexOf('#');
+                            var phaseHash = hashIndex >= 0 ? phaseHref.slice(hashIndex) : '';
+                            var phasePath = hashIndex >= 0 ? phaseHref.slice(0, hashIndex) : phaseHref;
+                            phaseLinks[phaseIndex].setAttribute('href', phasePath + (phasePath.indexOf('?') >= 0 ? '&' : '?') + 'id=' + encodeURIComponent(page.id) + phaseHash);
+                        }
                         return [4 /*yield*/, loadDashboard()];
                     case 3:
                         _a.sent();
