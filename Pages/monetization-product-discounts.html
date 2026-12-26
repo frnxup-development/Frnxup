@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head>
+<script src="/js/frnxup-legacy-compat.js?v=20261207-legacy-compat-v1"></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#6f35a5"><title>Product discount codes · Frnxup</title>
+<link rel="icon" href="/Asset/frnxup-mark.svg"><link rel="stylesheet" href="/Css/app.legacy.css"><link rel="stylesheet" href="/Pages/css/monetization.legacy.css"><link rel="stylesheet" href="/Pages/css/monetization-phases.legacy.css"><link rel="stylesheet" href="/Pages/css/monetization-products.legacy.css?v=20261226-phase10-v3"><link rel="stylesheet" href="/Css/legacy-browser-compat.css">
+</head><body class="fx-monetization-page" data-frnxup-shell-page="creator-monetization"><div data-frnxup-shell></div>
+<main class="fx-monetization-main fx-monetization-phase-main fx-p10-main"><div class="fx-monetization-top"><a href="/Pages/monetization-products.html">‹ Product studio</a><span>DISCOUNT CODES</span></div>
+<header class="fx-monetization-hero fx-phase-hero fx-p10-hero"><div><span class="fx-monetization-eyebrow">PROMOTIONS THAT CONVERT</span><h1>Product discount codes</h1><p>Create page-wide or product-specific discounts. Redemptions are counted only after a payment is verified by the provider webhook.</p></div><div class="fx-p10-sticker" aria-hidden="true"><span>％</span><b>SAVE</b><small>MORE VALUE</small></div></header>
+<div id="p10-discount-message" class="fx-p10-message" role="status" aria-live="polite" hidden></div>
+<section class="fx-p10-panel"><div class="fx-p10-section-head"><div><h2>Create a discount code</h2><p>Discounts are applied to the creator's USD price before conversion to NGN. The purchase keeps an immutable price and FX snapshot.</p></div></div>
+<form id="p10-discount-form" class="fx-p10-form"><div class="fx-p10-form-grid">
+<label>Creator Page<select id="p10-discount-page" required></select></label>
+<label>Code<input id="p10-discount-code" maxlength="32" minlength="3" pattern="[A-Za-z0-9_-]{3,32}" placeholder="WELCOME10" required autocomplete="off" autocapitalize="characters"></label>
+<label>Discount type<select id="p10-discount-type"><option value="percent">Percentage (%)</option><option value="fixed_usd_cents">Fixed amount (USD)</option></select></label>
+<label>Discount value<input id="p10-discount-value" type="number" min="1" max="90" step="1" value="10" required></label>
+<label>Apply to<select id="p10-discount-scope"><option value="all">All products on this Page</option><option value="product">One product only</option></select></label>
+<label id="p10-discount-product-wrap" hidden>Product<select id="p10-discount-product"><option value="">Choose a product</option></select></label>
+<label class="wide">Expiry (optional)<input id="p10-discount-expiry" type="datetime-local"><small>Leave blank for no expiry. Codes can be paused at any time.</small></label>
+</div><div class="fx-p10-form-actions"><button id="p10-discount-save" class="fx-p10-btn primary" type="submit">Create discount code</button></div></form></section>
+<section class="fx-p10-panel"><div class="fx-p10-section-head"><div><h2>Your discount codes</h2><p>Pause or reactivate a code. Usage increases only when a payment is successfully verified.</p></div><button id="p10-discount-refresh" class="fx-p10-btn secondary" type="button">↻ Refresh</button></div><div id="p10-discount-list" class="fx-p10-discount-list"><div class="fx-p10-empty">Loading discount codes…</div></div></section>
+<footer class="fx-monetization-footer">Frnxup Creator Studio · Digital Product Promotions</footer></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script><script src="/js/config.legacy.js"></script><script src="/js/core.legacy.js"></script><script src="/js/layout.legacy.js"></script><script src="/Pages/js/monetization-product-discounts.legacy.js?v=20261226-phase10-v3"></script>
+</body></html>
