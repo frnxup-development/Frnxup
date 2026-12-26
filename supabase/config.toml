@@ -87,6 +87,9 @@ verify_jwt = true
 [functions.frnxup-payment-checkout]
 verify_jwt = true
 
+[functions.frnxup-wallet-checkout]
+verify_jwt = true
+
 [functions.frnxup-payment-webhook]
 verify_jwt = false
 
