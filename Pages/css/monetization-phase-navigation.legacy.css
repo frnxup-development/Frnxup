@@ -1,0 +1,14 @@
+/* Phase navigation on creator monetization home */
+.fx-phase-navigation{margin:18px 0 22px;padding:18px;border:1px solid var(--line,#e8e0ed);border-radius:20px;background:var(--surface,#fff)}
+.fx-phase-navigation .fx-phase-section-heading{margin-bottom:15px}
+.fx-phase-navigation .fx-phase-link-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fx-phase-navigation .fx-phase-link-card{min-height:82px}
+.fx-phase-extra-links{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line,#e8e0ed)}
+.fx-phase-extra-links>b{width:100%;color:var(--text,#302738);font-size:12px}
+.fx-phase-extra-links a{display:inline-flex;align-items:center;gap:6px;padding:8px 11px;border:1px solid var(--line,#e8e0ed);border-radius:999px;background:var(--soft,#faf8fc);color:var(--text,#493755);font-size:11px;font-weight:750;text-decoration:none}
+.fx-phase-extra-links a:hover{border-color:#b99bcf;background:var(--surface,#fff)}
+.fx-phase-navigation-note{margin:13px 0 0;color:var(--muted,#807587);font-size:11px;line-height:1.55}
+@media(max-width:620px){.fx-phase-navigation{padding:13px;border-radius:16px}.fx-phase-navigation .fx-phase-link-grid{grid-template-columns:1fr}.fx-phase-extra-links{gap:7px}.fx-phase-extra-links a{font-size:10px}}
+.dark .fx-phase-navigation{background:var(--surface,#211827);border-color:var(--line,#493956)}
+.dark .fx-phase-extra-links>b{color:var(--text,#f6effb)}
+.dark .fx-phase-extra-links a{background:#2e2338;border-color:#493956;color:#f0e6f8}
