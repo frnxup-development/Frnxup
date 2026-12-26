@@ -27,6 +27,7 @@
   <link rel="icon" href="/Asset/frnxup-mark.svg">
   <link rel="stylesheet" href="/Css/app.legacy.css?v=20261204-support-purple-v1">
   <link rel="stylesheet" href="/Css/live-broadcast.legacy.css?v=20261208-frnxup-live-effects-v4">
+  <link rel="stylesheet" href="/Css/live-gifting.legacy.css?v=20261226-phase11-v1">
   <link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
 </head>
 <body class="fx-live-body">
@@ -91,12 +92,12 @@
 
         <div class="fx-live-host-panel" id="fx-live-host-panel" hidden>
           <span class="fx-live-onair-copy">You're live on Frnxup</span>
-          <button type="button" class="fx-live-end" id="fx-live-end">Finish live</button>
+          <div class="fx-live-gift-actions"><a class="fx-live-gift-button" href="/Pages/monetization-live.html">🎁 Gift earnings</a><button type="button" class="fx-live-end" id="fx-live-end">Finish live</button></div>
         </div>
 
         <div class="fx-live-viewer-panel" id="fx-live-viewer-panel" hidden>
           <div class="fx-live-viewer-copy"><strong id="fx-live-watch-title">Live broadcast</strong><span id="fx-live-watch-host"></span></div>
-          <button type="button" class="fx-live-secondary" id="fx-live-leave">Leave live</button>
+          <div class="fx-live-gift-actions"><button type="button" class="fx-live-gift-button" id="fx-live-open-gifts">🎁 Send gift</button><button type="button" class="fx-live-secondary" id="fx-live-leave">Leave live</button></div>
         </div>
 
         <div class="fx-live-bottom-area">
@@ -184,10 +185,13 @@
     </section>
   </main>
 
+  <div id="fx-live-gift-overlay" class="fx-live-gift-overlay" aria-live="polite" aria-atomic="true"></div>
+  <div id="fx-live-gift-store-modal" class="fx-live-gift-modal" hidden><div class="fx-live-gift-modal-card"><div class="fx-live-gift-modal-head"><strong>Frnxup Gift Store</strong><button type="button" id="fx-live-gift-close" aria-label="Close gift store">×</button></div><iframe id="fx-live-gift-frame" title="Frnxup animated gift store" loading="lazy"></iframe></div></div>
   <div id="fx-toast" class="toast" role="status" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
   <script src="/js/config.legacy.js?v=20261204-support-purple-v1"></script>
   <script src="/js/core.legacy.js?v=20261220-page-mode-stability-v3"></script>
   <script src="/js/live-broadcast.legacy.js?v=20261208-scheduled-live-v1"></script>
+  <script src="/js/live-gifting.legacy.js?v=20261226-phase11-v1"></script>
 </body>
 </html>
