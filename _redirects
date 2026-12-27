@@ -1,0 +1,11 @@
+# Frnxup Cloudflare Pages duplicate-file control
+# These rules route only the exact duplicate paths removed in the cleanup.
+# Keep this file in the deployed Pages output root (beside index.html).
+
+# Root-level duplicate JavaScript files -> canonical /js copies
+/dashboard.js /js/dashboard.js 301
+/profile-image-upload.compat.js /js/profile-image-upload.compat.js 301
+
+# Removed duplicate payout stylesheets -> shared canonical stylesheets
+/Admin/css/monetization-payout-treasury.legacy.css /Admin/css/monetization-payout-operations.legacy.css 301
+/Pages/css/monetization-payout-destinations.legacy.css /Pages/css/monetization-payouts.legacy.css 301
