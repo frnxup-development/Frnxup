@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head>
+<script src="/js/frnxup-legacy-compat.js?v=20261207-legacy-compat-v1"></script>
+<script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
+<script src="../js/theme.legacy.js"></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#7137a5">
+<title>Creator Ledger Integrity · Frnxup Admin</title>
+<link rel="stylesheet" href="css/admin.legacy.css">
+<link rel="stylesheet" href="css/monetization-phase15.legacy.css?v=20261227-phase15-v1">
+<link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
+</head><body data-p15-page="ledger">
+<aside class="admin-side">
+<a class="brand" href="index.html"><img src="../Asset/frnxup-mark.svg"><span class="frnxup-wordmark-text frnxup-on-dark" role="img" aria-label="FRNXUP"><span class="frnxup-navy">FRN</span><span class="frnxup-x">X</span><span class="frnxup-navy">UP</span></span></a>
+<small>PLATFORM CONTROL CENTRE</small>
+<nav>
+<a href="index.html">▦ Overview</a>
+<a href="monetization.html">$ Creator Monetization</a>
+<a href="payment-hub.html">₦ Payment Hub</a>
+<a href="monetization-operations.html">Phase 13 · Operations</a>
+<a href="monetization-launch.html">Phase 14 · Launch Readiness</a>
+<div class="p15-nav-label">PHASE 15 · INTEGRATION</div>
+<a href="monetization-integration.html" data-p15-nav="integration">Integration Overview</a>
+<a href="monetization-reconciliation.html" data-p15-nav="reconciliation">Financial Reconciliation</a>
+<a href="monetization-ledger-integrity.html" data-p15-nav="ledger">Creator Ledger Integrity</a>
+<a href="monetization-webhook-health.html" data-p15-nav="webhooks">Webhook Health</a>
+<a href="monetization-end-to-end-tests.html" data-p15-nav="tests">End-to-End Tests</a>
+<a href="monetization-recovery.html" data-p15-nav="recovery">Recovery & Triage</a>
+<a href="monetization-production-report.html" data-p15-nav="report">Production Report</a>
+<a href="monetization-payout-operations.html">USD Payout Operations</a>
+<a href="../index.html">↩ Return to website</a>
+</nav>
+<div class="side-foot">FRNXUP ADMIN<br><span>Protected database functions enforce administrator access. Financial records are not changed by this console.</span></div>
+</aside>
+<main class="admin-main p15-main">
+<header class="p15-header"><div><small>FRNXUP / MONETIZATION / PHASE 15</small><h1>Creator Ledger Integrity</h1><p>Review the authoritative USD creator earnings ledger, source links and Phase 7 payout states.</p></div>
+<div class="p15-actions"><button type="button" id="p15-refresh">↻ Refresh</button><button type="button" id="p15-run">Run checks</button><button type="button" id="p15-export">↓ Export report</button></div></header>
+<div id="p15-status" class="p15-status" role="status" aria-live="polite">Checking administrator access…</div>
+<section class="p15-toolbar"><label>From <input type="date" id="p15-from"></label><label>To <input type="date" id="p15-to"></label><button type="button" id="p15-apply">Apply date range</button><span id="p15-generated">Not yet refreshed</span></section>
+<section id="p15-content" class="p15-content" aria-live="polite"><div class="p15-loading">Loading protected Phase 15 information…</div></section>
+<footer class="p15-footnote">Phase 15 uses read-only source checks. It does not initiate charges, mark payments paid, post creator earnings, adjust wallet balances, refund purchases, dispatch payouts or replay webhooks. External provider verification must be completed through each provider's verified dashboard and the existing protected workflows.</footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+<script src="../js/config.legacy.js"></script>
+<script src="../js/core.legacy.js?v=20261220-page-mode-stability-v3"></script>
+<script src="js/monetization-phase15.legacy.js?v=20261227-phase15-v1"></script>
+</body></html>
