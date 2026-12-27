@@ -1,0 +1,3 @@
+@import url('/Pages/css/monetization-partnerships.css?v=20261226-phase12-v1');
+.fxp-admin-main{padding:24px;max-width:none}.fxp-admin-main .fxp-panel{background:var(--admin-panel,#fff);color:var(--text-primary,#241a2c)}
+@media(max-width:720px){.fxp-admin-main{padding:14px 10px}.fxp-admin-main .fxp-actions .fxp-button{flex:1 1 100%}}
