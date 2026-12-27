@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head>
+  <script src="/js/frnxup-legacy-compat.js?v=20261207-legacy-compat-v1"></script>
+  <script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
+  <script src="../js/theme.legacy.js"></script>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#7137a5">
+  <title>Live Gift Operations · Frnxup Admin</title>
+  <link rel="stylesheet" href="css/admin.legacy.css">
+  <link rel="stylesheet" href="css/monetization-operations.legacy.css?v=20261227-phase13-v1">
+  <link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
+</head>
+<body data-p13-section="gifts">
+  <aside class="admin-side">
+    <a class="brand" href="index.html"><img src="../Asset/frnxup-mark.svg"><span class="frnxup-wordmark-text frnxup-on-dark" role="img" aria-label="FRNXUP"><span class="frnxup-navy">FRN</span><span class="frnxup-x">X</span><span class="frnxup-navy">UP</span></span></a>
+    <small>PLATFORM CONTROL CENTRE</small>
+    <nav>
+      <a href="index.html">▦ Overview</a>
+      <a href="monetization.html">$ Creator Monetization</a>
+      <a href="monetization-integrity.html">◇ Integrity Centre</a>
+      <a href="payment-hub.html">₦ Payment Hub</a>
+      <div class="p13-nav-label">OPERATIONS SCREENS</div>
+      <a href="monetization-operations.html" data-p13-nav="overview">Monetization Operations</a><a href="monetization-financial-overview.html" data-p13-nav="finance">Financial Overview</a><a href="monetization-payment-monitoring.html" data-p13-nav="payments">Payment Monitoring</a><a href="monetization-wallet-monitoring.html" data-p13-nav="wallets">Wallet Monitoring</a><a href="monetization-creator-monitoring.html" data-p13-nav="creators">Creator Monitoring</a><a href="monetization-advertising-operations.html" data-p13-nav="ads">Advertising Operations</a><a href="monetization-membership-operations.html" data-p13-nav="memberships">Membership Operations</a><a href="monetization-product-operations.html" data-p13-nav="products">Digital Product Operations</a><a href="monetization-live-gift-operations.html" data-p13-nav="gifts">Live Gift Operations</a><a href="monetization-partnership-operations.html" data-p13-nav="partnerships">Brand Partnership Operations</a><a href="monetization-fraud-monitoring.html" data-p13-nav="fraud">Fraud & Risk Monitoring</a><a href="monetization-audit-centre.html" data-p13-nav="audit">Monetization Audit Centre</a><a href="monetization-reports.html" data-p13-nav="reports">Monetization Reports</a>
+      <div class="p13-nav-label">EXISTING CONTROL WORKFLOWS</div>
+      <a href="frnxup-wallet-management.html">Wallet administration</a>
+      <a href="monetization-memberships.html">Paid membership controls</a>
+      <a href="monetization-products.html">Digital product controls</a>
+      <a href="monetization-live-management.html">Live gift management</a>
+      <a href="monetization-partnership-management.html">Brand partnership management</a>
+      <a href="monetization-payout-operations.html">USD payout operations</a>
+      <a href="monetization-launch.html">Phase 14 · Launch checks</a>
+      <a href="../index.html">↩ Return to website</a>
+    </nav>
+    <div class="side-foot">FRNXUP ADMIN<br><span>Server authorization is enforced by protected database functions.</span></div>
+  </aside>
+  <main class="admin-main p13-main">
+    <header class="p13-header">
+      <div><small>PHASE 13 · LIVE GIFTS</small><h1>Live Gift Operations</h1><p>Review gift event values, creator shares, platform fees and live-gift dispute queues.</p></div>
+      <div class="p13-header-actions"><button id="p13-refresh" type="button">↻ Refresh</button><button id="p13-export" type="button">↓ Export CSV</button></div>
+    </header>
+    <div id="p13-status" class="p13-status" role="status" aria-live="polite">Checking administrator access and loading the operations snapshot…</div>
+    <section id="p13-cards" class="p13-cards" aria-live="polite"><article><small>Loading</small><b>—</b><span>Waiting for the protected operations endpoint</span></article></section>
+    <section class="admin-panel p13-panel p13-filter-panel">
+      <div class="p13-filter-title"><div><h2>Reporting window</h2><p>Leave dates blank to use the default rolling 30-day reporting window.</p></div><span id="p13-generated">Not yet refreshed</span></div>
+      <div class="p13-filter-row">
+        <label>From<input type="date" id="p13-from"></label>
+        <label>To<input type="date" id="p13-to"></label>
+        <label class="p13-search-label">Search rows<input type="search" id="p13-search" placeholder="Search IDs, statuses, providers…"></label>
+        <button id="p13-apply" type="button">Apply filters</button>
+      </div>
+    </section>
+    <section class="admin-panel p13-panel">
+      <div class="panel-head"><div><h2>Operational records</h2><p id="p13-table-caption">Read-only records returned by the Phase 13 admin endpoint.</p></div><span class="badge" id="p13-row-count">0 records</span></div>
+      <div class="table-wrap p13-table-wrap" id="p13-table"><div class="empty-admin">Loading records…</div></div>
+    </section>
+    <section class="admin-panel p13-panel"><div class="panel-head"><div><h2>Operational guidance</h2><p>Important interpretation and safety notes for this area.</p></div></div><ul id="p13-alerts" class="p13-alerts"><li>Loading guidance…</li></ul></section>
+    
+    <div class="p13-footnote">Phase 13 is a read-only monitoring and reporting layer. Approvals, refunds, creator holds, provider reconciliation, wallet adjustments and payouts must be performed in their existing protected workflows.</div>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+  <script src="../js/config.legacy.js"></script>
+  <script src="../js/core.legacy.js?v=20261220-page-mode-stability-v3"></script>
+  <script src="js/monetization-operations.legacy.js?v=20261227-phase13-v1"></script>
+</body></html>
