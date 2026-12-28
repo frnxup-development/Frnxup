@@ -129,7 +129,7 @@
     const input = $('#people-search');
     if (input) input.value = q;
     if (!q) {
-      setPeopleHeading('People you may know', 'Discover active Frnxup members and send a friend request.');
+      setPeopleHeading('Your Frnxup Circle', 'Discover active Frnxup members and send a friend request.');
       return renderSuggestions();
     }
     setPeopleHeading('Search results', `Members matching “${q}”.`);

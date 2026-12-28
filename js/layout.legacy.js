@@ -128,6 +128,13 @@ var _this = this;
         styleLink.href = "".concat(appHref('/Css/unified-sidebar.css'), "?v=20261224-facebook-style-menu-v1");
         document.head.appendChild(styleLink);
     }
+    if (!document.getElementById('fx-global-search-css')) {
+        var searchCss = document.createElement('link');
+        searchCss.id = 'fx-global-search-css';
+        searchCss.rel = 'stylesheet';
+        searchCss.href = new URL('Css/global-search.legacy.css?v=20261228-search-discovery-v2', appRootUrl).href;
+        document.head.appendChild(searchCss);
+    }
     if (!document.getElementById('fx-frnxup-menu-profile-hero-css')) {
         var menuHeroCss = document.createElement('link');
         menuHeroCss.id = 'fx-frnxup-menu-profile-hero-css';
@@ -137,6 +144,7 @@ var _this = this;
     }
     var icons = {
         home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+        search: '<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/>',
         friends: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M16 5.5a3 3 0 0 1 0 5.8M18 14a5 5 0 0 1 3 4.6V20"/>',
         messages: '<path d="M12 3.2c-5 0-9 3.5-9 8.2 0 2.6 1.3 4.9 3.5 6.4V21l3.2-1.7c.7.2 1.5.3 2.3.3 5 0 9-3.5 9-8.2s-4-8.2-9-8.2Z"/><path d="m7.3 13.6 3.4-3.6 2.4 2.2 3.6-2.3-3.4 3.6-2.4-2.2-3.6 2.3Z"/>',
         rooms: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 9h8M8 13h5M8 17h3"/>',
@@ -193,6 +201,8 @@ var _this = this;
     var activeFor = function (key) {
         if (key === 'home')
             return creatorHeaderMode ? current === routePath('/Pages/creators-feed.html') : (current === appRoot.pathname || current === routePath('/index.html'));
+        if (key === 'search')
+            return current.startsWith(routePath('/Search/'));
         if (key === 'friends')
             return current.startsWith(routePath('/Friends/'));
         if (key === 'messages')
@@ -220,6 +230,7 @@ var _this = this;
         shell.innerHTML = [
             '<header class="brand-header">',
             '<a class="brand" href="' + appHref(homeDestination) + '"><img src="' + appHref('/Asset/frnxup-mark.svg') + '" alt=""><span>Frnxup</span></a>',
+            '<a class="fx-global-search-trigger" href="' + appHref('/Search/index.html') + '" aria-label="Search Frnxup" title="Search Frnxup">' + icon('search') + '</a>',
             '<button class="menu-button fx-menu-trigger" id="fx-global-menu-trigger" data-fx-sidebar-trigger type="button" aria-label="Open Frnxup menu" aria-controls="fx-unified-sidebar" aria-expanded="false"><img src="' + appHref('/Asset/frnxup-menu-button.svg') + '" alt="" width="60" height="60" aria-hidden="true"></button>',
             '</header>',
             '<header class="action-header"><nav class="action-nav" aria-label="Main shortcuts">',
@@ -262,6 +273,7 @@ var _this = this;
         menuTile('rooms', '/Rooms/index.html', 'rooms', 'Rooms'),
         menuTile('messages', '/Messages/index.html', 'messages', 'Messages'),
         menuTile('friends', '/Friends/index.html', 'friends', 'Friends'),
+        menuTile('search', '/Search/index.html', 'search', 'Search Frnxup'),
         menuTile('notifications', '/Notifications/index.html', 'notifications', 'Notifications'),
         menuTile('reels', '/Reels/index.html', 'reel', 'Reels'),
         menuTile('market', '/Market/index.html', 'market', 'Frnxup Market'),
@@ -326,6 +338,7 @@ var _this = this;
     // Set the active state for links in the shared sidebar.
     var sidebarRoutes = {
         home: function () { return current === appRoot.pathname || current === routePath('/index.html'); },
+        search: function () { return current.startsWith(routePath('/Search/')); },
         friends: function () { return current.startsWith(routePath('/Friends/')); },
         messages: function () { return current.startsWith(routePath('/Messages/')); },
         rooms: function () { return current.startsWith(routePath('/Rooms/')); },

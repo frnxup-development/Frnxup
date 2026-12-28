@@ -114,7 +114,7 @@
     if (!section || !track) return;
     section.setAttribute('role', 'region');
     section.setAttribute('aria-roledescription', 'carousel');
-    section.setAttribute('aria-label', 'People you may know');
+    section.setAttribute('aria-label', 'Your Frnxup Circle');
     track.setAttribute('aria-label', 'Swipe left or right to browse suggested members');
     track.setAttribute('tabindex', '0');
   }
@@ -130,7 +130,7 @@
       avatar_url: paths.get(person.id) ? await FX.mediaUrl(paths.get(person.id)) : ''
     })));
     return `<section class="people-suggestions">
-      <div class="suggestions-heading"><h2>People you may know <span aria-label="Suggestions based on your network">i</span></h2><div class="suggestion-heading-actions"><a href="/Friends/suggestions.html" aria-label="See all suggestions">See all</a></div></div>
+      <div class="suggestions-heading"><h2>Your Frnxup Circle <span aria-label="Suggestions based on your network">i</span></h2><div class="suggestion-heading-actions"><a href="/Friends/suggestions.html" aria-label="See all suggestions">See all</a></div></div>
       <div class="suggestion-track-wrap"><div class="suggestion-track" tabindex="0" aria-label="Swipe left or right across the screen to browse suggested members">${rows.map(person => {
         const name = person.display_name || person.username || 'Frnxup member';
         const count = Number(person.mutual_count || person.mutual_friends || 0);

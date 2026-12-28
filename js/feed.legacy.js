@@ -123,9 +123,9 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             return [2 /*return*/];
                         }
                         if (host.dataset.fxHasContent !== 'true')
-                            FXStates.loading(host, { title: 'Loading people you may know', message: 'Finding relevant Frnxup members.' });
+                            FXStates.loading(host, { title: 'Loading Your Frnxup Circle', message: 'Finding relevant Frnxup members.' });
                         if (!FX.user) {
-                            FXStates.empty(host, { title: 'Sign in to see suggestions', message: 'People you may know will appear here after you sign in.' });
+                            FXStates.empty(host, { title: 'Sign in to see suggestions', message: 'Your Frnxup Circle will appear here after you sign in.' });
                             return [2 /*return*/];
                         }
                         return [4 /*yield*/, FX.client.rpc('frnxup_friend_suggestions', { p_limit: 12 })];
@@ -136,7 +136,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             return [2 /*return*/];
                         }
                         if (!(data === null || data === void 0 ? void 0 : data.length)) {
-                            FXStates.empty(host, { title: 'No suggestions right now', message: 'New people you may know will appear here.' });
+                            FXStates.empty(host, { title: 'No suggestions right now', message: 'More members may appear in Your Frnxup Circle soon.' });
                             return [2 /*return*/];
                         }
                         ids = data.map(function (profile) { return profile.id; });
@@ -1183,7 +1183,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                             actions = ((_l = window.FXPostReactions) === null || _l === void 0 ? void 0 : _l.markup(p.id, p.post_reactions || [], commentCounts.get(p.id) || 0, actionCounts.get(p.id) || {}, p.comments_enabled !== false)) || "<div class=\"post-actions\"><button data-comment=\"".concat(p.id, "\">Comments</button></div>");
                                             visibleActions = actions;
                                             monetizationContentAttrs = page && page.owner_user_id === p.user_id && p.visibility === 'public' ? "data-monetization-content-page=\"".concat(FX.esc(page.id), "\" data-monetization-content-post=\"").concat(FX.esc(p.id), "\"") : '';
-                                            return [2 /*return*/, { createdAt: Date.parse(p.created_at) || 0, html: "<article class=\"card post-card fx-post-card-".concat(FX.esc(contentType), "\" ").concat(monetizationContentAttrs, " data-post=\"").concat(p.id, "\" data-owner=\"").concat(p.user_id, "\" data-content-type=\"").concat(FX.esc(contentType), "\" data-my-reaction=\"").concat(FX.esc(myReaction), "\"><div class=\"post-header\"><a class=\"avatar\" href=\"").concat(authorLink, "\">").concat(avatarUrl ? "<img src=\"".concat(FX.esc(avatarUrl), "\" alt=\"\">") : FX.esc(authorName.slice(0, 2).toUpperCase()), "</a><div class=\"post-head-copy\"><div class=\"fx-post-author-line\"><b><a href=\"").concat(authorLink, "\">").concat(FX.esc(authorName), "</a></b>").concat(supportBadge, "</div><small>@").concat(FX.esc(authorHandle), " \u00B7 ").concat(FX.relative(p.created_at), " \u00B7 ").concat(FX.esc(p.visibility), "</small></div><button class=\"post-more\" data-post-menu=\"").concat(p.id, "\" aria-label=\"Post options\" title=\"Post options\">\u2022\u2022\u2022</button></div>").concat(p.repost_of ? "<div class=\"repost-label\">\u21BB Reposted from ".concat(FX.esc(((_m = repostAuthors.get(p.repost_of)) === null || _m === void 0 ? void 0 : _m.display_name) || ((_o = repostAuthors.get(p.repost_of)) === null || _o === void 0 ? void 0 : _o.username) || 'another member'), "</div>") : '').concat(postCaption).concat(gallery).concat(pollMarkup(p.id, pollMap[p.id], votes[p.id], pResults)).concat(visibleActions, "</article>") }];
+                                            return [2 /*return*/, { createdAt: Date.parse(p.created_at) || 0, html: "<article id=\"fx-post-".concat(p.id, "\" class=\"card post-card fx-post-card-").concat(FX.esc(contentType), "\" ").concat(monetizationContentAttrs, " data-post=\"").concat(p.id, "\" data-owner=\"").concat(p.user_id, "\" data-content-type=\"").concat(FX.esc(contentType), "\" data-my-reaction=\"").concat(FX.esc(myReaction), "\"><div class=\"post-header\"><a class=\"avatar\" href=\"").concat(authorLink, "\">").concat(avatarUrl ? "<img src=\"".concat(FX.esc(avatarUrl), "\" alt=\"\">") : FX.esc(authorName.slice(0, 2).toUpperCase()), "</a><div class=\"post-head-copy\"><div class=\"fx-post-author-line\"><b><a href=\"").concat(authorLink, "\">").concat(FX.esc(authorName), "</a></b>").concat(supportBadge, "</div><small>@").concat(FX.esc(authorHandle), " \u00B7 ").concat(FX.relative(p.created_at), " \u00B7 ").concat(FX.esc(p.visibility), "</small></div><button class=\"post-more\" data-post-menu=\"").concat(p.id, "\" aria-label=\"Post options\" title=\"Post options\">\u2022\u2022\u2022</button></div>").concat(p.repost_of ? "<div class=\"repost-label\">\u21BB Reposted from ".concat(FX.esc(((_m = repostAuthors.get(p.repost_of)) === null || _m === void 0 ? void 0 : _m.display_name) || ((_o = repostAuthors.get(p.repost_of)) === null || _o === void 0 ? void 0 : _o.username) || 'another member'), "</div>") : '').concat(postCaption).concat(gallery).concat(pollMarkup(p.id, pollMap[p.id], votes[p.id], pResults)).concat(visibleActions, "</article>") }];
                                     }
                                 });
                             }); }))];
@@ -1191,6 +1191,10 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         renderedPostCards = _k.sent();
                         mergedFeedCards = renderedPostCards.concat(roomFeedCards).sort(function (a, b) { return b.createdAt - a.createdAt; });
                         host.innerHTML = mergedFeedCards.map(function (item) { return item.html; }).join('');
+                        if (/^#fx-post-[a-f0-9-]+$/i.test(location.hash)) {
+                            var searchTarget = document.getElementById(location.hash.slice(1));
+                            if (searchTarget) window.setTimeout(function () { searchTarget.scrollIntoView({ behavior: 'smooth', block: 'start' }); searchTarget.classList.add('fx-search-post-highlight'); }, 160);
+                        }
                         installFeedMediaRetry(host);
                         (_j = window.FXMusicPlayback) === null || _j === void 0 ? void 0 : _j.scan(host);
                         return [4 /*yield*/, appendSponsoredAds(host)];
@@ -1540,7 +1544,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     return [3 /*break*/, 12];
                 case 11:
                     next_1 = '/Auth/index.html?next=' + encodeURIComponent(location.pathname + location.search);
-                    [['#suggestions', 'Sign in to see people you may know'], ['#status-list', 'Sign in to see status updates'], ['#feed-list', 'Sign in to see your feed']].forEach(function (_a) {
+                    [['#suggestions', 'Sign in to see Your Frnxup Circle'], ['#status-list', 'Sign in to see status updates'], ['#feed-list', 'Sign in to see your feed']].forEach(function (_a) {
                         var _b = __read(_a, 2), selector = _b[0], title = _b[1];
                         var host = $(selector);
                         if (host)

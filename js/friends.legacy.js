@@ -364,7 +364,7 @@ var __read = (this && this.__read) || function (o, n) {
                         if (input)
                             input.value = q;
                         if (!q) {
-                            setPeopleHeading('People you may know', 'Discover active Frnxup members and send a friend request.');
+                            setPeopleHeading('Your Frnxup Circle', 'Discover active Frnxup members and send a friend request.');
                             return [2 /*return*/, renderSuggestions()];
                         }
                         setPeopleHeading('Search results', "Members matching \u201C".concat(q, "\u201D."));
