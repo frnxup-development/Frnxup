@@ -132,7 +132,7 @@
     }
 
     const { data, error } = await FX.client.from('room_members')
-      .select('user_id,role,profiles(username,display_name)')
+      .select('user_id,role,profiles!room_members_user_id_fkey(username,display_name)')
       .eq('room_id', roomId)
       .eq('status', 'active')
       .order('joined_at', { ascending: true })
@@ -176,7 +176,7 @@
     }
 
     const { data, error } = await FX.client.from('room_members')
-      .select('user_id,profiles(username,display_name)')
+      .select('user_id,profiles!room_members_user_id_fkey(username,display_name)')
       .eq('room_id', roomId)
       .eq('status', 'pending')
       .limit(100);
@@ -211,7 +211,7 @@
       }
       const wasNearBottom = host.scrollHeight - host.scrollTop - host.clientHeight < 90;
       let messageResult = await FX.client.from('room_messages')
-        .select('id,body,status,created_at,user_id,profiles(username,display_name)')
+        .select('id,body,status,created_at,user_id,profiles!room_messages_user_id_fkey(username,display_name)')
         .eq('room_id', roomId)
         .eq('status', 'published')
         .order('created_at', { ascending: false })
@@ -233,7 +233,7 @@
       const linkedMessageId = new URLSearchParams(location.search).get('message');
       if (linkedMessageId && !messages.some(message => message.id === linkedMessageId)) {
         const { data: linkedMessage } = await FX.client.from('room_messages')
-          .select('id,body,status,created_at,user_id,profiles(username,display_name)')
+          .select('id,body,status,created_at,user_id,profiles!room_messages_user_id_fkey(username,display_name)')
           .eq('id', linkedMessageId).eq('room_id', roomId).eq('status', 'published').maybeSingle();
         if (linkedMessage) { messages.push(linkedMessage); messages.sort((a, b) => new Date(a.created_at) - new Date(b.created_at)); }
       }

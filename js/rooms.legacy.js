@@ -288,7 +288,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             FXStates.loading(host, { title: 'Loading Room members', message: 'Retrieving the active member list.' });
                         }
                         return [4 /*yield*/, FX.client.from('room_members')
-                                .select('user_id,role,profiles(username,display_name)')
+                                .select('user_id,role,profiles!room_members_user_id_fkey(username,display_name)')
                                 .eq('room_id', roomId)
                                 .eq('status', 'active')
                                 .order('joined_at', { ascending: true })
@@ -337,7 +337,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             FXStates.loading(host, { title: 'Loading join requests', message: 'Checking requests awaiting moderation.' });
                         }
                         return [4 /*yield*/, FX.client.from('room_members')
-                                .select('user_id,profiles(username,display_name)')
+                                .select('user_id,profiles!room_members_user_id_fkey(username,display_name)')
                                 .eq('room_id', roomId)
                                 .eq('status', 'pending')
                                 .limit(100)];
@@ -1359,28 +1359,23 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function initialize() {
         return __awaiter(this, void 0, void 0, function () {
-            var error_7, host, host, initStage;
+            var error_7, host, host;
             var _a;
             return __generator(this, function (_b) {
                 switch (_b.label) {
                     case 0:
-                        initStage = 'checking Supabase configuration';
                         _b.trys.push([0, 5, , 6]);
                         if (!FX.client)
                             throw new Error('Frnxup is not connected to Supabase. Check the site configuration.');
-                        initStage = 'loading signed-in user session';
                         return [4 /*yield*/, FX.loadUser()];
                     case 1:
                         _b.sent();
                         if (!FX.user) return [3 /*break*/, 3];
-                        initStage = 'loading user profile';
                         return [4 /*yield*/, FX.loadProfile()];
                     case 2:
                         _b.sent();
                         _b.label = 3;
-                    case 3:
-                        initStage = 'loading site settings';
-                        return [4 /*yield*/, FX.loadSettings()];
+                    case 3: return [4 /*yield*/, FX.loadSettings()];
                     case 4:
                         _b.sent();
                         return [3 /*break*/, 6];
@@ -1388,7 +1383,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         error_7 = _b.sent();
                         host = $('#rooms-list') || $('#room-messages');
                         if (host)
-                            FXStates.fail(host, error_7, { retry: function () { return location.reload(); }, title: 'Rooms initialization diagnostic', message: 'Failed while ' + initStage + '. Details: ' + ((error_7 && error_7.message) ? error_7.message : String(error_7)), showDetail: true });
+                            FXStates.fail(host, error_7, { retry: function () { return location.reload(); }, title: 'Rooms could not be initialized', showDetail: true });
                         return [2 /*return*/];
                     case 6:
                         if (FX.settings.rooms_enabled === false) {
