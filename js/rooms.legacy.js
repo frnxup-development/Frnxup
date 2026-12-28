@@ -159,7 +159,6 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     var roomId = new URLSearchParams(location.search).get('id');
     var pageIsRoomList = Boolean($('#rooms-list'));
     var pageIsRoomView = Boolean($('#room-title'));
-    var roomStartupStage = 'checking Supabase connection';
     var currentRoom = null;
     var currentMembership = null;
     var realtimeChannel = null;
@@ -172,6 +171,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     var roomLoadPromise = null;
     var messageLoadPromise = null;
     var messageLoadQueued = false;
+    var messageLoadFailed = false;
     var creatingRoom = false;
     var sendingMessage = false;
     var esc = function (value) { return FX.esc(value == null ? '' : String(value)); };
@@ -393,7 +393,9 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                     case 1:
                                         _a = _h.sent(), data = _a.data, error = _a.error;
                                         if (error) {
-                                            FXStates.fail(host, error, { retry: loadRoomMessages, title: 'Room messages could not be loaded', message: (error && [error.message, error.details, error.hint, error.code, error.rpcError && error.rpcError.message].filter(Boolean).join(' · ')) || 'Could not retrieve messages. Check the Room membership and run the Room message RPC migration in Supabase.' });
+                                            messageLoadFailed = true;
+                                            messageLoadQueued = false;
+                                            FXStates.fail(host, error, { retry: function () { messageLoadFailed = false; return loadRoomMessages(); }, title: 'Room messages could not be loaded', message: (error && [error.message, error.details, error.hint, error.code, error.rpcError && error.rpcError.message].filter(Boolean).join(' · ')) || 'Could not retrieve messages. The error is being kept on screen; use Retry after checking the details.' });
                                             return [2 /*return*/];
                                         }
                                         messages = (data || []).reverse();
@@ -515,10 +517,11 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         _a.sent();
                         return [3 /*break*/, 5];
                     case 4:
+                        messageLoadFailed = true;
+                        messageLoadQueued = false;
                         messageLoadPromise = null;
-                        if (messageLoadQueued) {
-                            messageLoadQueued = false;
-                            loadRoomMessages();
+                        if (host && host.dataset.fxHasContent !== 'true') {
+                            FXStates.fail(host, new Error('Room conversation loading failed unexpectedly.'), { title: 'Room conversation failed', message: 'Automatic refresh has been paused so this message stays visible. Use Retry to try again.' , retry: function () { messageLoadFailed = false; return loadRoomMessages(); } });
                         }
                         return [7 /*endfinally*/];
                     case 5: return [2 /*return*/];
@@ -574,7 +577,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         }, 250);
     }
     function queueMessageRefresh() {
-        if (messageRefreshTimer)
+        if (messageLoadFailed || messageRefreshTimer)
             return;
         messageRefreshTimer = setTimeout(function () {
             messageRefreshTimer = null;
@@ -646,7 +649,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             if (status === 'SUBSCRIBED') {
                                 realtimeRetryCount = 0;
                                 setConnectionStatus('Live', 'success');
-                                loadRoomMessages();
+                                if (!messageLoadFailed) loadRoomMessages();
                             }
                             else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
                                 setConnectionStatus('Live connection interrupted', 'warning');
@@ -684,14 +687,6 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             });
         });
     }
-    function roomStartupAwait(operation, label) {
-        return Promise.resolve(operation).catch(function (reason) {
-            if (reason === undefined || reason === null) {
-                throw new Error(label + ' rejected without an error value. Check the browser console and network request for the underlying failure.');
-            }
-            throw reason;
-        });
-    }
     function loadRoom() {
         return __awaiter(this, void 0, void 0, function () {
             var _this = this;
@@ -716,8 +711,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                         if ((memberHost === null || memberHost === void 0 ? void 0 : memberHost.dataset.fxHasContent) !== 'true') {
                                             FXStates.loading(memberHost, { title: 'Loading Room members', message: 'Checking your Room access.' });
                                         }
-                                        roomStartupStage = 'requesting selected Room details (frnxup_room_preview or rooms fallback)';
-                                        return [4 /*yield*/, roomStartupAwait(getRoomPreview(roomId), roomStartupStage)];
+                                        return [4 /*yield*/, getRoomPreview(roomId)];
                                     case 1:
                                         _a = _e.sent(), previewRows = _a.data, error = _a.error;
                                         if (error) {
@@ -738,12 +732,11 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                         $('#room-member-count').textContent = "".concat(roomCount.toLocaleString(), " ").concat(roomCount === 1 ? 'member' : 'members');
                                         membership = null;
                                         if (!((_c = FX.user) === null || _c === void 0 ? void 0 : _c.id)) return [3 /*break*/, 3];
-                                        roomStartupStage = 'checking selected Room membership (room_members query)';
-                                        return [4 /*yield*/, roomStartupAwait(FX.client.from('room_members')
+                                        return [4 /*yield*/, FX.client.from('room_members')
                                                 .select('room_id,user_id,status,role')
                                                 .eq('room_id', roomId)
                                                 .eq('user_id', FX.user.id)
-                                                .maybeSingle(), roomStartupStage)];
+                                                .maybeSingle()];
                                     case 2:
                                         _b = _e.sent(), data = _b.data, membershipError = _b.error;
                                         if (membershipError) {
@@ -769,30 +762,25 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                         }
                                         setMessageComposerEnabled(isActive);
                                         if (!isActive) return [3 /*break*/, 9];
-                                        roomStartupStage = 'loading selected Room member list';
-                                        return [4 /*yield*/, roomStartupAwait(loadRoomMembers(), roomStartupStage)];
+                                        return [4 /*yield*/, loadRoomMembers()];
                                     case 4:
                                         _e.sent();
-                                        roomStartupStage = 'loading selected Room conversation';
-                                        return [4 /*yield*/, roomStartupAwait(loadRoomMessages(), roomStartupStage)];
+                                        return [4 /*yield*/, loadRoomMessages()];
                                     case 5:
                                         _e.sent();
                                         canModerate = membership.role === 'owner' || room.created_by === FX.user.id;
                                         $('#invite-member').hidden = !canModerate;
                                         $('#room-moderation').hidden = !canModerate;
                                         if (!canModerate) return [3 /*break*/, 7];
-                                        roomStartupStage = 'loading selected Room join requests';
-                                        return [4 /*yield*/, roomStartupAwait(loadPendingRequests(), roomStartupStage)];
+                                        return [4 /*yield*/, loadPendingRequests()];
                                     case 6:
                                         _e.sent();
                                         _e.label = 7;
-                                    case 7: roomStartupStage = 'connecting selected Room live updates';
-                                        return [4 /*yield*/, roomStartupAwait(ensureRealtime(), roomStartupStage)];
+                                    case 7: return [4 /*yield*/, ensureRealtime()];
                                     case 8:
                                         _e.sent();
                                         return [3 /*break*/, 12];
-                                    case 9: roomStartupStage = 'stopping selected Room live updates for non-members';
-                                        return [4 /*yield*/, roomStartupAwait(stopRoomRealtime(), roomStartupStage)];
+                                    case 9: return [4 /*yield*/, stopRoomRealtime()];
                                     case 10:
                                         _e.sent();
                                         FXStates.empty(messageHost, {
@@ -858,7 +846,6 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             FX.toast('Your request has been sent to the Room moderators.');
                         else
                             throw new Error('Frnxup could not confirm your Room membership. Refresh and check your Room list.');
-                        roomStartupStage = 'loading selected Room details and membership';
                         return [4 /*yield*/, loadRoom()];
                     case 3:
                         _c.sent();
@@ -1374,27 +1361,6 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             window.FrnxupComments.openModal({ type: 'room', contextId: button.dataset.roomComment, title: 'Room comments' });
         });
     }
-    function roomInitializationDiagnostic(error, stage) {
-        var fields = ['Stage: ' + stage];
-        if (error === undefined) fields.push('Rejection reason: undefined (a startup operation rejected without an error value; inspect the reported stage)');
-        else if (error === null) fields.push('Rejection reason: null (the failing operation did not provide an error value)');
-        else {
-            function add(label, value) { if (value !== undefined && value !== null && String(value).trim()) fields.push(label + ': ' + String(value).slice(0, 1600)); }
-            add('Error name', error.name);
-            add('Message', error.message);
-            add('Code', error.code);
-            add('Details', error.details);
-            add('Hint', error.hint);
-            add('Status', error.status);
-            add('Cause', error.cause && (error.cause.message || error.cause));
-            if (error.stack) add('Stack', error.stack);
-            if (fields.length === 1) {
-                try { fields.push('Raw error: ' + JSON.stringify(error)); }
-                catch (_) { fields.push('Raw error: ' + String(error)); }
-            }
-        }
-        return fields.join(' · ');
-    }
     function initialize() {
         return __awaiter(this, void 0, void 0, function () {
             var error_7, host, host;
@@ -1405,18 +1371,15 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         _b.trys.push([0, 5, , 6]);
                         if (!FX.client)
                             throw new Error('Frnxup is not connected to Supabase. Check the site configuration.');
-                        roomStartupStage = 'loading signed-in user';
                         return [4 /*yield*/, FX.loadUser()];
                     case 1:
                         _b.sent();
                         if (!FX.user) return [3 /*break*/, 3];
-                        roomStartupStage = 'loading user profile';
                         return [4 /*yield*/, FX.loadProfile()];
                     case 2:
                         _b.sent();
                         _b.label = 3;
-                    case 3: roomStartupStage = 'loading site settings';
-                        return [4 /*yield*/, FX.loadSettings()];
+                    case 3: return [4 /*yield*/, FX.loadSettings()];
                     case 4:
                         _b.sent();
                         return [3 /*break*/, 6];
@@ -1424,7 +1387,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         error_7 = _b.sent();
                         host = $('#rooms-list') || $('#room-messages');
                         if (host)
-                            FXStates.fail(host, error_7 || new Error('Startup failed without an error value.'), { retry: function () { return location.reload(); }, title: 'Rooms could not be initialized', showDetail: true, message: roomInitializationDiagnostic(error_7, roomStartupStage) });
+                            FXStates.fail(host, error_7, { retry: function () { return location.reload(); }, title: 'Rooms could not be initialized', showDetail: true });
                         return [2 /*return*/];
                     case 6:
                         if (FX.settings.rooms_enabled === false) {
@@ -1441,18 +1404,14 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             return [2 /*return*/];
                         }
                         if (!pageIsRoomList) return [3 /*break*/, 8];
-                        roomStartupStage = 'binding Room list controls';
                         bindRoomList();
-                        roomStartupStage = 'loading Room list from Supabase (rooms query)';
                         return [4 /*yield*/, loadRooms()];
                     case 7:
                         _b.sent();
                         return [2 /*return*/];
                     case 8:
                         if (!pageIsRoomView) return [3 /*break*/, 10];
-                        roomStartupStage = 'binding selected Room view controls';
                         bindRoomView();
-                        roomStartupStage = 'starting selected Room view';
                         if (!roomId) {
                             setRoomUnavailable('No Room was selected. Return to Rooms and choose a community.');
                             return [2 /*return*/];
@@ -1467,7 +1426,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             setMessageComposerEnabled(false);
                             return [2 /*return*/];
                         }
-                        return [4 /*yield*/, roomStartupAwait(loadRoom(), 'starting selected Room view (loadRoom entry)')];
+                        return [4 /*yield*/, loadRoom()];
                     case 9:
                         _b.sent();
                         _b.label = 10;
@@ -1495,21 +1454,13 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         if (realtimeChannel && FX.client)
             FX.client.removeChannel(realtimeChannel);
     });
-    window.addEventListener('error', function (event) {
-        console.error('[Frnxup Rooms] Window error:', event.error || event.message || event);
-    });
-    window.addEventListener('unhandledrejection', function (event) {
-        console.error('[Frnxup Rooms] Unhandled promise rejection:', event.reason);
-    });
     document.addEventListener('DOMContentLoaded', function () {
         initialize().catch(function (error) {
             var host = $('#rooms-list') || $('#room-messages');
-            var diagnostic = roomInitializationDiagnostic(error, roomStartupStage || 'unknown Room startup operation');
-            console.error('[Frnxup Rooms] Unhandled startup failure:', error, diagnostic);
             if (host)
-                FXStates.fail(host, error || new Error('Startup rejected without an error value.'), { retry: function () { return location.reload(); }, title: 'Rooms could not be initialized', showDetail: true, message: diagnostic });
+                FXStates.fail(host, error, { retry: function () { return location.reload(); }, title: 'Rooms could not be initialized', showDetail: true });
             else
-                FX.toast(diagnostic);
+                FX.toast(error.message || 'Rooms could not be initialized.');
         });
     }, { once: true });
 })();
