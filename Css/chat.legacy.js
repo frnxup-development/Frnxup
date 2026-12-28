@@ -255,7 +255,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         track.dataset.carouselReady = 'true';
         section.setAttribute('role', 'region');
         section.setAttribute('aria-roledescription', 'carousel');
-        section.setAttribute('aria-label', 'People you may know');
+        section.setAttribute('aria-label', 'Your Frnxup Circle');
         track.setAttribute('aria-live', 'off');
         function maxScroll() {
             return Math.max(0, track.scrollWidth - track.clientWidth);
@@ -288,7 +288,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                 target = current <= 3 ? maximum : Math.max(0, current - step);
             track.scrollTo({ left: target, behavior: reducedMotion() ? 'auto' : 'smooth' });
             if (automatic)
-                track.setAttribute('aria-label', 'People you may know. Automatically showing suggested members.');
+                track.setAttribute('aria-label', 'Your Frnxup Circle. Automatically showing suggested members.');
         }
         function clearAutoplay() {
             if (autoplayTimer)
@@ -406,7 +406,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             }); }))];
                     case 3:
                         rows = _b.sent();
-                        return [2 /*return*/, "<section class=\"people-suggestions\">\n      <div class=\"suggestions-heading\"><h2>People you may know <span aria-label=\"Suggestions based on your network\">i</span></h2><div class=\"suggestion-heading-actions\"><a href=\"/Friends/suggestions.html\" aria-label=\"See all suggestions\">See all</a><button type=\"button\" data-suggestion-scroll=\"prev\" aria-label=\"Show previous people\" title=\"Previous people\">\u2039</button><button type=\"button\" data-suggestion-scroll=\"next\" aria-label=\"Show next people\" title=\"Next people\">\u203A</button></div></div>\n      <div class=\"suggestion-track-wrap\"><div class=\"suggestion-track\" tabindex=\"0\" aria-label=\"Swipe or scroll horizontally to see suggested members\">".concat(rows.map(function (person) {
+                        return [2 /*return*/, "<section class=\"people-suggestions\">\n      <div class=\"suggestions-heading\"><h2>Your Frnxup Circle <span aria-label=\"Suggestions based on your network\">i</span></h2><div class=\"suggestion-heading-actions\"><a href=\"/Friends/suggestions.html\" aria-label=\"See all suggestions\">See all</a><button type=\"button\" data-suggestion-scroll=\"prev\" aria-label=\"Show previous people\" title=\"Previous people\">\u2039</button><button type=\"button\" data-suggestion-scroll=\"next\" aria-label=\"Show next people\" title=\"Next people\">\u203A</button></div></div>\n      <div class=\"suggestion-track-wrap\"><div class=\"suggestion-track\" tabindex=\"0\" aria-label=\"Swipe or scroll horizontally to see suggested members\">".concat(rows.map(function (person) {
                                 var name = person.display_name || person.username || 'Frnxup member';
                                 var count = Number(person.mutual_count || person.mutual_friends || 0);
                                 return "<article class=\"suggestion-card\" data-suggestion=\"".concat(person.id, "\">\n          <button class=\"suggestion-dismiss\" data-dismiss-suggestion=\"").concat(person.id, "\" type=\"button\" aria-label=\"Hide suggestion\">\u00D7</button>\n          <a class=\"avatar suggestion-avatar\" href=\"/Dashboard/profile.html?id=").concat(encodeURIComponent(person.id), "\" aria-label=\"View ").concat(FX.esc(name), " profile\"><span class=\"suggestion-avatar-fallback\">").concat(FX.esc(name.trim().slice(0, 2).toUpperCase()), "</span>").concat(person.avatar_url ? "<img src=\"".concat(FX.esc(person.avatar_url), "\" alt=\"").concat(FX.esc(name), " profile picture\" loading=\"lazy\" decoding=\"async\" onerror=\"this.remove()\">") : '', "</a>\n          <b class=\"suggestion-name\">").concat(FX.esc(name), "</b>\n          <small class=\"suggestion-mutual\">").concat(count, " mutual friend").concat(count === 1 ? '' : 's', "</small>\n          <button class=\"suggestion-add\" data-add-person=\"").concat(person.id, "\" type=\"button\">\uFF0B Add Friend</button>\n        </article>");

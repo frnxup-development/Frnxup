@@ -1,0 +1,7 @@
+.fx-global-search-trigger{width:42px;height:42px;flex:none;display:grid;place-items:center;margin-left:auto;margin-right:10px;border:1px solid var(--line,#eadff1);border-radius:50%;background:var(--surface,#fff);color:var(--text,#30223a);text-decoration:none;box-shadow:0 3px 12px rgba(37,18,54,.08);transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+.fx-global-search-trigger:hover,.fx-global-search-trigger:focus-visible{border-color:#b892d1;box-shadow:0 6px 16px rgba(93,48,128,.16);transform:translateY(-1px);outline:none}
+.fx-global-search-trigger svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.fx-sidebar-link[data-sidebar-route="search"] svg{color:#8d55b5}
+@media(max-width:700px){.fx-global-search-trigger{width:37px;height:37px;margin-right:8px}.fx-global-search-trigger svg{width:20px;height:20px}}
+
+.fx-search-post-highlight{outline:3px solid rgba(126,69,168,.65);outline-offset:3px;animation:fxSearchPostGlow 2.2s ease-out 1}@keyframes fxSearchPostGlow{0%{box-shadow:0 0 0 8px rgba(135,80,180,.22)}100%{box-shadow:0 0 0 0 rgba(135,80,180,0)}}
