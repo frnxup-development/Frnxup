@@ -684,6 +684,14 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             });
         });
     }
+    function roomStartupAwait(operation, label) {
+        return Promise.resolve(operation).catch(function (reason) {
+            if (reason === undefined || reason === null) {
+                throw new Error(label + ' rejected without an error value. Check the browser console and network request for the underlying failure.');
+            }
+            throw reason;
+        });
+    }
     function loadRoom() {
         return __awaiter(this, void 0, void 0, function () {
             var _this = this;
@@ -708,7 +716,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                         if ((memberHost === null || memberHost === void 0 ? void 0 : memberHost.dataset.fxHasContent) !== 'true') {
                                             FXStates.loading(memberHost, { title: 'Loading Room members', message: 'Checking your Room access.' });
                                         }
-                                        return [4 /*yield*/, getRoomPreview(roomId)];
+                                        roomStartupStage = 'requesting selected Room details (frnxup_room_preview or rooms fallback)';
+                                        return [4 /*yield*/, roomStartupAwait(getRoomPreview(roomId), roomStartupStage)];
                                     case 1:
                                         _a = _e.sent(), previewRows = _a.data, error = _a.error;
                                         if (error) {
@@ -729,11 +738,12 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                         $('#room-member-count').textContent = "".concat(roomCount.toLocaleString(), " ").concat(roomCount === 1 ? 'member' : 'members');
                                         membership = null;
                                         if (!((_c = FX.user) === null || _c === void 0 ? void 0 : _c.id)) return [3 /*break*/, 3];
-                                        return [4 /*yield*/, FX.client.from('room_members')
+                                        roomStartupStage = 'checking selected Room membership (room_members query)';
+                                        return [4 /*yield*/, roomStartupAwait(FX.client.from('room_members')
                                                 .select('room_id,user_id,status,role')
                                                 .eq('room_id', roomId)
                                                 .eq('user_id', FX.user.id)
-                                                .maybeSingle()];
+                                                .maybeSingle(), roomStartupStage)];
                                     case 2:
                                         _b = _e.sent(), data = _b.data, membershipError = _b.error;
                                         if (membershipError) {
@@ -759,25 +769,30 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                         }
                                         setMessageComposerEnabled(isActive);
                                         if (!isActive) return [3 /*break*/, 9];
-                                        return [4 /*yield*/, loadRoomMembers()];
+                                        roomStartupStage = 'loading selected Room member list';
+                                        return [4 /*yield*/, roomStartupAwait(loadRoomMembers(), roomStartupStage)];
                                     case 4:
                                         _e.sent();
-                                        return [4 /*yield*/, loadRoomMessages()];
+                                        roomStartupStage = 'loading selected Room conversation';
+                                        return [4 /*yield*/, roomStartupAwait(loadRoomMessages(), roomStartupStage)];
                                     case 5:
                                         _e.sent();
                                         canModerate = membership.role === 'owner' || room.created_by === FX.user.id;
                                         $('#invite-member').hidden = !canModerate;
                                         $('#room-moderation').hidden = !canModerate;
                                         if (!canModerate) return [3 /*break*/, 7];
-                                        return [4 /*yield*/, loadPendingRequests()];
+                                        roomStartupStage = 'loading selected Room join requests';
+                                        return [4 /*yield*/, roomStartupAwait(loadPendingRequests(), roomStartupStage)];
                                     case 6:
                                         _e.sent();
                                         _e.label = 7;
-                                    case 7: return [4 /*yield*/, ensureRealtime()];
+                                    case 7: roomStartupStage = 'connecting selected Room live updates';
+                                        return [4 /*yield*/, roomStartupAwait(ensureRealtime(), roomStartupStage)];
                                     case 8:
                                         _e.sent();
                                         return [3 /*break*/, 12];
-                                    case 9: return [4 /*yield*/, stopRoomRealtime()];
+                                    case 9: roomStartupStage = 'stopping selected Room live updates for non-members';
+                                        return [4 /*yield*/, roomStartupAwait(stopRoomRealtime(), roomStartupStage)];
                                     case 10:
                                         _e.sent();
                                         FXStates.empty(messageHost, {
