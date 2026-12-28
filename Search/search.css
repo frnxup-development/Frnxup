@@ -76,6 +76,25 @@ html.dark body.fx-search-page {
   line-height: 1;
   text-decoration: none;
 }
+
+/* Keep the accessible search label out of the visual flex row. Some legacy
+   browser bundles omit the shared .sr-only helper, which made the full label
+   render over the input on mobile. */
+.fx-search-form > label.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+  flex: none !important;
+  pointer-events: none !important;
+}
+
 .fx-search-form {
   height: 56px;
   min-width: 0;
