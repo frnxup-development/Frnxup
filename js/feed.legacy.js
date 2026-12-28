@@ -899,7 +899,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         return [4 /*yield*/, loadMemberRoomFeedCards()];
                     case 1:
                         roomFeedCards = _k.sent();
-                        q = FX.client.from('posts').select('id,user_id,page_id,body,media_path,media_type,visibility,created_at').eq('status', 'published').order('created_at', { ascending: false }).limit(40);
+                        q = FX.client.from('posts').select('id,user_id,page_id,body,media_path,media_type,visibility,comments_enabled,created_at').eq('status', 'published').order('created_at', { ascending: false }).limit(40);
                         if (isCreatorFeed) { /* Shared Creator Feed: every public Page post. */
                             q = q.not('page_id', 'is', null);
                         }

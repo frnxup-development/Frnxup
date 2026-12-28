@@ -315,7 +315,7 @@ async function loadFeed(){
  // Keep the primary feed query independent of optional PostgREST relationship
  // metadata. A missing/stale profiles or post_reactions relation must not hide
  // published posts from every feed surface.
- let q=FX.client.from('posts').select('id,user_id,page_id,body,media_path,media_type,visibility,created_at').eq('status','published').order('created_at',{ascending:false}).limit(40);
+ let q=FX.client.from('posts').select('id,user_id,page_id,body,media_path,media_type,visibility,comments_enabled,created_at').eq('status','published').order('created_at',{ascending:false}).limit(40);
  if(isCreatorFeed){/* Shared Creator Feed: every public Page post. */q=q.not('page_id','is',null);}else{/* General Live Feed: personal posts only. */q=q.is('page_id',null);}
  if(activeContentFilter!=='all')q=q.eq('content_type',activeContentFilter);
  if(!isCreatorFeed&&activeFilter==='friends'){
