@@ -873,7 +873,8 @@
       await FX.loadSettings();
     } catch (error) {
       const host = $('#rooms-list') || $('#room-messages');
-      if (host) FXStates.fail(host, error, { retry: () => location.reload(), title: 'Rooms could not be initialized' });
+      console.error('[Frnxup Rooms] Initialization failed:', error);
+      if (host) FXStates.fail(host, error, { retry: () => location.reload(), title: 'Rooms could not be initialized', showDetail: true });
       return;
     }
 
@@ -936,7 +937,8 @@
   document.addEventListener('DOMContentLoaded', () => {
     initialize().catch(error => {
       const host = $('#rooms-list') || $('#room-messages');
-      if (host) FXStates.fail(host, error, { retry: () => location.reload(), title: 'Rooms could not be initialized' });
+      console.error('[Frnxup Rooms] Initialization failed:', error);
+      if (host) FXStates.fail(host, error, { retry: () => location.reload(), title: 'Rooms could not be initialized', showDetail: true });
       else FX.toast(error.message || 'Rooms could not be initialized.');
     });
   }, { once: true });
