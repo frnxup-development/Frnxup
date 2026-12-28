@@ -8,13 +8,12 @@
   const state = { category: 'all', term: '', results: null, debounce: 0, viewId: 0, user: null, trending: { reels: [], content: [] } };
 
   const esc = (value) => window.FX?.esc ? FX.esc(String(value ?? '')) : String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
-  const initials = (row) => String(row?.display_name || row?.name || row?.username || 'F').trim().slice(0, 2).toUpperCase();
   const likeValue = (term) => `%${String(term).replace(/[\\%_]/g, '\\$&')}%`;
   const notify = (message) => {
     if (window.FX?.toast) FX.toast(message);
     else { const toast = $('fx-toast'); if (toast) { toast.textContent = message; toast.classList.add('show'); setTimeout(() => toast.classList.remove('show'), 2600); } }
   };
-  const avatarMarkup = (row, imageUrl, sizeClass = '') => `<span class="fx-result-avatar ${sizeClass}"><span class="fx-avatar-fallback">${esc(initials(row))}</span>${imageUrl ? `<img src="${esc(imageUrl)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}</span>`;
+  const avatarMarkup = (row, imageUrl, sizeClass = '') => `<span class="fx-result-avatar ${sizeClass}"><span class="fx-avatar-fallback" role="img" aria-label="Frnxup default avatar"></span>${imageUrl ? `<img class="fx-avatar-photo" src="${esc(imageUrl)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}</span>`;
   const getMediaUrl = async (path) => { if (!path || !window.FX?.mediaUrl) return ''; try { return await FX.mediaUrl(path); } catch (_) { return ''; } };
   const byId = (rows) => new Map((rows || []).map((row) => [String(row.id), row]));
 
@@ -126,8 +125,8 @@
   async function searchRooms(term) {
     const pattern = likeValue(term);
     const [byName, byDescription] = await Promise.all([
-      FX.client.from('rooms').select('id,name,description,category,visibility,status,member_count,created_by').eq('status', 'active').eq('visibility', 'public').ilike('name', pattern).order('member_count', { ascending: false }).limit(12),
-      FX.client.from('rooms').select('id,name,description,category,visibility,status,member_count,created_by').eq('status', 'active').eq('visibility', 'public').ilike('description', pattern).order('member_count', { ascending: false }).limit(12)
+      FX.client.from('rooms').select('id,name,description,category,visibility,status,member_count,created_by,avatar_path').eq('status', 'active').eq('visibility', 'public').ilike('name', pattern).order('member_count', { ascending: false }).limit(12),
+      FX.client.from('rooms').select('id,name,description,category,visibility,status,member_count,created_by,avatar_path').eq('status', 'active').eq('visibility', 'public').ilike('description', pattern).order('member_count', { ascending: false }).limit(12)
     ]);
     if (byName.error) throw byName.error;
     if (byDescription.error) throw byDescription.error;
@@ -259,15 +258,17 @@
     return html.join('');
   }
 
-  function renderRoomResults(rooms, membership) {
-    return rooms.map((room) => {
+  async function renderRoomResults(rooms, membership) {
+    const cards = await Promise.all(rooms.map(async (room) => {
+      const image = await getMediaUrl(room.avatar_path);
       const status = membership.get(String(room.id));
       let action = `<button class="fx-room-action" type="button" data-fx-join-room="${esc(room.id)}">Join Room</button>`;
       if (status === 'active') action = '<button class="fx-room-action is-secondary" type="button" disabled>Joined ✓</button>';
       else if (status === 'pending') action = '<button class="fx-room-action is-secondary" type="button" disabled>Request pending</button>';
       else if (status === 'removed' || status === 'banned') action = '<button class="fx-room-action is-secondary" type="button" disabled>Unavailable</button>';
-      return `<article class="fx-result-row"><span class="fx-result-avatar"><span class="fx-avatar-fallback">⌂</span></span><div class="fx-result-copy"><b>${esc(room.name)}</b><small>${esc(room.category || 'Community')} · ${Number(room.member_count || 0).toLocaleString()} members</small><p>${esc(room.description || 'A public Frnxup Room.')}</p></div><div class="fx-result-actions"><a class="fx-result-link" href="/Rooms/view.html?id=${encodeURIComponent(room.id)}">Open</a>${action}</div></article>`;
-    }).join('');
+      return `<article class="fx-result-row">${avatarMarkup({ name: room.name }, image)}<div class="fx-result-copy"><b>${esc(room.name)}</b><small>${esc(room.category || 'Community')} · ${Number(room.member_count || 0).toLocaleString()} members</small><p>${esc(room.description || 'A public Frnxup Room.')}</p></div><div class="fx-result-actions"><a class="fx-result-link" href="/Rooms/view.html?id=${encodeURIComponent(room.id)}">Open</a>${action}</div></article>`;
+    }));
+    return cards.join('');
   }
 
   async function renderPageResults(pages) {
@@ -343,7 +344,7 @@
       state.results = {
         people, rooms, pages, creators, reels: finalReels, content: finalContent,
         peopleHtml, creatorsHtml, pagesHtml,
-        roomsHtml: renderRoomResults(rooms, roomMembership)
+        roomsHtml: await renderRoomResults(rooms, roomMembership)
       };
       renderResultGroups(state.results);
       saveRecent(clean);
@@ -377,10 +378,10 @@
         blank.people = (data || []).map((item) => ({ ...item, ...(profileMap.get(String(item.id)) || {}) })).filter((item) => String(item.id) !== String(FX.user.id));
         blank.peopleHtml = await renderPeopleResults(blank.people);
       } else if (category === 'rooms') {
-        const { data, error } = await FX.client.from('rooms').select('id,name,description,category,visibility,status,member_count,created_by').eq('status', 'active').eq('visibility', 'public').order('member_count', { ascending: false }).limit(20);
+        const { data, error } = await FX.client.from('rooms').select('id,name,description,category,visibility,status,member_count,created_by,avatar_path').eq('status', 'active').eq('visibility', 'public').order('member_count', { ascending: false }).limit(20);
         if (error) throw error;
         blank.rooms = data || [];
-        blank.roomsHtml = renderRoomResults(blank.rooms, await loadRoomMembership(blank.rooms));
+        blank.roomsHtml = await renderRoomResults(blank.rooms, await loadRoomMembership(blank.rooms));
       } else if (category === 'creators') {
         const { data, error } = await FX.client.from('frnxup_pages').select('id,owner_user_id,name,slug,category,about,avatar_path,status,visibility_mode,is_primary,follower_count_visible').eq('status', 'active').eq('visibility_mode', 'public').eq('is_primary', true).order('created_at', { ascending: false }).limit(20);
         if (error) throw error;

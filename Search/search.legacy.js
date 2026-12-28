@@ -78,7 +78,6 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     var maxRecent = 8;
     var state = { category: 'all', term: '', results: null, debounce: 0, viewId: 0, user: null, trending: { reels: [], content: [] } };
     var esc = function (value) { var _a; return ((_a = window.FX) === null || _a === void 0 ? void 0 : _a.esc) ? FX.esc(String(value !== null && value !== void 0 ? value : '')) : String(value !== null && value !== void 0 ? value : '').replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]); }); };
-    var initials = function (row) { return String((row === null || row === void 0 ? void 0 : row.display_name) || (row === null || row === void 0 ? void 0 : row.name) || (row === null || row === void 0 ? void 0 : row.username) || 'F').trim().slice(0, 2).toUpperCase(); };
     var likeValue = function (term) { return "%".concat(String(term).replace(/[\\%_]/g, '\\$&'), "%"); };
     var notify = function (message) {
         var _a;
@@ -95,7 +94,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     };
     var avatarMarkup = function (row, imageUrl, sizeClass) {
         if (sizeClass === void 0) { sizeClass = ''; }
-        return "<span class=\"fx-result-avatar ".concat(sizeClass, "\"><span class=\"fx-avatar-fallback\">").concat(esc(initials(row)), "</span>").concat(imageUrl ? "<img src=\"".concat(esc(imageUrl), "\" alt=\"\" loading=\"lazy\" decoding=\"async\" onerror=\"this.remove()\">") : '', "</span>");
+        return "<span class=\"fx-result-avatar ".concat(sizeClass, "\"><span class=\"fx-avatar-fallback\" role=\"img\" aria-label=\"Frnxup default avatar\"></span>").concat(imageUrl ? "<img class=\"fx-avatar-photo\" src=\"".concat(esc(imageUrl), "\" alt=\"\" loading=\"lazy\" decoding=\"async\" onerror=\"this.remove()\">") : '', "</span>");
     };
     var getMediaUrl = function (path) { return __awaiter(void 0, void 0, void 0, function () { var _1; var _a; return __generator(this, function (_b) {
         switch (_b.label) {
@@ -305,8 +304,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     case 0:
                         pattern = likeValue(term);
                         return [4 /*yield*/, Promise.all([
-                                FX.client.from('rooms').select('id,name,description,category,visibility,status,member_count,created_by').eq('status', 'active').eq('visibility', 'public').ilike('name', pattern).order('member_count', { ascending: false }).limit(12),
-                                FX.client.from('rooms').select('id,name,description,category,visibility,status,member_count,created_by').eq('status', 'active').eq('visibility', 'public').ilike('description', pattern).order('member_count', { ascending: false }).limit(12)
+                                FX.client.from('rooms').select('id,name,description,category,visibility,status,member_count,created_by,avatar_path').eq('status', 'active').eq('visibility', 'public').ilike('name', pattern).order('member_count', { ascending: false }).limit(12),
+                                FX.client.from('rooms').select('id,name,description,category,visibility,status,member_count,created_by,avatar_path').eq('status', 'active').eq('visibility', 'public').ilike('description', pattern).order('member_count', { ascending: false }).limit(12)
                             ])];
                     case 1:
                         _a = __read.apply(void 0, [_b.sent(), 2]), byName = _a[0], byDescription = _a[1];
@@ -588,17 +587,36 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         });
     }
     function renderRoomResults(rooms, membership) {
-        return rooms.map(function (room) {
-            var status = membership.get(String(room.id));
-            var action = "<button class=\"fx-room-action\" type=\"button\" data-fx-join-room=\"".concat(esc(room.id), "\">Join Room</button>");
-            if (status === 'active')
-                action = '<button class="fx-room-action is-secondary" type="button" disabled>Joined ✓</button>';
-            else if (status === 'pending')
-                action = '<button class="fx-room-action is-secondary" type="button" disabled>Request pending</button>';
-            else if (status === 'removed' || status === 'banned')
-                action = '<button class="fx-room-action is-secondary" type="button" disabled>Unavailable</button>';
-            return "<article class=\"fx-result-row\"><span class=\"fx-result-avatar\"><span class=\"fx-avatar-fallback\">\u2302</span></span><div class=\"fx-result-copy\"><b>".concat(esc(room.name), "</b><small>").concat(esc(room.category || 'Community'), " \u00B7 ").concat(Number(room.member_count || 0).toLocaleString(), " members</small><p>").concat(esc(room.description || 'A public Frnxup Room.'), "</p></div><div class=\"fx-result-actions\"><a class=\"fx-result-link\" href=\"/Rooms/view.html?id=").concat(encodeURIComponent(room.id), "\">Open</a>").concat(action, "</div></article>");
-        }).join('');
+        return __awaiter(this, void 0, void 0, function () {
+            var cards;
+            var _this = this;
+            return __generator(this, function (_a) {
+                switch (_a.label) {
+                    case 0: return [4 /*yield*/, Promise.all(rooms.map(function (room) { return __awaiter(_this, void 0, void 0, function () {
+                            var image, status, action;
+                            return __generator(this, function (_a) {
+                                switch (_a.label) {
+                                    case 0: return [4 /*yield*/, getMediaUrl(room.avatar_path)];
+                                    case 1:
+                                        image = _a.sent();
+                                        status = membership.get(String(room.id));
+                                        action = "<button class=\"fx-room-action\" type=\"button\" data-fx-join-room=\"".concat(esc(room.id), "\">Join Room</button>");
+                                        if (status === 'active')
+                                            action = '<button class="fx-room-action is-secondary" type="button" disabled>Joined ✓</button>';
+                                        else if (status === 'pending')
+                                            action = '<button class="fx-room-action is-secondary" type="button" disabled>Request pending</button>';
+                                        else if (status === 'removed' || status === 'banned')
+                                            action = '<button class="fx-room-action is-secondary" type="button" disabled>Unavailable</button>';
+                                        return [2 /*return*/, "<article class=\"fx-result-row\">".concat(avatarMarkup({ name: room.name }, image), "<div class=\"fx-result-copy\"><b>").concat(esc(room.name), "</b><small>").concat(esc(room.category || 'Community'), " \u00B7 ").concat(Number(room.member_count || 0).toLocaleString(), " members</small><p>").concat(esc(room.description || 'A public Frnxup Room.'), "</p></div><div class=\"fx-result-actions\"><a class=\"fx-result-link\" href=\"/Rooms/view.html?id=").concat(encodeURIComponent(room.id), "\">Open</a>").concat(action, "</div></article>")];
+                                }
+                            });
+                        }); }))];
+                    case 1:
+                        cards = _a.sent();
+                        return [2 /*return*/, cards.join('')];
+                }
+            });
+        });
     }
     function renderPageResults(pages) {
         return __awaiter(this, void 0, void 0, function () {
@@ -661,10 +679,11 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function runSearch(term_1) {
         return __awaiter(this, arguments, void 0, function (term, category) {
-            var clean, viewId, needPeople, _a, people, rooms, pages, posts, creators, _b, reels, content, _c, roomMembership, enhancedPosts, finalReels, finalContent, _d, peopleHtml, creatorsHtml, pagesHtml, error_3;
+            var clean, viewId, needPeople, _a, people, rooms, pages, posts, creators, _b, reels, content, _c, roomMembership, enhancedPosts, finalReels, finalContent, _d, peopleHtml, creatorsHtml, pagesHtml, _e, error_3;
+            var _f;
             if (category === void 0) { category = state.category; }
-            return __generator(this, function (_e) {
-                switch (_e.label) {
+            return __generator(this, function (_g) {
+                switch (_g.label) {
                     case 0:
                         clean = term.trim();
                         if (clean.length < 2) {
@@ -683,9 +702,9 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         setHomeVisible(false);
                         setSearchBusy(true);
                         $('fx-search-result-groups').innerHTML = '<div class="fx-search-loading">Searching Frnxup…</div>';
-                        _e.label = 1;
+                        _g.label = 1;
                     case 1:
-                        _e.trys.push([1, 8, 9, 10]);
+                        _g.trys.push([1, 9, 10, 11]);
                         needPeople = category === 'all' || category === 'friends' || category === 'creators';
                         return [4 /*yield*/, Promise.all([
                                 needPeople ? searchMembers(clean) : Promise.resolve([]),
@@ -694,15 +713,15 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                 category === 'all' || category === 'reels' || category === 'content' ? searchPosts(clean) : Promise.resolve([])
                             ])];
                     case 2:
-                        _a = __read.apply(void 0, [_e.sent(), 4]), people = _a[0], rooms = _a[1], pages = _a[2], posts = _a[3];
+                        _a = __read.apply(void 0, [_g.sent(), 4]), people = _a[0], rooms = _a[1], pages = _a[2], posts = _a[3];
                         if (!(category === 'all' || category === 'creators')) return [3 /*break*/, 4];
                         return [4 /*yield*/, searchCreators(clean, people, pages)];
                     case 3:
-                        _b = _e.sent();
+                        _b = _g.sent();
                         return [3 /*break*/, 5];
                     case 4:
                         _b = [];
-                        _e.label = 5;
+                        _g.label = 5;
                     case 5:
                         creators = _b;
                         reels = posts.filter(function (post) { return post.media_type === 'video'; });
@@ -712,7 +731,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                 (reels.length || content.length) ? enrichPosts(__spreadArray(__spreadArray([], __read(reels), false), __read(content), false)) : []
                             ])];
                     case 6:
-                        _c = __read.apply(void 0, [_e.sent(), 2]), roomMembership = _c[0], enhancedPosts = _c[1];
+                        _c = __read.apply(void 0, [_g.sent(), 2]), roomMembership = _c[0], enhancedPosts = _c[1];
                         finalReels = enhancedPosts.filter(function (post) { return post.mediaType === 'video'; }).slice(0, 8);
                         finalContent = enhancedPosts.filter(function (post) { return post.mediaType !== 'video'; }).slice(0, 8);
                         return [4 /*yield*/, Promise.all([
@@ -721,10 +740,11 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                 renderPageResults(pages)
                             ])];
                     case 7:
-                        _d = __read.apply(void 0, [_e.sent(), 3]), peopleHtml = _d[0], creatorsHtml = _d[1], pagesHtml = _d[2];
+                        _d = __read.apply(void 0, [_g.sent(), 3]), peopleHtml = _d[0], creatorsHtml = _d[1], pagesHtml = _d[2];
                         if (viewId !== state.viewId)
                             return [2 /*return*/];
-                        state.results = {
+                        _e = state;
+                        _f = {
                             people: people,
                             rooms: rooms,
                             pages: pages,
@@ -732,24 +752,27 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             reels: finalReels, content: finalContent,
                             peopleHtml: peopleHtml,
                             creatorsHtml: creatorsHtml,
-                            pagesHtml: pagesHtml,
-                            roomsHtml: renderRoomResults(rooms, roomMembership)
+                            pagesHtml: pagesHtml
                         };
+                        return [4 /*yield*/, renderRoomResults(rooms, roomMembership)];
+                    case 8:
+                        _e.results = (_f.roomsHtml = _g.sent(),
+                            _f);
                         renderResultGroups(state.results);
                         saveRecent(clean);
-                        return [3 /*break*/, 10];
-                    case 8:
-                        error_3 = _e.sent();
+                        return [3 /*break*/, 11];
+                    case 9:
+                        error_3 = _g.sent();
                         if (viewId !== state.viewId)
                             return [2 /*return*/];
                         console.error('Frnxup search failed:', error_3);
                         $('fx-search-result-groups').innerHTML = "<div class=\"fx-search-error\">Search could not be completed. ".concat(esc((error_3 === null || error_3 === void 0 ? void 0 : error_3.message) || 'Please check your connection and try again.'), "</div>");
-                        return [3 /*break*/, 10];
-                    case 9:
+                        return [3 /*break*/, 11];
+                    case 10:
                         if (viewId === state.viewId)
                             setSearchBusy(false);
                         return [7 /*endfinally*/];
-                    case 10: return [2 /*return*/];
+                    case 11: return [2 /*return*/];
                 }
             });
         });
@@ -771,7 +794,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         syncCategoryUI();
                         _l.label = 1;
                     case 1:
-                        _l.trys.push([1, 16, , 17]);
+                        _l.trys.push([1, 17, , 18]);
                         blank = { people: [], rooms: [], pages: [], creators: [], reels: [], content: [], peopleHtml: '', creatorsHtml: '', pagesHtml: '', roomsHtml: '' };
                         if (category === 'all') {
                             if (viewId === state.viewId)
@@ -780,7 +803,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         }
                         if (!(category === 'reels' || category === 'content')) return [3 /*break*/, 2];
                         blank[category] = state.trending[category] || [];
-                        return [3 /*break*/, 15];
+                        return [3 /*break*/, 16];
                     case 2:
                         if (!(category === 'friends')) return [3 /*break*/, 6];
                         return [4 /*yield*/, FX.client.rpc('frnxup_friend_suggestions', { p_limit: 20 })];
@@ -797,10 +820,10 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         return [4 /*yield*/, renderPeopleResults(blank.people)];
                     case 5:
                         _b.peopleHtml = _l.sent();
-                        return [3 /*break*/, 15];
+                        return [3 /*break*/, 16];
                     case 6:
-                        if (!(category === 'rooms')) return [3 /*break*/, 9];
-                        return [4 /*yield*/, FX.client.from('rooms').select('id,name,description,category,visibility,status,member_count,created_by').eq('status', 'active').eq('visibility', 'public').order('member_count', { ascending: false }).limit(20)];
+                        if (!(category === 'rooms')) return [3 /*break*/, 10];
+                        return [4 /*yield*/, FX.client.from('rooms').select('id,name,description,category,visibility,status,member_count,created_by,avatar_path').eq('status', 'active').eq('visibility', 'public').order('member_count', { ascending: false }).limit(20)];
                     case 7:
                         _c = _l.sent(), data = _c.data, error = _c.error;
                         if (error)
@@ -810,49 +833,50 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         _e = renderRoomResults;
                         _f = [blank.rooms];
                         return [4 /*yield*/, loadRoomMembership(blank.rooms)];
-                    case 8:
-                        _d.roomsHtml = _e.apply(void 0, _f.concat([_l.sent()]));
-                        return [3 /*break*/, 15];
+                    case 8: return [4 /*yield*/, _e.apply(void 0, _f.concat([_l.sent()]))];
                     case 9:
-                        if (!(category === 'creators')) return [3 /*break*/, 12];
-                        return [4 /*yield*/, FX.client.from('frnxup_pages').select('id,owner_user_id,name,slug,category,about,avatar_path,status,visibility_mode,is_primary,follower_count_visible').eq('status', 'active').eq('visibility_mode', 'public').eq('is_primary', true).order('created_at', { ascending: false }).limit(20)];
+                        _d.roomsHtml = _l.sent();
+                        return [3 /*break*/, 16];
                     case 10:
+                        if (!(category === 'creators')) return [3 /*break*/, 13];
+                        return [4 /*yield*/, FX.client.from('frnxup_pages').select('id,owner_user_id,name,slug,category,about,avatar_path,status,visibility_mode,is_primary,follower_count_visible').eq('status', 'active').eq('visibility_mode', 'public').eq('is_primary', true).order('created_at', { ascending: false }).limit(20)];
+                    case 11:
                         _g = _l.sent(), data = _g.data, error = _g.error;
                         if (error)
                             throw error;
                         blank.creators = data || [];
                         _h = blank;
                         return [4 /*yield*/, renderCreatorResults(blank.creators)];
-                    case 11:
-                        _h.creatorsHtml = _l.sent();
-                        return [3 /*break*/, 15];
                     case 12:
-                        if (!(category === 'pages')) return [3 /*break*/, 15];
-                        return [4 /*yield*/, FX.client.from('frnxup_pages').select('id,owner_user_id,name,slug,category,about,avatar_path,status,visibility_mode,is_primary,follower_count_visible').eq('status', 'active').eq('visibility_mode', 'public').order('created_at', { ascending: false }).limit(20)];
+                        _h.creatorsHtml = _l.sent();
+                        return [3 /*break*/, 16];
                     case 13:
+                        if (!(category === 'pages')) return [3 /*break*/, 16];
+                        return [4 /*yield*/, FX.client.from('frnxup_pages').select('id,owner_user_id,name,slug,category,about,avatar_path,status,visibility_mode,is_primary,follower_count_visible').eq('status', 'active').eq('visibility_mode', 'public').order('created_at', { ascending: false }).limit(20)];
+                    case 14:
                         _j = _l.sent(), data = _j.data, error = _j.error;
                         if (error)
                             throw error;
                         blank.pages = data || [];
                         _k = blank;
                         return [4 /*yield*/, renderPageResults(blank.pages)];
-                    case 14:
-                        _k.pagesHtml = _l.sent();
-                        _l.label = 15;
                     case 15:
+                        _k.pagesHtml = _l.sent();
+                        _l.label = 16;
+                    case 16:
                         if (viewId !== state.viewId)
                             return [2 /*return*/];
                         state.results = blank;
                         renderResultGroups(blank);
-                        return [3 /*break*/, 17];
-                    case 16:
+                        return [3 /*break*/, 18];
+                    case 17:
                         error_4 = _l.sent();
                         if (viewId !== state.viewId)
                             return [2 /*return*/];
                         console.error('Frnxup category discovery failed:', error_4);
                         $('fx-search-result-groups').innerHTML = "<div class=\"fx-search-error\">This category could not be loaded. ".concat(esc((error_4 === null || error_4 === void 0 ? void 0 : error_4.message) || 'Please try again.'), "</div>");
-                        return [3 /*break*/, 17];
-                    case 17: return [2 /*return*/];
+                        return [3 /*break*/, 18];
+                    case 18: return [2 /*return*/];
                 }
             });
         });

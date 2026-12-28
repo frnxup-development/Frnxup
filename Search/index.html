@@ -10,7 +10,7 @@
   <link rel="icon" href="/Asset/frnxup-mark.svg">
   <script src="/js/theme.legacy.js?v=20261204-support-purple-v1"></script>
   <link rel="stylesheet" href="/Css/app.legacy.css?v=20261223-global-scroll-focus-cleanup-v1">
-  <link rel="stylesheet" href="/Search/search.legacy.css?v=20261228-search-discovery-v3">
+  <link rel="stylesheet" href="/Search/search.legacy.css?v=20261229-search-polish-v1">
 </head>
 <body class="fx-search-page">
   <main class="fx-search-layout">
@@ -19,7 +19,7 @@
       <form class="fx-search-form" id="fx-search-form" role="search">
         <label class="sr-only" for="fx-search-input">Search friends, creators, Rooms, Reels and content</label>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
-        <input id="fx-search-input" type="search" maxlength="100" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search friends, creators, Rooms, Reels…">
+        <input id="fx-search-input" type="search" maxlength="100" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search friends, creators, Rooms, Reels and content…">
         <button class="fx-search-clear" id="fx-search-clear" type="button" aria-label="Clear search" hidden>×</button>
       </form>
       <button class="fx-search-submit" id="fx-search-submit" type="button" aria-label="Search Frnxup">
@@ -39,7 +39,7 @@
 
     <div class="fx-search-content">
       <section class="fx-search-home" id="fx-search-home">
-        <section class="fx-search-section fx-recent-section" id="fx-recent-section" aria-labelledby="fx-recent-title" hidden>
+        <section class="fx-search-section fx-discovery-card fx-recent-section" id="fx-recent-section" aria-labelledby="fx-recent-title" hidden>
           <div class="fx-search-section-head">
             <div><span class="fx-search-eyebrow">PICK UP WHERE YOU LEFT OFF</span><h1 id="fx-recent-title">Recent searches</h1></div>
             <button class="fx-text-action" id="fx-clear-recent" type="button">Clear all</button>
@@ -47,7 +47,7 @@
           <div class="fx-recent-list" id="fx-recent-list"></div>
         </section>
 
-        <section class="fx-search-section" aria-labelledby="fx-circle-title">
+        <section class="fx-search-section fx-discovery-card fx-circle-section" aria-labelledby="fx-circle-title">
           <div class="fx-search-section-head">
             <div><span class="fx-search-eyebrow">MEET PEOPLE ON FRNXUP</span><h2 id="fx-circle-title">Your Frnxup Circle</h2><p>Discover members connected through mutual friends and shared interests.</p></div>
             <a class="fx-text-action" href="/Friends/suggestions.html">See all <span aria-hidden="true">›</span></a>
@@ -57,17 +57,17 @@
           </div>
         </section>
 
-        <section class="fx-search-section" aria-labelledby="fx-trending-topics-title">
+        <section class="fx-search-section fx-discovery-card" aria-labelledby="fx-trending-topics-title">
           <div class="fx-search-section-head"><div><span class="fx-search-eyebrow">WHAT'S GETTING ATTENTION</span><h2 id="fx-trending-topics-title">Trending topics</h2></div></div>
           <div class="fx-trending-topics" id="fx-trending-topics"><span class="fx-topic-placeholder">Trending topics will appear here.</span></div>
         </section>
 
-        <section class="fx-search-section" aria-labelledby="fx-trending-reels-title">
+        <section class="fx-search-section fx-discovery-card" aria-labelledby="fx-trending-reels-title">
           <div class="fx-search-section-head"><div><span class="fx-search-eyebrow">WATCH WHAT'S MOVING</span><h2 id="fx-trending-reels-title">Trending Reels</h2></div><button class="fx-text-action" type="button" data-open-category="reels">See all <span aria-hidden="true">›</span></button></div>
           <div class="fx-trending-reels" id="fx-trending-reels" aria-live="polite"><div class="fx-search-loading">Loading trending Reels…</div></div>
         </section>
 
-        <section class="fx-search-section" aria-labelledby="fx-trending-content-title">
+        <section class="fx-search-section fx-discovery-card" aria-labelledby="fx-trending-content-title">
           <div class="fx-search-section-head"><div><span class="fx-search-eyebrow">PUBLICATIONS FROM YOUR COMMUNITY</span><h2 id="fx-trending-content-title">Trending content</h2></div><button class="fx-text-action" type="button" data-open-category="content">See all <span aria-hidden="true">›</span></button></div>
           <div class="fx-trending-content" id="fx-trending-content" aria-live="polite"><div class="fx-search-loading">Loading trending content…</div></div>
         </section>
@@ -103,6 +103,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
   <script src="/js/config.legacy.js?v=20261204-support-purple-v1"></script>
   <script src="/js/core.legacy.js?v=20261211-multi-account-v1"></script>
-  <script src="/Search/search.legacy.js?v=20261228-search-discovery-v3"></script>
+  <script src="/Search/search.legacy.js?v=20261229-search-polish-v1"></script>
 </body>
 </html>
