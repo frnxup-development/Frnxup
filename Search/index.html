@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
+  <link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#faf8fc">
+  <title>Search Frnxup · Discover your circle</title>
+  <link rel="icon" href="/Asset/frnxup-mark.svg">
+  <script src="/js/theme.legacy.js?v=20261204-support-purple-v1"></script>
+  <link rel="stylesheet" href="/Css/app.legacy.css?v=20261223-global-scroll-focus-cleanup-v1">
+  <link rel="stylesheet" href="/Search/search.legacy.css?v=20261228-search-discovery-v3">
+</head>
+<body class="fx-search-page">
+  <main class="fx-search-layout">
+    <header class="fx-search-topbar">
+      <a class="fx-search-back" href="/index.html" aria-label="Back to Home Feed">‹</a>
+      <form class="fx-search-form" id="fx-search-form" role="search">
+        <label class="sr-only" for="fx-search-input">Search friends, creators, Rooms, Reels and content</label>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
+        <input id="fx-search-input" type="search" maxlength="100" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search friends, creators, Rooms, Reels…">
+        <button class="fx-search-clear" id="fx-search-clear" type="button" aria-label="Clear search" hidden>×</button>
+      </form>
+      <button class="fx-search-submit" id="fx-search-submit" type="button" aria-label="Search Frnxup">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
+      </button>
+    </header>
+
+    <nav class="fx-search-shortcuts" id="fx-search-shortcuts" aria-label="Browse Frnxup categories">
+      <button type="button" data-search-shortcut="all" aria-pressed="true"><span>✦</span>All</button>
+      <button type="button" data-search-shortcut="friends" aria-pressed="false"><span>♧</span>Friends</button>
+      <button type="button" data-search-shortcut="rooms" aria-pressed="false"><span>⌂</span>Rooms</button>
+      <button type="button" data-search-shortcut="creators" aria-pressed="false"><span>✧</span>Creators</button>
+      <button type="button" data-search-shortcut="reels" aria-pressed="false"><span>▶</span>Reels</button>
+      <button type="button" data-search-shortcut="content" aria-pressed="false"><span>▤</span>Content</button>
+      <button type="button" data-search-shortcut="pages" aria-pressed="false"><span>⚑</span>Pages</button>
+    </nav>
+
+    <div class="fx-search-content">
+      <section class="fx-search-home" id="fx-search-home">
+        <section class="fx-search-section fx-recent-section" id="fx-recent-section" aria-labelledby="fx-recent-title" hidden>
+          <div class="fx-search-section-head">
+            <div><span class="fx-search-eyebrow">PICK UP WHERE YOU LEFT OFF</span><h1 id="fx-recent-title">Recent searches</h1></div>
+            <button class="fx-text-action" id="fx-clear-recent" type="button">Clear all</button>
+          </div>
+          <div class="fx-recent-list" id="fx-recent-list"></div>
+        </section>
+
+        <section class="fx-search-section" aria-labelledby="fx-circle-title">
+          <div class="fx-search-section-head">
+            <div><span class="fx-search-eyebrow">MEET PEOPLE ON FRNXUP</span><h2 id="fx-circle-title">Your Frnxup Circle</h2><p>Discover members connected through mutual friends and shared interests.</p></div>
+            <a class="fx-text-action" href="/Friends/suggestions.html">See all <span aria-hidden="true">›</span></a>
+          </div>
+          <div class="fx-circle-suggestions" id="fx-circle-suggestions" aria-live="polite">
+            <div class="fx-search-loading">Finding people for Your Frnxup Circle…</div>
+          </div>
+        </section>
+
+        <section class="fx-search-section" aria-labelledby="fx-trending-topics-title">
+          <div class="fx-search-section-head"><div><span class="fx-search-eyebrow">WHAT'S GETTING ATTENTION</span><h2 id="fx-trending-topics-title">Trending topics</h2></div></div>
+          <div class="fx-trending-topics" id="fx-trending-topics"><span class="fx-topic-placeholder">Trending topics will appear here.</span></div>
+        </section>
+
+        <section class="fx-search-section" aria-labelledby="fx-trending-reels-title">
+          <div class="fx-search-section-head"><div><span class="fx-search-eyebrow">WATCH WHAT'S MOVING</span><h2 id="fx-trending-reels-title">Trending Reels</h2></div><button class="fx-text-action" type="button" data-open-category="reels">See all <span aria-hidden="true">›</span></button></div>
+          <div class="fx-trending-reels" id="fx-trending-reels" aria-live="polite"><div class="fx-search-loading">Loading trending Reels…</div></div>
+        </section>
+
+        <section class="fx-search-section" aria-labelledby="fx-trending-content-title">
+          <div class="fx-search-section-head"><div><span class="fx-search-eyebrow">PUBLICATIONS FROM YOUR COMMUNITY</span><h2 id="fx-trending-content-title">Trending content</h2></div><button class="fx-text-action" type="button" data-open-category="content">See all <span aria-hidden="true">›</span></button></div>
+          <div class="fx-trending-content" id="fx-trending-content" aria-live="polite"><div class="fx-search-loading">Loading trending content…</div></div>
+        </section>
+      </section>
+
+      <section class="fx-search-results" id="fx-search-results" hidden aria-live="polite">
+        <div class="fx-results-heading"><div><span class="fx-search-eyebrow">DISCOVER ACROSS FRNXUP</span><h1 id="fx-results-title">Search results</h1><p id="fx-results-subtitle">Results from your Frnxup community.</p></div></div>
+        <nav class="fx-search-filters" id="fx-search-filters" aria-label="Filter search results">
+          <button type="button" data-search-filter="all" aria-pressed="true">All</button>
+          <button type="button" data-search-filter="friends" aria-pressed="false">Friends</button>
+          <button type="button" data-search-filter="rooms" aria-pressed="false">Rooms</button>
+          <button type="button" data-search-filter="creators" aria-pressed="false">Creators</button>
+          <button type="button" data-search-filter="reels" aria-pressed="false">Reels</button>
+          <button type="button" data-search-filter="content" aria-pressed="false">Content</button>
+          <button type="button" data-search-filter="pages" aria-pressed="false">Pages</button>
+        </nav>
+        <div class="fx-search-result-groups" id="fx-search-result-groups">
+          <div class="fx-search-loading">Start typing to search Frnxup.</div>
+        </div>
+      </section>
+    </div>
+
+    <nav class="fx-search-bottom-nav" aria-label="Frnxup shortcuts">
+      <a href="/index.html"><span aria-hidden="true">⌂</span><b>Home</b></a>
+      <a href="/Friends/index.html"><span aria-hidden="true">♧</span><b>Friends</b></a>
+      <a href="/Reels/index.html"><span aria-hidden="true">▣</span><b>Reels</b></a>
+      <a class="is-active" href="/Search/index.html" aria-current="page"><span aria-hidden="true">⌕</span><b>Search</b></a>
+      <a href="/Dashboard/profile.html"><span aria-hidden="true">◉</span><b>Profile</b></a>
+    </nav>
+  </main>
+
+  <div id="fx-toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+  <script src="/js/config.legacy.js?v=20261204-support-purple-v1"></script>
+  <script src="/js/core.legacy.js?v=20261211-multi-account-v1"></script>
+  <script src="/Search/search.legacy.js?v=20261228-search-discovery-v3"></script>
+</body>
+</html>
