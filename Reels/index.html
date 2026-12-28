@@ -14,7 +14,8 @@
   <title>Reels · Frnxup</title>
   <link rel="icon" href="/Asset/frnxup-mark.svg">
   <link rel="stylesheet" href="/Css/app.legacy.css?v=20261223-global-scroll-focus-cleanup-v1">
-  <link rel="stylesheet" href="/Reels/reels.legacy.css?v=20261204-support-purple-v1"><link rel="stylesheet" href="/Css/comments.legacy.css?v=20261211-comment-composer-motion-v1"><link rel="stylesheet" href="/Css/camera-capture.legacy.css?v=20261204-support-purple-v1">
+  <link rel="stylesheet" href="/Reels/reels.legacy.css?v=20261228-reels-restoration-v2">
+<link rel="stylesheet" href="/Css/music-library.legacy.css?v=20261228-reels-music-v1"><link rel="stylesheet" href="/Css/comments.legacy.css?v=20261211-comment-composer-motion-v1"><link rel="stylesheet" href="/Css/camera-capture.legacy.css?v=20261204-support-purple-v1">
 <link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
 <link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
 <link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
@@ -24,11 +25,23 @@
 
   <main class="fx-reels-app" aria-label="Frnxup Reels">
     <header class="fx-reels-topbar">
-      <a class="fx-reels-brand" href="/index.html"><img src="/Asset/frnxup-mark.svg" alt=""><span>Frnxup</span></a>
-      <button class="fx-reels-feed-label" type="button" aria-label="Current feed">Reels <span>⌄</span></button>
-      <button class="fx-reels-camera" id="reel-camera" type="button" aria-label="Upload a Reel" title="Upload a Reel">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h3l1.4-2h7.2l1.4 2h3A1.5 1.5 0 0 1 21.5 9v9A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18V9A1.5 1.5 0 0 1 4 7.5Z"/><circle cx="12" cy="13.2" r="4"/></svg>
-      </button>
+      <h1 class="fx-reels-heading">Reels</h1>
+      <div class="fx-reels-header-actions">
+        <button class="fx-reels-header-icon" id="reel-search-toggle" type="button" aria-label="Search Reels" title="Search Reels">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
+        </button>
+        <button class="fx-reels-header-icon" id="reel-camera" type="button" aria-label="Create a Reel" title="Create a Reel">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h3l1.4-2h7.2l1.4 2h3A1.5 1.5 0 0 1 21.5 9v9A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18V9A1.5 1.5 0 0 1 4 7.5Z"></path><circle cx="12" cy="13.2" r="4"></circle></svg>
+        </button>
+        <a class="fx-reels-header-icon" id="reel-profile-link" href="/Dashboard/index.html" aria-label="Open profile" title="Profile">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.3"></circle><path d="M4.8 20c.8-3.4 3.3-5.2 7.2-5.2s6.4 1.8 7.2 5.2"></path><circle cx="12" cy="12" r="10"></circle></svg>
+        </a>
+      </div>
+      <div class="fx-reels-search-panel" id="reel-search-panel" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
+        <input id="reel-search-input" type="search" placeholder="Search Reels or creators" autocomplete="off" maxlength="100">
+        <button id="reel-search-clear" type="button" aria-label="Clear search">×</button>
+      </div>
     </header>
 
     <section id="reels-feed" class="fx-reels-feed" aria-label="Reels feed" aria-live="polite">
@@ -46,20 +59,67 @@
     </nav>
   </main>
 
-  <input id="reel-file" type="file" accept="video/mp4,video/webm,video/quicktime" hidden>
+  <input id="reel-file" type="file" accept="video/mp4,video/webm,video/quicktime" multiple hidden>
 
   <section class="fx-reel-upload-modal" id="reel-upload-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="reel-upload-title">
     <div class="fx-reel-upload-panel">
-      <header><div><small>CREATE SOMETHING</small><h2 id="reel-upload-title">Upload a Reel</h2></div><button type="button" data-reel-close aria-label="Close">×</button></header>
-      <p class="fx-reel-upload-help">Choose one short vertical video. Your Reel will be shared publicly with the Frnxup community.</p>
-      <label class="fx-reel-pick" for="reel-file"><span>＋</span><b>Choose video from device</b><small>MP4, WebM or MOV · up to 100 MB</small></label><button type="button" class="fx-reel-record-camera" id="reel-record-camera">📷 Open Front / Back Camera</button>
-      <div class="fx-reel-preview-wrap" id="reel-preview-wrap" hidden><video id="reel-preview" controls playsinline muted></video></div>
+      <header class="fx-reel-create-header">
+        <button type="button" data-reel-close aria-label="Close reel creator">×</button>
+        <h2 id="reel-upload-title">Create reel</h2>
+        <span class="fx-reel-create-header-spacer" aria-hidden="true"></span>
+      </header>
+
+      <section class="fx-reel-popular-section" aria-label="Popular music">
+        <div class="fx-reel-section-heading"><b>Use popular music</b><span>Licensed for Reels</span></div>
+        <div class="fx-reel-popular-music" id="reel-popular-music"><span class="fx-reel-music-loading">Loading licensed music…</span></div>
+        <div class="fx-reel-selected-music-row"><span id="reel-selected-music">Add a soundtrack (optional)</span><button id="reel-clear-music" type="button">Clear</button></div>
+      </section>
+
+      <div class="fx-reel-gallery-toolbar">
+        <button id="reel-gallery-picker" type="button" class="fx-reel-gallery-title">Gallery <span aria-hidden="true">⌄</span></button>
+        <button id="reel-multiple-toggle" type="button" class="fx-reel-multiple-toggle is-active" aria-pressed="true"><span aria-hidden="true">✓</span> Select multiple</button>
+      </div>
+
+      <div class="fx-reel-media-picker-grid">
+        <button class="fx-reel-camera-tile" id="reel-camera-tile" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h3l1.4-2h7.2l1.4 2h3A1.5 1.5 0 0 1 21.5 9v9A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18V9A1.5 1.5 0 0 1 4 7.5Z"></path><circle cx="12" cy="13.2" r="4"></circle></svg><span>Camera</span></button>
+        <button class="fx-reel-gallery-tile" type="button" id="reel-gallery-open" aria-label="Choose videos from device" ><span>＋</span><b>Choose from device</b><small>MP4 · WebM · MOV</small></button>
+      </div>
+
+      <div class="fx-reel-selected-heading"><b>Your clips</b><span>Up to 8 clips · 100 MB each</span></div>
+      <div class="fx-reel-selected-media" id="reel-selected-media" hidden></div>
+
       <label class="fx-reel-caption-label" for="reel-caption">Caption</label>
-      <textarea id="reel-caption" maxlength="2200" rows="3" placeholder="Write a caption… add a little context or hashtags."></textarea>
-      <div class="fx-reel-upload-foot"><span id="reel-upload-message" role="status"></span><button class="fx-reel-publish" id="reel-publish" type="button" disabled>Share Reel</button></div>
+      <textarea id="reel-caption" maxlength="2200" rows="3" placeholder="Write a caption…"></textarea>
+      <div class="fx-reel-upload-foot"><span id="reel-upload-message" role="status" aria-live="polite">Choose a video from Gallery or record one with Camera.</span><button class="fx-reel-publish" id="reel-publish" type="button" disabled>Share Reel</button></div>
     </div>
   </section>
 
+  <section class="fx-reel-options-modal" id="reel-options-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Reel options">
+    <div class="fx-reel-options-panel">
+      <div class="fx-reel-options-handle" aria-hidden="true"></div>
+      <button type="button" class="fx-reel-option" data-reel-option="interested"><span class="fx-reel-option-icon">＋</span><span><b>Interested</b><small>Show me more Reels like this.</small></span></button>
+      <button type="button" class="fx-reel-option" data-reel-option="not-interested"><span class="fx-reel-option-icon">－</span><span><b>Not interested</b><small>Show me fewer Reels like this.</small></span></button>
+      <button type="button" class="fx-reel-option" data-reel-option="save"><span class="fx-reel-option-icon">▮</span><span><b>Save Reel</b><small>Add this to your saved posts.</small></span></button>
+      <button type="button" class="fx-reel-option" data-reel-option="report"><span class="fx-reel-option-icon">!</span><span><b>Report Reel</b><small>Tell Frnxup why this Reel should be reviewed.</small></span></button>
+      <button type="button" class="fx-reel-option" data-reel-option="copy"><span class="fx-reel-option-icon">↗</span><span><b>Copy link</b><small>Share this Reel with a link.</small></span></button>
+      <button type="button" class="fx-reel-option" data-reel-option="technical"><span class="fx-reel-option-icon">⚑</span><span><b>Something went wrong</b><small>Report a playback or technical issue.</small></span></button>
+      <div class="fx-reel-options-divider"></div>
+      <div class="fx-reel-option fx-reel-option-muted" aria-disabled="true"><span class="fx-reel-option-icon">◉</span><span><b>Audio description</b><small>Not available for this Reel.</small></span></div>
+      <div class="fx-reel-option fx-reel-option-muted" aria-disabled="true"><span class="fx-reel-option-icon">CC</span><span><b>Captions and translations</b><small>Not available for this Reel.</small></span></div>
+      <div class="fx-reel-option fx-reel-option-muted" aria-disabled="true"><span class="fx-reel-option-icon">▤</span><span><b>Transcript</b><small>No transcript has been added.</small></span></div>
+      <button type="button" class="fx-reel-option" data-reel-option="quality"><span class="fx-reel-option-icon">HD</span><span><b>Quality settings</b><small>Automatic quality for your connection.</small></span></button>
+      <button type="button" class="fx-reel-option" data-reel-option="speed"><span class="fx-reel-option-icon">◴</span><span><b>Playback speed</b><small>Choose how fast this Reel plays.</small></span></button>
+      <div class="fx-reel-speed-picker" id="fx-reel-speed-picker" hidden>
+        <button type="button" data-reel-speed="0.5">0.5×</button><button type="button" data-reel-speed="0.75">0.75×</button><button type="button" data-reel-speed="1">1×</button><button type="button" data-reel-speed="1.25">1.25×</button><button type="button" data-reel-speed="1.5">1.5×</button><button type="button" data-reel-speed="2">2×</button>
+      </div>
+      <div class="fx-reel-options-divider"></div>
+      <div id="fx-reel-menu-support-row">
+        <button type="button" class="fx-reel-option fx-reel-option-support" id="reel-option-support"><span class="fx-reel-option-icon">♡</span><span><b>Support</b><small>Support this Frnxup creator.</small></span></button>
+        <a class="fx-reel-option fx-reel-option-support" id="fx-reel-menu-support-link" href="#" hidden><span class="fx-reel-option-icon">♡</span><span><b>Open creator Page</b><small>View this creator’s Frnxup Page.</small></span></a>
+      </div>
+      <button type="button" class="fx-reel-options-close" data-reel-options-close>Close</button>
+    </div>
+  </section>
 
   <div id="fx-toast" class="toast"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
@@ -69,6 +129,7 @@
   <!-- Load the shared full-screen camera before the Reels page binds camera actions. -->
   <script src="/js/camera-capture.legacy.js?v=20261204-support-purple-v1"></script>
   <script src="/js/comment-system.legacy.js?v=20261211-comment-composer-motion-v1"></script>
-  <script src="/Reels/reels.legacy.js?v=20261222-supporters-watchtime-v3"></script>
+  <script src="/js/music-library.legacy.js?v=20261228-reels-music-v1"></script>
+  <script src="/Reels/reels.legacy.js?v=20261228-reels-restoration-v2"></script>
 <script src="/js/frnxup-prompts.legacy.js?v=20261209-branded-prompts-v1"></script></body>
 </html>
