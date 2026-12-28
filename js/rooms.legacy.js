@@ -288,7 +288,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             FXStates.loading(host, { title: 'Loading Room members', message: 'Retrieving the active member list.' });
                         }
                         return [4 /*yield*/, FX.client.from('room_members')
-                                .select('user_id,role,profiles!room_members_user_id_fkey(username,display_name)')
+                                .select('user_id,role,profiles(username,display_name)')
                                 .eq('room_id', roomId)
                                 .eq('status', 'active')
                                 .order('joined_at', { ascending: true })
@@ -337,7 +337,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             FXStates.loading(host, { title: 'Loading join requests', message: 'Checking requests awaiting moderation.' });
                         }
                         return [4 /*yield*/, FX.client.from('room_members')
-                                .select('user_id,profiles!room_members_user_id_fkey(username,display_name)')
+                                .select('user_id,profiles(username,display_name)')
                                 .eq('room_id', roomId)
                                 .eq('status', 'pending')
                                 .limit(100)];
@@ -1382,8 +1382,37 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     case 5:
                         error_7 = _b.sent();
                         host = $('#rooms-list') || $('#room-messages');
+                        var initDetail = '';
+                        try {
+                            if (typeof error_7 === 'string') {
+                                initDetail = error_7;
+                            }
+                            else if (error_7 && typeof error_7 === 'object') {
+                                initDetail = [
+                                    error_7.message,
+                                    error_7.details,
+                                    error_7.hint,
+                                    error_7.code ? 'code=' + error_7.code : '',
+                                    error_7.status ? 'status=' + error_7.status : '',
+                                    error_7.statusCode ? 'statusCode=' + error_7.statusCode : '',
+                                    error_7.context && error_7.context.status ? 'contextStatus=' + error_7.context.status : ''
+                                ].filter(Boolean).join(' | ');
+                                if (!initDetail) initDetail = JSON.stringify(error_7);
+                            }
+                        }
+                        catch (detailError) { initDetail = ''; }
+                        if (!initDetail) initDetail = String(error_7 || 'No error detail was supplied.');
+                        var visibleInitError = new Error(initDetail);
+                        if (error_7 && typeof error_7 === 'object' && error_7.name) visibleInitError.name = error_7.name;
+                        if (error_7 && typeof error_7 === 'object' && error_7.code) visibleInitError.code = error_7.code;
+                        console.error('[Frnxup Rooms] Initialization failed:', error_7, initDetail);
                         if (host)
-                            FXStates.fail(host, error_7, { retry: function () { return location.reload(); }, title: 'Rooms could not be initialized', showDetail: true });
+                            FXStates.fail(host, visibleInitError, {
+                                retry: function () { return location.reload(); },
+                                title: 'Rooms could not be initialized',
+                                message: 'The Room setup failed. Technical error details:',
+                                showDetail: true
+                            });
                         return [2 /*return*/];
                     case 6:
                         if (FX.settings.rooms_enabled === false) {
