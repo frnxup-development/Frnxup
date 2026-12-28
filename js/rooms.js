@@ -865,16 +865,42 @@
     });
   }
 
+  function roomInitializationDiagnostic(error, stage) {
+    const fields = [];
+    const add = (label, value) => {
+      if (value !== undefined && value !== null && String(value).trim()) fields.push(`${label}: ${String(value).slice(0, 1200)}`);
+    };
+    add('Stage', stage);
+    add('Error name', error && error.name);
+    add('Message', error && error.message);
+    add('Code', error && error.code);
+    add('Details', error && error.details);
+    add('Hint', error && error.hint);
+    add('Status', error && error.status);
+    add('Status text', error && error.statusText);
+    add('Cause', error && error.cause && (error.cause.message || error.cause));
+    if (error && error.stack) add('Stack', error.stack);
+    if (!fields.length || fields.length === 1) add('Raw error', error);
+    return fields.join(' · ') || `Stage: ${stage}. No error details were supplied. Check the browser console for the original exception.`;
+  }
+
   async function initialize() {
+    let initStage = 'checking Supabase connection';
     try {
       if (!FX.client) throw new Error('Frnxup is not connected to Supabase. Check the site configuration.');
+      initStage = 'loading user session';
       await FX.loadUser();
-      if (FX.user) await FX.loadProfile();
+      if (FX.user) {
+        initStage = 'loading user profile';
+        await FX.loadProfile();
+      }
+      initStage = 'loading site settings';
       await FX.loadSettings();
     } catch (error) {
       const host = $('#rooms-list') || $('#room-messages');
-      console.error('[Frnxup Rooms] Initialization failed:', error);
-      if (host) FXStates.fail(host, error, { retry: () => location.reload(), title: 'Rooms could not be initialized', showDetail: true });
+      const diagnostic = roomInitializationDiagnostic(error, initStage);
+      console.error('[Frnxup Rooms] Initialization failed:', { stage: initStage, error, diagnostic });
+      if (host) FXStates.fail(host, error, { retry: () => location.reload(), title: 'Rooms could not be initialized', message: diagnostic, showDetail: true });
       return;
     }
 
@@ -937,8 +963,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     initialize().catch(error => {
       const host = $('#rooms-list') || $('#room-messages');
-      console.error('[Frnxup Rooms] Initialization failed:', error);
-      if (host) FXStates.fail(host, error, { retry: () => location.reload(), title: 'Rooms could not be initialized', showDetail: true });
+      if (host) FXStates.fail(host, error, { retry: () => location.reload(), title: 'Rooms could not be initialized' });
       else FX.toast(error.message || 'Rooms could not be initialized.');
     });
   }, { once: true });
