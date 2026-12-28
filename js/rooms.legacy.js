@@ -1475,10 +1475,12 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     document.addEventListener('DOMContentLoaded', function () {
         initialize().catch(function (error) {
             var host = $('#rooms-list') || $('#room-messages');
+            var diagnostic = roomInitializationDiagnostic(error, 'after session/profile/settings checks (Room list or Room view startup)');
+            console.error('[Frnxup Rooms] Unhandled startup failure:', { error: error, diagnostic: diagnostic });
             if (host)
-                FXStates.fail(host, error, { retry: function () { return location.reload(); }, title: 'Rooms could not be initialized', showDetail: true });
+                FXStates.fail(host, error || new Error(diagnostic), { retry: function () { return location.reload(); }, title: 'Rooms could not be initialized', message: diagnostic, showDetail: true });
             else
-                FX.toast(error.message || 'Rooms could not be initialized.');
+                FX.toast(diagnostic);
         });
     }, { once: true });
 })();
