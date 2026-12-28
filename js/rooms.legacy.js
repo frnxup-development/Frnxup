@@ -159,6 +159,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     var roomId = new URLSearchParams(location.search).get('id');
     var pageIsRoomList = Boolean($('#rooms-list'));
     var pageIsRoomView = Boolean($('#room-title'));
+    var roomStartupStage = 'checking Supabase connection';
     var currentRoom = null;
     var currentMembership = null;
     var realtimeChannel = null;
@@ -1360,7 +1361,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function roomInitializationDiagnostic(error, stage) {
         var fields = ['Stage: ' + stage];
-        if (error === undefined) fields.push('Rejection reason: undefined (the failing operation did not provide an error value)');
+        if (error === undefined) fields.push('Rejection reason: undefined (a startup operation rejected without an error value; inspect the reported stage)');
         else if (error === null) fields.push('Rejection reason: null (the failing operation did not provide an error value)');
         else {
             function add(label, value) { if (value !== undefined && value !== null && String(value).trim()) fields.push(label + ': ' + String(value).slice(0, 1600)); }
@@ -1381,7 +1382,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function initialize() {
         return __awaiter(this, void 0, void 0, function () {
-            var error_7, host, host, roomStartupStage = 'checking Supabase connection';
+            var error_7, host, host;
             var _a;
             return __generator(this, function (_b) {
                 switch (_b.label) {
@@ -1425,6 +1426,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             return [2 /*return*/];
                         }
                         if (!pageIsRoomList) return [3 /*break*/, 8];
+                        roomStartupStage = 'binding Room list controls';
                         bindRoomList();
                         roomStartupStage = 'loading Room list from Supabase (rooms query)';
                         return [4 /*yield*/, loadRooms()];
@@ -1433,6 +1435,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         return [2 /*return*/];
                     case 8:
                         if (!pageIsRoomView) return [3 /*break*/, 10];
+                        roomStartupStage = 'binding selected Room view controls';
                         bindRoomView();
                         roomStartupStage = 'starting selected Room view';
                         if (!roomId) {
@@ -1486,7 +1489,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     document.addEventListener('DOMContentLoaded', function () {
         initialize().catch(function (error) {
             var host = $('#rooms-list') || $('#room-messages');
-            var diagnostic = roomInitializationDiagnostic(error, 'after session/profile/settings checks (Room list or Room view startup)');
+            var diagnostic = roomInitializationDiagnostic(error, roomStartupStage || 'unknown Room startup operation');
             console.error('[Frnxup Rooms] Unhandled startup failure:', error, diagnostic);
             if (host)
                 FXStates.fail(host, error || new Error('Startup rejected without an error value.'), { retry: function () { return location.reload(); }, title: 'Rooms could not be initialized', showDetail: true, message: diagnostic });
