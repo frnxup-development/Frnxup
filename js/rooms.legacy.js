@@ -288,7 +288,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             FXStates.loading(host, { title: 'Loading Room members', message: 'Retrieving the active member list.' });
                         }
                         return [4 /*yield*/, FX.client.from('room_members')
-                                .select('user_id,role,profiles!room_members_user_id_fkey(username,display_name)')
+                                .select('user_id,role,profiles(username,display_name)')
                                 .eq('room_id', roomId)
                                 .eq('status', 'active')
                                 .order('joined_at', { ascending: true })
@@ -337,7 +337,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             FXStates.loading(host, { title: 'Loading join requests', message: 'Checking requests awaiting moderation.' });
                         }
                         return [4 /*yield*/, FX.client.from('room_members')
-                                .select('user_id,profiles!room_members_user_id_fkey(username,display_name)')
+                                .select('user_id,profiles(username,display_name)')
                                 .eq('room_id', roomId)
                                 .eq('status', 'pending')
                                 .limit(100)];
@@ -842,6 +842,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             FX.toast('Your request has been sent to the Room moderators.');
                         else
                             throw new Error('Frnxup could not confirm your Room membership. Refresh and check your Room list.');
+                        roomStartupStage = 'loading selected Room details and membership';
                         return [4 /*yield*/, loadRoom()];
                     case 3:
                         _c.sent();
@@ -1358,26 +1359,29 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         });
     }
     function roomInitializationDiagnostic(error, stage) {
-        var fields = [];
-        function add(label, value) {
-            if (value !== undefined && value !== null && String(value).trim()) fields.push(label + ': ' + String(value).slice(0, 1200));
+        var fields = ['Stage: ' + stage];
+        if (error === undefined) fields.push('Rejection reason: undefined (the failing operation did not provide an error value)');
+        else if (error === null) fields.push('Rejection reason: null (the failing operation did not provide an error value)');
+        else {
+            function add(label, value) { if (value !== undefined && value !== null && String(value).trim()) fields.push(label + ': ' + String(value).slice(0, 1600)); }
+            add('Error name', error.name);
+            add('Message', error.message);
+            add('Code', error.code);
+            add('Details', error.details);
+            add('Hint', error.hint);
+            add('Status', error.status);
+            add('Cause', error.cause && (error.cause.message || error.cause));
+            if (error.stack) add('Stack', error.stack);
+            if (fields.length === 1) {
+                try { fields.push('Raw error: ' + JSON.stringify(error)); }
+                catch (_) { fields.push('Raw error: ' + String(error)); }
+            }
         }
-        add('Stage', stage);
-        add('Error name', error && error.name);
-        add('Message', error && error.message);
-        add('Code', error && error.code);
-        add('Details', error && error.details);
-        add('Hint', error && error.hint);
-        add('Status', error && error.status);
-        add('Status text', error && error.statusText);
-        add('Cause', error && error.cause && (error.cause.message || error.cause));
-        if (error && error.stack) add('Stack', error.stack);
-        if (!fields.length || fields.length === 1) add('Raw error', error);
-        return fields.join(' · ') || ('Stage: ' + stage + '. No error details were supplied. Check the browser console for the original exception.');
+        return fields.join(' · ');
     }
     function initialize() {
         return __awaiter(this, void 0, void 0, function () {
-            var error_7, host, initStage = 'checking Supabase connection';
+            var error_7, host, host, roomStartupStage = 'checking Supabase connection';
             var _a;
             return __generator(this, function (_b) {
                 switch (_b.label) {
@@ -1385,27 +1389,26 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         _b.trys.push([0, 5, , 6]);
                         if (!FX.client)
                             throw new Error('Frnxup is not connected to Supabase. Check the site configuration.');
-                        initStage = 'loading user session';
+                        roomStartupStage = 'loading signed-in user';
                         return [4 /*yield*/, FX.loadUser()];
                     case 1:
                         _b.sent();
                         if (!FX.user) return [3 /*break*/, 3];
-                        initStage = 'loading user profile';
+                        roomStartupStage = 'loading user profile';
                         return [4 /*yield*/, FX.loadProfile()];
                     case 2:
                         _b.sent();
                         _b.label = 3;
-                    case 3: initStage = 'loading site settings'; return [4 /*yield*/, FX.loadSettings()];
+                    case 3: roomStartupStage = 'loading site settings';
+                        return [4 /*yield*/, FX.loadSettings()];
                     case 4:
                         _b.sent();
                         return [3 /*break*/, 6];
                     case 5:
                         error_7 = _b.sent();
                         host = $('#rooms-list') || $('#room-messages');
-                        var diagnostic = roomInitializationDiagnostic(error_7, initStage);
-                        console.error('[Frnxup Rooms] Initialization failed:', { stage: initStage, error: error_7, diagnostic: diagnostic });
                         if (host)
-                            FXStates.fail(host, error_7, { retry: function () { return location.reload(); }, title: 'Rooms could not be initialized', message: diagnostic, showDetail: true });
+                            FXStates.fail(host, error_7 || new Error('Startup failed without an error value.'), { retry: function () { return location.reload(); }, title: 'Rooms could not be initialized', showDetail: true, message: roomInitializationDiagnostic(error_7, roomStartupStage) });
                         return [2 /*return*/];
                     case 6:
                         if (FX.settings.rooms_enabled === false) {
@@ -1423,6 +1426,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         }
                         if (!pageIsRoomList) return [3 /*break*/, 8];
                         bindRoomList();
+                        roomStartupStage = 'loading Room list from Supabase (rooms query)';
                         return [4 /*yield*/, loadRooms()];
                     case 7:
                         _b.sent();
@@ -1430,6 +1434,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     case 8:
                         if (!pageIsRoomView) return [3 /*break*/, 10];
                         bindRoomView();
+                        roomStartupStage = 'starting selected Room view';
                         if (!roomId) {
                             setRoomUnavailable('No Room was selected. Return to Rooms and choose a community.');
                             return [2 /*return*/];
@@ -1472,13 +1477,19 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         if (realtimeChannel && FX.client)
             FX.client.removeChannel(realtimeChannel);
     });
+    window.addEventListener('error', function (event) {
+        console.error('[Frnxup Rooms] Window error:', event.error || event.message || event);
+    });
+    window.addEventListener('unhandledrejection', function (event) {
+        console.error('[Frnxup Rooms] Unhandled promise rejection:', event.reason);
+    });
     document.addEventListener('DOMContentLoaded', function () {
         initialize().catch(function (error) {
             var host = $('#rooms-list') || $('#room-messages');
             var diagnostic = roomInitializationDiagnostic(error, 'after session/profile/settings checks (Room list or Room view startup)');
-            console.error('[Frnxup Rooms] Unhandled startup failure:', { error: error, diagnostic: diagnostic });
+            console.error('[Frnxup Rooms] Unhandled startup failure:', error, diagnostic);
             if (host)
-                FXStates.fail(host, error || new Error(diagnostic), { retry: function () { return location.reload(); }, title: 'Rooms could not be initialized', message: diagnostic, showDetail: true });
+                FXStates.fail(host, error || new Error('Startup rejected without an error value.'), { retry: function () { return location.reload(); }, title: 'Rooms could not be initialized', showDetail: true, message: diagnostic });
             else
                 FX.toast(diagnostic);
         });
