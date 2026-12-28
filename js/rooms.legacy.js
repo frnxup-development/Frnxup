@@ -288,7 +288,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             FXStates.loading(host, { title: 'Loading Room members', message: 'Retrieving the active member list.' });
                         }
                         return [4 /*yield*/, FX.client.from('room_members')
-                                .select('user_id,role,profiles(username,display_name)')
+                                .select('user_id,role,profiles!room_members_user_id_fkey(username,display_name)')
                                 .eq('room_id', roomId)
                                 .eq('status', 'active')
                                 .order('joined_at', { ascending: true })
@@ -337,7 +337,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             FXStates.loading(host, { title: 'Loading join requests', message: 'Checking requests awaiting moderation.' });
                         }
                         return [4 /*yield*/, FX.client.from('room_members')
-                                .select('user_id,profiles(username,display_name)')
+                                .select('user_id,profiles!room_members_user_id_fkey(username,display_name)')
                                 .eq('room_id', roomId)
                                 .eq('status', 'pending')
                                 .limit(100)];
@@ -1357,6 +1357,70 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             window.FrnxupComments.openModal({ type: 'room', contextId: button.dataset.roomComment, title: 'Room comments' });
         });
     }
+    function roomInitializationErrorText(error) {
+        var parts = [];
+        function add(label, value) {
+            if (value === null || value === undefined || value === '') return;
+            if (typeof value === 'object') {
+                try { value = JSON.stringify(value); }
+                catch (_) { value = '[unserializable object]'; }
+            }
+            var rendered = String(value).trim();
+            if (!rendered) return;
+            var entry = label + ': ' + rendered;
+            if (parts.indexOf(entry) === -1) parts.push(entry);
+        }
+        if (typeof error === 'string') {
+            add('error', error);
+        } else if (error && typeof error === 'object') {
+            add('name', error.name);
+            ['message', 'details', 'hint', 'code', 'status', 'statusCode', 'statusText', 'error', 'error_description', 'reason'].forEach(function (key) {
+                add(key, error[key]);
+            });
+            if (error.context && typeof error.context === 'object') {
+                add('context.status', error.context.status);
+                add('context.statusText', error.context.statusText);
+            }
+            if (error.cause) add('cause', error.cause.message || error.cause);
+            if (error.stack) add('stack', String(error.stack).split('\n').slice(0, 3).join(' | '));
+        } else {
+            add('error', error);
+        }
+        if (!parts.length) {
+            try { add('raw', JSON.stringify(error)); } catch (_) { /* keep fallback below */ }
+        }
+        return parts.join(' | ') || 'The failure did not include an error message or diagnostic fields.';
+    }
+    function reportRoomInitializationFailure(error) {
+        var host = $('#rooms-list') || $('#room-messages');
+        var detail = roomInitializationErrorText(error);
+        var message = 'Technical details: ' + detail;
+        var visibleError = new Error(detail);
+        visibleError.name = error && error.name ? String(error.name) : 'RoomInitializationError';
+        if (error && error.code) visibleError.code = error.code;
+        console.error('[Frnxup Rooms] Initialization failed:', error, detail);
+        if (host && window.FXStates && typeof FXStates.fail === 'function') {
+            FXStates.fail(host, visibleError, {
+                retry: function () { return location.reload(); },
+                title: 'Rooms could not be initialized',
+                message: message,
+                showDetail: true
+            });
+            // Force the diagnostic into visible text, even if a state renderer
+            // ignores the optional detail field for a non-Error rejection.
+            var copy = host.querySelector('.fx-state-copy');
+            if (copy) {
+                var messageNode = copy.querySelector('span');
+                if (messageNode) messageNode.textContent = message;
+                var detailNode = copy.querySelector('.fx-state-detail');
+                if (detailNode) detailNode.textContent = detail;
+            }
+        } else if (host) {
+            host.textContent = 'Rooms could not be initialized. ' + message;
+        } else if (window.FX && typeof FX.toast === 'function') {
+            FX.toast(message);
+        }
+    }
     function initialize() {
         return __awaiter(this, void 0, void 0, function () {
             var error_7, host, host;
@@ -1381,38 +1445,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         return [3 /*break*/, 6];
                     case 5:
                         error_7 = _b.sent();
-                        host = $('#rooms-list') || $('#room-messages');
-                        var initDetail = '';
-                        try {
-                            if (typeof error_7 === 'string') {
-                                initDetail = error_7;
-                            }
-                            else if (error_7 && typeof error_7 === 'object') {
-                                initDetail = [
-                                    error_7.message,
-                                    error_7.details,
-                                    error_7.hint,
-                                    error_7.code ? 'code=' + error_7.code : '',
-                                    error_7.status ? 'status=' + error_7.status : '',
-                                    error_7.statusCode ? 'statusCode=' + error_7.statusCode : '',
-                                    error_7.context && error_7.context.status ? 'contextStatus=' + error_7.context.status : ''
-                                ].filter(Boolean).join(' | ');
-                                if (!initDetail) initDetail = JSON.stringify(error_7);
-                            }
-                        }
-                        catch (detailError) { initDetail = ''; }
-                        if (!initDetail) initDetail = String(error_7 || 'No error detail was supplied.');
-                        var visibleInitError = new Error(initDetail);
-                        if (error_7 && typeof error_7 === 'object' && error_7.name) visibleInitError.name = error_7.name;
-                        if (error_7 && typeof error_7 === 'object' && error_7.code) visibleInitError.code = error_7.code;
-                        console.error('[Frnxup Rooms] Initialization failed:', error_7, initDetail);
-                        if (host)
-                            FXStates.fail(host, visibleInitError, {
-                                retry: function () { return location.reload(); },
-                                title: 'Rooms could not be initialized',
-                                message: 'The Room setup failed. Technical error details:',
-                                showDetail: true
-                            });
+                        reportRoomInitializationFailure(error_7);
                         return [2 /*return*/];
                     case 6:
                         if (FX.settings.rooms_enabled === false) {
@@ -1481,11 +1514,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     });
     document.addEventListener('DOMContentLoaded', function () {
         initialize().catch(function (error) {
-            var host = $('#rooms-list') || $('#room-messages');
-            if (host)
-                FXStates.fail(host, error, { retry: function () { return location.reload(); }, title: 'Rooms could not be initialized', showDetail: true });
-            else
-                FX.toast(error.message || 'Rooms could not be initialized.');
+            reportRoomInitializationFailure(error);
         });
     }, { once: true });
 })();
