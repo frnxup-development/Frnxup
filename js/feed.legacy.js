@@ -86,6 +86,20 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     var $ = FX.qs;
     var isCreatorFeed = !!(document.body && (document.body.getAttribute('data-fx-creators-feed') === '1' || ((_a = document.body.dataset) === null || _a === void 0 ? void 0 : _a.fxCreatorsFeed) === '1'));
     var activeFilter = 'latest', activeContentFilter = 'all', feedMediaObserver = null;
+    function openPersonalStoryCreator() {
+        if (!FX.user) {
+            location.href = '/Auth/index.html';
+            return;
+        }
+        if (window.FXStoryCreator && typeof FXStoryCreator.openPersonal === 'function') {
+            FXStoryCreator.openPersonal();
+            return;
+        }
+        // Preserve the simple status uploader as a safe fallback if a script fails to load.
+        var legacyModal = $('#status-modal');
+        if (legacyModal) legacyModal.classList.add('open');
+        else FX.toast('The story creator could not be loaded. Please refresh and try again.');
+    }
     function homeSuggestionCard(profile, photoUrl) {
         var name = profile.display_name || profile.username || 'Frnxup member';
         var mutual = Number(profile.mutual_friends || 0), shared = Number(profile.shared_interests || 0);
@@ -315,7 +329,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         FXStates.loaded(host);
                         host.onclick = function (event) {
                             if (event.target.closest('[data-add-status]')) {
-                                $('#status-modal').classList.add('open');
+                                openPersonalStoryCreator();
                                 return;
                             }
                             var card = event.target.closest('[data-story-user]');
@@ -1556,8 +1570,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         $('#publish-post-top').onclick = createPost;
                     $('#add-poll-option').onclick = function () { var fields = document.querySelectorAll('.poll-option'); if (fields.length >= 6)
                         return FX.toast('A poll can have up to six options.'); var input = document.createElement('input'); input.className = 'poll-option'; input.maxLength = 80; input.placeholder = "Option ".concat(fields.length + 1); $('#poll-options').append(input); };
-                    $('#add-status').onclick = function () { if (!FX.user)
-                        return location.href = '/Auth/index.html'; $('#status-modal').classList.add('open'); };
+                    $('#add-status').onclick = openPersonalStoryCreator;
                     $('#publish-post').onclick = createPost;
                     $('#publish-status').onclick = createStatus;
                     FX.qsa('[data-close]').forEach(function (b) { return b.onclick = function () { document.getElementById(b.dataset.close).classList.remove('open'); document.body.classList.remove('fx-create-post-open'); }; });
