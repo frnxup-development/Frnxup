@@ -1467,7 +1467,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             setMessageComposerEnabled(false);
                             return [2 /*return*/];
                         }
-                        return [4 /*yield*/, loadRoom()];
+                        return [4 /*yield*/, roomStartupAwait(loadRoom(), 'starting selected Room view (loadRoom entry)')];
                     case 9:
                         _b.sent();
                         _b.label = 10;
