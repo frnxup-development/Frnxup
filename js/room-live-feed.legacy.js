@@ -63,7 +63,7 @@
         if (!roomIds.length) return { rooms: [], messages: [], media: [] };
         return Promise.all([
           FX.client.from('rooms').select('id,name,visibility').in('id', roomIds).eq('status', 'active'),
-          FX.client.from('room_messages').select('id,room_id,user_id,body,status,created_at,is_announcement,profiles(username,display_name,avatar_path)').in('room_id', roomIds).eq('status', 'published').order('created_at', { ascending: false }).limit(30)
+          FX.client.from('room_messages').select('id,room_id,user_id,body,status,created_at,is_announcement,profiles!room_messages_user_id_fkey(username,display_name,avatar_path)').in('room_id', roomIds).eq('status', 'published').order('created_at', { ascending: false }).limit(30)
         ]).then(function (results) {
           if (results[0].error) throw results[0].error;
           if (results[1].error) throw results[1].error;
