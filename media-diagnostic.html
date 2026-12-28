@@ -1,1 +1,78 @@
 
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Frnxup Media Diagnostic</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; background: #f4f4f4; }
+    button { padding: 14px; background: #1877f2; color: white; border: 0; border-radius: 8px; width: 100%; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; background: white; padding: 12px; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <h2>Frnxup Image Diagnostic</h2>
+  <p>Log in to Frnxup first, then tap the button below.</p>
+  <button id="test">TEST IMAGE ACCESS</button>
+  <pre id="result">Waiting for test...</pre>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+  <script src="/js/config.legacy.js"></script>
+  <script src="/js/core.legacy.js"></script>
+
+  <script>
+    document.getElementById('test').onclick = async function () {
+      const output = document.getElementById('result');
+      output.textContent = 'Testing...';
+
+      try {
+        const client = window.FX?.client;
+
+        if (!client) {
+          throw new Error('Frnxup client could not load.');
+        }
+
+        const { data: sessionData, error: sessionError } =
+          await client.auth.getSession();
+
+        if (sessionError) throw sessionError;
+
+        if (!sessionData.session) {
+          throw new Error('You are not logged in. Log in first.');
+        }
+
+        const paths = {
+          Profile: '5fdc88bd-3f89-415b-8080-aa05389c8b26/avatars/1797842341629-c240d088-b708-4fd7-900c-c093d5595cf0.jpg',
+          Page: '2550ed09-2a03-4966-9f00-6c8462ad8c34/pages-avatar/1798403669802-19c45d75-9341-477c-a772-44cb4e018bc7.jpg',
+          Feed: '2550ed09-2a03-4966-9f00-6c8462ad8c34/posts/1798403482090-1545bebf-94fd-46eb-b642-6e707dba6e91.jpg'
+        };
+
+        let report = 'LOGIN: SUCCESS\n';
+
+        for (const [name, path] of Object.entries(paths)) {
+          const { data, error } = await client.storage
+            .from('frnxup-media')
+            .createSignedUrl(path, 3600);
+
+          report += '\n' + name + ': ';
+
+          if (error) {
+            report += 'FAILED\n' + error.message + '\n';
+          } else if (data?.signedUrl) {
+            report += 'SUCCESS - Signed image URL generated.\n';
+          } else {
+            report += 'FAILED - No signed URL returned.\n';
+          }
+        }
+
+        output.textContent = report;
+      } catch (error) {
+        output.textContent = 'TEST ERROR:\n' +
+          (error.message || String(error));
+      }
+    };
+  </script>
+</body>
+</html>
