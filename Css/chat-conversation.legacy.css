@@ -295,3 +295,65 @@ html.fx-no-flex-gap .fx-chat-mention-option > * + *{margin-left:10px !important;
 /* Default Frnxup Signature wallpaper fallback; saved per-member themes override this inline. */
 .fx-chat-messages { background-image:url('/Asset/frnxup-default-chat-wallpaper.jpg'); background-color:#4B0AB8; background-size:cover; background-position:center; background-repeat:no-repeat; }
 .dark .fx-chat-messages { background-image:url('/Asset/frnxup-default-chat-wallpaper.jpg'); background-color:#4B0AB8; background-size:cover; background-position:center; background-repeat:no-repeat; }
+
+
+/* Compact Frnxup chat composer: conversation gets the space, tools stay one tap away. */
+.fx-chat-compose-box { padding:5px 7px; border-radius:20px; }
+.fx-chat-compose-input-row { display:flex; align-items:center; gap:6px; min-height:48px; padding:0; }
+.fx-chat-compact-action { display:grid; place-items:center; flex:0 0 38px; width:38px; height:38px; padding:0; border:0; border-radius:50%; background:transparent; color:#6425C2; cursor:pointer; }
+.fx-chat-compact-action svg { width:23px; height:23px; fill:none; stroke:currentColor; stroke-width:2.3; stroke-linecap:round; stroke-linejoin:round; }
+.fx-chat-tools-toggle { background:linear-gradient(145deg,#8739E8,#6425C2); color:#fff; box-shadow:0 3px 9px rgba(106,42,187,.18); }
+.fx-chat-tools-toggle { transition:transform .18s ease,box-shadow .18s ease; }
+.fx-chat-tools-toggle[aria-expanded="true"] { transform:rotate(45deg); }
+.fx-chat-compose-input-row textarea { flex:1 1 auto; min-width:0; min-height:42px; max-height:120px; padding:10px 4px; overflow-y:auto; line-height:1.35; }
+.fx-chat-quick-emoji { flex-basis:34px; width:34px; height:38px; }
+.fx-chat-quick-emoji svg { width:24px; height:24px; }
+.fx-chat-send { position:static; flex:0 0 44px; width:44px; height:44px; margin:0; border-radius:14px; box-shadow:0 4px 12px rgba(101,42,190,.2); }
+.fx-chat-send svg { width:23px; height:23px; }
+.fx-chat-compose-tools { display:flex; flex-wrap:nowrap; align-items:center; gap:5px; min-height:0; max-height:0; margin:0; padding:0 4px; overflow-x:auto; overflow-y:hidden; border-top:1px solid transparent; opacity:0; visibility:hidden; pointer-events:none; transition:max-height .2s ease,opacity .16s ease,padding .2s ease,border-color .2s ease,visibility .2s ease; }
+.fx-chat-compose-box.is-tools-open .fx-chat-compose-tools { min-height:46px; max-height:60px; margin-top:4px; padding:5px 4px 1px; border-top-color:#DCCAF0; opacity:1; visibility:visible; pointer-events:auto; }
+.dark .fx-chat-compose-box.is-tools-open .fx-chat-compose-tools { border-top-color:#51405F; }
+.fx-chat-compose-tools .fx-chat-tool { flex:0 0 36px; width:36px; height:36px; border-radius:12px; }
+.fx-chat-compose-tools .fx-chat-tool svg { width:22px; height:22px; }
+.fx-chat-compose-tools .fx-chat-tool-add { border-radius:50%; }
+.fx-chat-compose-tools .fx-chat-tool-gif { font-size:13px; }
+.fx-chat-compose-tools .fx-chat-tools-divider { height:26px; margin:0 1px; }
+.fx-chat-footer { flex:0 0 auto; padding:7px 10px 9px; }
+.fx-chat-emoji-picker { bottom:56px; }
+@media (max-width:700px) {
+  body.messages-page.fx-one-to-one-chat { height:100%; min-height:100%; overflow:hidden; overscroll-behavior:none; }
+  .fx-chat-main { width:100%; height:calc(100vh - var(--fx-header-two-height,57px)); height:calc(var(--fx-chat-viewport-height,100dvh) - var(--fx-header-two-height,57px)); min-height:0; margin:0; padding:0; overflow:hidden; }
+  .fx-chat-card { width:100%; height:100%; min-height:0; max-height:100%; overflow:hidden; border:0; border-radius:0; box-shadow:none; }
+  .fx-chat-header { flex:0 0 auto; min-height:66px; padding:7px 9px; border-radius:0; }
+  .fx-chat-avatar-wrap, .fx-chat-avatar { flex-basis:43px; width:43px; height:43px; }
+  .fx-chat-avatar-status { width:11px; height:11px; }
+  .fx-chat-header-action { flex-basis:35px; width:35px; height:35px; }
+  .fx-chat-header-action svg { width:19px; height:19px; }
+  .fx-chat-header-actions { gap:3px; }
+  .fx-chat-messages { flex:1 1 0; width:100%; height:auto; min-height:0; max-height:none; padding:12px 10px; overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
+  .fx-chat-card .message-bubble { max-width:94%; padding:9px 11px; }
+  .fx-chat-footer { flex:0 0 auto; padding:6px 8px calc(7px + env(safe-area-inset-bottom,0px)); border-top:1px solid rgba(111,70,151,.15); }
+  .fx-chat-compose-box { padding:4px 5px; border-radius:18px; }
+  .fx-chat-compose-input-row { gap:4px; min-height:45px; }
+  .fx-chat-compact-action { flex-basis:35px; width:35px; height:35px; }
+  .fx-chat-compact-action svg { width:21px; height:21px; }
+  .fx-chat-compose-input-row textarea { min-height:39px; max-height:112px; padding:9px 3px; font-size:15px; }
+  .fx-chat-quick-emoji { flex-basis:31px; width:31px; }
+  .fx-chat-quick-emoji svg { width:22px; height:22px; }
+  .fx-chat-send { flex-basis:40px; width:40px; height:40px; border-radius:13px; }
+  .fx-chat-send svg { width:21px; height:21px; }
+  .fx-chat-compose-tools .fx-chat-tool { flex-basis:34px; width:34px; height:34px; }
+  .fx-chat-compose-box.is-tools-open .fx-chat-compose-tools { min-height:42px; max-height:50px; padding:4px 2px 1px; }
+  .fx-chat-safety-note { display:none; }
+  .fx-chat-emoji-picker { bottom:52px; }
+  .fx-chat-group-tools { flex:0 0 auto; max-height:112px; overflow:auto; }
+}
+@media (max-width:360px) {
+  .fx-chat-header { gap:5px; padding-inline:6px; }
+  .fx-chat-back { flex-basis:30px; width:30px; height:30px; }
+  .fx-chat-avatar-wrap, .fx-chat-avatar { flex-basis:38px; width:38px; height:38px; }
+  .fx-chat-header-action { flex-basis:32px; width:32px; height:32px; }
+  .fx-chat-compose-input-row { gap:2px; }
+  .fx-chat-compact-action { flex-basis:32px; width:32px; }
+  .fx-chat-send { flex-basis:38px; width:38px; height:38px; }
+}
