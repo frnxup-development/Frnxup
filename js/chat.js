@@ -21,6 +21,222 @@
   const linkPreviewInflight = new Map();
   const LINK_PREVIEW_CACHE_KEY = 'frnxup:message-link-previews:v1';
   const LINK_PREVIEW_CACHE_TTL = 7 * 24 * 60 * 60 * 1000;
+  let messageTouchState = null;
+  let messageLongPressTimer = null;
+  let lastMessageMenuOpenedAt = 0;
+
+  function messageTextFromBubble(bubble) {
+    const body = bubble?.querySelector('.message-body');
+    return (body?.innerText || body?.textContent || '').trim();
+  }
+
+  function openReplyForMessage(bubble) {
+    if (!bubble?.dataset.messageId) return;
+    replyTo = bubble.dataset.messageId;
+    const author = bubble.dataset.messageAuthor || 'member';
+    const text = messageTextFromBubble(bubble);
+    const context = $('#reply-context');
+    if (context) {
+      const preview = text ? `“${text.replace(/\s+/g, ' ').slice(0, 96)}${text.length > 96 ? '…' : ''}”` : 'Attachment';
+      context.textContent = `Replying to ${author}: ${preview}  ×`;
+      context.classList.add('is-visible');
+      context.setAttribute('role', 'button');
+      context.setAttribute('aria-label', 'Cancel reply');
+      context.onclick = () => {
+        replyTo = null;
+        context.textContent = '';
+        context.classList.remove('is-visible');
+        context.removeAttribute('role');
+        context.removeAttribute('aria-label');
+        context.onclick = null;
+      };
+    }
+    const input = $('#message-input');
+    if (input) {
+      input.focus({ preventScroll: true });
+      input.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+    }
+  }
+
+  function closeMessageActionSheet() {
+    const sheet = document.querySelector('.fx-message-actions-overlay');
+    if (sheet) sheet.remove();
+    document.body.classList.remove('fx-message-actions-open');
+  }
+
+  function openMessageActionSheet(bubble) {
+    if (!bubble || bubble.classList.contains('fx-message-card-bubble') || bubble.dataset.messageDeleted === 'true') return;
+    closeMessageActionSheet();
+    const isMine = bubble.dataset.messageMine === 'true';
+    const author = bubble.dataset.messageAuthor || 'Message';
+    const text = messageTextFromBubble(bubble) || 'Shared attachment';
+    const actions = [
+      ['copy', '▣', 'Copy'],
+      ['select', 'I', 'Select text'],
+      ['forward', '↗', 'Forward'],
+      ['reply', '↶', 'Reply'],
+      ...(isMine ? [] : [['report', '⚑', 'Report']]),
+      ['delete-me', '▤', 'Delete for me'],
+      ...(isMine ? [['delete-everyone', '▤', 'Delete for everyone']] : [])
+    ];
+    const overlay = document.createElement('div');
+    overlay.className = 'fx-message-actions-overlay';
+    overlay.innerHTML = `
+      <section class="fx-message-actions-sheet" role="dialog" aria-modal="true" aria-label="Message actions">
+        <span class="fx-message-actions-handle" aria-hidden="true"></span>
+        <div class="fx-message-actions-summary"><b>${FX.esc(author)}</b><small>${FX.esc(text.replace(/\s+/g, ' ').slice(0, 110))}${text.length > 110 ? '…' : ''}</small></div>
+        <div class="fx-message-actions-list">${actions.map(([action, icon, label]) => `<button type="button" class="fx-message-action" data-message-action="${action}"><span class="fx-message-action-icon${action.startsWith('delete') ? ' is-delete' : ''}" aria-hidden="true">${icon}</span><span>${label}</span></button>`).join('')}</div>
+      </section>`;
+    document.body.appendChild(overlay);
+    document.body.classList.add('fx-message-actions-open');
+    lastMessageMenuOpenedAt = Date.now();
+    overlay.addEventListener('click', async event => {
+      if (event.target === overlay) { closeMessageActionSheet(); return; }
+      const button = event.target.closest('[data-message-action]');
+      if (!button) return;
+      const action = button.dataset.messageAction;
+      closeMessageActionSheet();
+      try {
+        const bodyText = messageTextFromBubble(bubble);
+        if (action === 'copy') {
+          if (!bodyText) { FX.toast('There is no text to copy.'); return; }
+          try {
+            await navigator.clipboard.writeText(bodyText);
+          } catch (_) {
+            const helper = document.createElement('textarea');
+            helper.value = bodyText;
+            helper.style.position = 'fixed'; helper.style.opacity = '0';
+            document.body.appendChild(helper); helper.select();
+            document.execCommand('copy'); helper.remove();
+          }
+          FX.toast('Message copied.');
+        } else if (action === 'select') {
+          const body = bubble.querySelector('.message-body');
+          if (!body) { FX.toast('There is no text to select.'); return; }
+          const range = document.createRange();
+          range.selectNodeContents(body);
+          const selection = window.getSelection();
+          selection.removeAllRanges(); selection.addRange(range);
+        } else if (action === 'reply') {
+          openReplyForMessage(bubble);
+        } else if (action === 'report') {
+          const reason = await window.FrnxupPrompts.prompt('Tell Frnxup why you are reporting this message.');
+          if (!reason || reason.trim().length < 3) return;
+          const { error } = await FX.client.from('reports').insert({ reporter_id: FX.user.id, target_type: 'message', target_id: bubble.dataset.messageId, reason: reason.trim() });
+          if (error) throw error;
+          FX.toast('Message reported. Frnxup will review it.');
+        } else if (action === 'delete-me') {
+          if (!await window.FrnxupPrompts.confirm('Hide this message from your chat?')) return;
+          const key = `frnxup:hidden-messages:v1:${FX.user.id}:${cid}`;
+          const { error: hideError } = await FX.client.from('message_hidden_for').insert({ message_id: bubble.dataset.messageId, user_id: FX.user.id });
+          if (hideError && hideError.code !== '23505') {
+            let hidden = [];
+            try { hidden = JSON.parse(localStorage.getItem(key) || '[]'); } catch (_) { hidden = []; }
+            if (!hidden.includes(bubble.dataset.messageId)) hidden.push(bubble.dataset.messageId);
+            localStorage.setItem(key, JSON.stringify(hidden));
+          }
+          await loadMessages(true);
+          FX.toast('Message deleted for you.');
+        } else if (action === 'delete-everyone') {
+          if (bubble.dataset.messageMine !== 'true') return;
+          if (!await window.FrnxupPrompts.confirm('Delete this message for everyone in the conversation?')) return;
+          const { error } = await FX.client.from('messages').update({ body: 'This message was deleted', media_path: null, media_type: null, deleted_at: new Date().toISOString() }).eq('id', bubble.dataset.messageId).eq('sender_id', FX.user.id);
+          if (error) throw error;
+          loadMessages(true);
+          FX.toast('Message deleted for everyone.');
+        } else if (action === 'forward') {
+          if (!bodyText) { FX.toast('Only text messages can be forwarded right now.'); return; }
+          const username = await window.FrnxupPrompts.prompt('Enter the username of the Frnxup friend you want to forward this message to.');
+          if (!username) return;
+          const { data: profile, error: profileError } = await FX.client.from('profiles').select('id,username,display_name').ilike('username', username.replace(/^@/, '').trim()).maybeSingle();
+          if (profileError || !profile) throw new Error('That Frnxup member could not be found.');
+          if (profile.id === FX.user.id) throw new Error('You cannot forward a message to yourself.');
+          let targetConversationId = null;
+          const { data: mine, error: mineError } = await FX.client.from('conversation_members').select('conversation_id').eq('user_id', FX.user.id);
+          if (mineError) throw mineError;
+          const myIds = (mine || []).map(row => row.conversation_id);
+          if (myIds.length) {
+            const { data: theirs, error: theirsError } = await FX.client.from('conversation_members').select('conversation_id').eq('user_id', profile.id).in('conversation_id', myIds);
+            if (theirsError) throw theirsError;
+            const commonIds = (theirs || []).map(row => row.conversation_id);
+            if (commonIds.length) {
+              const { data: conversations, error: conversationsError } = await FX.client.from('conversations').select('id,kind').in('id', commonIds).eq('kind', 'dm').limit(1);
+              if (conversationsError) throw conversationsError;
+              targetConversationId = conversations?.[0]?.id || null;
+            }
+          }
+          if (!targetConversationId) {
+            const { data: createdId, error: createError } = await FX.client.rpc('create_conversation', { p_kind: 'dm', p_title: null, p_member_ids: [profile.id] });
+            if (createError) throw createError;
+            targetConversationId = createdId;
+          }
+          const { error: forwardError } = await FX.client.from('messages').insert({ conversation_id: targetConversationId, sender_id: FX.user.id, body: `Forwarded message:\n${bodyText}`, media_path: null, media_type: null, reply_to: null });
+          if (forwardError) throw forwardError;
+          FX.toast(`Message forwarded to ${profile.display_name || profile.username}.`);
+        }
+      } catch (error) { FX.toast(error.message || 'This message action could not be completed.'); }
+    });
+  }
+
+  function setupMessageGestures(host) {
+    if (!host || host.dataset.messageGesturesReady === 'true') return;
+    host.dataset.messageGesturesReady = 'true';
+    const clearPressTimer = () => { if (messageLongPressTimer) clearTimeout(messageLongPressTimer); messageLongPressTimer = null; };
+    host.addEventListener('touchstart', event => {
+      const bubble = event.target.closest('.message-bubble');
+      if (!bubble || event.target.closest('a,button,input,video,audio')) return;
+      const touch = event.changedTouches[0];
+      messageTouchState = { bubble, x: touch.clientX, y: touch.clientY, moved: false, longPressed: false };
+      clearPressTimer();
+      messageLongPressTimer = setTimeout(() => {
+        if (messageTouchState && !messageTouchState.moved) {
+          messageTouchState.longPressed = true;
+          openMessageActionSheet(bubble);
+        }
+      }, 540);
+    }, { passive: true });
+    host.addEventListener('touchmove', event => {
+      if (!messageTouchState || messageTouchState.longPressed) return;
+      const touch = event.changedTouches[0];
+      const dx = touch.clientX - messageTouchState.x;
+      const dy = touch.clientY - messageTouchState.y;
+      if (Math.abs(dx) > 9 || Math.abs(dy) > 9) {
+        messageTouchState.moved = true;
+        clearPressTimer();
+      }
+      if (dx > 10 && Math.abs(dx) > Math.abs(dy)) {
+        messageTouchState.bubble.style.transform = `translateX(${Math.min(dx, 76)}px)`;
+        messageTouchState.bubble.classList.add('is-swipe-replying');
+      }
+    }, { passive: true });
+    host.addEventListener('touchend', event => {
+      if (!messageTouchState) return;
+      clearPressTimer();
+      const touch = event.changedTouches[0];
+      const dx = touch.clientX - messageTouchState.x;
+      const dy = touch.clientY - messageTouchState.y;
+      const bubble = messageTouchState.bubble;
+      const wasLongPressed = messageTouchState.longPressed;
+      bubble.style.transform = '';
+      bubble.classList.remove('is-swipe-replying');
+      messageTouchState = null;
+      if (!wasLongPressed && dx > 64 && Math.abs(dx) > Math.abs(dy) * 1.2) openReplyForMessage(bubble);
+    }, { passive: true });
+    host.addEventListener('touchcancel', () => {
+      clearPressTimer();
+      if (messageTouchState?.bubble) { messageTouchState.bubble.style.transform = ''; messageTouchState.bubble.classList.remove('is-swipe-replying'); }
+      messageTouchState = null;
+    }, { passive: true });
+    host.addEventListener('contextmenu', event => {
+      const bubble = event.target.closest('.message-bubble');
+      if (!bubble) return;
+      event.preventDefault();
+      if (Date.now() - lastMessageMenuOpenedAt > 450) openMessageActionSheet(bubble);
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') closeMessageActionSheet();
+    });
+  }
   let activeCall = null;
   let incomingCall = null;
   let callsInboxChannel = null;
@@ -1416,10 +1632,18 @@
       FXStates.fail(host, error, { retry: loadMessages });
       return;
     }
-    const urls = await Promise.all((data || []).map(message => FX.mediaUrl(message.media_path)));
-    const messageMap = new Map((data || []).map(message => [message.id, message]));
-    if (!(data || []).length) { FXStates.empty(host, { title: 'Start the conversation', message: 'There are no messages in this chat yet.' }); return; }
-    host.innerHTML = (data || []).map((message, index) => {
+    const hiddenKey = `frnxup:hidden-messages:v1:${FX.user.id}:${cid}`;
+    let hiddenIds = [];
+    try { hiddenIds = JSON.parse(localStorage.getItem(hiddenKey) || '[]'); } catch (_) { hiddenIds = []; }
+    try {
+      const { data: hiddenRows, error: hiddenError } = await FX.client.from('message_hidden_for').select('message_id').eq('user_id', FX.user.id);
+      if (!hiddenError) hiddenIds = Array.from(new Set(hiddenIds.concat((hiddenRows || []).map(row => row.message_id))));
+    } catch (_) {}
+    const visibleData = (data || []).filter(message => !hiddenIds.includes(message.id));
+    const urls = await Promise.all(visibleData.map(message => FX.mediaUrl(message.media_path)));
+    const messageMap = new Map(visibleData.map(message => [message.id, message]));
+    if (!visibleData.length) { FXStates.empty(host, { title: 'Start the conversation', message: (data || []).length ? 'You have hidden the messages in this conversation.' : 'There are no messages in this chat yet.' }); return; }
+    host.innerHTML = visibleData.map((message, index) => {
       const own = message.sender_id === FX.user.id;
       const text = message.deleted_at ? 'This message was deleted' : message.body;
       const receiptRows = (message.message_receipts || []).filter(receipt => peerReceiptUserIds.includes(receipt.user_id));
@@ -1436,17 +1660,17 @@
       const cardMedia=rawCard?(celebrationAnimations?(cardUrl(rawCard.animation_url)||cardUrl(rawCard.image_url)):cardUrl(rawCard.image_url)):'';
       const cardHtml=rawCard?`<div class="fx-system-card" style="--card-accent:${FX.esc(/^#[0-9A-Fa-f]{6}$/.test(rawCard.accent||'')?rawCard.accent:'#76519B')}"><div class="fx-system-label">${FX.esc(message.system_label||'Frnxup Celebration')}</div>${cardMedia?`<img src="${cardMedia}" alt="${FX.esc(rawCard.title||'Celebration greeting')}" loading="lazy">`:''}<h4>${FX.esc(rawCard.emoji||'🎉')} ${FX.esc(rawCard.title||'A special greeting')}</h4><p>${FX.esc(rawCard.body||text||'')}</p></div>`:'';
       const linkPreviews = !rawCard && !message.deleted_at && !message.link_previews_disabled ? extractMessageUrls(text).map(makeLinkPreviewMarkup).join('') : '';
-      return `<article class="message-bubble ${own ? 'mine' : ''} ${rawCard?'fx-message-card-bubble':''}" data-message-id="${FX.esc(message.id)}" style="align-self:${own ? 'flex-end' : 'flex-start'}">
+      return `<article class="message-bubble ${own ? 'mine' : ''} ${rawCard?'fx-message-card-bubble':''}" data-message-id="${FX.esc(message.id)}" data-message-author="${FX.esc(author)}" data-message-mine="${own ? 'true' : 'false'}" data-message-deleted="${message.deleted_at ? 'true' : 'false'}" style="align-self:${own ? 'flex-end' : 'flex-start'}">
         ${!rawCard?`<b class="message-author">${FX.esc(own ? 'You' : author)}</b>`:''}
         ${reply ? `<small class="message-reply-preview">↳ ${FX.esc(reply.body || 'Attachment')}</small>` : ''}
         ${cardHtml || (text ? `<div class="message-body">${renderMessageBody(text)}</div>` : '')}
         ${linkPreviews ? `<div class="fx-message-link-previews">${linkPreviews}</div>` : ''}
         ${urls[index] ? (message.media_type === 'video' ? `<video src="${FX.esc(urls[index])}" controls playsinline></video>` : message.media_type === 'audio' ? `<audio src="${FX.esc(urls[index])}" controls></audio>` : message.media_type === 'document' ? `<a class="fx-chat-document" href="${FX.esc(urls[index])}" target="_blank" rel="noopener" download><span class="fx-chat-document-icon" aria-hidden="true">↧</span><span><b>${FX.esc(messageFileName(message.media_path))}</b><small>Open document</small></span></a>` : `<img src="${FX.esc(urls[index])}" alt="Message attachment" loading="lazy">`) : ''}
         <small class="message-time"><span>${FX.esc(FX.relative(message.created_at))}${message.edited_at ? ' · edited' : ''}</span>${statusMarkup}${partialSeen}</small>
-        ${!message.deleted_at&&!rawCard ? `<div class="msg-tools"><button data-reply="${message.id}" data-name="${FX.esc(author)}">Reply</button>${own ? `<button data-edit="${message.id}">Edit</button><button data-delete="${message.id}">Delete</button>` : `<button data-report-message="${message.id}">Report</button>`}</div>` : ''}
       </article>`;
     }).join('') || '<div class="empty">Start the conversation.</div>';
     hydrateLinkPreviewCards(host);
+    setupMessageGestures(host);
     if (preserveScroll && !wasNearBottom) host.scrollTop = previousScrollTop;
     else host.scrollTop = host.scrollHeight;
     const unread = (data || []).filter(message => message.sender_id !== FX.user.id && !(message.message_receipts || []).some(receipt => receipt.user_id === FX.user.id && receipt.read_at));
@@ -1795,42 +2019,7 @@
         if (error) FX.toast(error.message);
         else { FX.toast('Group member removed.'); loadChat(); }
       });
-      $('#chat-messages').addEventListener('click', async event => {
-        const button = event.target.closest('button');
-        if (!button) return;
-        try {
-          if (button.dataset.reply) {
-            replyTo = button.dataset.reply;
-            const replyContext = $('#reply-context');
-            if (replyContext) {
-              replyContext.textContent = `Replying to ${button.dataset.name || 'member'} · tap to cancel`;
-              replyContext.classList.add('is-visible');
-              replyContext.onclick = () => { replyTo = null; replyContext.textContent = ''; replyContext.classList.remove('is-visible'); };
-            }
-            $('#message-input')?.focus();
-          }
-          if (button.dataset.reportMessage) {
-            const reason = await window.FrnxupPrompts.prompt('Tell Frnxup why you are reporting this message.');
-            if (!reason || reason.trim().length < 3) return;
-            const { error } = await FX.client.from('reports').insert({ reporter_id: FX.user.id, target_type: 'message', target_id: button.dataset.reportMessage, reason: reason.trim() });
-            if (error) throw error;
-            FX.toast('Message reported. Frnxup will review it.');
-          }
-          if (button.dataset.edit) {
-            const next = await window.FrnxupPrompts.prompt('Edit your message');
-            if (next === null || !next.trim()) return;
-            const { error } = await FX.client.from('messages').update({ body: next.trim(), edited_at: new Date().toISOString() }).eq('id', button.dataset.edit).eq('sender_id', FX.user.id);
-            if (error) throw error;
-            loadMessages();
-          }
-          if (button.dataset.delete) {
-            if (!await window.FrnxupPrompts.confirm('Delete this message?')) return;
-            const { error } = await FX.client.from('messages').update({ body: 'Message deleted', deleted_at: new Date().toISOString() }).eq('id', button.dataset.delete).eq('sender_id', FX.user.id);
-            if (error) throw error;
-            loadMessages();
-          }
-        } catch (error) { FX.toast(error.message); }
-      });
+      setupMessageGestures($('#chat-messages'));
       let recorder = null;
       let voiceChunks = [];
       $('#record-voice')?.addEventListener('click', async () => {
