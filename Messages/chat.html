@@ -1,35 +1,129 @@
-<!doctype html><html><head>
-<script src="/js/frnxup-legacy-compat.js?v=20261207-legacy-compat-v1"></script>
+<!doctype html>
+<html lang="en">
+<head>
+  <script src="/js/frnxup-legacy-compat.js?v=20261207-legacy-compat-v1"></script>
+  <script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
+  <script src="../js/theme.legacy.js?v=20261204-support-purple-v1"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#F2E8FC">
+  <title>Chat · Frnxup</title>
+  <link rel="stylesheet" href="../Css/app.legacy.css?v=20261205-instant-challenge-link-v1">
+  <link rel="stylesheet" href="../Css/comments.legacy.css?v=20261211-comment-composer-motion-v1">
+  <link rel="stylesheet" href="../Css/edu-afrika-challenge-dm.legacy.css?v=20261206-dm-card-v1">
+  <link rel="stylesheet" href="../Css/chat-conversation.legacy.css?v=20261229-one-to-one-chat-composer-v1">
+  <link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
+  <link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
+</head>
+<body class="messages-page fx-one-to-one-chat">
+  <div data-frnxup-shell></div>
+  <main class="fx-chat-main">
+    <section class="card fx-chat-card" id="chat-card" aria-label="Private conversation">
+      <header class="fx-chat-header">
+        <a class="fx-chat-back" href="index.html" aria-label="Back to messages" title="Back to messages">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        </a>
+        <div class="fx-chat-identity">
+          <div class="fx-chat-avatar-wrap">
+            <img id="chat-avatar" src="/Asset/frnxup-default-avatar.jpg" alt="Conversation profile" class="fx-chat-avatar">
+            <span class="fx-chat-avatar-status" aria-hidden="true"></span>
+          </div>
+          <div class="fx-chat-person-copy">
+            <b id="chat-title">Conversation</b>
+            <small id="chat-subtitle">Frnxup chat</small>
+          </div>
+        </div>
+        <div class="fx-chat-header-actions" id="chat-call-actions" aria-label="Call actions">
+          <button class="fx-chat-header-action" id="chat-voice-call" type="button" aria-label="Voice call" title="Voice call">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16.5v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 10.2 18a19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.5 3.2 2 2 0 0 1 4.5 1h3a2 2 0 0 1 2 1.7l.5 3.1a2 2 0 0 1-.6 1.7L7.5 9.4a16 16 0 0 0 7.1 7.1l1.9-1.9a2 2 0 0 1 1.7-.6l3.1.5a2 2 0 0 1 1.7 2Z"/></svg>
+          </button>
+          <button class="fx-chat-header-action" id="chat-video-call" type="button" aria-label="Video call" title="Video call">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-4v12l-6-4z"/></svg>
+          </button>
+          <button class="fx-chat-header-action" id="chat-settings-trigger" type="button" aria-label="Conversation settings" title="Conversation settings" aria-expanded="false" aria-controls="chat-settings-menu">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1 1.4 1.1-1.5 2.6-1.7-.6a8 8 0 0 1-1.5.9l-.3 1.9h-3l-.3-1.9a8 8 0 0 1-1.5-.9l-1.7.6-1.5-2.6 1.4-1.1a8 8 0 0 1 0-1.8l-1.4-1.1 1.5-2.6 1.7.6a8 8 0 0 1 1.5-.9l.3-1.9h3l.3 1.9a8 8 0 0 1 1.5.9l1.7-.6 1.5 2.6-1.4 1.1a8 8 0 0 1 0 1.8Z"/></svg>
+          </button>
+        </div>
+        <div class="fx-chat-settings-menu" id="chat-settings-menu" hidden>
+          <a id="chat-view-profile" href="/Dashboard/profile.html" hidden>View profile</a>
+          <a href="/Messages/index.html">All messages</a>
+          <p id="chat-settings-context">Private one-to-one conversation</p>
+        </div>
+      </header>
 
-<script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
+      <div id="group-tools" class="fx-chat-group-tools" hidden>
+        <div><small class="muted">Group members</small><div id="group-members" class="fx-chat-group-members"></div></div>
+        <div class="fx-chat-group-actions">
+          <button id="group-add-member" class="button secondary" type="button" hidden>Add member</button>
+          <button id="group-open-comments" class="button subtle" type="button" hidden>Group comments</button>
+        </div>
+      </div>
 
-<script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
+      <div id="chat-messages" class="fx-chat-messages" aria-live="polite" aria-label="Messages">
+        <div class="empty">Loading conversation…</div>
+      </div>
 
-<script data-frnxup-legacy-js-built="1">(function () {
-    var path = location.pathname;
-    var publicEntry = path === '/Auth' || path.startsWith('/Auth/') || path === '/Admin' || path.startsWith('/Admin/');
-    if (publicEntry)
-        return;
-    var html = document.documentElement;
-    html.classList.add('fx-auth-pending');
-    var style = document.createElement('style');
-    style.textContent = "\n    html.fx-auth-pending, html.fx-auth-pending body { background: #F9F6FB !important; }\n    html.fx-auth-pending body { visibility: hidden !important; }\n    html.fx-auth-pending::before {\n      content: ''; position: fixed; inset: 0; z-index: 2147483646;\n      background: #F9F6FB url('/Asset/frnxup-mark.svg') center calc(50% - 25px) / 76px 76px no-repeat;\n    }\n    html.fx-auth-pending::after {\n      content: 'Loading'; position: fixed; z-index: 2147483647;\n      top: calc(50% + 34px); left: 50%; transform: translateX(-50%);\n      color: #684A89; font: 600 14px system-ui, sans-serif; letter-spacing: .04em;\n      animation: frnxup-loading-pulse 1.2s ease-in-out infinite;\n    }\n    @keyframes frnxup-loading-pulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }\n  ";
-    document.head.appendChild(style);
-    // Never leave a visitor on an endless loader if a script or auth request fails.
-    window.__frnxupAuthGateTimer = window.setTimeout(function () {
-        if (!html.classList.contains('fx-auth-pending'))
-            return;
-        var next = location.pathname + location.search + location.hash;
-        var login = new URL('/Auth/index.html', location.origin);
-        login.searchParams.set('next', next || '/');
-        login.searchParams.set('sessionCheck', 'timeout');
-        location.replace(login.toString());
-    }, 12000);
-})();
-</script>
-
-<script src="../js/theme.legacy.js?v=20261204-support-purple-v1"></script>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chat · Frnxup</title><link rel="stylesheet" href="../Css/app.legacy.css?v=20261205-instant-challenge-link-v1"><link rel="stylesheet" href="../Css/comments.legacy.css?v=20261211-comment-composer-motion-v1"><link rel="stylesheet" href="../Css/edu-afrika-challenge-dm.legacy.css?v=20261206-dm-card-v1"><link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
-<link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
-<link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
-</head><body class="messages-page"><div data-frnxup-shell></div><main class="page"><a href="index.html" class="small">← All messages</a><section class="card" style="margin-top:12px;overflow:hidden"><div style="padding:14px 17px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;--fx-legacy-row-gap:10px;--fx-legacy-column-gap:10px" class="fx-inline-flex-gap fx-inline-flex-row"><div class="avatar" id="chat-avatar">F</div><div><b id="chat-title">Conversation</b><small id="chat-subtitle" class="muted" style="display:block;font-size:10px">Frnxup chat</small></div><button id="group-add-member" class="button secondary" hidden>Add member</button><button id="group-open-comments" class="button subtle" type="button" hidden>Group comments</button></div><div id="group-tools" hidden style="padding:10px 15px;border-bottom:1px solid var(--line)"><small class="muted">Group members</small><div id="group-members" class="row-wrap fx-inline-flex-gap fx-inline-flex-row fx-inline-flex-wrap" style="display:flex;gap:7px;flex-wrap:wrap;margin-top:7px;--fx-legacy-row-gap:7px;--fx-legacy-column-gap:7px"></div></div><div id="chat-messages" style="height:55vh;min-height:300px;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:9px;--fx-legacy-row-gap:9px;--fx-legacy-column-gap:9px" class="fx-inline-flex-gap fx-inline-flex-column"><div class="empty">Loading conversation…</div></div><div style="padding:13px;border-top:1px solid var(--line)"><div class="searchbar"><input id="message-input" placeholder="Write a message…"><input id="message-file" type="file" accept="image/*,video/*" style="max-width:115px;font-size:10px"><button class="button subtle" id="record-voice">🎙 Voice</button><button class="button primary" id="send-message">Send</button></div><small id="reply-context" class="muted"></small><small class="muted">Use messages respectfully. Block or report abusive accounts.</small></div></section></main><div id="fx-toast" class="toast"></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script><script src="../js/config.legacy.js?v=20261204-support-purple-v1"></script><script src="../js/core.legacy.js?v=20261211-multi-account-v1"></script><script src="../js/layout.legacy.js?v=20261224-facebook-style-menu-v1"></script><script src="../js/comment-system.legacy.js?v=20261211-comment-composer-motion-v1"></script><script src="../js/chat.legacy.js?v=20261216-communal-terminology-v1"></script><script src="/js/media-tools.legacy.js?v=20261204-support-purple-v1"></script><script src="/js/frnxup-prompts.legacy.js?v=20261209-branded-prompts-v1"></script></body></html>
+      <footer class="fx-chat-footer">
+        <small id="reply-context" class="fx-chat-reply-context" aria-live="polite"></small>
+        <div id="message-attachment-preview" class="fx-chat-attachment-preview" hidden>
+          <span id="message-attachment-name"></span>
+          <button id="clear-message-attachment" type="button" aria-label="Remove attachment" title="Remove attachment">×</button>
+        </div>
+        <div class="fx-unified-composer fx-chat-composer" aria-label="Write a message">
+          <div class="fx-chat-compose-box">
+            <div class="fx-chat-compose-input-row">
+              <textarea id="message-input" data-fx-comment-input rows="1" maxlength="5000" placeholder="Message…" aria-label="Message"></textarea>
+              <button class="fx-chat-send" id="send-message" type="button" aria-label="Send message" title="Send message">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+              </button>
+            </div>
+            <div class="fx-unified-compose-tools fx-chat-compose-tools" role="group" aria-label="Message actions">
+              <button class="fx-chat-tool fx-chat-tool-add" type="button" data-chat-attach="all" aria-label="More attachments" title="More attachments">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              </button>
+              <button class="fx-chat-tool" type="button" data-chat-attach="image" aria-label="Choose image" title="Image">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg>
+              </button>
+              <button class="fx-chat-tool" type="button" data-chat-attach="camera" aria-label="Take a photo" title="Camera">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="3.5"/></svg>
+              </button>
+              <button class="fx-chat-tool" type="button" data-chat-attach="document" aria-label="Attach document" title="Document">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>
+              </button>
+              <button class="fx-chat-tool fx-chat-tool-gif" type="button" data-chat-attach="gif" aria-label="Attach GIF" title="GIF">GIF</button>
+              <span class="fx-chat-tools-divider" aria-hidden="true"></span>
+              <button class="fx-chat-tool fx-chat-emoji" type="button" data-chat-emoji-toggle aria-expanded="false" aria-controls="chat-emoji-picker" aria-label="Choose emoji" title="Emoji">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg>
+              </button>
+              <button class="fx-chat-tool fx-chat-voice" id="record-voice" type="button" aria-label="Record voice message" title="Record voice message">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg>
+              </button>
+            </div>
+            <section class="fx-chat-emoji-picker" id="chat-emoji-picker" aria-label="Emoji picker" hidden>
+              <div class="fx-chat-emoji-picker-head">
+                <b>Choose an emoji</b>
+                <button type="button" id="chat-emoji-close" aria-label="Close emoji picker">×</button>
+              </div>
+              <input id="chat-emoji-search" type="search" placeholder="Search emojis…" autocomplete="off" aria-label="Search emojis">
+              <nav id="chat-emoji-categories" class="fx-chat-emoji-categories" aria-label="Emoji categories"></nav>
+              <div id="chat-emoji-results" class="fx-chat-emoji-results" role="listbox" aria-label="Emoji results"></div>
+            </section>
+          </div>
+        </div>
+        <input id="message-file" type="file" hidden>
+        <small class="fx-chat-safety-note">Use messages respectfully. Block or report abusive accounts.</small>
+      </footer>
+    </section>
+  </main>
+  <div id="fx-toast" class="toast"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+  <script src="../js/config.legacy.js?v=20261204-support-purple-v1"></script>
+  <script src="../js/core.legacy.js?v=20261229-message-documents-v1"></script>
+  <script src="../js/layout.legacy.js?v=20261224-facebook-style-menu-v1"></script>
+  <script src="../js/comment-system.legacy.js?v=20261211-comment-emoji-library-v1"></script>
+  <script src="../js/chat-emoji.legacy.js?v=20261229-chat-emoji-picker-v1"></script>
+  <script src="../js/chat.legacy.js?v=20261229-one-to-one-chat-composer-v1"></script>
+  <script src="/js/media-tools.legacy.js?v=20261204-support-purple-v1"></script>
+  <script src="/js/frnxup-prompts.legacy.js?v=20261209-branded-prompts-v1"></script>
+</body>
+</html>
