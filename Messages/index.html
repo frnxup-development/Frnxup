@@ -38,6 +38,7 @@
   <link rel="stylesheet" href="../Css/app.legacy.css?v=20261204-support-purple-v1">
   <link rel="stylesheet" href="../Css/messages-suggestions-swipe.legacy.css?v=20261215-message-rail-v2">
   <link rel="stylesheet" href="../Css/message-requests.legacy.css?v=20261215-message-requests-v1">
+  <link rel="stylesheet" href="../Css/messages-inbox-redesign.legacy.css?v=20261229-inbox-refresh-v1">
 <link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
 <link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
 <link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
@@ -56,9 +57,18 @@
         <button id="toggle-chat-search" class="messages-icon-button" type="button" title="Search messages" aria-label="Search messages"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="7.2"/><path d="m16 16 5 5"/></svg></button>
       </div>
     </div>
-    <div id="chat-search-wrap" class="messages-search-wrap" hidden>
-      <input id="chat-search" type="search" placeholder="Search conversations" autocomplete="off" aria-label="Search conversations">
+    <div id="chat-search-wrap" class="messages-search-wrap">
+      <label class="fx-message-search" for="chat-search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.2"/><path d="m16 16 5 5"/></svg>
+        <input id="chat-search" type="search" maxlength="80" placeholder="Search messages or friends" autocomplete="off" aria-label="Search messages or friends">
+      </label>
     </div>
+    <nav id="fx-message-filters" class="fx-message-filters" aria-label="Filter conversations">
+      <button type="button" class="active" data-message-filter="all" aria-pressed="true">All</button>
+      <button type="button" data-message-filter="unread" aria-pressed="false">Unread <span class="fx-filter-count" id="fx-unread-total" hidden>0</span></button>
+      <button type="button" data-message-filter="favorites" aria-pressed="false">Favorites</button>
+      <button type="button" data-message-filter="groups" aria-pressed="false">Groups</button>
+    </nav>
     <section id="conversation-list" class="messages-list" aria-label="Your conversations">
       <div class="empty">Sign in to see your conversations.</div>
     </section>
@@ -90,5 +100,5 @@
   <script src="../js/layout.legacy.js?v=20261224-facebook-style-menu-v1"></script>
   <script src="../js/chat.legacy.js?v=20261229-send-fix-settings-v3"></script>
 <script src="/js/frnxup-prompts.legacy.js?v=20261209-branded-prompts-v1"></script>
-  <script src="../js/message-requests.legacy.js?v=20261215-message-requests-v1"></script></body>
+  <script src="../js/messages-inbox-ui.legacy.js?v=20261229-inbox-refresh-v1"></script></body>
 </html>
