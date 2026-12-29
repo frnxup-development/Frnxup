@@ -49,7 +49,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
         if (!cameraManagerPromise)
             cameraManagerPromise = new Promise(function (resolve, reject) {
                 var script = document.createElement('script');
-                script.src = '/js/camera-manager.legacy.js?v=20261229-camera-manager-v2';
+                script.src = '/js/camera-manager.legacy.js?v=20261229-camera-preview-direction-v1';
                 script.onload = function () { return window.FXCameraManager ? resolve(window.FXCameraManager) : reject(new Error('The shared camera manager could not initialize.')); };
                 script.onerror = function () { return reject(new Error('The shared camera manager could not be loaded.')); };
                 document.head.append(script);
@@ -63,14 +63,17 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
         'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'
     ].find(function (type) { var _a, _b; return (_b = (_a = window.MediaRecorder) === null || _a === void 0 ? void 0 : _a.isTypeSupported) === null || _b === void 0 ? void 0 : _b.call(_a, type); }) || ''; };
     var stopStream = function () {
+        var _a, _b;
         if (stream)
             stream.getTracks().forEach(function (track) { try {
                 track.stop();
             }
             catch (_) { } });
         stream = null;
-        if (videoEl)
+        if (videoEl) {
             videoEl.srcObject = null;
+            (_b = (_a = window.FXCameraManager) === null || _a === void 0 ? void 0 : _a.clearLocalPreviewFacing) === null || _b === void 0 ? void 0 : _b.call(_a, videoEl);
+        }
     };
     var releaseFullScreen = function () { return __awaiter(void 0, void 0, void 0, function () {
         var _1;
@@ -229,11 +232,11 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
     }
     function startCamera() {
         return __awaiter(this, arguments, void 0, function (nextFacing) {
-            var manager, targetFacing, oldTrack, result, track, micNote, error_1, restored;
-            var _a, _b, _c, _d;
+            var manager, targetFacing, oldTrack, result, track, micNote, error_1, restored, restoredTrack;
+            var _a, _b, _c, _d, _e, _f, _g;
             if (nextFacing === void 0) { nextFacing = facing; }
-            return __generator(this, function (_e) {
-                switch (_e.label) {
+            return __generator(this, function (_h) {
+                switch (_h.label) {
                     case 0:
                         if (!((_a = navigator.mediaDevices) === null || _a === void 0 ? void 0 : _a.getUserMedia)) {
                             messageEl.textContent = cameraErrorMessage(null, nextFacing);
@@ -248,7 +251,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                         }
                         return [4 /*yield*/, ensureCameraManager()];
                     case 1:
-                        manager = _e.sent();
+                        manager = _h.sent();
                         targetFacing = nextFacing === 'user' ? 'user' : 'environment';
                         oldTrack = ((_b = stream === null || stream === void 0 ? void 0 : stream.getVideoTracks) === null || _b === void 0 ? void 0 : _b.call(stream).find(function (track) { return track.readyState !== 'ended'; })) || null;
                         facing = targetFacing;
@@ -259,9 +262,9 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                         recordBtn.hidden = currentMode === 'photo';
                         layer.querySelector('[data-camera-flip]').disabled = true;
                         layer.querySelectorAll('[data-camera-facing]').forEach(function (button) { button.disabled = true; });
-                        _e.label = 2;
+                        _h.label = 2;
                     case 2:
-                        _e.trys.push([2, 8, 9, 10]);
+                        _h.trys.push([2, 8, 9, 10]);
                         if (!(oldTrack && manager.switchVideoTrack)) return [3 /*break*/, 4];
                         return [4 /*yield*/, manager.switchVideoTrack({
                                 oldTrack: oldTrack,
@@ -276,41 +279,47 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                                 }
                             })];
                     case 3:
-                        _e.sent();
+                        _h.sent();
                         return [3 /*break*/, 6];
                     case 4:
                         if (stream)
                             stopStream();
                         return [4 /*yield*/, acquireCamera(targetFacing)];
                     case 5:
-                        result = _e.sent();
+                        result = _h.sent();
                         stream = result.stream;
                         videoEl.srcObject = stream;
-                        _e.label = 6;
+                        _h.label = 6;
                     case 6:
                         videoEl.hidden = false;
                         return [4 /*yield*/, videoEl.play().catch(function () { })];
                     case 7:
-                        _e.sent();
+                        _h.sent();
                         layer.querySelector('.fx-camera-hint').hidden = true;
                         track = (_c = stream === null || stream === void 0 ? void 0 : stream.getVideoTracks) === null || _c === void 0 ? void 0 : _c.call(stream)[0];
                         facing = manager.getFacing(track, targetFacing);
                         manager.rememberFacing(facing);
+                        // Selfie preview is mirrored for natural hand/body movement; captured
+                        // files and the MediaRecorder stream are not mirrored.
+                        (_d = manager.setLocalPreviewFacing) === null || _d === void 0 ? void 0 : _d.call(manager, videoEl, facing, { mirrorFront: true });
                         setFacingButtons();
                         micNote = currentMode !== 'photo' && !stream.getAudioTracks().length ? ' · microphone unavailable, video will be silent' : '';
                         messageEl.textContent = "".concat(facing === 'user' ? 'Front' : 'Back', " camera ready").concat(micNote);
                         return [2 /*return*/, true];
                     case 8:
-                        error_1 = _e.sent();
+                        error_1 = _h.sent();
                         restored = (error_1 === null || error_1 === void 0 ? void 0 : error_1.name) === 'CameraSwitchRestoredError';
                         if (restored) {
                             facing = manager.getPreferredFacing(targetFacing === 'user' ? 'environment' : 'user');
+                            restoredTrack = (_e = stream === null || stream === void 0 ? void 0 : stream.getVideoTracks) === null || _e === void 0 ? void 0 : _e.call(stream).find(function (track) { return track.readyState !== 'ended'; });
+                            facing = manager.getFacing(restoredTrack, facing);
+                            (_f = manager.setLocalPreviewFacing) === null || _f === void 0 ? void 0 : _f.call(manager, videoEl, facing, { mirrorFront: true });
                             setFacingButtons();
                             layer.querySelector('.fx-camera-hint').hidden = true;
                         }
                         else {
                             messageEl.textContent = (error_1 === null || error_1 === void 0 ? void 0 : error_1.message) || cameraErrorMessage(error_1, targetFacing);
-                            if (!((_d = stream === null || stream === void 0 ? void 0 : stream.getVideoTracks) === null || _d === void 0 ? void 0 : _d.call(stream).some(function (track) { return track.readyState !== 'ended'; }))) {
+                            if (!((_g = stream === null || stream === void 0 ? void 0 : stream.getVideoTracks) === null || _g === void 0 ? void 0 : _g.call(stream).some(function (track) { return track.readyState !== 'ended'; }))) {
                                 layer.querySelector('.fx-camera-hint').hidden = false;
                             }
                         }

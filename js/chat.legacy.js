@@ -104,6 +104,22 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     var callToneNodes = [];
     var callCameraSwitching = false;
     function callElement(id) { return document.getElementById(id); }
+    function syncCallLocalPreviewFacing(call) {
+        var _a, _b, _c, _d;
+        var localVideo = callElement('fx-call-local-video');
+        if (!localVideo)
+            return;
+        var manager = window.FXCameraManager;
+        var track = (_b = (_a = call === null || call === void 0 ? void 0 : call.localStream) === null || _a === void 0 ? void 0 : _a.getVideoTracks) === null || _b === void 0 ? void 0 : _b.call(_a).find(function (item) { return item.readyState !== 'ended'; });
+        var facing = (manager === null || manager === void 0 ? void 0 : manager.getFacing(track, (call === null || call === void 0 ? void 0 : call.facingMode) || 'user')) || (call === null || call === void 0 ? void 0 : call.facingMode) || 'user';
+        if (call && call.type === 'video') {
+            call.facingMode = facing;
+            (_c = manager === null || manager === void 0 ? void 0 : manager.setLocalPreviewFacing) === null || _c === void 0 ? void 0 : _c.call(manager, localVideo, facing, { mirrorFront: true });
+        }
+        else {
+            (_d = manager === null || manager === void 0 ? void 0 : manager.clearLocalPreviewFacing) === null || _d === void 0 ? void 0 : _d.call(manager, localVideo);
+        }
+    }
     function rtcConfiguration() {
         var _a;
         var configured = (_a = window.FRNXUP_CONFIG) === null || _a === void 0 ? void 0 : _a.RTC_ICE_SERVERS;
@@ -325,6 +341,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             document.body.classList.add('fx-call-open');
     }
     function closeCallWindow() {
+        var _a, _b;
         callCameraSwitching = false;
         var layer = callElement('fx-call-layer');
         var returnButton = callElement('fx-call-return');
@@ -350,6 +367,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         if (localVideo) {
             localVideo.pause();
             localVideo.srcObject = null;
+            (_b = (_a = window.FXCameraManager) === null || _a === void 0 ? void 0 : _a.clearLocalPreviewFacing) === null || _b === void 0 ? void 0 : _b.call(_a, localVideo);
         }
         var localPreview = callElement('fx-call-local-preview');
         if (localPreview)
@@ -785,6 +803,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         var localPreview = callElement('fx-call-local-preview');
         if (call.type === 'video' && localVideo && localPreview) {
             localVideo.srcObject = call.localStream;
+            syncCallLocalPreviewFacing(call);
             localPreview.hidden = false;
             localVideo.play().catch(function () { });
         }
@@ -1246,6 +1265,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         localVideo = callElement('fx-call-local-video');
                         if (localVideo) {
                             localVideo.srcObject = call.localStream;
+                            syncCallLocalPreviewFacing(call);
                             localVideo.play().catch(function () { });
                         }
                         if (button) {
@@ -1331,6 +1351,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                 facing: nextFacing,
                                 profile: 'call',
                                 onTrack: function (newTrack, replacedTrack, actualFacing) {
+                                    var _a, _b;
                                     if ((activeCall === null || activeCall === void 0 ? void 0 : activeCall.id) !== call.id) {
                                         try {
                                             newTrack.stop();
@@ -1347,6 +1368,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                         window.FXCameraManager.applyVideoQuality(newTrack, 'call', 'low');
                                     if (localVideo) {
                                         localVideo.srcObject = call.localStream;
+                                        (_b = (_a = window.FXCameraManager).setLocalPreviewFacing) === null || _b === void 0 ? void 0 : _b.call(_a, localVideo, actualFacing, { mirrorFront: true });
                                         localVideo.play().catch(function () { });
                                     }
                                 }
@@ -1365,6 +1387,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         error_8 = _h.sent();
                         if ((error_8 === null || error_8 === void 0 ? void 0 : error_8.name) === 'CameraSwitchRestoredError') {
                             call.facingMode = window.FXCameraManager.getPreferredFacing(call.facingMode);
+                            syncCallLocalPreviewFacing(call);
                             FX.toast(error_8.message || 'Your previous camera has been restored.');
                             if (button) {
                                 button.setAttribute('aria-label', call.facingMode === 'user' ? 'Switch to back camera' : 'Switch to front camera');

@@ -1,4 +1,4 @@
-/* Shared Frnxup camera manager. Camera tracks are never mirrored; previews preserve real left/right direction. */
+/* Shared Frnxup camera manager. Camera tracks stay natural; only local front-camera previews are mirrored. */
 (function () {
   'use strict';
   if (window.FXCameraManager) return;
@@ -205,6 +205,41 @@
     });
   }
 
+  // Mirror only the local preview for the front-facing camera. This never
+  // modifies the MediaStreamTrack, so recordings and remote participants keep
+  // the camera's natural orientation.
+  function setLocalPreviewFacing(videoElement, facing, options) {
+    if (!videoElement || !videoElement.style) return false;
+    options = options || {};
+    var normalizedFacing = validFacing(facing) ? facing : 'user';
+    var mirrorFront = options.mirrorFront !== false;
+    var mirrored = normalizedFacing === 'user' && mirrorFront;
+    try {
+      videoElement.setAttribute('data-frnxup-camera-preview', 'local');
+      videoElement.setAttribute('data-frnxup-camera-facing', normalizedFacing);
+      videoElement.setAttribute('data-frnxup-camera-mirrored', mirrored ? 'true' : 'false');
+    } catch (_) {}
+    // Inline transform is deliberately applied to the preview element only.
+    // Canvas drawImage(video), MediaRecorder, and WebRTC tracks remain unchanged.
+    videoElement.style.transform = mirrored ? 'scaleX(-1)' : 'none';
+    videoElement.style.webkitTransform = mirrored ? 'scaleX(-1)' : 'none';
+    videoElement.style.transformOrigin = 'center center';
+    videoElement.style.webkitTransformOrigin = 'center center';
+    return mirrored;
+  }
+  function clearLocalPreviewFacing(videoElement) {
+    if (!videoElement || !videoElement.style) return;
+    try {
+      videoElement.removeAttribute('data-frnxup-camera-preview');
+      videoElement.removeAttribute('data-frnxup-camera-facing');
+      videoElement.removeAttribute('data-frnxup-camera-mirrored');
+    } catch (_) {}
+    videoElement.style.transform = '';
+    videoElement.style.webkitTransform = '';
+    videoElement.style.transformOrigin = '';
+    videoElement.style.webkitTransformOrigin = '';
+  }
+
   function applyVideoQuality(track, profileName, level) {
     if (!track || track.kind !== 'video' || track.readyState === 'ended' || !track.applyConstraints) return Promise.resolve(false);
     var settings = {
@@ -321,6 +356,8 @@
     acquireMedia: acquireMedia,
     switchVideoTrack: switchVideoTrack,
     applyVideoQuality: applyVideoQuality,
+    setLocalPreviewFacing: setLocalPreviewFacing,
+    clearLocalPreviewFacing: clearLocalPreviewFacing,
     stopTracks: stopTracks,
     normalizeError: normalizeError
   };

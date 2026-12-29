@@ -55,7 +55,20 @@
     video.srcObject = hasVideo ? stream : null;
     video.muted = !!muted;
     stage.classList.toggle('has-video', hasVideo);
-    stage.classList.remove('is-front-camera');
+    if (hasVideo && state.role === 'host') {
+      var localTrack = stream.getVideoTracks().filter(function (track) { return track.readyState !== 'ended'; })[0];
+      var localFacing = trackFacing(localTrack);
+      state.cameraFacing = localFacing;
+      if (window.FXCameraManager && window.FXCameraManager.setLocalPreviewFacing) {
+        window.FXCameraManager.setLocalPreviewFacing(video, localFacing, { mirrorFront: true });
+      }
+      stage.classList.toggle('is-front-camera', localFacing === 'user');
+    } else {
+      if (window.FXCameraManager && window.FXCameraManager.clearLocalPreviewFacing) {
+        window.FXCameraManager.clearLocalPreviewFacing(video);
+      }
+      stage.classList.remove('is-front-camera');
+    }
     stage.classList.toggle('is-soft-light', !!state.effectsOn);
     stage.setAttribute('data-effect', state.role === 'host' ? (state.effectId || 'original') : 'original');
     var effectOverlay = $('fx-live-effect-overlay');

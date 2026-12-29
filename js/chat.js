@@ -22,6 +22,19 @@
   let callCameraSwitching = false;
 
   function callElement(id) { return document.getElementById(id); }
+  function syncCallLocalPreviewFacing(call) {
+    const localVideo = callElement('fx-call-local-video');
+    if (!localVideo) return;
+    const manager = window.FXCameraManager;
+    const track = call?.localStream?.getVideoTracks?.().find(item => item.readyState !== 'ended');
+    const facing = manager?.getFacing(track, call?.facingMode || 'user') || call?.facingMode || 'user';
+    if (call && call.type === 'video') {
+      call.facingMode = facing;
+      manager?.setLocalPreviewFacing?.(localVideo, facing, { mirrorFront: true });
+    } else {
+      manager?.clearLocalPreviewFacing?.(localVideo);
+    }
+  }
   function rtcConfiguration() {
     const configured = window.FRNXUP_CONFIG?.RTC_ICE_SERVERS;
     const iceServers = Array.isArray(configured) && configured.length ? configured : [
@@ -200,7 +213,10 @@
     const localVideo = callElement('fx-call-local-video');
     if (remoteVideo) { remoteVideo.pause(); remoteVideo.srcObject = null; remoteVideo.hidden = true; }
     if (remoteAudio) { remoteAudio.pause(); remoteAudio.srcObject = null; remoteAudio.hidden = true; }
-    if (localVideo) { localVideo.pause(); localVideo.srcObject = null; }
+    if (localVideo) {
+      localVideo.pause(); localVideo.srcObject = null;
+      window.FXCameraManager?.clearLocalPreviewFacing?.(localVideo);
+    }
     const localPreview = callElement('fx-call-local-preview');
     if (localPreview) localPreview.hidden = true;
   }
@@ -422,6 +438,7 @@
     const localPreview = callElement('fx-call-local-preview');
     if (call.type === 'video' && localVideo && localPreview) {
       localVideo.srcObject = call.localStream;
+      syncCallLocalPreviewFacing(call);
       localPreview.hidden = false;
       localVideo.play().catch(() => {});
     }
@@ -621,7 +638,11 @@
         call.facingMode = window.FXCameraManager.getFacing(newTrack, call.facingMode || 'user');
         if (call.qualityLevel === 'low') window.FXCameraManager.applyVideoQuality(newTrack, 'call', 'low');
         const localVideo = callElement('fx-call-local-video');
-        if (localVideo) { localVideo.srcObject = call.localStream; localVideo.play().catch(() => {}); }
+        if (localVideo) {
+          localVideo.srcObject = call.localStream;
+          syncCallLocalPreviewFacing(call);
+          localVideo.play().catch(() => {});
+        }
         if (button) {
           button.setAttribute('aria-pressed', 'false');
           button.setAttribute('aria-label', 'Turn camera off');
@@ -689,6 +710,7 @@
           if (call.qualityLevel === 'low') window.FXCameraManager.applyVideoQuality(newTrack, 'call', 'low');
           if (localVideo) {
             localVideo.srcObject = call.localStream;
+            window.FXCameraManager.setLocalPreviewFacing?.(localVideo, actualFacing, { mirrorFront: true });
             localVideo.play().catch(() => {});
           }
         }
@@ -703,6 +725,7 @@
     } catch (error) {
       if (error?.name === 'CameraSwitchRestoredError') {
         call.facingMode = window.FXCameraManager.getPreferredFacing(call.facingMode);
+        syncCallLocalPreviewFacing(call);
         FX.toast(error.message || 'Your previous camera has been restored.');
         if (button) {
           button.setAttribute('aria-label', call.facingMode === 'user' ? 'Switch to back camera' : 'Switch to front camera');

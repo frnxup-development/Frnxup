@@ -12,7 +12,7 @@
     if (window.FXCameraManager) return Promise.resolve(window.FXCameraManager);
     if (!cameraManagerPromise) cameraManagerPromise = new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = '/js/camera-manager.legacy.js?v=20261229-camera-manager-v2';
+      script.src = '/js/camera-manager.legacy.js?v=20261229-camera-preview-direction-v1';
       script.onload = () => window.FXCameraManager ? resolve(window.FXCameraManager) : reject(new Error('The shared camera manager could not initialize.'));
       script.onerror = () => reject(new Error('The shared camera manager could not be loaded.'));
       document.head.append(script);
@@ -29,7 +29,10 @@
   const stopStream = () => {
     if (stream) stream.getTracks().forEach(track => { try { track.stop(); } catch (_) {} });
     stream = null;
-    if (videoEl) videoEl.srcObject = null;
+    if (videoEl) {
+      videoEl.srcObject = null;
+      window.FXCameraManager?.clearLocalPreviewFacing?.(videoEl);
+    }
   };
   const releaseFullScreen = async () => {
     try { if (document.fullscreenElement) await document.exitFullscreen(); } catch (_) {}
@@ -191,6 +194,9 @@
       const track = stream?.getVideoTracks?.()[0];
       facing = manager.getFacing(track, targetFacing);
       manager.rememberFacing(facing);
+      // Selfie preview is mirrored for natural hand/body movement; captured
+      // files and the MediaRecorder stream are not mirrored.
+      manager.setLocalPreviewFacing?.(videoEl, facing, { mirrorFront: true });
       setFacingButtons();
       const micNote = currentMode !== 'photo' && !stream.getAudioTracks().length ? ' · microphone unavailable, video will be silent' : '';
       messageEl.textContent = `${facing === 'user' ? 'Front' : 'Back'} camera ready${micNote}`;
@@ -199,6 +205,9 @@
       const restored = error?.name === 'CameraSwitchRestoredError';
       if (restored) {
         facing = manager.getPreferredFacing(targetFacing === 'user' ? 'environment' : 'user');
+        const restoredTrack = stream?.getVideoTracks?.().find(track => track.readyState !== 'ended');
+        facing = manager.getFacing(restoredTrack, facing);
+        manager.setLocalPreviewFacing?.(videoEl, facing, { mirrorFront: true });
         setFacingButtons();
         layer.querySelector('.fx-camera-hint').hidden = true;
       } else {
