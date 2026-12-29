@@ -11,6 +11,15 @@
   let currentPeerId = '';
   let currentPeerName = '';
   let currentPeerAvatarUrl = '';
+  let chatMembers = [];
+  let messageSchemaEnhanced = true;
+  let draftPreviewTimer = null;
+  let draftPreviewsHidden = false;
+  let activeMentionRange = null;
+  let mentionActiveIndex = 0;
+  const linkPreviewInflight = new Map();
+  const LINK_PREVIEW_CACHE_KEY = 'frnxup:message-link-previews:v1';
+  const LINK_PREVIEW_CACHE_TTL = 7 * 24 * 60 * 60 * 1000;
   let activeCall = null;
   let incomingCall = null;
   let callsInboxChannel = null;
@@ -994,6 +1003,12 @@
       return;
     }
     const members = conversation.conversation_members || [];
+    chatMembers = members.filter(member => member.user_id !== FX.user.id).map(member => ({
+      id: member.user_id,
+      username: String(member.profiles?.username || '').trim(),
+      displayName: member.profiles?.display_name || member.profiles?.username || 'Frnxup member',
+      avatarPath: member.profiles?.avatar_path || ''
+    })).filter(member => member.username);
     isGroupChat = conversation.kind === 'group';
     const peers = members.filter(member => member.user_id !== FX.user.id);
     const names = peers.map(member => member.profiles?.display_name || member.profiles?.username).filter(Boolean);
@@ -1041,10 +1056,296 @@
     }
   }
 
+  function normalizeMessageUrl(raw) {
+    let value = String(raw || '').trim();
+    if (!value) return '';
+    if (/^www\./i.test(value)) value = `https://${value}`;
+    try {
+      const parsed = new URL(value);
+      if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password) return '';
+      return parsed.href;
+    } catch (_) { return ''; }
+  }
+
+  function splitUrlPunctuation(value) {
+    let url = String(value || ''), suffix = '';
+    while (/[.,!?;:]$/.test(url)) { suffix = url.slice(-1) + suffix; url = url.slice(0, -1); }
+    while (url.endsWith(')') && (url.match(/\(/g) || []).length < (url.match(/\)/g) || []).length) { suffix = ')' + suffix; url = url.slice(0, -1); }
+    while (url.endsWith(']') && (url.match(/\[/g) || []).length < (url.match(/\]/g) || []).length) { suffix = ']' + suffix; url = url.slice(0, -1); }
+    return { url, suffix };
+  }
+
+  function extractMessageUrls(value) {
+    const matches = String(value || '').match(/(?:https?:\/\/|www\.)[^\s<>"']+/gi) || [];
+    const urls = [];
+    matches.forEach(raw => {
+      const split = splitUrlPunctuation(raw);
+      const normalized = normalizeMessageUrl(split.url);
+      if (normalized && !urls.includes(normalized)) urls.push(normalized);
+    });
+    return urls.slice(0, 5);
+  }
+
+  function findMentionMember(username) {
+    const key = String(username || '').replace(/^@/, '').toLowerCase();
+    return chatMembers.find(member => member.username.toLowerCase() === key) || null;
+  }
+
+  function renderPlainMessageText(value) {
+    const escaped = FX.esc(String(value || ''));
+    return escaped.replace(/(^|[\s([{])(@[A-Za-z0-9_][A-Za-z0-9_.-]{0,29})/g, (whole, prefix, token) => {
+      const member = findMentionMember(token);
+      if (!member) return `${prefix}<span class="fx-message-mention">${token}</span>`;
+      return `${prefix}<a class="fx-message-mention" href="/Dashboard/profile.html?id=${encodeURIComponent(member.id)}" title="View ${FX.esc(member.displayName)}">${token}</a>`;
+    });
+  }
+
   function renderMessageBody(value) {
-    const safeText = FX.esc(String(value || ''));
-    return safeText.replace(/(\/Edu-Afrika\/challenges\.html\?code=AFRK-[0-9]{4}-[0-9]{4})/g,
-      link => `<a class="message-challenge-link" href="${link}">${link}</a>`);
+    const text = String(value || '');
+    const pattern = /(https?:\/\/[^\s<>"']+|www\.[^\s<>"']+|\/Edu-Afrika\/challenges\.html\?code=AFRK-[0-9]{4}-[0-9]{4})/gi;
+    let output = '', cursor = 0, match;
+    while ((match = pattern.exec(text))) {
+      output += renderPlainMessageText(text.slice(cursor, match.index));
+      const token = match[0];
+      if (token.startsWith('/Edu-Afrika/')) {
+        const safe = FX.esc(token);
+        output += `<a class="message-challenge-link" href="${safe}">${safe}</a>`;
+      } else {
+        const split = splitUrlPunctuation(token);
+        const href = normalizeMessageUrl(split.url);
+        if (href) {
+          const warning = isSuspiciousMessageUrl(href) ? ' External link — check the address before opening.' : '';
+          output += `<a class="fx-message-link" href="${FX.esc(href)}" target="_blank" rel="noopener noreferrer nofollow" referrerpolicy="no-referrer" title="Open ${FX.esc(new URL(href).hostname)}">${FX.esc(split.url)}</a>${FX.esc(split.suffix)}${warning ? `<span class="fx-message-link-warning" title="${FX.esc(warning.trim())}"> ⚠</span>` : ''}`;
+        } else output += renderPlainMessageText(token);
+      }
+      cursor = match.index + token.length;
+    }
+    output += renderPlainMessageText(text.slice(cursor));
+    return output;
+  }
+
+  function isPrivateOrSensitiveMessageUrl(value) {
+    try {
+      const url = new URL(value);
+      const host = url.hostname.toLowerCase();
+      if (host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal')) return true;
+      if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host) || host.startsWith('[')) return true;
+      if (/^(?:127\.|10\.|0\.|169\.254\.|192\.168\.)/.test(host)) return true;
+      const private172 = host.match(/^172\.(\d+)\./);
+      if (private172 && Number(private172[1]) >= 16 && Number(private172[1]) <= 31) return true;
+      if (Array.from(url.searchParams.keys()).some(key => /^(?:access_?token|auth|authorization|api_?key|client_?secret|password|passwd|secret|session|signature|sig|token|verification_?code)$/i.test(key))) return true;
+      return false;
+    } catch (_) { return true; }
+  }
+
+  function isSuspiciousMessageUrl(value) {
+    try {
+      const url = new URL(value);
+      const host = url.hostname.toLowerCase().replace(/^www\./, '');
+      const shortener = /^(?:bit\.ly|t\.co|tinyurl\.com|tiny\.cc|is\.gd|ow\.ly|buff\.ly)$/i.test(host);
+      return url.protocol !== 'https:' || /^xn--|\.xn--/i.test(url.hostname) || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(url.hostname) || Boolean(url.username || url.password) || shortener;
+    } catch (_) { return true; }
+  }
+
+  function youtubeVideoId(value) {
+    try {
+      const url = new URL(value);
+      const host = url.hostname.toLowerCase().replace(/^www\./, '').replace(/^m\./, '');
+      let id = '';
+      if (host === 'youtu.be') id = url.pathname.split('/').filter(Boolean)[0] || '';
+      else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+        if (url.pathname === '/watch') id = url.searchParams.get('v') || '';
+        else id = (url.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]{11})/) || [])[1] || '';
+      }
+      return /^[\w-]{11}$/.test(id) ? id : '';
+    } catch (_) { return ''; }
+  }
+
+  function supportsNoembedPreview(value) {
+    try {
+      const host = new URL(value).hostname.toLowerCase().replace(/^www\./, '');
+      return /(?:^|\.)(?:youtube\.com|youtu\.be|youtube-nocookie\.com|vimeo\.com|facebook\.com|fb\.watch|tiktok\.com|instagram\.com|x\.com|twitter\.com|reddit\.com|spotify\.com|soundcloud\.com)$/.test(host);
+    } catch (_) { return false; }
+  }
+
+  function readLinkPreviewCache(url) {
+    try {
+      const cache = JSON.parse(localStorage.getItem(LINK_PREVIEW_CACHE_KEY) || '{}');
+      const entry = cache[url];
+      if (entry && Date.now() - entry.savedAt < LINK_PREVIEW_CACHE_TTL) return entry.data;
+    } catch (_) {}
+    return null;
+  }
+
+  function writeLinkPreviewCache(url, data) {
+    try {
+      const cache = JSON.parse(localStorage.getItem(LINK_PREVIEW_CACHE_KEY) || '{}');
+      cache[url] = { savedAt: Date.now(), data };
+      const keys = Object.keys(cache).sort((a, b) => (cache[b].savedAt || 0) - (cache[a].savedAt || 0)).slice(0, 80);
+      const trimmed = {};
+      keys.forEach(key => { trimmed[key] = cache[key]; });
+      localStorage.setItem(LINK_PREVIEW_CACHE_KEY, JSON.stringify(trimmed));
+    } catch (_) {}
+  }
+
+  async function fetchPreviewJson(endpoint) {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = setTimeout(() => controller?.abort(), 4500);
+    try {
+      const response = await fetch(endpoint, { method: 'GET', mode: 'cors', credentials: 'omit', cache: 'force-cache', signal: controller?.signal });
+      if (!response.ok) throw new Error('Preview provider unavailable');
+      return await response.json();
+    } finally { clearTimeout(timer); }
+  }
+
+  async function getMessageLinkPreview(value) {
+    const url = normalizeMessageUrl(value);
+    if (!url) return null;
+    const cached = readLinkPreviewCache(url);
+    if (cached) return cached;
+    if (linkPreviewInflight.has(url)) return linkPreviewInflight.get(url);
+    const task = (async () => {
+      const parsed = new URL(url);
+      const domain = parsed.hostname.replace(/^www\./i, '');
+      const videoId = youtubeVideoId(url);
+      const result = { url, title: domain, description: '', siteName: domain, image: videoId ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : '', isVideo: Boolean(videoId), warning: isSuspiciousMessageUrl(url) };
+      if (isPrivateOrSensitiveMessageUrl(url)) return result;
+      try {
+        let meta = null;
+        if (videoId || supportsNoembedPreview(url)) {
+          try { meta = await fetchPreviewJson(`https://noembed.com/embed?url=${encodeURIComponent(url)}`); } catch (_) {}
+          if (meta?.title) result.title = String(meta.title).slice(0, 180);
+          if (meta?.author_name) result.description = String(`${videoId ? 'Video' : 'Shared'} by ${meta.author_name}`).slice(0, 220);
+          if (meta?.provider_name) result.siteName = String(meta.provider_name).slice(0, 80);
+          const thumbnail = normalizeMessageUrl(meta?.thumbnail_url || '');
+          if (thumbnail && /^https:\/\//i.test(thumbnail)) result.image = thumbnail;
+          if (videoId && !result.description) result.description = 'Watch this video on YouTube.';
+        }
+        if (!videoId && (!meta?.title || (!result.image && !meta?.thumbnail_url))) {
+          try {
+            const payload = await fetchPreviewJson(`https://api.microlink.io/?url=${encodeURIComponent(url)}&screenshot=false&audio=false&video=false&iframe=false`);
+            const genericMeta = payload?.data || null;
+            if (genericMeta?.title) result.title = String(genericMeta.title).slice(0, 180);
+            if (genericMeta?.description) result.description = String(genericMeta.description).slice(0, 240);
+            if (genericMeta?.publisher) result.siteName = String(genericMeta.publisher).slice(0, 80);
+            const image = normalizeMessageUrl(genericMeta?.image?.url || genericMeta?.logo?.url || '');
+            if (image && /^https:\/\//i.test(image)) result.image = image;
+          } catch (_) {}
+        }
+      } catch (_) {}
+      return result;
+    })().then(data => { writeLinkPreviewCache(url, data); return data; }).finally(() => linkPreviewInflight.delete(url));
+    linkPreviewInflight.set(url, task);
+    return task;
+  }
+
+  function makeLinkPreviewMarkup(value, draft = false) {
+    const url = normalizeMessageUrl(value);
+    if (!url) return '';
+    let domain = '';
+    try { domain = new URL(url).hostname.replace(/^www\./i, ''); } catch (_) {}
+    const videoId = youtubeVideoId(url);
+    const placeholderImage = videoId ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : '';
+    const warning = isSuspiciousMessageUrl(url);
+    return `<a class="fx-link-preview${draft ? ' is-draft' : ''}" href="${FX.esc(url)}" target="_blank" rel="noopener noreferrer nofollow" referrerpolicy="no-referrer" data-link-preview="${FX.esc(url)}" aria-label="Open link preview for ${FX.esc(domain)}">
+      <span class="fx-link-preview-media">${placeholderImage ? `<img data-preview-image src="${FX.esc(placeholderImage)}" alt="Video thumbnail" loading="lazy" referrerpolicy="no-referrer">` : '<span class="fx-link-preview-placeholder" aria-hidden="true">↗</span>'}${videoId ? '<span class="fx-link-preview-play" aria-hidden="true">▶</span>' : ''}</span>
+      <span class="fx-link-preview-copy"><strong data-preview-title>${FX.esc(videoId ? 'YouTube video' : domain)}</strong><span data-preview-description>${FX.esc(videoId ? 'Watch this video on YouTube.' : 'Open this website.')}</span><small data-preview-domain>${FX.esc(domain)}</small>${warning ? '<small class="fx-link-preview-warning">External link · check the address before opening</small>' : ''}<span class="fx-link-preview-action">${videoId ? '▶ Play video' : '↗ Open website'}</span></span>
+    </a>`;
+  }
+
+  async function hydrateLinkPreviewCards(root) {
+    if (!root) return;
+    const cards = Array.from(root.querySelectorAll('[data-link-preview]'));
+    await Promise.all(cards.map(async card => {
+      const data = await getMessageLinkPreview(card.dataset.linkPreview);
+      if (!data || !card.isConnected) return;
+      const title = card.querySelector('[data-preview-title]');
+      const description = card.querySelector('[data-preview-description]');
+      const domain = card.querySelector('[data-preview-domain]');
+      const image = card.querySelector('[data-preview-image]');
+      if (title) title.textContent = data.title || data.siteName || new URL(data.url).hostname;
+      if (description) description.textContent = data.description || (data.isVideo ? 'Watch this video.' : 'Open this website.');
+      if (domain) domain.textContent = data.siteName || new URL(data.url).hostname;
+      if (image && data.image && /^https:\/\//i.test(data.image)) {
+        image.hidden = false;
+        image.src = data.image;
+        image.onerror = () => { image.hidden = true; };
+      } else if (image) image.hidden = true;
+      if (data.warning && !card.querySelector('.fx-link-preview-warning')) {
+        const warning = document.createElement('small');
+        warning.className = 'fx-link-preview-warning';
+        warning.textContent = 'External link · check the address before opening';
+        card.querySelector('.fx-link-preview-copy')?.appendChild(warning);
+      }
+    }));
+  }
+
+  function mentionQueryAtCaret(input) {
+    const caret = input.selectionStart ?? input.value.length;
+    const before = input.value.slice(0, caret);
+    const match = before.match(/(^|[\s([{])@([A-Za-z0-9_.-]{0,30})$/);
+    if (!match) return null;
+    const start = caret - match[0].length + match[1].length;
+    return { start, end: caret, query: match[2] };
+  }
+
+  function refreshMentionSuggestions() {
+    const input = $('#message-input'), menu = $('#fx-chat-mention-menu');
+    if (!input || !menu) return;
+    const range = mentionQueryAtCaret(input);
+    if (!range) { menu.hidden = true; activeMentionRange = null; return; }
+    const query = range.query.toLowerCase();
+    const matches = chatMembers.filter(member => member.username.toLowerCase().startsWith(query) || member.displayName.toLowerCase().includes(query)).slice(0, 7);
+    if (!matches.length) { menu.hidden = true; activeMentionRange = null; return; }
+    activeMentionRange = range;
+    mentionActiveIndex = Math.min(mentionActiveIndex, matches.length - 1);
+    menu.innerHTML = matches.map((member, index) => `<button type="button" class="fx-chat-mention-option${index === mentionActiveIndex ? ' is-active' : ''}" role="option" aria-selected="${index === mentionActiveIndex}" data-mention-user="${FX.esc(member.username)}"><span class="fx-chat-mention-avatar">${FX.esc(member.displayName.split(/\s+/).slice(0, 2).map(part => part.charAt(0)).join('').toUpperCase() || 'F')}</span><span><strong>${FX.esc(member.displayName)}</strong><small>@${FX.esc(member.username)}</small></span></button>`).join('');
+    menu.hidden = false;
+  }
+
+  function chooseMention(username) {
+    const input = $('#message-input'), menu = $('#fx-chat-mention-menu');
+    const member = findMentionMember(username);
+    if (!input || !member) return;
+    const range = activeMentionRange || mentionQueryAtCaret(input);
+    if (!range) return;
+    const before = input.value.slice(0, range.start);
+    const after = input.value.slice(range.end);
+    const insertion = `@${member.username} `;
+    input.value = before + insertion + after;
+    const caret = before.length + insertion.length;
+    input.focus();
+    input.setSelectionRange(caret, caret);
+    if (menu) menu.hidden = true;
+    activeMentionRange = null;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  function resolveMentionUserIds(value) {
+    const ids = new Set();
+    const byUsername = new Map(chatMembers.map(member => [member.username.toLowerCase(), member.id]));
+    const pattern = /(?:^|[\s([{])@([A-Za-z0-9_][A-Za-z0-9_.-]{0,29})/g;
+    let match;
+    while ((match = pattern.exec(String(value || '')))) {
+      const id = byUsername.get(match[1].toLowerCase());
+      if (id) ids.add(id);
+    }
+    return Array.from(ids);
+  }
+
+  function updateDraftLinkPreviews() {
+    const input = $('#message-input'), host = $('#fx-chat-draft-link-previews');
+    if (!input || !host) return;
+    const links = extractMessageUrls(input.value);
+    if (!links.length || draftPreviewsHidden) { host.hidden = true; host.innerHTML = ''; return; }
+    host.innerHTML = `<div class="fx-chat-draft-preview-heading"><span>Link preview</span><button type="button" data-dismiss-draft-previews aria-label="Hide link previews">Hide</button></div><div class="fx-chat-draft-preview-list">${links.map(link => makeLinkPreviewMarkup(link, true)).join('')}</div>`;
+    host.hidden = false;
+    hydrateLinkPreviewCards(host);
+  }
+
+  function scheduleDraftLinkPreviewUpdate() {
+    if (draftPreviewTimer) clearTimeout(draftPreviewTimer);
+    draftPreviewTimer = setTimeout(updateDraftLinkPreviews, 350);
   }
 
   function messageFileName(path) {
@@ -1056,9 +1357,16 @@
   async function loadMessages() {
     const host = $('#chat-messages');
     if (host.dataset.fxHasContent !== 'true') FXStates.loading(host, { title: 'Loading messages', message: 'Fetching this conversation.' });
-    const { data, error } = await FX.client.from('messages')
-      .select('id,body,media_path,media_type,created_at,sender_id,reply_to,edited_at,deleted_at,system_label,system_card,profiles!messages_sender_id_fkey(username,display_name),message_receipts(user_id,read_at)')
+    const baseSelect = 'id,body,media_path,media_type,created_at,sender_id,reply_to,edited_at,deleted_at,system_label,system_card,profiles!messages_sender_id_fkey(username,display_name),message_receipts(user_id,read_at)';
+    let result = await FX.client.from('messages')
+      .select(messageSchemaEnhanced ? `${baseSelect},mentioned_user_ids,link_previews_disabled` : baseSelect)
       .eq('conversation_id', cid).order('created_at', { ascending: true }).limit(500);
+    if (result.error && messageSchemaEnhanced && /mentioned_user_ids|link_previews_disabled|schema cache|column .* does not exist/i.test(result.error.message || '')) {
+      messageSchemaEnhanced = false;
+      result = await FX.client.from('messages').select(baseSelect)
+        .eq('conversation_id', cid).order('created_at', { ascending: true }).limit(500);
+    }
+    const { data, error } = result;
     if (error) {
       FXStates.fail(host, error, { retry: loadMessages });
       return;
@@ -1077,15 +1385,18 @@
       let celebrationAnimations=true;try{celebrationAnimations=JSON.parse(localStorage.getItem('frnxup:celebrations:v1')||'{"event_animations_enabled":true}').event_animations_enabled!==false;}catch(_){}
       const cardMedia=rawCard?(celebrationAnimations?(cardUrl(rawCard.animation_url)||cardUrl(rawCard.image_url)):cardUrl(rawCard.image_url)):'';
       const cardHtml=rawCard?`<div class="fx-system-card" style="--card-accent:${FX.esc(/^#[0-9A-Fa-f]{6}$/.test(rawCard.accent||'')?rawCard.accent:'#76519B')}"><div class="fx-system-label">${FX.esc(message.system_label||'Frnxup Celebration')}</div>${cardMedia?`<img src="${cardMedia}" alt="${FX.esc(rawCard.title||'Celebration greeting')}" loading="lazy">`:''}<h4>${FX.esc(rawCard.emoji||'🎉')} ${FX.esc(rawCard.title||'A special greeting')}</h4><p>${FX.esc(rawCard.body||text||'')}</p></div>`:'';
+      const linkPreviews = !rawCard && !message.deleted_at && !message.link_previews_disabled ? extractMessageUrls(text).map(makeLinkPreviewMarkup).join('') : '';
       return `<article class="message-bubble ${own ? 'mine' : ''} ${rawCard?'fx-message-card-bubble':''}" style="align-self:${own ? 'flex-end' : 'flex-start'}">
         ${!rawCard?`<b class="message-author">${FX.esc(own ? 'You' : author)}</b>`:''}
         ${reply ? `<small class="message-reply-preview">↳ ${FX.esc(reply.body || 'Attachment')}</small>` : ''}
         ${cardHtml || (text ? `<div class="message-body">${renderMessageBody(text)}</div>` : '')}
+        ${linkPreviews ? `<div class="fx-message-link-previews">${linkPreviews}</div>` : ''}
         ${urls[index] ? (message.media_type === 'video' ? `<video src="${FX.esc(urls[index])}" controls playsinline></video>` : message.media_type === 'audio' ? `<audio src="${FX.esc(urls[index])}" controls></audio>` : message.media_type === 'document' ? `<a class="fx-chat-document" href="${FX.esc(urls[index])}" target="_blank" rel="noopener" download><span class="fx-chat-document-icon" aria-hidden="true">↧</span><span><b>${FX.esc(messageFileName(message.media_path))}</b><small>Open document</small></span></a>` : `<img src="${FX.esc(urls[index])}" alt="Message attachment" loading="lazy">`) : ''}
         <small class="message-time">${FX.esc(FX.relative(message.created_at))} ${message.edited_at ? '· edited' : ''} ${own && seen ? `· Seen by ${seen}` : ''}</small>
         ${!message.deleted_at&&!rawCard ? `<div class="msg-tools"><button data-reply="${message.id}" data-name="${FX.esc(author)}">Reply</button>${own ? `<button data-edit="${message.id}">Edit</button><button data-delete="${message.id}">Delete</button>` : `<button data-report-message="${message.id}">Report</button>`}</div>` : ''}
       </article>`;
     }).join('') || '<div class="empty">Start the conversation.</div>';
+    hydrateLinkPreviewCards(host);
     host.scrollTop = host.scrollHeight;
     const unread = (data || []).filter(message => message.sender_id !== FX.user.id && !(message.message_receipts || []).some(receipt => receipt.user_id === FX.user.id && receipt.read_at));
     if (unread.length) {
@@ -1120,15 +1431,27 @@
         type = messageMediaType(file);
         path = await FX.upload(file, 'messages');
       }
-      const { error } = await FX.client.from('messages').insert({
-        conversation_id: cid, sender_id: FX.user.id, body, media_path: path, media_type: type, reply_to: replyTo
-      });
-      if (error) throw error;
+      const mentionIds = resolveMentionUserIds(body);
+      const messagePayload = { conversation_id: cid, sender_id: FX.user.id, body, media_path: path, media_type: type, reply_to: replyTo };
+      let insertResult;
+      if (messageSchemaEnhanced) {
+        insertResult = await FX.client.from('messages').insert({ ...messagePayload, mentioned_user_ids: mentionIds, link_previews_disabled: draftPreviewsHidden });
+        if (insertResult.error && /mentioned_user_ids|link_previews_disabled|schema cache|column .* does not exist/i.test(insertResult.error.message || '')) {
+          messageSchemaEnhanced = false;
+          insertResult = await FX.client.from('messages').insert(messagePayload);
+        }
+      } else insertResult = await FX.client.from('messages').insert(messagePayload);
+      if (insertResult.error) throw insertResult.error;
 
       // The composer markup can differ between cached and current page versions.
       // Sending must remain successful even when an optional preview element is absent.
       input.value = '';
       input.style.height = '';
+      draftPreviewsHidden = false;
+      if (draftPreviewTimer) clearTimeout(draftPreviewTimer);
+      updateDraftLinkPreviews();
+      const mentionMenu = $('#fx-chat-mention-menu');
+      if (mentionMenu) mentionMenu.hidden = true;
       if (fileInput) fileInput.value = '';
       const attachmentPreview = $('#message-attachment-preview');
       const attachmentName = $('#message-attachment-name');
@@ -1292,6 +1615,27 @@
         const input = $('#message-input');
         input.style.height = 'auto';
         input.style.height = `${Math.min(input.scrollHeight, 150)}px`;
+        mentionActiveIndex = 0;
+        refreshMentionSuggestions();
+        scheduleDraftLinkPreviewUpdate();
+      });
+      $('#message-input').addEventListener('click', refreshMentionSuggestions);
+      $('#message-input').addEventListener('keyup', event => {
+        if (!['ArrowDown', 'ArrowUp', 'Enter', 'Escape'].includes(event.key)) refreshMentionSuggestions();
+      });
+      $('#fx-chat-mention-menu')?.addEventListener('mousedown', event => {
+        if (event.target.closest('[data-mention-user]')) event.preventDefault();
+      });
+      $('#fx-chat-mention-menu')?.addEventListener('click', event => {
+        const option = event.target.closest('[data-mention-user]');
+        if (option) chooseMention(option.dataset.mentionUser);
+      });
+      $('#fx-chat-draft-link-previews')?.addEventListener('click', event => {
+        if (!event.target.closest('[data-dismiss-draft-previews]')) return;
+        event.preventDefault();
+        draftPreviewsHidden = true;
+        const host = $('#fx-chat-draft-link-previews');
+        if (host) { host.hidden = true; host.innerHTML = ''; }
       });
       $('#chat-voice-call')?.addEventListener('click', () => startCall('voice'));
       $('#chat-video-call')?.addEventListener('click', () => startCall('video'));
@@ -1446,6 +1790,22 @@
         }
       });
       $('#message-input').addEventListener('keydown', event => {
+        const menu = $('#fx-chat-mention-menu');
+        const options = menu && !menu.hidden ? Array.from(menu.querySelectorAll('[data-mention-user]')) : [];
+        if (options.length && event.key === 'ArrowDown') {
+          event.preventDefault(); mentionActiveIndex = (mentionActiveIndex + 1) % options.length;
+          options.forEach((option, index) => { option.classList.toggle('is-active', index === mentionActiveIndex); option.setAttribute('aria-selected', String(index === mentionActiveIndex)); });
+          return;
+        }
+        if (options.length && event.key === 'ArrowUp') {
+          event.preventDefault(); mentionActiveIndex = (mentionActiveIndex - 1 + options.length) % options.length;
+          options.forEach((option, index) => { option.classList.toggle('is-active', index === mentionActiveIndex); option.setAttribute('aria-selected', String(index === mentionActiveIndex)); });
+          return;
+        }
+        if (options.length && event.key === 'Enter' && !event.shiftKey) {
+          event.preventDefault(); chooseMention(options[mentionActiveIndex]?.dataset.mentionUser || options[0].dataset.mentionUser); return;
+        }
+        if (event.key === 'Escape' && menu && !menu.hidden) { menu.hidden = true; activeMentionRange = null; event.preventDefault(); return; }
         if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); sendMessage(); }
       });
     }

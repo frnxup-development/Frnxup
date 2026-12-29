@@ -94,6 +94,15 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     var currentPeerId = '';
     var currentPeerName = '';
     var currentPeerAvatarUrl = '';
+    var chatMembers = [];
+    var messageSchemaEnhanced = true;
+    var draftPreviewTimer = null;
+    var draftPreviewsHidden = false;
+    var activeMentionRange = null;
+    var mentionActiveIndex = 0;
+    var linkPreviewInflight = new Map();
+    var LINK_PREVIEW_CACHE_KEY = 'frnxup:message-link-previews:v1';
+    var LINK_PREVIEW_CACHE_TTL = 7 * 24 * 60 * 60 * 1000;
     var activeCall = null;
     var incomingCall = null;
     var callsInboxChannel = null;
@@ -1821,6 +1830,15 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             return [2 /*return*/];
                         }
                         members = conversation.conversation_members || [];
+                        chatMembers = members.filter(function (member) { return member.user_id !== FX.user.id; }).map(function (member) {
+                            var _a, _b, _c, _d;
+                            return ({
+                                id: member.user_id,
+                                username: String(((_a = member.profiles) === null || _a === void 0 ? void 0 : _a.username) || '').trim(),
+                                displayName: ((_b = member.profiles) === null || _b === void 0 ? void 0 : _b.display_name) || ((_c = member.profiles) === null || _c === void 0 ? void 0 : _c.username) || 'Frnxup member',
+                                avatarPath: ((_d = member.profiles) === null || _d === void 0 ? void 0 : _d.avatar_path) || ''
+                            });
+                        }).filter(function (member) { return member.username; });
                         isGroupChat = conversation.kind === 'group';
                         peers = members.filter(function (member) { return member.user_id !== FX.user.id; });
                         names = peers.map(function (member) { var _a, _b; return ((_a = member.profiles) === null || _a === void 0 ? void 0 : _a.display_name) || ((_b = member.profiles) === null || _b === void 0 ? void 0 : _b.username); }).filter(Boolean);
@@ -1885,9 +1903,434 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             });
         });
     }
+    function normalizeMessageUrl(raw) {
+        var value = String(raw || '').trim();
+        if (!value)
+            return '';
+        if (/^www\./i.test(value))
+            value = "https://".concat(value);
+        try {
+            var parsed = new URL(value);
+            if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password)
+                return '';
+            return parsed.href;
+        }
+        catch (_) {
+            return '';
+        }
+    }
+    function splitUrlPunctuation(value) {
+        var url = String(value || ''), suffix = '';
+        while (/[.,!?;:]$/.test(url)) {
+            suffix = url.slice(-1) + suffix;
+            url = url.slice(0, -1);
+        }
+        while (url.endsWith(')') && (url.match(/\(/g) || []).length < (url.match(/\)/g) || []).length) {
+            suffix = ')' + suffix;
+            url = url.slice(0, -1);
+        }
+        while (url.endsWith(']') && (url.match(/\[/g) || []).length < (url.match(/\]/g) || []).length) {
+            suffix = ']' + suffix;
+            url = url.slice(0, -1);
+        }
+        return { url: url, suffix: suffix };
+    }
+    function extractMessageUrls(value) {
+        var matches = String(value || '').match(/(?:https?:\/\/|www\.)[^\s<>"']+/gi) || [];
+        var urls = [];
+        matches.forEach(function (raw) {
+            var split = splitUrlPunctuation(raw);
+            var normalized = normalizeMessageUrl(split.url);
+            if (normalized && !urls.includes(normalized))
+                urls.push(normalized);
+        });
+        return urls.slice(0, 5);
+    }
+    function findMentionMember(username) {
+        var key = String(username || '').replace(/^@/, '').toLowerCase();
+        return chatMembers.find(function (member) { return member.username.toLowerCase() === key; }) || null;
+    }
+    function renderPlainMessageText(value) {
+        var escaped = FX.esc(String(value || ''));
+        return escaped.replace(/(^|[\s([{])(@[A-Za-z0-9_][A-Za-z0-9_.-]{0,29})/g, function (whole, prefix, token) {
+            var member = findMentionMember(token);
+            if (!member)
+                return "".concat(prefix, "<span class=\"fx-message-mention\">").concat(token, "</span>");
+            return "".concat(prefix, "<a class=\"fx-message-mention\" href=\"/Dashboard/profile.html?id=").concat(encodeURIComponent(member.id), "\" title=\"View ").concat(FX.esc(member.displayName), "\">").concat(token, "</a>");
+        });
+    }
     function renderMessageBody(value) {
-        var safeText = FX.esc(String(value || ''));
-        return safeText.replace(/(\/Edu-Afrika\/challenges\.html\?code=AFRK-[0-9]{4}-[0-9]{4})/g, function (link) { return "<a class=\"message-challenge-link\" href=\"".concat(link, "\">").concat(link, "</a>"); });
+        var text = String(value || '');
+        var pattern = /(https?:\/\/[^\s<>"']+|www\.[^\s<>"']+|\/Edu-Afrika\/challenges\.html\?code=AFRK-[0-9]{4}-[0-9]{4})/gi;
+        var output = '', cursor = 0, match;
+        while ((match = pattern.exec(text))) {
+            output += renderPlainMessageText(text.slice(cursor, match.index));
+            var token = match[0];
+            if (token.startsWith('/Edu-Afrika/')) {
+                var safe = FX.esc(token);
+                output += "<a class=\"message-challenge-link\" href=\"".concat(safe, "\">").concat(safe, "</a>");
+            }
+            else {
+                var split = splitUrlPunctuation(token);
+                var href = normalizeMessageUrl(split.url);
+                if (href) {
+                    var warning = isSuspiciousMessageUrl(href) ? ' External link — check the address before opening.' : '';
+                    output += "<a class=\"fx-message-link\" href=\"".concat(FX.esc(href), "\" target=\"_blank\" rel=\"noopener noreferrer nofollow\" referrerpolicy=\"no-referrer\" title=\"Open ").concat(FX.esc(new URL(href).hostname), "\">").concat(FX.esc(split.url), "</a>").concat(FX.esc(split.suffix)).concat(warning ? "<span class=\"fx-message-link-warning\" title=\"".concat(FX.esc(warning.trim()), "\"> \u26A0</span>") : '');
+                }
+                else
+                    output += renderPlainMessageText(token);
+            }
+            cursor = match.index + token.length;
+        }
+        output += renderPlainMessageText(text.slice(cursor));
+        return output;
+    }
+    function isPrivateOrSensitiveMessageUrl(value) {
+        try {
+            var url = new URL(value);
+            var host = url.hostname.toLowerCase();
+            if (host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal'))
+                return true;
+            if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host) || host.startsWith('['))
+                return true;
+            if (/^(?:127\.|10\.|0\.|169\.254\.|192\.168\.)/.test(host))
+                return true;
+            var private172 = host.match(/^172\.(\d+)\./);
+            if (private172 && Number(private172[1]) >= 16 && Number(private172[1]) <= 31)
+                return true;
+            if (Array.from(url.searchParams.keys()).some(function (key) { return /^(?:access_?token|auth|authorization|api_?key|client_?secret|password|passwd|secret|session|signature|sig|token|verification_?code)$/i.test(key); }))
+                return true;
+            return false;
+        }
+        catch (_) {
+            return true;
+        }
+    }
+    function isSuspiciousMessageUrl(value) {
+        try {
+            var url = new URL(value);
+            var host = url.hostname.toLowerCase().replace(/^www\./, '');
+            var shortener = /^(?:bit\.ly|t\.co|tinyurl\.com|tiny\.cc|is\.gd|ow\.ly|buff\.ly)$/i.test(host);
+            return url.protocol !== 'https:' || /^xn--|\.xn--/i.test(url.hostname) || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(url.hostname) || Boolean(url.username || url.password) || shortener;
+        }
+        catch (_) {
+            return true;
+        }
+    }
+    function youtubeVideoId(value) {
+        try {
+            var url = new URL(value);
+            var host = url.hostname.toLowerCase().replace(/^www\./, '').replace(/^m\./, '');
+            var id = '';
+            if (host === 'youtu.be')
+                id = url.pathname.split('/').filter(Boolean)[0] || '';
+            else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+                if (url.pathname === '/watch')
+                    id = url.searchParams.get('v') || '';
+                else
+                    id = (url.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]{11})/) || [])[1] || '';
+            }
+            return /^[\w-]{11}$/.test(id) ? id : '';
+        }
+        catch (_) {
+            return '';
+        }
+    }
+    function supportsNoembedPreview(value) {
+        try {
+            var host = new URL(value).hostname.toLowerCase().replace(/^www\./, '');
+            return /(?:^|\.)(?:youtube\.com|youtu\.be|youtube-nocookie\.com|vimeo\.com|facebook\.com|fb\.watch|tiktok\.com|instagram\.com|x\.com|twitter\.com|reddit\.com|spotify\.com|soundcloud\.com)$/.test(host);
+        }
+        catch (_) {
+            return false;
+        }
+    }
+    function readLinkPreviewCache(url) {
+        try {
+            var cache = JSON.parse(localStorage.getItem(LINK_PREVIEW_CACHE_KEY) || '{}');
+            var entry = cache[url];
+            if (entry && Date.now() - entry.savedAt < LINK_PREVIEW_CACHE_TTL)
+                return entry.data;
+        }
+        catch (_) { }
+        return null;
+    }
+    function writeLinkPreviewCache(url, data) {
+        try {
+            var cache_1 = JSON.parse(localStorage.getItem(LINK_PREVIEW_CACHE_KEY) || '{}');
+            cache_1[url] = { savedAt: Date.now(), data: data };
+            var keys = Object.keys(cache_1).sort(function (a, b) { return (cache_1[b].savedAt || 0) - (cache_1[a].savedAt || 0); }).slice(0, 80);
+            var trimmed_1 = {};
+            keys.forEach(function (key) { trimmed_1[key] = cache_1[key]; });
+            localStorage.setItem(LINK_PREVIEW_CACHE_KEY, JSON.stringify(trimmed_1));
+        }
+        catch (_) { }
+    }
+    function fetchPreviewJson(endpoint) {
+        return __awaiter(this, void 0, void 0, function () {
+            var controller, timer, response;
+            return __generator(this, function (_a) {
+                switch (_a.label) {
+                    case 0:
+                        controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+                        timer = setTimeout(function () { return controller === null || controller === void 0 ? void 0 : controller.abort(); }, 4500);
+                        _a.label = 1;
+                    case 1:
+                        _a.trys.push([1, , 4, 5]);
+                        return [4 /*yield*/, fetch(endpoint, { method: 'GET', mode: 'cors', credentials: 'omit', cache: 'force-cache', signal: controller === null || controller === void 0 ? void 0 : controller.signal })];
+                    case 2:
+                        response = _a.sent();
+                        if (!response.ok)
+                            throw new Error('Preview provider unavailable');
+                        return [4 /*yield*/, response.json()];
+                    case 3: return [2 /*return*/, _a.sent()];
+                    case 4:
+                        clearTimeout(timer);
+                        return [7 /*endfinally*/];
+                    case 5: return [2 /*return*/];
+                }
+            });
+        });
+    }
+    function getMessageLinkPreview(value) {
+        return __awaiter(this, void 0, void 0, function () {
+            var url, cached, task;
+            var _this = this;
+            return __generator(this, function (_a) {
+                url = normalizeMessageUrl(value);
+                if (!url)
+                    return [2 /*return*/, null];
+                cached = readLinkPreviewCache(url);
+                if (cached)
+                    return [2 /*return*/, cached];
+                if (linkPreviewInflight.has(url))
+                    return [2 /*return*/, linkPreviewInflight.get(url)];
+                task = (function () { return __awaiter(_this, void 0, void 0, function () {
+                    var parsed, domain, videoId, result, meta, _7, thumbnail, payload, genericMeta, image, _8, _9;
+                    var _a, _b;
+                    return __generator(this, function (_c) {
+                        switch (_c.label) {
+                            case 0:
+                                parsed = new URL(url);
+                                domain = parsed.hostname.replace(/^www\./i, '');
+                                videoId = youtubeVideoId(url);
+                                result = { url: url, title: domain, description: '', siteName: domain, image: videoId ? "https://i.ytimg.com/vi/".concat(videoId, "/hqdefault.jpg") : '', isVideo: Boolean(videoId), warning: isSuspiciousMessageUrl(url) };
+                                if (isPrivateOrSensitiveMessageUrl(url))
+                                    return [2 /*return*/, result];
+                                _c.label = 1;
+                            case 1:
+                                _c.trys.push([1, 11, , 12]);
+                                meta = null;
+                                if (!(videoId || supportsNoembedPreview(url))) return [3 /*break*/, 6];
+                                _c.label = 2;
+                            case 2:
+                                _c.trys.push([2, 4, , 5]);
+                                return [4 /*yield*/, fetchPreviewJson("https://noembed.com/embed?url=".concat(encodeURIComponent(url)))];
+                            case 3:
+                                meta = _c.sent();
+                                return [3 /*break*/, 5];
+                            case 4:
+                                _7 = _c.sent();
+                                return [3 /*break*/, 5];
+                            case 5:
+                                if (meta === null || meta === void 0 ? void 0 : meta.title)
+                                    result.title = String(meta.title).slice(0, 180);
+                                if (meta === null || meta === void 0 ? void 0 : meta.author_name)
+                                    result.description = String("".concat(videoId ? 'Video' : 'Shared', " by ").concat(meta.author_name)).slice(0, 220);
+                                if (meta === null || meta === void 0 ? void 0 : meta.provider_name)
+                                    result.siteName = String(meta.provider_name).slice(0, 80);
+                                thumbnail = normalizeMessageUrl((meta === null || meta === void 0 ? void 0 : meta.thumbnail_url) || '');
+                                if (thumbnail && /^https:\/\//i.test(thumbnail))
+                                    result.image = thumbnail;
+                                if (videoId && !result.description)
+                                    result.description = 'Watch this video on YouTube.';
+                                _c.label = 6;
+                            case 6:
+                                if (!(!videoId && (!(meta === null || meta === void 0 ? void 0 : meta.title) || (!result.image && !(meta === null || meta === void 0 ? void 0 : meta.thumbnail_url))))) return [3 /*break*/, 10];
+                                _c.label = 7;
+                            case 7:
+                                _c.trys.push([7, 9, , 10]);
+                                return [4 /*yield*/, fetchPreviewJson("https://api.microlink.io/?url=".concat(encodeURIComponent(url), "&screenshot=false&audio=false&video=false&iframe=false"))];
+                            case 8:
+                                payload = _c.sent();
+                                genericMeta = (payload === null || payload === void 0 ? void 0 : payload.data) || null;
+                                if (genericMeta === null || genericMeta === void 0 ? void 0 : genericMeta.title)
+                                    result.title = String(genericMeta.title).slice(0, 180);
+                                if (genericMeta === null || genericMeta === void 0 ? void 0 : genericMeta.description)
+                                    result.description = String(genericMeta.description).slice(0, 240);
+                                if (genericMeta === null || genericMeta === void 0 ? void 0 : genericMeta.publisher)
+                                    result.siteName = String(genericMeta.publisher).slice(0, 80);
+                                image = normalizeMessageUrl(((_a = genericMeta === null || genericMeta === void 0 ? void 0 : genericMeta.image) === null || _a === void 0 ? void 0 : _a.url) || ((_b = genericMeta === null || genericMeta === void 0 ? void 0 : genericMeta.logo) === null || _b === void 0 ? void 0 : _b.url) || '');
+                                if (image && /^https:\/\//i.test(image))
+                                    result.image = image;
+                                return [3 /*break*/, 10];
+                            case 9:
+                                _8 = _c.sent();
+                                return [3 /*break*/, 10];
+                            case 10: return [3 /*break*/, 12];
+                            case 11:
+                                _9 = _c.sent();
+                                return [3 /*break*/, 12];
+                            case 12: return [2 /*return*/, result];
+                        }
+                    });
+                }); })().then(function (data) { writeLinkPreviewCache(url, data); return data; }).finally(function () { return linkPreviewInflight.delete(url); });
+                linkPreviewInflight.set(url, task);
+                return [2 /*return*/, task];
+            });
+        });
+    }
+    function makeLinkPreviewMarkup(value, draft) {
+        if (draft === void 0) { draft = false; }
+        var url = normalizeMessageUrl(value);
+        if (!url)
+            return '';
+        var domain = '';
+        try {
+            domain = new URL(url).hostname.replace(/^www\./i, '');
+        }
+        catch (_) { }
+        var videoId = youtubeVideoId(url);
+        var placeholderImage = videoId ? "https://i.ytimg.com/vi/".concat(videoId, "/hqdefault.jpg") : '';
+        var warning = isSuspiciousMessageUrl(url);
+        return "<a class=\"fx-link-preview".concat(draft ? ' is-draft' : '', "\" href=\"").concat(FX.esc(url), "\" target=\"_blank\" rel=\"noopener noreferrer nofollow\" referrerpolicy=\"no-referrer\" data-link-preview=\"").concat(FX.esc(url), "\" aria-label=\"Open link preview for ").concat(FX.esc(domain), "\">\n      <span class=\"fx-link-preview-media\">").concat(placeholderImage ? "<img data-preview-image src=\"".concat(FX.esc(placeholderImage), "\" alt=\"Video thumbnail\" loading=\"lazy\" referrerpolicy=\"no-referrer\">") : '<span class="fx-link-preview-placeholder" aria-hidden="true">↗</span>').concat(videoId ? '<span class="fx-link-preview-play" aria-hidden="true">▶</span>' : '', "</span>\n      <span class=\"fx-link-preview-copy\"><strong data-preview-title>").concat(FX.esc(videoId ? 'YouTube video' : domain), "</strong><span data-preview-description>").concat(FX.esc(videoId ? 'Watch this video on YouTube.' : 'Open this website.'), "</span><small data-preview-domain>").concat(FX.esc(domain), "</small>").concat(warning ? '<small class="fx-link-preview-warning">External link · check the address before opening</small>' : '', "<span class=\"fx-link-preview-action\">").concat(videoId ? '▶ Play video' : '↗ Open website', "</span></span>\n    </a>");
+    }
+    function hydrateLinkPreviewCards(root) {
+        return __awaiter(this, void 0, void 0, function () {
+            var cards;
+            var _this = this;
+            return __generator(this, function (_a) {
+                switch (_a.label) {
+                    case 0:
+                        if (!root)
+                            return [2 /*return*/];
+                        cards = Array.from(root.querySelectorAll('[data-link-preview]'));
+                        return [4 /*yield*/, Promise.all(cards.map(function (card) { return __awaiter(_this, void 0, void 0, function () {
+                                var data, title, description, domain, image, warning;
+                                var _a;
+                                return __generator(this, function (_b) {
+                                    switch (_b.label) {
+                                        case 0: return [4 /*yield*/, getMessageLinkPreview(card.dataset.linkPreview)];
+                                        case 1:
+                                            data = _b.sent();
+                                            if (!data || !card.isConnected)
+                                                return [2 /*return*/];
+                                            title = card.querySelector('[data-preview-title]');
+                                            description = card.querySelector('[data-preview-description]');
+                                            domain = card.querySelector('[data-preview-domain]');
+                                            image = card.querySelector('[data-preview-image]');
+                                            if (title)
+                                                title.textContent = data.title || data.siteName || new URL(data.url).hostname;
+                                            if (description)
+                                                description.textContent = data.description || (data.isVideo ? 'Watch this video.' : 'Open this website.');
+                                            if (domain)
+                                                domain.textContent = data.siteName || new URL(data.url).hostname;
+                                            if (image && data.image && /^https:\/\//i.test(data.image)) {
+                                                image.hidden = false;
+                                                image.src = data.image;
+                                                image.onerror = function () { image.hidden = true; };
+                                            }
+                                            else if (image)
+                                                image.hidden = true;
+                                            if (data.warning && !card.querySelector('.fx-link-preview-warning')) {
+                                                warning = document.createElement('small');
+                                                warning.className = 'fx-link-preview-warning';
+                                                warning.textContent = 'External link · check the address before opening';
+                                                (_a = card.querySelector('.fx-link-preview-copy')) === null || _a === void 0 ? void 0 : _a.appendChild(warning);
+                                            }
+                                            return [2 /*return*/];
+                                    }
+                                });
+                            }); }))];
+                    case 1:
+                        _a.sent();
+                        return [2 /*return*/];
+                }
+            });
+        });
+    }
+    function mentionQueryAtCaret(input) {
+        var _a;
+        var caret = (_a = input.selectionStart) !== null && _a !== void 0 ? _a : input.value.length;
+        var before = input.value.slice(0, caret);
+        var match = before.match(/(^|[\s([{])@([A-Za-z0-9_.-]{0,30})$/);
+        if (!match)
+            return null;
+        var start = caret - match[0].length + match[1].length;
+        return { start: start, end: caret, query: match[2] };
+    }
+    function refreshMentionSuggestions() {
+        var input = $('#message-input'), menu = $('#fx-chat-mention-menu');
+        if (!input || !menu)
+            return;
+        var range = mentionQueryAtCaret(input);
+        if (!range) {
+            menu.hidden = true;
+            activeMentionRange = null;
+            return;
+        }
+        var query = range.query.toLowerCase();
+        var matches = chatMembers.filter(function (member) { return member.username.toLowerCase().startsWith(query) || member.displayName.toLowerCase().includes(query); }).slice(0, 7);
+        if (!matches.length) {
+            menu.hidden = true;
+            activeMentionRange = null;
+            return;
+        }
+        activeMentionRange = range;
+        mentionActiveIndex = Math.min(mentionActiveIndex, matches.length - 1);
+        menu.innerHTML = matches.map(function (member, index) { return "<button type=\"button\" class=\"fx-chat-mention-option".concat(index === mentionActiveIndex ? ' is-active' : '', "\" role=\"option\" aria-selected=\"").concat(index === mentionActiveIndex, "\" data-mention-user=\"").concat(FX.esc(member.username), "\"><span class=\"fx-chat-mention-avatar\">").concat(FX.esc(member.displayName.split(/\s+/).slice(0, 2).map(function (part) { return part.charAt(0); }).join('').toUpperCase() || 'F'), "</span><span><strong>").concat(FX.esc(member.displayName), "</strong><small>@").concat(FX.esc(member.username), "</small></span></button>"); }).join('');
+        menu.hidden = false;
+    }
+    function chooseMention(username) {
+        var input = $('#message-input'), menu = $('#fx-chat-mention-menu');
+        var member = findMentionMember(username);
+        if (!input || !member)
+            return;
+        var range = activeMentionRange || mentionQueryAtCaret(input);
+        if (!range)
+            return;
+        var before = input.value.slice(0, range.start);
+        var after = input.value.slice(range.end);
+        var insertion = "@".concat(member.username, " ");
+        input.value = before + insertion + after;
+        var caret = before.length + insertion.length;
+        input.focus();
+        input.setSelectionRange(caret, caret);
+        if (menu)
+            menu.hidden = true;
+        activeMentionRange = null;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    function resolveMentionUserIds(value) {
+        var ids = new Set();
+        var byUsername = new Map(chatMembers.map(function (member) { return [member.username.toLowerCase(), member.id]; }));
+        var pattern = /(?:^|[\s([{])@([A-Za-z0-9_][A-Za-z0-9_.-]{0,29})/g;
+        var match;
+        while ((match = pattern.exec(String(value || '')))) {
+            var id = byUsername.get(match[1].toLowerCase());
+            if (id)
+                ids.add(id);
+        }
+        return Array.from(ids);
+    }
+    function updateDraftLinkPreviews() {
+        var input = $('#message-input'), host = $('#fx-chat-draft-link-previews');
+        if (!input || !host)
+            return;
+        var links = extractMessageUrls(input.value);
+        if (!links.length || draftPreviewsHidden) {
+            host.hidden = true;
+            host.innerHTML = '';
+            return;
+        }
+        host.innerHTML = "<div class=\"fx-chat-draft-preview-heading\"><span>Link preview</span><button type=\"button\" data-dismiss-draft-previews aria-label=\"Hide link previews\">Hide</button></div><div class=\"fx-chat-draft-preview-list\">".concat(links.map(function (link) { return makeLinkPreviewMarkup(link, true); }).join(''), "</div>");
+        host.hidden = false;
+        hydrateLinkPreviewCards(host);
+    }
+    function scheduleDraftLinkPreviewUpdate() {
+        if (draftPreviewTimer)
+            clearTimeout(draftPreviewTimer);
+        draftPreviewTimer = setTimeout(updateDraftLinkPreviews, 350);
     }
     function messageFileName(path) {
         var raw = String(path || '').split('/').pop() || 'Document';
@@ -1900,25 +2343,35 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function loadMessages() {
         return __awaiter(this, void 0, void 0, function () {
-            var host, _a, data, error, urls, messageMap, unread;
-            return __generator(this, function (_b) {
-                switch (_b.label) {
+            var host, baseSelect, result, data, error, urls, messageMap, unread;
+            return __generator(this, function (_a) {
+                switch (_a.label) {
                     case 0:
                         host = $('#chat-messages');
                         if (host.dataset.fxHasContent !== 'true')
                             FXStates.loading(host, { title: 'Loading messages', message: 'Fetching this conversation.' });
+                        baseSelect = 'id,body,media_path,media_type,created_at,sender_id,reply_to,edited_at,deleted_at,system_label,system_card,profiles!messages_sender_id_fkey(username,display_name),message_receipts(user_id,read_at)';
                         return [4 /*yield*/, FX.client.from('messages')
-                                .select('id,body,media_path,media_type,created_at,sender_id,reply_to,edited_at,deleted_at,system_label,system_card,profiles!messages_sender_id_fkey(username,display_name),message_receipts(user_id,read_at)')
+                                .select(messageSchemaEnhanced ? "".concat(baseSelect, ",mentioned_user_ids,link_previews_disabled") : baseSelect)
                                 .eq('conversation_id', cid).order('created_at', { ascending: true }).limit(500)];
                     case 1:
-                        _a = _b.sent(), data = _a.data, error = _a.error;
+                        result = _a.sent();
+                        if (!(result.error && messageSchemaEnhanced && /mentioned_user_ids|link_previews_disabled|schema cache|column .* does not exist/i.test(result.error.message || ''))) return [3 /*break*/, 3];
+                        messageSchemaEnhanced = false;
+                        return [4 /*yield*/, FX.client.from('messages').select(baseSelect)
+                                .eq('conversation_id', cid).order('created_at', { ascending: true }).limit(500)];
+                    case 2:
+                        result = _a.sent();
+                        _a.label = 3;
+                    case 3:
+                        data = result.data, error = result.error;
                         if (error) {
                             FXStates.fail(host, error, { retry: loadMessages });
                             return [2 /*return*/];
                         }
                         return [4 /*yield*/, Promise.all((data || []).map(function (message) { return FX.mediaUrl(message.media_path); }))];
-                    case 2:
-                        urls = _b.sent();
+                    case 4:
+                        urls = _a.sent();
                         messageMap = new Map((data || []).map(function (message) { return [message.id, message]; }));
                         if (!(data || []).length) {
                             FXStates.empty(host, { title: 'Start the conversation', message: 'There are no messages in this chat yet.' });
@@ -1940,16 +2393,18 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             catch (_) { }
                             var cardMedia = rawCard ? (celebrationAnimations ? (cardUrl(rawCard.animation_url) || cardUrl(rawCard.image_url)) : cardUrl(rawCard.image_url)) : '';
                             var cardHtml = rawCard ? "<div class=\"fx-system-card\" style=\"--card-accent:".concat(FX.esc(/^#[0-9A-Fa-f]{6}$/.test(rawCard.accent || '') ? rawCard.accent : '#76519B'), "\"><div class=\"fx-system-label\">").concat(FX.esc(message.system_label || 'Frnxup Celebration'), "</div>").concat(cardMedia ? "<img src=\"".concat(cardMedia, "\" alt=\"").concat(FX.esc(rawCard.title || 'Celebration greeting'), "\" loading=\"lazy\">") : '', "<h4>").concat(FX.esc(rawCard.emoji || '🎉'), " ").concat(FX.esc(rawCard.title || 'A special greeting'), "</h4><p>").concat(FX.esc(rawCard.body || text || ''), "</p></div>") : '';
-                            return "<article class=\"message-bubble ".concat(own ? 'mine' : '', " ").concat(rawCard ? 'fx-message-card-bubble' : '', "\" style=\"align-self:").concat(own ? 'flex-end' : 'flex-start', "\">\n        ").concat(!rawCard ? "<b class=\"message-author\">".concat(FX.esc(own ? 'You' : author), "</b>") : '', "\n        ").concat(reply ? "<small class=\"message-reply-preview\">\u21B3 ".concat(FX.esc(reply.body || 'Attachment'), "</small>") : '', "\n        ").concat(cardHtml || (text ? "<div class=\"message-body\">".concat(renderMessageBody(text), "</div>") : ''), "\n        ").concat(urls[index] ? (message.media_type === 'video' ? "<video src=\"".concat(FX.esc(urls[index]), "\" controls playsinline></video>") : message.media_type === 'audio' ? "<audio src=\"".concat(FX.esc(urls[index]), "\" controls></audio>") : message.media_type === 'document' ? "<a class=\"fx-chat-document\" href=\"".concat(FX.esc(urls[index]), "\" target=\"_blank\" rel=\"noopener\" download><span class=\"fx-chat-document-icon\" aria-hidden=\"true\">\u21A7</span><span><b>").concat(FX.esc(messageFileName(message.media_path)), "</b><small>Open document</small></span></a>") : "<img src=\"".concat(FX.esc(urls[index]), "\" alt=\"Message attachment\" loading=\"lazy\">")) : '', "\n        <small class=\"message-time\">").concat(FX.esc(FX.relative(message.created_at)), " ").concat(message.edited_at ? '· edited' : '', " ").concat(own && seen ? "\u00B7 Seen by ".concat(seen) : '', "</small>\n        ").concat(!message.deleted_at && !rawCard ? "<div class=\"msg-tools\"><button data-reply=\"".concat(message.id, "\" data-name=\"").concat(FX.esc(author), "\">Reply</button>").concat(own ? "<button data-edit=\"".concat(message.id, "\">Edit</button><button data-delete=\"").concat(message.id, "\">Delete</button>") : "<button data-report-message=\"".concat(message.id, "\">Report</button>"), "</div>") : '', "\n      </article>");
+                            var linkPreviews = !rawCard && !message.deleted_at && !message.link_previews_disabled ? extractMessageUrls(text).map(makeLinkPreviewMarkup).join('') : '';
+                            return "<article class=\"message-bubble ".concat(own ? 'mine' : '', " ").concat(rawCard ? 'fx-message-card-bubble' : '', "\" style=\"align-self:").concat(own ? 'flex-end' : 'flex-start', "\">\n        ").concat(!rawCard ? "<b class=\"message-author\">".concat(FX.esc(own ? 'You' : author), "</b>") : '', "\n        ").concat(reply ? "<small class=\"message-reply-preview\">\u21B3 ".concat(FX.esc(reply.body || 'Attachment'), "</small>") : '', "\n        ").concat(cardHtml || (text ? "<div class=\"message-body\">".concat(renderMessageBody(text), "</div>") : ''), "\n        ").concat(linkPreviews ? "<div class=\"fx-message-link-previews\">".concat(linkPreviews, "</div>") : '', "\n        ").concat(urls[index] ? (message.media_type === 'video' ? "<video src=\"".concat(FX.esc(urls[index]), "\" controls playsinline></video>") : message.media_type === 'audio' ? "<audio src=\"".concat(FX.esc(urls[index]), "\" controls></audio>") : message.media_type === 'document' ? "<a class=\"fx-chat-document\" href=\"".concat(FX.esc(urls[index]), "\" target=\"_blank\" rel=\"noopener\" download><span class=\"fx-chat-document-icon\" aria-hidden=\"true\">\u21A7</span><span><b>").concat(FX.esc(messageFileName(message.media_path)), "</b><small>Open document</small></span></a>") : "<img src=\"".concat(FX.esc(urls[index]), "\" alt=\"Message attachment\" loading=\"lazy\">")) : '', "\n        <small class=\"message-time\">").concat(FX.esc(FX.relative(message.created_at)), " ").concat(message.edited_at ? '· edited' : '', " ").concat(own && seen ? "\u00B7 Seen by ".concat(seen) : '', "</small>\n        ").concat(!message.deleted_at && !rawCard ? "<div class=\"msg-tools\"><button data-reply=\"".concat(message.id, "\" data-name=\"").concat(FX.esc(author), "\">Reply</button>").concat(own ? "<button data-edit=\"".concat(message.id, "\">Edit</button><button data-delete=\"").concat(message.id, "\">Delete</button>") : "<button data-report-message=\"".concat(message.id, "\">Report</button>"), "</div>") : '', "\n      </article>");
                         }).join('') || '<div class="empty">Start the conversation.</div>';
+                        hydrateLinkPreviewCards(host);
                         host.scrollTop = host.scrollHeight;
                         unread = (data || []).filter(function (message) { return message.sender_id !== FX.user.id && !(message.message_receipts || []).some(function (receipt) { return receipt.user_id === FX.user.id && receipt.read_at; }); });
-                        if (!unread.length) return [3 /*break*/, 4];
+                        if (!unread.length) return [3 /*break*/, 6];
                         return [4 /*yield*/, FX.client.from('message_receipts').upsert(unread.map(function (message) { return ({ message_id: message.id, user_id: FX.user.id, read_at: new Date().toISOString() }); }), { onConflict: 'message_id,user_id' })];
-                    case 3:
-                        _b.sent();
-                        _b.label = 4;
-                    case 4: return [2 /*return*/];
+                    case 5:
+                        _a.sent();
+                        _a.label = 6;
+                    case 6: return [2 /*return*/];
                 }
             });
         });
@@ -1969,7 +2424,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function sendMessage() {
         return __awaiter(this, arguments, void 0, function (overrideFile) {
-            var input, fileInput, body, file, path, type, error, attachmentPreview, attachmentName, replyContext, error_12;
+            var input, fileInput, body, file, path, type, mentionIds, messagePayload, insertResult, mentionMenu, attachmentPreview, attachmentName, replyContext, error_12;
             var _a;
             if (overrideFile === void 0) { overrideFile = null; }
             return __generator(this, function (_b) {
@@ -1987,7 +2442,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             return [2 /*return*/];
                         _b.label = 1;
                     case 1:
-                        _b.trys.push([1, 6, , 7]);
+                        _b.trys.push([1, 11, , 12]);
                         path = null;
                         type = null;
                         if (!file) return [3 /*break*/, 3];
@@ -1996,19 +2451,39 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     case 2:
                         path = _b.sent();
                         _b.label = 3;
-                    case 3: return [4 /*yield*/, FX.client.from('messages').insert({
-                            conversation_id: cid, sender_id: FX.user.id,
-                            body: body,
-                            media_path: path, media_type: type, reply_to: replyTo
-                        })];
+                    case 3:
+                        mentionIds = resolveMentionUserIds(body);
+                        messagePayload = { conversation_id: cid, sender_id: FX.user.id, body: body, media_path: path, media_type: type, reply_to: replyTo };
+                        insertResult = void 0;
+                        if (!messageSchemaEnhanced) return [3 /*break*/, 7];
+                        return [4 /*yield*/, FX.client.from('messages').insert(__assign(__assign({}, messagePayload), { mentioned_user_ids: mentionIds, link_previews_disabled: draftPreviewsHidden }))];
                     case 4:
-                        error = (_b.sent()).error;
-                        if (error)
-                            throw error;
+                        insertResult = _b.sent();
+                        if (!(insertResult.error && /mentioned_user_ids|link_previews_disabled|schema cache|column .* does not exist/i.test(insertResult.error.message || ''))) return [3 /*break*/, 6];
+                        messageSchemaEnhanced = false;
+                        return [4 /*yield*/, FX.client.from('messages').insert(messagePayload)];
+                    case 5:
+                        insertResult = _b.sent();
+                        _b.label = 6;
+                    case 6: return [3 /*break*/, 9];
+                    case 7: return [4 /*yield*/, FX.client.from('messages').insert(messagePayload)];
+                    case 8:
+                        insertResult = _b.sent();
+                        _b.label = 9;
+                    case 9:
+                        if (insertResult.error)
+                            throw insertResult.error;
                         // The composer markup can differ between cached and current page versions.
                         // Sending must remain successful even when an optional preview element is absent.
                         input.value = '';
                         input.style.height = '';
+                        draftPreviewsHidden = false;
+                        if (draftPreviewTimer)
+                            clearTimeout(draftPreviewTimer);
+                        updateDraftLinkPreviews();
+                        mentionMenu = $('#fx-chat-mention-menu');
+                        if (mentionMenu)
+                            mentionMenu.hidden = true;
                         if (fileInput)
                             fileInput.value = '';
                         attachmentPreview = $('#message-attachment-preview');
@@ -2024,31 +2499,31 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         }
                         replyTo = null;
                         return [4 /*yield*/, loadMessages()];
-                    case 5:
+                    case 10:
                         _b.sent();
-                        return [3 /*break*/, 7];
-                    case 6:
+                        return [3 /*break*/, 12];
+                    case 11:
                         error_12 = _b.sent();
                         FX.toast(error_12.message || 'Your message could not be sent. Please try again.');
-                        return [3 /*break*/, 7];
-                    case 7: return [2 /*return*/];
+                        return [3 /*break*/, 12];
+                    case 12: return [2 /*return*/];
                 }
             });
         });
     }
     document.addEventListener('DOMContentLoaded', function () { return __awaiter(void 0, void 0, void 0, function () {
         var initError_1, host, next, host, host, title, newChatButton, archiveLink, inboxLink, requestLink, roomLink, messageFile_1, attachmentPreview_1, attachmentName_1, attachActions_1, recorder_1, voiceChunks_1;
-        var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u;
-        return __generator(this, function (_v) {
-            switch (_v.label) {
+        var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x;
+        return __generator(this, function (_y) {
+            switch (_y.label) {
                 case 0:
-                    _v.trys.push([0, 2, , 3]);
+                    _y.trys.push([0, 2, , 3]);
                     return [4 /*yield*/, FX.loadUser()];
                 case 1:
-                    _v.sent();
+                    _y.sent();
                     return [3 /*break*/, 3];
                 case 2:
-                    initError_1 = _v.sent();
+                    initError_1 = _y.sent();
                     host = $('#conversation-list') || $('#chat-messages');
                     if (host)
                         FXStates.fail(host, initError_1, { retry: function () { return location.reload(); }, title: 'Messaging could not be initialized' });
@@ -2090,7 +2565,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     }
                     return [4 /*yield*/, loadConversations()];
                 case 4:
-                    _v.sent();
+                    _y.sent();
                     $('#new-chat').addEventListener('click', function () {
                         $('#chat-modal').classList.add('open');
                         setChatKind('dm');
@@ -2206,7 +2681,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         return [2 /*return*/, FX.toast('Conversation not specified.')];
                     return [4 /*yield*/, loadChat()];
                 case 6:
-                    _v.sent();
+                    _y.sent();
                     listenForIncomingCalls();
                     $('#send-message').addEventListener('click', function () { return sendMessage(); });
                     messageFile_1 = $('#message-file');
@@ -2258,24 +2733,52 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         var input = $('#message-input');
                         input.style.height = 'auto';
                         input.style.height = "".concat(Math.min(input.scrollHeight, 150), "px");
+                        mentionActiveIndex = 0;
+                        refreshMentionSuggestions();
+                        scheduleDraftLinkPreviewUpdate();
                     });
-                    (_c = $('#chat-voice-call')) === null || _c === void 0 ? void 0 : _c.addEventListener('click', function () { return startCall('voice'); });
-                    (_d = $('#chat-video-call')) === null || _d === void 0 ? void 0 : _d.addEventListener('click', function () { return startCall('video'); });
-                    (_e = callElement('fx-call-accept')) === null || _e === void 0 ? void 0 : _e.addEventListener('click', acceptIncomingCall);
-                    (_f = callElement('fx-call-reject')) === null || _f === void 0 ? void 0 : _f.addEventListener('click', rejectIncomingCall);
-                    (_g = callElement('fx-call-end')) === null || _g === void 0 ? void 0 : _g.addEventListener('click', endActiveCall);
-                    (_h = callElement('fx-call-mute')) === null || _h === void 0 ? void 0 : _h.addEventListener('click', toggleCallMute);
-                    (_j = callElement('fx-call-camera')) === null || _j === void 0 ? void 0 : _j.addEventListener('click', toggleCallCamera);
-                    (_k = callElement('fx-call-speaker')) === null || _k === void 0 ? void 0 : _k.addEventListener('click', toggleCallSpeaker);
-                    (_l = callElement('fx-call-switch-camera')) === null || _l === void 0 ? void 0 : _l.addEventListener('click', switchCallCamera);
-                    (_m = callElement('fx-call-back')) === null || _m === void 0 ? void 0 : _m.addEventListener('click', function () { if (activeCall)
+                    $('#message-input').addEventListener('click', refreshMentionSuggestions);
+                    $('#message-input').addEventListener('keyup', function (event) {
+                        if (!['ArrowDown', 'ArrowUp', 'Enter', 'Escape'].includes(event.key))
+                            refreshMentionSuggestions();
+                    });
+                    (_c = $('#fx-chat-mention-menu')) === null || _c === void 0 ? void 0 : _c.addEventListener('mousedown', function (event) {
+                        if (event.target.closest('[data-mention-user]'))
+                            event.preventDefault();
+                    });
+                    (_d = $('#fx-chat-mention-menu')) === null || _d === void 0 ? void 0 : _d.addEventListener('click', function (event) {
+                        var option = event.target.closest('[data-mention-user]');
+                        if (option)
+                            chooseMention(option.dataset.mentionUser);
+                    });
+                    (_e = $('#fx-chat-draft-link-previews')) === null || _e === void 0 ? void 0 : _e.addEventListener('click', function (event) {
+                        if (!event.target.closest('[data-dismiss-draft-previews]'))
+                            return;
+                        event.preventDefault();
+                        draftPreviewsHidden = true;
+                        var host = $('#fx-chat-draft-link-previews');
+                        if (host) {
+                            host.hidden = true;
+                            host.innerHTML = '';
+                        }
+                    });
+                    (_f = $('#chat-voice-call')) === null || _f === void 0 ? void 0 : _f.addEventListener('click', function () { return startCall('voice'); });
+                    (_g = $('#chat-video-call')) === null || _g === void 0 ? void 0 : _g.addEventListener('click', function () { return startCall('video'); });
+                    (_h = callElement('fx-call-accept')) === null || _h === void 0 ? void 0 : _h.addEventListener('click', acceptIncomingCall);
+                    (_j = callElement('fx-call-reject')) === null || _j === void 0 ? void 0 : _j.addEventListener('click', rejectIncomingCall);
+                    (_k = callElement('fx-call-end')) === null || _k === void 0 ? void 0 : _k.addEventListener('click', endActiveCall);
+                    (_l = callElement('fx-call-mute')) === null || _l === void 0 ? void 0 : _l.addEventListener('click', toggleCallMute);
+                    (_m = callElement('fx-call-camera')) === null || _m === void 0 ? void 0 : _m.addEventListener('click', toggleCallCamera);
+                    (_o = callElement('fx-call-speaker')) === null || _o === void 0 ? void 0 : _o.addEventListener('click', toggleCallSpeaker);
+                    (_p = callElement('fx-call-switch-camera')) === null || _p === void 0 ? void 0 : _p.addEventListener('click', switchCallCamera);
+                    (_q = callElement('fx-call-back')) === null || _q === void 0 ? void 0 : _q.addEventListener('click', function () { if (activeCall)
                         minimizeCallWindow();
                     else if (incomingCall)
                         rejectIncomingCall(); });
-                    (_o = callElement('fx-call-return')) === null || _o === void 0 ? void 0 : _o.addEventListener('click', restoreCallWindow);
+                    (_r = callElement('fx-call-return')) === null || _r === void 0 ? void 0 : _r.addEventListener('click', restoreCallWindow);
                     document.addEventListener('pointerdown', unlockCallAudio, { once: true, passive: true });
                     document.addEventListener('keydown', unlockCallAudio, { once: true });
-                    (_p = $('#chat-settings-trigger')) === null || _p === void 0 ? void 0 : _p.addEventListener('click', function () {
+                    (_s = $('#chat-settings-trigger')) === null || _s === void 0 ? void 0 : _s.addEventListener('click', function () {
                         var menu = $('#chat-settings-menu');
                         var trigger = $('#chat-settings-trigger');
                         if (!menu || !trigger)
@@ -2283,7 +2786,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         menu.hidden = !menu.hidden;
                         trigger.setAttribute('aria-expanded', String(!menu.hidden));
                     });
-                    (_q = $('#chat-settings-menu')) === null || _q === void 0 ? void 0 : _q.addEventListener('click', function (event) { return __awaiter(void 0, void 0, void 0, function () {
+                    (_t = $('#chat-settings-menu')) === null || _t === void 0 ? void 0 : _t.addEventListener('click', function (event) { return __awaiter(void 0, void 0, void 0, function () {
                         var action, menu, _a, membership, lookupError, restoring, error, error_14, messages, firstReport;
                         var _b;
                         return __generator(this, function (_c) {
@@ -2345,14 +2848,14 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             $('#chat-settings-trigger').setAttribute('aria-expanded', 'false');
                         }
                     });
-                    (_r = $('#group-open-comments')) === null || _r === void 0 ? void 0 : _r.addEventListener('click', function () {
+                    (_u = $('#group-open-comments')) === null || _u === void 0 ? void 0 : _u.addEventListener('click', function () {
                         if (!isGroupChat)
                             return;
                         if (!window.FrnxupComments)
                             return FX.toast('Comments are unavailable. Refresh and try again.');
                         window.FrnxupComments.openModal({ type: 'group', contextId: cid, title: 'Group chat comments' });
                     });
-                    (_s = $('#group-add-member')) === null || _s === void 0 ? void 0 : _s.addEventListener('click', function () { return __awaiter(void 0, void 0, void 0, function () {
+                    (_v = $('#group-add-member')) === null || _v === void 0 ? void 0 : _v.addEventListener('click', function () { return __awaiter(void 0, void 0, void 0, function () {
                         var username, _a, profile, profileError, error, error_15;
                         return __generator(this, function (_b) {
                             switch (_b.label) {
@@ -2385,7 +2888,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             }
                         });
                     }); });
-                    (_t = $('#group-members')) === null || _t === void 0 ? void 0 : _t.addEventListener('click', function (event) { return __awaiter(void 0, void 0, void 0, function () {
+                    (_w = $('#group-members')) === null || _w === void 0 ? void 0 : _w.addEventListener('click', function (event) { return __awaiter(void 0, void 0, void 0, function () {
                         var button, _a, error;
                         return __generator(this, function (_b) {
                             switch (_b.label) {
@@ -2486,8 +2989,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     }); });
                     recorder_1 = null;
                     voiceChunks_1 = [];
-                    (_u = $('#record-voice')) === null || _u === void 0 ? void 0 : _u.addEventListener('click', function () { return __awaiter(void 0, void 0, void 0, function () {
-                        var voiceButton, stream_1, _7;
+                    (_x = $('#record-voice')) === null || _x === void 0 ? void 0 : _x.addEventListener('click', function () { return __awaiter(void 0, void 0, void 0, function () {
+                        var voiceButton, stream_1, _10;
                         var _a;
                         return __generator(this, function (_b) {
                             switch (_b.label) {
@@ -2526,7 +3029,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                     voiceButton.title = 'Stop recording and send';
                                     return [3 /*break*/, 4];
                                 case 3:
-                                    _7 = _b.sent();
+                                    _10 = _b.sent();
                                     FX.toast('Microphone permission is unavailable on this device or browser.');
                                     return [3 /*break*/, 4];
                                 case 4: return [2 /*return*/];
@@ -2534,12 +3037,38 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         });
                     }); });
                     $('#message-input').addEventListener('keydown', function (event) {
+                        var _a;
+                        var menu = $('#fx-chat-mention-menu');
+                        var options = menu && !menu.hidden ? Array.from(menu.querySelectorAll('[data-mention-user]')) : [];
+                        if (options.length && event.key === 'ArrowDown') {
+                            event.preventDefault();
+                            mentionActiveIndex = (mentionActiveIndex + 1) % options.length;
+                            options.forEach(function (option, index) { option.classList.toggle('is-active', index === mentionActiveIndex); option.setAttribute('aria-selected', String(index === mentionActiveIndex)); });
+                            return;
+                        }
+                        if (options.length && event.key === 'ArrowUp') {
+                            event.preventDefault();
+                            mentionActiveIndex = (mentionActiveIndex - 1 + options.length) % options.length;
+                            options.forEach(function (option, index) { option.classList.toggle('is-active', index === mentionActiveIndex); option.setAttribute('aria-selected', String(index === mentionActiveIndex)); });
+                            return;
+                        }
+                        if (options.length && event.key === 'Enter' && !event.shiftKey) {
+                            event.preventDefault();
+                            chooseMention(((_a = options[mentionActiveIndex]) === null || _a === void 0 ? void 0 : _a.dataset.mentionUser) || options[0].dataset.mentionUser);
+                            return;
+                        }
+                        if (event.key === 'Escape' && menu && !menu.hidden) {
+                            menu.hidden = true;
+                            activeMentionRange = null;
+                            event.preventDefault();
+                            return;
+                        }
                         if (event.key === 'Enter' && !event.shiftKey) {
                             event.preventDefault();
                             sendMessage();
                         }
                     });
-                    _v.label = 7;
+                    _y.label = 7;
                 case 7: return [2 /*return*/];
             }
         });
