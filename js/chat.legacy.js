@@ -241,273 +241,15 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         });
     }
     function setupSuggestionCarousel(root) {
-        var section = root && root.querySelector('.people-suggestions');
-        var track = section && section.querySelector('.suggestion-track');
-        var previous = section && section.querySelector('[data-suggestion-scroll="prev"]');
-        var next = section && section.querySelector('[data-suggestion-scroll="next"]');
-        if (!section || !track || !previous || !next || track.getAttribute('data-carousel-ready') === 'true')
+        var section = root === null || root === void 0 ? void 0 : root.querySelector('.people-suggestions');
+        var track = section === null || section === void 0 ? void 0 : section.querySelector('.suggestion-track');
+        if (!section || !track)
             return;
-
-        var autoTimer = null;
-        var resumeTimer = null;
-        var autoDirection = 1;
-        var hovering = false;
-        var focused = false;
-        var interacting = false;
-        var pageVisible = !document.hidden;
-        var touchStart = null;
-        var mouseStart = null;
-        var suppressClickUntil = 0;
-
-        track.setAttribute('data-carousel-ready', 'true');
-        track.setAttribute('tabindex', '0');
-        track.setAttribute('role', 'list');
-        track.setAttribute('aria-label', 'Swipe left or right to browse Your Frnxup Circle');
         section.setAttribute('role', 'region');
         section.setAttribute('aria-roledescription', 'carousel');
-        section.setAttribute('aria-label', 'Your Frnxup Circle');
-
-        function cards() {
-            return track.querySelectorAll('.suggestion-card');
-        }
-        function maxScroll() {
-            return Math.max(0, track.scrollWidth - track.clientWidth);
-        }
-        function stepSize() {
-            var list = cards();
-            if (list.length > 1) {
-                var difference = list[1].offsetLeft - list[0].offsetLeft;
-                if (difference > 0)
-                    return difference;
-            }
-            var first = list[0];
-            var width = first ? first.getBoundingClientRect().width : 230;
-            var gap = parseFloat(window.getComputedStyle(track).columnGap || window.getComputedStyle(track).gap || '13') || 13;
-            return width + gap;
-        }
-        function updateControls() {
-            var canMove = cards().length > 1 && maxScroll() > 3;
-            previous.disabled = !canMove;
-            next.disabled = !canMove;
-            previous.setAttribute('aria-disabled', canMove ? 'false' : 'true');
-            next.setAttribute('aria-disabled', canMove ? 'false' : 'true');
-            section.classList.toggle('suggestions-can-slide', canMove);
-        }
-        function scrollToPosition(position) {
-            var target = Math.max(0, Math.min(maxScroll(), position));
-            try {
-                if (typeof track.scrollTo === 'function') {
-                    track.scrollTo({ left: target, behavior: 'smooth' });
-                } else {
-                    track.scrollLeft = target;
-                }
-            } catch (error) {
-                track.scrollLeft = target;
-            }
-        }
-        function move(direction, automatic) {
-            var maximum = maxScroll();
-            if (cards().length < 2 || maximum <= 3) {
-                updateControls();
-                return;
-            }
-            var current = Math.max(0, track.scrollLeft);
-            var step = stepSize();
-            var target;
-            if (automatic) {
-                if (autoDirection > 0 && current >= maximum - 4)
-                    autoDirection = -1;
-                else if (autoDirection < 0 && current <= 4)
-                    autoDirection = 1;
-                target = current + (autoDirection * step);
-                target = Math.max(0, Math.min(maximum, target));
-            } else {
-                target = current + (direction * step);
-                if (direction > 0 && current >= maximum - 4)
-                    target = 0;
-                else if (direction < 0 && current <= 4)
-                    target = maximum;
-                target = Math.max(0, Math.min(maximum, target));
-                autoDirection = direction;
-            }
-            scrollToPosition(target);
-            updateControls();
-        }
-        function clearAuto() {
-            if (autoTimer !== null) {
-                window.clearTimeout(autoTimer);
-                autoTimer = null;
-            }
-        }
-        function canAuto() {
-            return pageVisible && !hovering && !focused && !interacting && cards().length > 1 && maxScroll() > 3;
-        }
-        function scheduleAuto(delay) {
-            clearAuto();
-            if (!canAuto())
-                return;
-            autoTimer = window.setTimeout(function () {
-                autoTimer = null;
-                if (!canAuto())
-                    return;
-                move(0, true);
-                scheduleAuto(4600);
-            }, typeof delay === 'number' ? delay : 4600);
-        }
-        function pauseForInteraction() {
-            interacting = true;
-            clearAuto();
-            if (resumeTimer !== null) {
-                window.clearTimeout(resumeTimer);
-                resumeTimer = null;
-            }
-        }
-        function resumeAfterInteraction() {
-            if (resumeTimer !== null)
-                window.clearTimeout(resumeTimer);
-            resumeTimer = window.setTimeout(function () {
-                resumeTimer = null;
-                interacting = false;
-                scheduleAuto(1300);
-            }, 1800);
-        }
-
-        previous.addEventListener('click', function () {
-            move(-1, false);
-            scheduleAuto(5200);
-        });
-        next.addEventListener('click', function () {
-            move(1, false);
-            scheduleAuto(5200);
-        });
-        track.addEventListener('keydown', function (event) {
-            if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-                event.preventDefault();
-                move(event.key === 'ArrowRight' ? 1 : -1, false);
-                scheduleAuto(5200);
-            }
-        });
-        track.addEventListener('wheel', function (event) {
-            if (Math.abs(event.deltaY) > Math.abs(event.deltaX) && maxScroll() > 3) {
-                track.scrollLeft += event.deltaY;
-                event.preventDefault();
-                pauseForInteraction();
-                resumeAfterInteraction();
-            }
-        }, { passive: false });
-
-        /* Explicit touch-drag rail: horizontal finger movement changes scrollLeft,
-           while vertical movement remains available for normal page scrolling. */
-        track.addEventListener('touchstart', function (event) {
-            if (!event.touches || event.touches.length !== 1)
-                return;
-            var touch = event.touches[0];
-            touchStart = { x: touch.clientX, y: touch.clientY, left: track.scrollLeft, horizontal: false, moved: false };
-            pauseForInteraction();
-        }, { passive: true });
-        track.addEventListener('touchmove', function (event) {
-            if (!touchStart || !event.touches || event.touches.length !== 1)
-                return;
-            var touch = event.touches[0];
-            var dx = touchStart.x - touch.clientX;
-            var dy = touchStart.y - touch.clientY;
-            if (!touchStart.horizontal && Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy) * 1.15)
-                touchStart.horizontal = true;
-            if (touchStart.horizontal) {
-                touchStart.moved = true;
-                track.scrollLeft = Math.max(0, Math.min(maxScroll(), touchStart.left + dx));
-                if (event.cancelable)
-                    event.preventDefault();
-                updateControls();
-            }
-        }, { passive: false });
-        function finishTouch() {
-            if (touchStart && touchStart.moved)
-                suppressClickUntil = Date.now() + 350;
-            touchStart = null;
-            resumeAfterInteraction();
-        }
-        track.addEventListener('touchend', finishTouch, { passive: true });
-        track.addEventListener('touchcancel', finishTouch, { passive: true });
-
-        /* Mouse drag support for desktop; touch uses the handlers above. */
-        track.addEventListener('mousedown', function (event) {
-            if (event.button !== 0)
-                return;
-            mouseStart = { x: event.clientX, left: track.scrollLeft, moved: false };
-            pauseForInteraction();
-        });
-        document.addEventListener('mousemove', function (event) {
-            if (!mouseStart)
-                return;
-            var dx = mouseStart.x - event.clientX;
-            if (Math.abs(dx) > 5)
-                mouseStart.moved = true;
-            if (mouseStart.moved) {
-                track.scrollLeft = Math.max(0, Math.min(maxScroll(), mouseStart.left + dx));
-                updateControls();
-            }
-        });
-        document.addEventListener('mouseup', function () {
-            if (!mouseStart)
-                return;
-            if (mouseStart.moved)
-                suppressClickUntil = Date.now() + 350;
-            mouseStart = null;
-            resumeAfterInteraction();
-        });
-        track.addEventListener('click', function (event) {
-            if (Date.now() < suppressClickUntil) {
-                event.preventDefault();
-                event.stopPropagation();
-                suppressClickUntil = 0;
-            }
-        }, true);
-
-        section.addEventListener('mouseenter', function () {
-            hovering = true;
-            clearAuto();
-        });
-        section.addEventListener('mouseleave', function () {
-            hovering = false;
-            scheduleAuto(1600);
-        });
-        section.addEventListener('focusin', function () {
-            focused = true;
-            clearAuto();
-        });
-        section.addEventListener('focusout', function () {
-            window.setTimeout(function () {
-                focused = section.contains(document.activeElement);
-                if (!focused)
-                    scheduleAuto(1800);
-            }, 0);
-        });
-        track.addEventListener('scroll', updateControls, { passive: true });
-        document.addEventListener('visibilitychange', function () {
-            pageVisible = !document.hidden;
-            if (pageVisible)
-                scheduleAuto(1400);
-            else
-                clearAuto();
-        });
-        if (typeof window.ResizeObserver === 'function') {
-            var observer = new window.ResizeObserver(function () {
-                updateControls();
-                scheduleAuto(1500);
-            });
-            observer.observe(track);
-            observer.observe(section);
-        } else {
-            window.addEventListener('resize', function () {
-                updateControls();
-                scheduleAuto(1500);
-            });
-        }
-        window.setTimeout(function () {
-            updateControls();
-            scheduleAuto(2400);
-        }, 100);
+        section.setAttribute('aria-label', 'People you may know');
+        track.setAttribute('aria-label', 'Swipe left or right to browse suggested members');
+        track.setAttribute('tabindex', '0');
     }
     function loadSuggestions() {
         return __awaiter(this, void 0, void 0, function () {
@@ -547,7 +289,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             }); }))];
                     case 3:
                         rows = _b.sent();
-                        return [2 /*return*/, "<section class=\"people-suggestions\">\n      <div class=\"suggestions-heading\"><h2>Your Frnxup Circle <span aria-label=\"Suggestions based on your network\">i</span></h2><div class=\"suggestion-heading-actions\"><a href=\"/Friends/suggestions.html\" aria-label=\"See all suggestions\">See all</a><button type=\"button\" data-suggestion-scroll=\"prev\" aria-label=\"Show previous suggestions\" title=\"Previous suggestions\">\u2039</button><button type=\"button\" data-suggestion-scroll=\"next\" aria-label=\"Show next suggestions\" title=\"Next suggestions\">\u203A</button></div></div>\n      <div class=\"suggestion-track-wrap\"><div class=\"suggestion-track\" tabindex=\"0\" aria-label=\"Swipe left or right to browse Your Frnxup Circle\">".concat(rows.map(function (person) {
+                        return [2 /*return*/, "<section class=\"people-suggestions\">\n      <div class=\"suggestions-heading\"><h2>People you may know <span aria-label=\"Suggestions based on your network\">i</span></h2><div class=\"suggestion-heading-actions\"><a href=\"/Friends/suggestions.html\" aria-label=\"See all suggestions\">See all</a></div></div>\n      <div class=\"suggestion-track-wrap\"><div class=\"suggestion-track\" tabindex=\"0\" aria-label=\"Swipe left or right across the screen to browse suggested members\">".concat(rows.map(function (person) {
                                 var name = person.display_name || person.username || 'Frnxup member';
                                 var count = Number(person.mutual_count || person.mutual_friends || 0);
                                 return "<article class=\"suggestion-card\" data-suggestion=\"".concat(person.id, "\">\n          <button class=\"suggestion-dismiss\" data-dismiss-suggestion=\"").concat(person.id, "\" type=\"button\" aria-label=\"Hide suggestion\">\u00D7</button>\n          <a class=\"avatar suggestion-avatar\" href=\"/Dashboard/profile.html?id=").concat(encodeURIComponent(person.id), "\" aria-label=\"View ").concat(FX.esc(name), " profile\"><span class=\"suggestion-avatar-fallback\">").concat(FX.esc(name.trim().slice(0, 2).toUpperCase()), "</span>").concat(person.avatar_url ? "<img src=\"".concat(FX.esc(person.avatar_url), "\" alt=\"").concat(FX.esc(name), " profile picture\" loading=\"lazy\" decoding=\"async\" onerror=\"this.remove()\">") : '', "</a>\n          <b class=\"suggestion-name\">").concat(FX.esc(name), "</b>\n          <small class=\"suggestion-mutual\">").concat(count, " communal friend").concat(count === 1 ? '' : 's', "</small>\n          <button class=\"suggestion-add\" data-add-person=\"").concat(person.id, "\" type=\"button\">\uFF0B Add Friend</button>\n        </article>");
@@ -674,9 +416,9 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function loadChat() {
         return __awaiter(this, void 0, void 0, function () {
-            var chatHost, _a, conversation, error, members, peers, names, myMembership, manager;
-            return __generator(this, function (_b) {
-                switch (_b.label) {
+            var chatHost, _a, conversation, error, members, peers, names, chatCard, primaryPeer, peerProfile, chatAvatar, peerAvatarUrl, _b, viewProfile, myMembership, manager;
+            return __generator(this, function (_c) {
+                switch (_c.label) {
                     case 0:
                         chatHost = $('#chat-messages');
                         if ((chatHost === null || chatHost === void 0 ? void 0 : chatHost.dataset.fxHasContent) !== 'true')
@@ -685,7 +427,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                 .select('id,kind,title,created_by,conversation_members(user_id,role,profiles(username,display_name,avatar_path))')
                                 .eq('id', cid).single()];
                     case 1:
-                        _a = _b.sent(), conversation = _a.data, error = _a.error;
+                        _a = _c.sent(), conversation = _a.data, error = _a.error;
                         if (error) {
                             FXStates.fail($('#chat-messages'), error, { retry: loadChat });
                             return [2 /*return*/];
@@ -703,6 +445,36 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         names = peers.map(function (member) { var _a, _b; return ((_a = member.profiles) === null || _a === void 0 ? void 0 : _a.display_name) || ((_b = member.profiles) === null || _b === void 0 ? void 0 : _b.username); }).filter(Boolean);
                         $('#chat-title').textContent = conversation.title || names.join(', ') || 'Private chat';
                         $('#chat-subtitle').textContent = conversation.kind === 'group' ? "Group conversation \u00B7 ".concat(members.length, " members") : 'One-to-one conversation';
+                        chatCard = $('#chat-card');
+                        chatCard === null || chatCard === void 0 ? void 0 : chatCard.classList.toggle('is-group', conversation.kind === 'group');
+                        chatCard === null || chatCard === void 0 ? void 0 : chatCard.classList.toggle('is-direct', conversation.kind !== 'group');
+                        primaryPeer = peers[0];
+                        peerProfile = primaryPeer === null || primaryPeer === void 0 ? void 0 : primaryPeer.profiles;
+                        chatAvatar = $('#chat-avatar');
+                        if (!chatAvatar) return [3 /*break*/, 5];
+                        if (!(peerProfile === null || peerProfile === void 0 ? void 0 : peerProfile.avatar_path)) return [3 /*break*/, 3];
+                        return [4 /*yield*/, FX.mediaUrl(peerProfile.avatar_path)];
+                    case 2:
+                        _b = _c.sent();
+                        return [3 /*break*/, 4];
+                    case 3:
+                        _b = '';
+                        _c.label = 4;
+                    case 4:
+                        peerAvatarUrl = _b;
+                        chatAvatar.src = peerAvatarUrl || '/Asset/frnxup-default-avatar.jpg';
+                        chatAvatar.alt = "".concat((peerProfile === null || peerProfile === void 0 ? void 0 : peerProfile.display_name) || (peerProfile === null || peerProfile === void 0 ? void 0 : peerProfile.username) || 'Frnxup member', " profile picture");
+                        chatAvatar.onerror = function () { chatAvatar.onerror = null; chatAvatar.src = '/Asset/frnxup-default-avatar.jpg'; };
+                        _c.label = 5;
+                    case 5:
+                        viewProfile = $('#chat-view-profile');
+                        if (viewProfile) {
+                            viewProfile.hidden = !(primaryPeer === null || primaryPeer === void 0 ? void 0 : primaryPeer.user_id) || conversation.kind === 'group';
+                            if (primaryPeer === null || primaryPeer === void 0 ? void 0 : primaryPeer.user_id)
+                                viewProfile.href = "/Dashboard/profile.html?id=".concat(encodeURIComponent(primaryPeer.user_id));
+                        }
+                        $('#chat-call-actions').hidden = conversation.kind === 'group';
+                        $('#chat-settings-context').textContent = conversation.kind === 'group' ? "Private group \u00B7 ".concat(members.length, " members") : 'Private one-to-one conversation';
                         myMembership = members.find(function (member) { return member.user_id === FX.user.id; });
                         manager = (myMembership === null || myMembership === void 0 ? void 0 : myMembership.role) === 'admin' || conversation.created_by === FX.user.id;
                         if (conversation.kind === 'group') {
@@ -716,8 +488,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             $('#group-open-comments').hidden = true;
                         }
                         return [4 /*yield*/, loadMessages()];
-                    case 2:
-                        _b.sent();
+                    case 6:
+                        _c.sent();
                         if (!realtimeChannel) {
                             realtimeChannel = FX.client.channel("frnxup-chat-".concat(cid)).on('postgres_changes', {
                                 event: 'INSERT', schema: 'public', table: 'messages', filter: "conversation_id=eq.".concat(cid)
@@ -731,6 +503,15 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     function renderMessageBody(value) {
         var safeText = FX.esc(String(value || ''));
         return safeText.replace(/(\/Edu-Afrika\/challenges\.html\?code=AFRK-[0-9]{4}-[0-9]{4})/g, function (link) { return "<a class=\"message-challenge-link\" href=\"".concat(link, "\">").concat(link, "</a>"); });
+    }
+    function messageFileName(path) {
+        var raw = String(path || '').split('/').pop() || 'Document';
+        try {
+            return decodeURIComponent(raw).replace(/^\d+-[a-f0-9-]+\./i, 'Attachment.');
+        }
+        catch (_) {
+            return raw;
+        }
     }
     function loadMessages() {
         return __awaiter(this, void 0, void 0, function () {
@@ -774,7 +555,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             catch (_) { }
                             var cardMedia = rawCard ? (celebrationAnimations ? (cardUrl(rawCard.animation_url) || cardUrl(rawCard.image_url)) : cardUrl(rawCard.image_url)) : '';
                             var cardHtml = rawCard ? "<div class=\"fx-system-card\" style=\"--card-accent:".concat(FX.esc(/^#[0-9A-Fa-f]{6}$/.test(rawCard.accent || '') ? rawCard.accent : '#76519B'), "\"><div class=\"fx-system-label\">").concat(FX.esc(message.system_label || 'Frnxup Celebration'), "</div>").concat(cardMedia ? "<img src=\"".concat(cardMedia, "\" alt=\"").concat(FX.esc(rawCard.title || 'Celebration greeting'), "\" loading=\"lazy\">") : '', "<h4>").concat(FX.esc(rawCard.emoji || '🎉'), " ").concat(FX.esc(rawCard.title || 'A special greeting'), "</h4><p>").concat(FX.esc(rawCard.body || text || ''), "</p></div>") : '';
-                            return "<article class=\"message-bubble ".concat(own ? 'mine' : '', " ").concat(rawCard ? 'fx-message-card-bubble' : '', "\" style=\"align-self:").concat(own ? 'flex-end' : 'flex-start', "\">\n        ").concat(!rawCard ? "<b class=\"message-author\">".concat(FX.esc(own ? 'You' : author), "</b>") : '', "\n        ").concat(reply ? "<small class=\"message-reply-preview\">\u21B3 ".concat(FX.esc(reply.body || 'Attachment'), "</small>") : '', "\n        ").concat(cardHtml || (text ? "<div class=\"message-body\">".concat(renderMessageBody(text), "</div>") : ''), "\n        ").concat(urls[index] ? (message.media_type === 'video' ? "<video src=\"".concat(urls[index], "\" controls playsinline></video>") : message.media_type === 'audio' ? "<audio src=\"".concat(urls[index], "\" controls></audio>") : "<img src=\"".concat(urls[index], "\" alt=\"Message attachment\">")) : '', "\n        <small class=\"message-time\">").concat(FX.esc(FX.relative(message.created_at)), " ").concat(message.edited_at ? '· edited' : '', " ").concat(own && seen ? "\u00B7 Seen by ".concat(seen) : '', "</small>\n        ").concat(!message.deleted_at && !rawCard ? "<div class=\"msg-tools\"><button data-reply=\"".concat(message.id, "\" data-name=\"").concat(FX.esc(author), "\">Reply</button>").concat(own ? "<button data-edit=\"".concat(message.id, "\">Edit</button><button data-delete=\"").concat(message.id, "\">Delete</button>") : '', "</div>") : '', "\n      </article>");
+                            return "<article class=\"message-bubble ".concat(own ? 'mine' : '', " ").concat(rawCard ? 'fx-message-card-bubble' : '', "\" style=\"align-self:").concat(own ? 'flex-end' : 'flex-start', "\">\n        ").concat(!rawCard ? "<b class=\"message-author\">".concat(FX.esc(own ? 'You' : author), "</b>") : '', "\n        ").concat(reply ? "<small class=\"message-reply-preview\">\u21B3 ".concat(FX.esc(reply.body || 'Attachment'), "</small>") : '', "\n        ").concat(cardHtml || (text ? "<div class=\"message-body\">".concat(renderMessageBody(text), "</div>") : ''), "\n        ").concat(urls[index] ? (message.media_type === 'video' ? "<video src=\"".concat(FX.esc(urls[index]), "\" controls playsinline></video>") : message.media_type === 'audio' ? "<audio src=\"".concat(FX.esc(urls[index]), "\" controls></audio>") : message.media_type === 'document' ? "<a class=\"fx-chat-document\" href=\"".concat(FX.esc(urls[index]), "\" target=\"_blank\" rel=\"noopener\" download><span class=\"fx-chat-document-icon\" aria-hidden=\"true\">\u21A7</span><span><b>").concat(FX.esc(messageFileName(message.media_path)), "</b><small>Open document</small></span></a>") : "<img src=\"".concat(FX.esc(urls[index]), "\" alt=\"Message attachment\" loading=\"lazy\">")) : '', "\n        <small class=\"message-time\">").concat(FX.esc(FX.relative(message.created_at)), " ").concat(message.edited_at ? '· edited' : '', " ").concat(own && seen ? "\u00B7 Seen by ".concat(seen) : '', "</small>\n        ").concat(!message.deleted_at && !rawCard ? "<div class=\"msg-tools\"><button data-reply=\"".concat(message.id, "\" data-name=\"").concat(FX.esc(author), "\">Reply</button>").concat(own ? "<button data-edit=\"".concat(message.id, "\">Edit</button><button data-delete=\"").concat(message.id, "\">Delete</button>") : '', "</div>") : '', "\n      </article>");
                         }).join('') || '<div class="empty">Start the conversation.</div>';
                         host.scrollTop = host.scrollHeight;
                         unread = (data || []).filter(function (message) { return message.sender_id !== FX.user.id && !(message.message_receipts || []).some(function (receipt) { return receipt.user_id === FX.user.id && receipt.read_at; }); });
@@ -788,49 +569,64 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             });
         });
     }
+    function messageMediaType(file) {
+        var type = String((file === null || file === void 0 ? void 0 : file.type) || '').toLowerCase();
+        var name = String((file === null || file === void 0 ? void 0 : file.name) || '').toLowerCase();
+        if (type.startsWith('video/') || /\.(mp4|mov|webm|m4v|3gp)$/i.test(name))
+            return 'video';
+        if (type.startsWith('audio/') || /\.(mp3|m4a|aac|wav|ogg|oga|opus)$/i.test(name))
+            return 'audio';
+        if (type.startsWith('image/') || /\.(png|jpe?g|gif|webp|heic|heif|avif)$/i.test(name))
+            return 'image';
+        if (/\.(pdf|doc|docx|xls|xlsx|ppt|pptx|txt|csv|odt|ods|odp)$/i.test(name))
+            return 'document';
+        throw new Error('Choose an image, video, audio file, GIF or supported document.');
+    }
     function sendMessage() {
         return __awaiter(this, arguments, void 0, function (overrideFile) {
             var body, file, path, type, error, error_4;
-            var _a;
             if (overrideFile === void 0) { overrideFile = null; }
-            return __generator(this, function (_b) {
-                switch (_b.label) {
+            return __generator(this, function (_a) {
+                switch (_a.label) {
                     case 0:
                         body = $('#message-input').value.trim();
                         file = overrideFile || $('#message-file').files[0];
                         if (!body && !file)
                             return [2 /*return*/];
-                        _b.label = 1;
+                        _a.label = 1;
                     case 1:
-                        _b.trys.push([1, 5, , 6]);
+                        _a.trys.push([1, 5, , 6]);
                         path = null;
                         type = null;
                         if (!file) return [3 /*break*/, 3];
+                        type = messageMediaType(file);
                         return [4 /*yield*/, FX.upload(file, 'messages')];
                     case 2:
-                        path = _b.sent();
-                        type = file.type.startsWith('video/') ? 'video' : file.type.startsWith('audio/') ? 'audio' : 'image';
-                        _b.label = 3;
+                        path = _a.sent();
+                        _a.label = 3;
                     case 3: return [4 /*yield*/, FX.client.from('messages').insert({
                             conversation_id: cid, sender_id: FX.user.id,
                             body: body,
                             media_path: path, media_type: type, reply_to: replyTo
                         })];
                     case 4:
-                        error = (_b.sent()).error;
+                        error = (_a.sent()).error;
                         if (error)
                             throw error;
                         $('#message-input').value = '';
+                        $('#message-input').style.height = '';
                         $('#message-file').value = '';
-                        (_a = document.querySelector('.fx-upload-preview[data-for="message-file"]')) === null || _a === void 0 ? void 0 : _a.replaceChildren();
+                        $('#message-attachment-preview').hidden = true;
+                        $('#message-attachment-name').textContent = '';
                         $('#reply-context').textContent = '';
+                        $('#reply-context').classList.remove('is-visible');
                         replyTo = null;
                         FXStates.clearUpload('#reply-context');
                         loadMessages();
                         return [3 /*break*/, 6];
                     case 5:
-                        error_4 = _b.sent();
-                        FXStates.failUpload('#reply-context', error_4, { retry: function () { return sendMessage(file); } });
+                        error_4 = _a.sent();
+                        FX.toast(error_4.message || 'Your message could not be sent. Please try again.');
                         return [3 /*break*/, 6];
                     case 6: return [2 /*return*/];
                 }
@@ -838,7 +634,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         });
     }
     document.addEventListener('DOMContentLoaded', function () { return __awaiter(void 0, void 0, void 0, function () {
-        var initError_1, host, next, host, host, recorder_1, voiceChunks_1;
+        var initError_1, host, next, host, host, messageFile_1, attachmentPreview_1, attachmentName_1, attachActions_1, recorder_1, voiceChunks_1;
         var _a, _b, _c, _d;
         return __generator(this, function (_e) {
             switch (_e.label) {
@@ -966,6 +762,67 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                 case 6:
                     _e.sent();
                     $('#send-message').addEventListener('click', function () { return sendMessage(); });
+                    messageFile_1 = $('#message-file');
+                    attachmentPreview_1 = $('#message-attachment-preview');
+                    attachmentName_1 = $('#message-attachment-name');
+                    attachActions_1 = {
+                        all: 'image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.odt,.ods,.odp',
+                        image: 'image/*', camera: 'image/*',
+                        document: '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.odt,.ods,.odp',
+                        gif: 'image/gif,.gif'
+                    };
+                    $('.fx-chat-compose-tools').addEventListener('click', function (event) {
+                        var action = event.target.closest('[data-chat-attach]');
+                        if (!action)
+                            return;
+                        var kind = action.dataset.chatAttach;
+                        messageFile_1.accept = attachActions_1[kind] || attachActions_1.all;
+                        if (kind === 'camera')
+                            messageFile_1.setAttribute('capture', 'environment');
+                        else
+                            messageFile_1.removeAttribute('capture');
+                        messageFile_1.value = '';
+                        messageFile_1.click();
+                    });
+                    messageFile_1.addEventListener('change', function () {
+                        var _a;
+                        var file = (_a = messageFile_1.files) === null || _a === void 0 ? void 0 : _a[0];
+                        if (!file) {
+                            attachmentPreview_1.hidden = true;
+                            return;
+                        }
+                        attachmentName_1.textContent = file.name || 'Selected attachment';
+                        attachmentPreview_1.hidden = false;
+                    });
+                    $('#clear-message-attachment').addEventListener('click', function () {
+                        messageFile_1.value = '';
+                        attachmentName_1.textContent = '';
+                        attachmentPreview_1.hidden = true;
+                    });
+                    $('#message-input').addEventListener('input', function () {
+                        var input = $('#message-input');
+                        input.style.height = 'auto';
+                        input.style.height = "".concat(Math.min(input.scrollHeight, 150), "px");
+                    });
+                    $('#chat-voice-call').addEventListener('click', function () { return FX.toast('Voice calling is not available in this Frnxup build yet.'); });
+                    $('#chat-video-call').addEventListener('click', function () { return FX.toast('Video calling is not available in this Frnxup build yet.'); });
+                    $('#chat-settings-trigger').addEventListener('click', function () {
+                        var menu = $('#chat-settings-menu');
+                        menu.hidden = !menu.hidden;
+                        $('#chat-settings-trigger').setAttribute('aria-expanded', String(!menu.hidden));
+                    });
+                    document.addEventListener('click', function (event) {
+                        if (event.target.closest('#chat-settings-trigger') || event.target.closest('#chat-settings-menu'))
+                            return;
+                        $('#chat-settings-menu').hidden = true;
+                        $('#chat-settings-trigger').setAttribute('aria-expanded', 'false');
+                    });
+                    document.addEventListener('keydown', function (event) {
+                        if (event.key === 'Escape') {
+                            $('#chat-settings-menu').hidden = true;
+                            $('#chat-settings-trigger').setAttribute('aria-expanded', 'false');
+                        }
+                    });
                     (_a = $('#group-open-comments')) === null || _a === void 0 ? void 0 : _a.addEventListener('click', function () {
                         if (!isGroupChat)
                             return;
@@ -1048,7 +905,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                     if (button.dataset.reply) {
                                         replyTo = button.dataset.reply;
                                         $('#reply-context').textContent = "Replying to ".concat(button.dataset.name || 'member', " \u00B7 tap to cancel");
-                                        $('#reply-context').onclick = function () { replyTo = null; $('#reply-context').textContent = ''; };
+                                        $('#reply-context').classList.add('is-visible');
+                                        $('#reply-context').onclick = function () { replyTo = null; $('#reply-context').textContent = ''; $('#reply-context').classList.remove('is-visible'); };
                                         $('#message-input').focus();
                                     }
                                     if (!button.dataset.edit) return [3 /*break*/, 4];
@@ -1089,19 +947,29 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     recorder_1 = null;
                     voiceChunks_1 = [];
                     (_d = $('#record-voice')) === null || _d === void 0 ? void 0 : _d.addEventListener('click', function () { return __awaiter(void 0, void 0, void 0, function () {
-                        var stream_1, _1;
-                        return __generator(this, function (_a) {
-                            switch (_a.label) {
+                        var voiceButton, stream_1, _1;
+                        var _a;
+                        return __generator(this, function (_b) {
+                            switch (_b.label) {
                                 case 0:
-                                    _a.trys.push([0, 2, , 3]);
+                                    voiceButton = $('#record-voice');
+                                    _b.label = 1;
+                                case 1:
+                                    _b.trys.push([1, 3, , 4]);
                                     if ((recorder_1 === null || recorder_1 === void 0 ? void 0 : recorder_1.state) === 'recording') {
                                         recorder_1.stop();
-                                        $('#record-voice').textContent = '🎙 Voice';
+                                        voiceButton.classList.remove('is-recording');
+                                        voiceButton.setAttribute('aria-label', 'Record voice message');
+                                        voiceButton.title = 'Record voice message';
+                                        return [2 /*return*/];
+                                    }
+                                    if (!window.isSecureContext || !((_a = navigator.mediaDevices) === null || _a === void 0 ? void 0 : _a.getUserMedia) || !window.MediaRecorder) {
+                                        FX.toast('Voice recording requires microphone access in a secure browser.');
                                         return [2 /*return*/];
                                     }
                                     return [4 /*yield*/, navigator.mediaDevices.getUserMedia({ audio: true })];
-                                case 1:
-                                    stream_1 = _a.sent();
+                                case 2:
+                                    stream_1 = _b.sent();
                                     recorder_1 = new MediaRecorder(stream_1);
                                     voiceChunks_1 = [];
                                     recorder_1.ondataavailable = function (event) { if (event.data.size)
@@ -1113,13 +981,15 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                         sendMessage(file);
                                     };
                                     recorder_1.start();
-                                    $('#record-voice').textContent = '■ Stop recording';
-                                    return [3 /*break*/, 3];
-                                case 2:
-                                    _1 = _a.sent();
+                                    voiceButton.classList.add('is-recording');
+                                    voiceButton.setAttribute('aria-label', 'Stop recording and send voice message');
+                                    voiceButton.title = 'Stop recording and send';
+                                    return [3 /*break*/, 4];
+                                case 3:
+                                    _1 = _b.sent();
                                     FX.toast('Microphone permission is unavailable on this device or browser.');
-                                    return [3 /*break*/, 3];
-                                case 3: return [2 /*return*/];
+                                    return [3 /*break*/, 4];
+                                case 4: return [2 /*return*/];
                             }
                         });
                     }); });

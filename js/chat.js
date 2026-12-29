@@ -114,7 +114,7 @@
     if (!section || !track) return;
     section.setAttribute('role', 'region');
     section.setAttribute('aria-roledescription', 'carousel');
-    section.setAttribute('aria-label', 'Your Frnxup Circle');
+    section.setAttribute('aria-label', 'People you may know');
     track.setAttribute('aria-label', 'Swipe left or right to browse suggested members');
     track.setAttribute('tabindex', '0');
   }
@@ -130,7 +130,7 @@
       avatar_url: paths.get(person.id) ? await FX.mediaUrl(paths.get(person.id)) : ''
     })));
     return `<section class="people-suggestions">
-      <div class="suggestions-heading"><h2>Your Frnxup Circle <span aria-label="Suggestions based on your network">i</span></h2><div class="suggestion-heading-actions"><a href="/Friends/suggestions.html" aria-label="See all suggestions">See all</a></div></div>
+      <div class="suggestions-heading"><h2>People you may know <span aria-label="Suggestions based on your network">i</span></h2><div class="suggestion-heading-actions"><a href="/Friends/suggestions.html" aria-label="See all suggestions">See all</a></div></div>
       <div class="suggestion-track-wrap"><div class="suggestion-track" tabindex="0" aria-label="Swipe left or right across the screen to browse suggested members">${rows.map(person => {
         const name = person.display_name || person.username || 'Frnxup member';
         const count = Number(person.mutual_count || person.mutual_friends || 0);
@@ -230,6 +230,25 @@
     const names = peers.map(member => member.profiles?.display_name || member.profiles?.username).filter(Boolean);
     $('#chat-title').textContent = conversation.title || names.join(', ') || 'Private chat';
     $('#chat-subtitle').textContent = conversation.kind === 'group' ? `Group conversation · ${members.length} members` : 'One-to-one conversation';
+    const chatCard = $('#chat-card');
+    chatCard?.classList.toggle('is-group', conversation.kind === 'group');
+    chatCard?.classList.toggle('is-direct', conversation.kind !== 'group');
+    const primaryPeer = peers[0];
+    const peerProfile = primaryPeer?.profiles;
+    const chatAvatar = $('#chat-avatar');
+    if (chatAvatar) {
+      const peerAvatarUrl = peerProfile?.avatar_path ? await FX.mediaUrl(peerProfile.avatar_path) : '';
+      chatAvatar.src = peerAvatarUrl || '/Asset/frnxup-default-avatar.jpg';
+      chatAvatar.alt = `${peerProfile?.display_name || peerProfile?.username || 'Frnxup member'} profile picture`;
+      chatAvatar.onerror = () => { chatAvatar.onerror = null; chatAvatar.src = '/Asset/frnxup-default-avatar.jpg'; };
+    }
+    const viewProfile = $('#chat-view-profile');
+    if (viewProfile) {
+      viewProfile.hidden = !primaryPeer?.user_id || conversation.kind === 'group';
+      if (primaryPeer?.user_id) viewProfile.href = `/Dashboard/profile.html?id=${encodeURIComponent(primaryPeer.user_id)}`;
+    }
+    $('#chat-call-actions').hidden = conversation.kind === 'group';
+    $('#chat-settings-context').textContent = conversation.kind === 'group' ? `Private group · ${members.length} members` : 'Private one-to-one conversation';
     const myMembership = members.find(member => member.user_id === FX.user.id);
     const manager = myMembership?.role === 'admin' || conversation.created_by === FX.user.id;
     if (conversation.kind === 'group') {
@@ -253,6 +272,12 @@
     const safeText = FX.esc(String(value || ''));
     return safeText.replace(/(\/Edu-Afrika\/challenges\.html\?code=AFRK-[0-9]{4}-[0-9]{4})/g,
       link => `<a class="message-challenge-link" href="${link}">${link}</a>`);
+  }
+
+  function messageFileName(path) {
+    const raw = String(path || '').split('/').pop() || 'Document';
+    try { return decodeURIComponent(raw).replace(/^\d+-[a-f0-9-]+\./i, 'Attachment.'); }
+    catch (_) { return raw; }
   }
 
   async function loadMessages() {
@@ -283,7 +308,7 @@
         ${!rawCard?`<b class="message-author">${FX.esc(own ? 'You' : author)}</b>`:''}
         ${reply ? `<small class="message-reply-preview">↳ ${FX.esc(reply.body || 'Attachment')}</small>` : ''}
         ${cardHtml || (text ? `<div class="message-body">${renderMessageBody(text)}</div>` : '')}
-        ${urls[index] ? (message.media_type === 'video' ? `<video src="${urls[index]}" controls playsinline></video>` : message.media_type === 'audio' ? `<audio src="${urls[index]}" controls></audio>` : `<img src="${urls[index]}" alt="Message attachment">`) : ''}
+        ${urls[index] ? (message.media_type === 'video' ? `<video src="${FX.esc(urls[index])}" controls playsinline></video>` : message.media_type === 'audio' ? `<audio src="${FX.esc(urls[index])}" controls></audio>` : message.media_type === 'document' ? `<a class="fx-chat-document" href="${FX.esc(urls[index])}" target="_blank" rel="noopener" download><span class="fx-chat-document-icon" aria-hidden="true">↧</span><span><b>${FX.esc(messageFileName(message.media_path))}</b><small>Open document</small></span></a>` : `<img src="${FX.esc(urls[index])}" alt="Message attachment" loading="lazy">`) : ''}
         <small class="message-time">${FX.esc(FX.relative(message.created_at))} ${message.edited_at ? '· edited' : ''} ${own && seen ? `· Seen by ${seen}` : ''}</small>
         ${!message.deleted_at&&!rawCard ? `<div class="msg-tools"><button data-reply="${message.id}" data-name="${FX.esc(author)}">Reply</button>${own ? `<button data-edit="${message.id}">Edit</button><button data-delete="${message.id}">Delete</button>` : ''}</div>` : ''}
       </article>`;
@@ -295,6 +320,16 @@
     }
   }
 
+  function messageMediaType(file) {
+    const type = String(file?.type || '').toLowerCase();
+    const name = String(file?.name || '').toLowerCase();
+    if (type.startsWith('video/') || /\.(mp4|mov|webm|m4v|3gp)$/i.test(name)) return 'video';
+    if (type.startsWith('audio/') || /\.(mp3|m4a|aac|wav|ogg|oga|opus)$/i.test(name)) return 'audio';
+    if (type.startsWith('image/') || /\.(png|jpe?g|gif|webp|heic|heif|avif)$/i.test(name)) return 'image';
+    if (/\.(pdf|doc|docx|xls|xlsx|ppt|pptx|txt|csv|odt|ods|odp)$/i.test(name)) return 'document';
+    throw new Error('Choose an image, video, audio file, GIF or supported document.');
+  }
+
   async function sendMessage(overrideFile = null) {
     const body = $('#message-input').value.trim();
     const file = overrideFile || $('#message-file').files[0];
@@ -303,22 +338,25 @@
       let path = null;
       let type = null;
       if (file) {
+        type = messageMediaType(file);
         path = await FX.upload(file, 'messages');
-        type = file.type.startsWith('video/') ? 'video' : file.type.startsWith('audio/') ? 'audio' : 'image';
       }
       const { error } = await FX.client.from('messages').insert({
         conversation_id: cid, sender_id: FX.user.id, body, media_path: path, media_type: type, reply_to: replyTo
       });
       if (error) throw error;
       $('#message-input').value = '';
+      $('#message-input').style.height = '';
       $('#message-file').value = '';
-      document.querySelector('.fx-upload-preview[data-for="message-file"]')?.replaceChildren();
+      $('#message-attachment-preview').hidden = true;
+      $('#message-attachment-name').textContent = '';
       $('#reply-context').textContent = '';
+      $('#reply-context').classList.remove('is-visible');
       replyTo = null;
       FXStates.clearUpload('#reply-context');
       loadMessages();
     } catch (error) {
-      FXStates.failUpload('#reply-context',error,{retry:()=>sendMessage(file)});
+      FX.toast(error.message || 'Your message could not be sent. Please try again.');
     }
   }
 
@@ -407,6 +445,59 @@
       if (!cid) return FX.toast('Conversation not specified.');
       await loadChat();
       $('#send-message').addEventListener('click', () => sendMessage());
+      const messageFile = $('#message-file');
+      const attachmentPreview = $('#message-attachment-preview');
+      const attachmentName = $('#message-attachment-name');
+      const attachActions = {
+        all: 'image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.odt,.ods,.odp',
+        image: 'image/*', camera: 'image/*',
+        document: '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.odt,.ods,.odp',
+        gif: 'image/gif,.gif'
+      };
+      $('.fx-chat-compose-tools').addEventListener('click', event => {
+        const action = event.target.closest('[data-chat-attach]');
+        if (!action) return;
+        const kind = action.dataset.chatAttach;
+        messageFile.accept = attachActions[kind] || attachActions.all;
+        if (kind === 'camera') messageFile.setAttribute('capture', 'environment');
+        else messageFile.removeAttribute('capture');
+        messageFile.value = '';
+        messageFile.click();
+      });
+      messageFile.addEventListener('change', () => {
+        const file = messageFile.files?.[0];
+        if (!file) { attachmentPreview.hidden = true; return; }
+        attachmentName.textContent = file.name || 'Selected attachment';
+        attachmentPreview.hidden = false;
+      });
+      $('#clear-message-attachment').addEventListener('click', () => {
+        messageFile.value = '';
+        attachmentName.textContent = '';
+        attachmentPreview.hidden = true;
+      });
+      $('#message-input').addEventListener('input', () => {
+        const input = $('#message-input');
+        input.style.height = 'auto';
+        input.style.height = `${Math.min(input.scrollHeight, 150)}px`;
+      });
+      $('#chat-voice-call').addEventListener('click', () => FX.toast('Voice calling is not available in this Frnxup build yet.'));
+      $('#chat-video-call').addEventListener('click', () => FX.toast('Video calling is not available in this Frnxup build yet.'));
+      $('#chat-settings-trigger').addEventListener('click', () => {
+        const menu = $('#chat-settings-menu');
+        menu.hidden = !menu.hidden;
+        $('#chat-settings-trigger').setAttribute('aria-expanded', String(!menu.hidden));
+      });
+      document.addEventListener('click', event => {
+        if (event.target.closest('#chat-settings-trigger') || event.target.closest('#chat-settings-menu')) return;
+        $('#chat-settings-menu').hidden = true;
+        $('#chat-settings-trigger').setAttribute('aria-expanded', 'false');
+      });
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+          $('#chat-settings-menu').hidden = true;
+          $('#chat-settings-trigger').setAttribute('aria-expanded', 'false');
+        }
+      });
       $('#group-open-comments')?.addEventListener('click', () => {
         if (!isGroupChat) return;
         if (!window.FrnxupComments) return FX.toast('Comments are unavailable. Refresh and try again.');
@@ -438,7 +529,8 @@
           if (button.dataset.reply) {
             replyTo = button.dataset.reply;
             $('#reply-context').textContent = `Replying to ${button.dataset.name || 'member'} · tap to cancel`;
-            $('#reply-context').onclick = () => { replyTo = null; $('#reply-context').textContent = ''; };
+            $('#reply-context').classList.add('is-visible');
+            $('#reply-context').onclick = () => { replyTo = null; $('#reply-context').textContent = ''; $('#reply-context').classList.remove('is-visible'); };
             $('#message-input').focus();
           }
           if (button.dataset.edit) {
@@ -459,10 +551,17 @@
       let recorder = null;
       let voiceChunks = [];
       $('#record-voice')?.addEventListener('click', async () => {
+        const voiceButton = $('#record-voice');
         try {
           if (recorder?.state === 'recording') {
             recorder.stop();
-            $('#record-voice').textContent = '🎙 Voice';
+            voiceButton.classList.remove('is-recording');
+            voiceButton.setAttribute('aria-label', 'Record voice message');
+            voiceButton.title = 'Record voice message';
+            return;
+          }
+          if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+            FX.toast('Voice recording requires microphone access in a secure browser.');
             return;
           }
           const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -476,8 +575,12 @@
             sendMessage(file);
           };
           recorder.start();
-          $('#record-voice').textContent = '■ Stop recording';
-        } catch (_) { FX.toast('Microphone permission is unavailable on this device or browser.'); }
+          voiceButton.classList.add('is-recording');
+          voiceButton.setAttribute('aria-label', 'Stop recording and send voice message');
+          voiceButton.title = 'Stop recording and send';
+        } catch (_) {
+          FX.toast('Microphone permission is unavailable on this device or browser.');
+        }
       });
       $('#message-input').addEventListener('keydown', event => {
         if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); sendMessage(); }

@@ -1057,7 +1057,7 @@ var __values = (this && this.__values) || function(o) {
         },
         upload: function (file_1) {
             return __awaiter(this, arguments, void 0, function (file, folder) {
-                var limits, max, type, ext, path, error;
+                var limits, max, type, isMessageDocument, ext, documentMimeTypes, contentType, path, error;
                 if (folder === void 0) { folder = 'posts'; }
                 return __generator(this, function (_a) {
                     switch (_a.label) {
@@ -1081,11 +1081,23 @@ var __values = (this && this.__values) || function(o) {
                                 throw new Error('Marketplace listing photographs must be image files.');
                             if (folder === 'ads' && !(type.startsWith('image/') || type.startsWith('video/')))
                                 throw new Error('Advertisement media must be an image or video file.');
-                            if (folder === 'messages' && !(type.startsWith('image/') || type.startsWith('video/') || type.startsWith('audio/')))
-                                throw new Error('Unsupported message attachment.');
+                            isMessageDocument = folder === 'messages' && /\.(pdf|doc|docx|xls|xlsx|ppt|pptx|txt|csv|odt|ods|odp)$/i.test(file.name || '');
+                            if (folder === 'messages' && !(type.startsWith('image/') || type.startsWith('video/') || type.startsWith('audio/') || isMessageDocument))
+                                throw new Error('Unsupported message attachment. Choose an image, video, audio file or supported document.');
                             ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
-                            path = "".concat(this.user.id, "/").concat(folder, "/").concat(Date.now(), "-").concat(crypto.randomUUID(), ".").concat(ext);
-                            return [4 /*yield*/, client.storage.from('frnxup-media').upload(path, file, { upsert: false, contentType: file.type || 'application/octet-stream' })];
+                            documentMimeTypes = {
+                                pdf: 'application/pdf', doc: 'application/msword',
+                                docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                                xls: 'application/vnd.ms-excel',
+                                xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                                ppt: 'application/vnd.ms-powerpoint',
+                                pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+                                txt: 'text/plain', csv: 'text/csv', odt: 'application/vnd.oasis.opendocument.text',
+                                ods: 'application/vnd.oasis.opendocument.spreadsheet', odp: 'application/vnd.oasis.opendocument.presentation'
+                            };
+                            contentType = isMessageDocument ? (documentMimeTypes[ext] || file.type || 'application/octet-stream') : (file.type || 'application/octet-stream');
+                            path = "".concat(this.user.id, "/").concat(folder, "/").concat(Date.now(), "-").concat(window.FRNXUP_BROWSER_COMPAT.uuid(), ".").concat(ext);
+                            return [4 /*yield*/, client.storage.from('frnxup-media').upload(path, file, { upsert: false, contentType: contentType })];
                         case 1:
                             error = (_a.sent()).error;
                             if (error)
@@ -1951,7 +1963,7 @@ var __values = (this && this.__values) || function(o) {
     };
     var fxStateStyles = document.createElement('link');
     fxStateStyles.rel = 'stylesheet';
-    fxStateStyles.href = '/Css/content-states.css?v=20261214-media-fallback-v1';
+    fxStateStyles.href = '/Css/content-states.legacy.css?v=20261214-media-fallback-v1';
     document.head.appendChild(fxStateStyles);
     if ((_a = client === null || client === void 0 ? void 0 : client.auth) === null || _a === void 0 ? void 0 : _a.onAuthStateChange) {
         client.auth.onAuthStateChange(function (event, session) {
