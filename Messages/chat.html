@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="../Css/app.legacy.css?v=20261205-instant-challenge-link-v1">
   <link rel="stylesheet" href="../Css/comments.legacy.css?v=20261211-comment-composer-motion-v1">
   <link rel="stylesheet" href="../Css/edu-afrika-challenge-dm.legacy.css?v=20261206-dm-card-v1">
-  <link rel="stylesheet" href="../Css/chat-conversation.legacy.css?v=20261229-message-settings-v2">
+  <link rel="stylesheet" href="../Css/chat-conversation.legacy.css?v=20261229-one-to-one-calls-v1">
   <link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
   <link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
 </head>
@@ -122,14 +122,44 @@
       </footer>
     </section>
   </main>
+  <div id="fx-call-layer" class="fx-call-layer" hidden>
+    <section class="fx-call-dialog" role="dialog" aria-modal="true" aria-labelledby="fx-call-title" aria-describedby="fx-call-status">
+      <header class="fx-call-dialog-header">
+        <div>
+          <small id="fx-call-kind">Frnxup call</small>
+          <h2 id="fx-call-title">Calling</h2>
+        </div>
+        <span class="fx-call-secure-label">Private call</span>
+      </header>
+      <div class="fx-call-stage" id="fx-call-stage">
+        <div class="fx-call-peer-avatar" id="fx-call-peer-avatar">F</div>
+        <video id="fx-call-remote-video" class="fx-call-remote-video" autoplay playsinline hidden></video>
+        <audio id="fx-call-remote-audio" autoplay hidden></audio>
+        <div class="fx-call-local-preview" id="fx-call-local-preview" hidden>
+          <video id="fx-call-local-video" autoplay playsinline muted></video>
+          <small>You</small>
+        </div>
+      </div>
+      <p class="fx-call-status" id="fx-call-status" aria-live="polite">Preparing your call…</p>
+      <div class="fx-call-incoming-actions" id="fx-call-incoming-actions" hidden>
+        <button type="button" class="fx-call-control is-reject" id="fx-call-reject">Decline</button>
+        <button type="button" class="fx-call-control is-accept" id="fx-call-accept">Accept</button>
+      </div>
+      <div class="fx-call-active-actions" id="fx-call-active-actions" hidden>
+        <button type="button" class="fx-call-control" id="fx-call-mute" aria-pressed="false">Mute</button>
+        <button type="button" class="fx-call-control" id="fx-call-camera" aria-pressed="false" hidden>Camera off</button>
+        <button type="button" class="fx-call-control is-end" id="fx-call-end">End call</button>
+      </div>
+    </section>
+  </div>
   <div id="fx-toast" class="toast"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
-  <script src="../js/config.legacy.js?v=20261204-support-purple-v1"></script>
+  <script src="../js/config.legacy.js?v=20261229-call-ice-config-v1"></script>
   <script src="../js/core.legacy.js?v=20261229-message-documents-v1"></script>
   <script src="../js/layout.legacy.js?v=20261224-facebook-style-menu-v1"></script>
   <script src="../js/comment-system.legacy.js?v=20261211-comment-emoji-library-v1"></script>
   <script src="../js/chat-emoji.legacy.js?v=20261229-chat-emoji-picker-v1"></script>
-  <script src="../js/chat.legacy.js?v=20261229-send-fix-settings-v3"></script>
+  <script src="../js/chat.legacy.js?v=20261229-one-to-one-calls-v1"></script>
   <script src="/js/media-tools.legacy.js?v=20261204-support-purple-v1"></script>
   <script src="/js/frnxup-prompts.legacy.js?v=20261209-branded-prompts-v1"></script>
 </body>
