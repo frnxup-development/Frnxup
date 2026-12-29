@@ -1,6 +1,7 @@
 (() => {
   const $ = FX.qs;
   const cid = new URLSearchParams(location.search).get('id');
+  const showArchivedConversations = new URLSearchParams(location.search).get('view') === 'archive';
   let selectedFriends = [];
   let selectedNames = new Map();
   let chatKind = 'dm';
@@ -149,14 +150,15 @@
     const host = $('#conversation-list');
     if (host.dataset.fxHasContent !== 'true') FXStates.loading(host, { title: 'Loading your conversations', message: 'Checking your Frnxup inbox.' });
     const { data, error } = await FX.client.from('conversation_members')
-      .select('conversation_id,joined_at,conversations(id,kind,title,last_message_at,conversation_members(user_id,profiles(username,display_name,avatar_path)))')
+      .select('conversation_id,joined_at,archived_at,conversations(id,kind,title,last_message_at,conversation_members(user_id,profiles(username,display_name,avatar_path)))')
       .eq('user_id', FX.user.id);
     if (error) {
       FXStates.fail(host, error, { retry: loadConversations });
       return;
     }
     const byId = new Map();
-    (data || []).forEach(row => { if (row.conversations) byId.set(row.conversations.id, row.conversations); });
+    (data || []).filter(row => showArchivedConversations ? !!row.archived_at : !row.archived_at)
+      .forEach(row => { if (row.conversations) byId.set(row.conversations.id, row.conversations); });
     const rows = [...byId.values()].filter(row => row.kind !== 'group' || FX.settings.groups_enabled !== false).sort((a, b) => new Date(b.last_message_at) - new Date(a.last_message_at));
     const ids = rows.map(row => row.id);
     let latest = new Map();
@@ -169,7 +171,7 @@
       if(messagesError){FXStates.fail(host,messagesError,{retry:loadConversations,title:'Conversation previews could not be loaded'});return;}
       (messages || []).forEach(message => { if (!latest.has(message.conversation_id)) latest.set(message.conversation_id, message); });
     }
-    const suggestionMarkup = await loadSuggestions();
+    const suggestionMarkup = showArchivedConversations ? '' : await loadSuggestions();
     const rendered = await Promise.all(rows.map(async conversation => {
       const peers = (conversation.conversation_members || []).filter(member => member.user_id !== FX.user.id);
       const name = conversation.title || peers.map(member => member.profiles?.display_name || member.profiles?.username).join(', ') || 'Private conversation';
@@ -179,18 +181,22 @@
       const preview = message ? (message.deleted_at ? 'Message deleted' : message.body || (message.media_type ? 'Shared a file' : 'New message')) : 'Start a conversation';
       const stamp = message?.created_at || conversation.last_message_at;
       const groupCount = (conversation.conversation_members || []).length;
-      return `<a class="message-row" data-conversation-row href="chat.html?id=${encodeURIComponent(conversation.id)}">
+      const link = `<a class="message-row" data-conversation-row href="chat.html?id=${encodeURIComponent(conversation.id)}">
         ${avatar(conversation.kind === 'group' ? 'G' : name, avatarUrl, 'message-avatar')}
         <span class="message-row-copy"><b>${FX.esc(name)}</b><small>${conversation.kind === 'group' ? `Group chat · ${groupCount} members` : 'One-to-one message'}</small><span>${FX.esc(preview)}</span></span>
         <time>${FX.esc(FX.relative(stamp))}</time>
       </a>`;
+      return showArchivedConversations
+        ? `<div class="fx-archived-conversation-row">${link}<button type="button" class="fx-restore-conversation" data-restore-conversation="${conversation.id}">Restore</button></div>`
+        : link;
     }));
     if (rendered.length) {
-      host.innerHTML = rendered.slice(0, 2).join('') + suggestionMarkup + rendered.slice(2).join(''); FXStates.loaded(host);
+      host.innerHTML = showArchivedConversations ? rendered.join('') : rendered.slice(0, 2).join('') + suggestionMarkup + rendered.slice(2).join(''); FXStates.loaded(host);
     } else {
-      FXStates.empty(host, { title: 'No conversations yet', message: 'Start a private message with a friend or create a group chat.' });
+      FXStates.empty(host, showArchivedConversations
+        ? { title: 'No archived messages', message: 'Conversations you archive will appear here. You can restore them at any time.' }
+        : { title: 'No conversations yet', message: 'Start a private message with a friend or create a group chat.' });
     }
-    if (!suggestionMarkup && !rendered.length) FXStates.empty(host, { title: 'Your inbox is empty', message: 'New conversations and friend suggestions will appear here.' });
     setupSuggestionCarousel(host);
   }
 
@@ -211,7 +217,7 @@
   async function loadChat() {
     const chatHost=$('#chat-messages');if(chatHost?.dataset.fxHasContent!=='true')FXStates.loading(chatHost,{title:'Opening conversation',message:'Checking this conversation and its members.'});
     const { data: conversation, error } = await FX.client.from('conversations')
-      .select('id,kind,title,created_by,conversation_members(user_id,role,profiles(username,display_name,avatar_path))')
+      .select('id,kind,title,created_by,conversation_members(user_id,role,archived_at,profiles(username,display_name,avatar_path))')
       .eq('id', cid).single();
     if (error) {
       FXStates.fail($('#chat-messages'), error, { retry: loadChat });
@@ -250,6 +256,8 @@
     $('#chat-call-actions').hidden = conversation.kind === 'group';
     $('#chat-settings-context').textContent = conversation.kind === 'group' ? `Private group · ${members.length} members` : 'Private one-to-one conversation';
     const myMembership = members.find(member => member.user_id === FX.user.id);
+    const archiveAction = $('#chat-archive-action');
+    if (archiveAction) archiveAction.textContent = myMembership?.archived_at ? 'Restore from archive' : 'Archive';
     const manager = myMembership?.role === 'admin' || conversation.created_by === FX.user.id;
     if (conversation.kind === 'group') {
       $('#group-tools').hidden = false;
@@ -310,7 +318,7 @@
         ${cardHtml || (text ? `<div class="message-body">${renderMessageBody(text)}</div>` : '')}
         ${urls[index] ? (message.media_type === 'video' ? `<video src="${FX.esc(urls[index])}" controls playsinline></video>` : message.media_type === 'audio' ? `<audio src="${FX.esc(urls[index])}" controls></audio>` : message.media_type === 'document' ? `<a class="fx-chat-document" href="${FX.esc(urls[index])}" target="_blank" rel="noopener" download><span class="fx-chat-document-icon" aria-hidden="true">↧</span><span><b>${FX.esc(messageFileName(message.media_path))}</b><small>Open document</small></span></a>` : `<img src="${FX.esc(urls[index])}" alt="Message attachment" loading="lazy">`) : ''}
         <small class="message-time">${FX.esc(FX.relative(message.created_at))} ${message.edited_at ? '· edited' : ''} ${own && seen ? `· Seen by ${seen}` : ''}</small>
-        ${!message.deleted_at&&!rawCard ? `<div class="msg-tools"><button data-reply="${message.id}" data-name="${FX.esc(author)}">Reply</button>${own ? `<button data-edit="${message.id}">Edit</button><button data-delete="${message.id}">Delete</button>` : ''}</div>` : ''}
+        ${!message.deleted_at&&!rawCard ? `<div class="msg-tools"><button data-reply="${message.id}" data-name="${FX.esc(author)}">Reply</button>${own ? `<button data-edit="${message.id}">Edit</button><button data-delete="${message.id}">Delete</button>` : `<button data-report-message="${message.id}">Report</button>`}</div>` : ''}
       </article>`;
     }).join('') || '<div class="empty">Start the conversation.</div>';
     host.scrollTop = host.scrollHeight;
@@ -331,8 +339,14 @@
   }
 
   async function sendMessage(overrideFile = null) {
-    const body = $('#message-input').value.trim();
-    const file = overrideFile || $('#message-file').files[0];
+    const input = $('#message-input');
+    const fileInput = $('#message-file');
+    if (!input) {
+      FX.toast('The message composer is unavailable. Refresh the conversation and try again.');
+      return;
+    }
+    const body = input.value.trim();
+    const file = overrideFile || fileInput?.files?.[0] || null;
     if (!body && !file) return;
     try {
       let path = null;
@@ -345,16 +359,23 @@
         conversation_id: cid, sender_id: FX.user.id, body, media_path: path, media_type: type, reply_to: replyTo
       });
       if (error) throw error;
-      $('#message-input').value = '';
-      $('#message-input').style.height = '';
-      $('#message-file').value = '';
-      $('#message-attachment-preview').hidden = true;
-      $('#message-attachment-name').textContent = '';
-      $('#reply-context').textContent = '';
-      $('#reply-context').classList.remove('is-visible');
+
+      // The composer markup can differ between cached and current page versions.
+      // Sending must remain successful even when an optional preview element is absent.
+      input.value = '';
+      input.style.height = '';
+      if (fileInput) fileInput.value = '';
+      const attachmentPreview = $('#message-attachment-preview');
+      const attachmentName = $('#message-attachment-name');
+      const replyContext = $('#reply-context');
+      if (attachmentPreview) attachmentPreview.hidden = true;
+      if (attachmentName) attachmentName.textContent = '';
+      if (replyContext) {
+        replyContext.textContent = '';
+        replyContext.classList.remove('is-visible');
+      }
       replyTo = null;
-      FXStates.clearUpload('#reply-context');
-      loadMessages();
+      await loadMessages();
     } catch (error) {
       FX.toast(error.message || 'Your message could not be sent. Please try again.');
     }
@@ -374,6 +395,20 @@
     }
 
     if ($('#conversation-list')) {
+      if (showArchivedConversations) {
+        const title = document.querySelector('.messages-titlebar h1');
+        if (title) title.textContent = 'Archived messages';
+        const newChatButton = $('#new-chat');
+        if (newChatButton) newChatButton.hidden = true;
+        const archiveLink = $('#messages-archive-link');
+        if (archiveLink) archiveLink.hidden = true;
+        const inboxLink = $('#messages-inbox-link');
+        if (inboxLink) inboxLink.hidden = false;
+        const requestLink = document.querySelector('.fx-message-requests-link');
+        if (requestLink) requestLink.hidden = true;
+        const roomLink = document.querySelector('.fx-message-requests-link + .room-chat-link');
+        if (roomLink) roomLink.hidden = true;
+      }
       await loadConversations();
       $('#new-chat').addEventListener('click', () => {
         $('#chat-modal').classList.add('open');
@@ -425,6 +460,17 @@
         document.querySelectorAll('[data-conversation-row]').forEach(row => row.hidden = !row.textContent.toLowerCase().includes(q));
       });
       $('#conversation-list').addEventListener('click', async event => {
+        const restore = event.target.closest('[data-restore-conversation]');
+        if (restore) {
+          restore.disabled = true;
+          try {
+            const { error } = await FX.client.from('conversation_members').update({ archived_at: null }).eq('conversation_id', restore.dataset.restoreConversation).eq('user_id', FX.user.id);
+            if (error) throw error;
+            FX.toast('Conversation restored to your inbox.');
+            await loadConversations();
+          } catch (error) { restore.disabled = false; FX.toast(error.message || 'Could not restore this conversation.'); }
+          return;
+        }
         const add = event.target.closest('[data-add-person]');
         if (add) {
           event.preventDefault();
@@ -454,26 +500,27 @@
         document: '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.odt,.ods,.odp',
         gif: 'image/gif,.gif'
       };
-      $('.fx-chat-compose-tools').addEventListener('click', event => {
+      $('.fx-chat-compose-tools')?.addEventListener('click', event => {
         const action = event.target.closest('[data-chat-attach]');
         if (!action) return;
         const kind = action.dataset.chatAttach;
+        if (!messageFile) return;
         messageFile.accept = attachActions[kind] || attachActions.all;
         if (kind === 'camera') messageFile.setAttribute('capture', 'environment');
         else messageFile.removeAttribute('capture');
         messageFile.value = '';
         messageFile.click();
       });
-      messageFile.addEventListener('change', () => {
+      messageFile?.addEventListener('change', () => {
         const file = messageFile.files?.[0];
-        if (!file) { attachmentPreview.hidden = true; return; }
-        attachmentName.textContent = file.name || 'Selected attachment';
-        attachmentPreview.hidden = false;
+        if (!file) { if (attachmentPreview) attachmentPreview.hidden = true; return; }
+        if (attachmentName) attachmentName.textContent = file.name || 'Selected attachment';
+        if (attachmentPreview) attachmentPreview.hidden = false;
       });
-      $('#clear-message-attachment').addEventListener('click', () => {
-        messageFile.value = '';
-        attachmentName.textContent = '';
-        attachmentPreview.hidden = true;
+      $('#clear-message-attachment')?.addEventListener('click', () => {
+        if (messageFile) messageFile.value = '';
+        if (attachmentName) attachmentName.textContent = '';
+        if (attachmentPreview) attachmentPreview.hidden = true;
       });
       $('#message-input').addEventListener('input', () => {
         const input = $('#message-input');
@@ -482,10 +529,39 @@
       });
       $('#chat-voice-call').addEventListener('click', () => FX.toast('Voice calling is not available in this Frnxup build yet.'));
       $('#chat-video-call').addEventListener('click', () => FX.toast('Video calling is not available in this Frnxup build yet.'));
-      $('#chat-settings-trigger').addEventListener('click', () => {
+      $('#chat-settings-trigger')?.addEventListener('click', () => {
         const menu = $('#chat-settings-menu');
+        const trigger = $('#chat-settings-trigger');
+        if (!menu || !trigger) return;
         menu.hidden = !menu.hidden;
-        $('#chat-settings-trigger').setAttribute('aria-expanded', String(!menu.hidden));
+        trigger.setAttribute('aria-expanded', String(!menu.hidden));
+      });
+      $('#chat-settings-menu')?.addEventListener('click', async event => {
+        const action = event.target.closest('[data-chat-action]');
+        if (!action) return;
+        const menu = $('#chat-settings-menu');
+        if (menu) menu.hidden = true;
+        $('#chat-settings-trigger')?.setAttribute('aria-expanded', 'false');
+        if (action.dataset.chatAction === 'archive') {
+          action.disabled = true;
+          try {
+            const { data: membership, error: lookupError } = await FX.client.from('conversation_members').select('archived_at').eq('conversation_id', cid).eq('user_id', FX.user.id).maybeSingle();
+            if (lookupError) throw lookupError;
+            const restoring = !!membership?.archived_at;
+            const { error } = await FX.client.from('conversation_members').update({ archived_at: restoring ? null : new Date().toISOString() }).eq('conversation_id', cid).eq('user_id', FX.user.id);
+            if (error) throw error;
+            FX.toast(restoring ? 'Conversation restored to your inbox.' : 'Conversation moved to Archive.');
+            location.href = restoring ? '/Messages/index.html' : '/Messages/index.html?view=archive';
+          } catch (error) { action.disabled = false; FX.toast(error.message || 'Could not update the conversation archive.'); }
+          return;
+        }
+        if (action.dataset.chatAction === 'report') {
+          const messages = $('#chat-messages');
+          messages?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          const firstReport = messages?.querySelector('[data-report-message]');
+          firstReport?.focus();
+          FX.toast(firstReport ? 'Choose Report beside the message you want Frnxup to review.' : 'There are no messages from the other participant to report.');
+        }
       });
       document.addEventListener('click', event => {
         if (event.target.closest('#chat-settings-trigger') || event.target.closest('#chat-settings-menu')) return;
@@ -528,10 +604,20 @@
         try {
           if (button.dataset.reply) {
             replyTo = button.dataset.reply;
-            $('#reply-context').textContent = `Replying to ${button.dataset.name || 'member'} · tap to cancel`;
-            $('#reply-context').classList.add('is-visible');
-            $('#reply-context').onclick = () => { replyTo = null; $('#reply-context').textContent = ''; $('#reply-context').classList.remove('is-visible'); };
-            $('#message-input').focus();
+            const replyContext = $('#reply-context');
+            if (replyContext) {
+              replyContext.textContent = `Replying to ${button.dataset.name || 'member'} · tap to cancel`;
+              replyContext.classList.add('is-visible');
+              replyContext.onclick = () => { replyTo = null; replyContext.textContent = ''; replyContext.classList.remove('is-visible'); };
+            }
+            $('#message-input')?.focus();
+          }
+          if (button.dataset.reportMessage) {
+            const reason = await window.FrnxupPrompts.prompt('Tell Frnxup why you are reporting this message.');
+            if (!reason || reason.trim().length < 3) return;
+            const { error } = await FX.client.from('reports').insert({ reporter_id: FX.user.id, target_type: 'message', target_id: button.dataset.reportMessage, reason: reason.trim() });
+            if (error) throw error;
+            FX.toast('Message reported. Frnxup will review it.');
           }
           if (button.dataset.edit) {
             const next = await window.FrnxupPrompts.prompt('Edit your message');
