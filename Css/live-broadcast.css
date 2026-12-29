@@ -8,7 +8,7 @@ body.fx-live-body [data-frnxup-shell],body.fx-live-body .site-header,body.fx-liv
 .fx-live-stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#33283b 0,#201a27 48%,#100e15 100%);color:#fff}
 .fx-live-stage video{position:absolute;inset:0;width:100%;height:100%;display:none;object-fit:cover;object-position:center;background:#17131e}
 .fx-live-stage.has-video video{display:block}
-.fx-live-stage.is-front-camera video{transform:scaleX(-1)}
+/* Keep both front and rear camera feeds unmirrored so movement follows the real direction. */
 .fx-live-stage.is-soft-light video{filter:brightness(1.12) contrast(1.04) saturate(1.08)}
 .fx-live-stage-empty{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:12px;width:min(88%,360px);padding:24px;text-align:center;color:#f8f3fc;pointer-events:none}
 .fx-live-stage-empty strong{font-size:clamp(19px,3vw,25px);font-weight:800;letter-spacing:-.03em}
