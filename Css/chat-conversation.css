@@ -273,5 +273,5 @@ body.fx-call-open { overflow:hidden; }
 .fx-message-seen-detail { color:#E9D7FF; font-size:9px; font-weight:700; white-space:nowrap; }
 
 /* Default Frnxup Signature wallpaper fallback; saved per-member themes override this inline. */
-.fx-chat-messages { background-image:url('/Asset/frnxup-chat-default-wallpaper.svg'); background-color:#f5effd; background-size:cover; background-position:center; background-repeat:no-repeat; }
-.dark .fx-chat-messages { background-image:url('/Asset/frnxup-chat-default-wallpaper.svg'); background-color:#f5effd; background-size:cover; background-position:center; background-repeat:no-repeat; }
+.fx-chat-messages { background-image:url('/Asset/frnxup-default-chat-wallpaper.jpg'); background-color:#4B0AB8; background-size:cover; background-position:center; background-repeat:no-repeat; }
+.dark .fx-chat-messages { background-image:url('/Asset/frnxup-default-chat-wallpaper.jpg'); background-color:#4B0AB8; background-size:cover; background-position:center; background-repeat:no-repeat; }
