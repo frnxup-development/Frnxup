@@ -85,15 +85,25 @@
           mediaByMessage.get(row.room_message_id).push(row);
         });
         var messages = (data.messages || []).filter(function (message) { return roomById.has(message.room_id); });
-        return Promise.all(messages.map(function (message) {
-          var profile = message.profiles || {}, rows = mediaByMessage.get(message.id) || [];
-          var paths = rows.map(function (row) { return row.media_path; }).filter(Boolean);
-          if (profile.avatar_path) paths.push(profile.avatar_path);
-          return Promise.all(paths.map(function (path) { return FX.mediaUrl(path).catch(function () { return ''; }); })).then(function (urls) {
-            var mediaUrls = urls.slice(0, rows.length), avatarUrl = profile.avatar_path ? (urls[urls.length - 1] || '') : '';
-            return { message: message, room: roomById.get(message.room_id), rows: rows, urls: mediaUrls, avatar: avatarUrl };
-          });
-        })).then(function (items) {
+        var missingProfileIds = messages.filter(function (message) { return !message.profiles && message.user_id; }).map(function (message) { return message.user_id; });
+        var profilePromise = missingProfileIds.length && FX.relatedMemberProfiles
+          ? FX.relatedMemberProfiles(missingProfileIds).catch(function (error) { console.warn('[Frnxup avatars] Room member profile lookup unavailable:', error && error.message || error); return []; })
+          : Promise.resolve([]);
+        return profilePromise.then(function (profileCards) {
+          var profileById = new Map((profileCards || []).map(function (profile) { return [profile.user_id, profile]; }));
+          messages.forEach(function (message) { if (!message.profiles && profileById.has(message.user_id)) message.profiles = profileById.get(message.user_id); });
+          return Promise.all(messages.map(function (message) {
+            var profile = message.profiles || {}, rows = mediaByMessage.get(message.id) || [];
+            var paths = rows.map(function (row) { return row.media_path; }).filter(Boolean);
+            var mediaPromise = Promise.all(paths.map(function (path) { return FX.mediaUrl(path).catch(function () { return ''; }); }));
+            var avatarPromise = profile.avatar_path
+              ? (FX.profileAvatarUrl ? FX.profileAvatarUrl(profile, message.user_id).catch(function () { return ''; }) : FX.mediaUrl(profile.avatar_path).catch(function () { return ''; }))
+              : Promise.resolve('');
+            return Promise.all([mediaPromise, avatarPromise]).then(function (results) {
+              return { message: message, room: roomById.get(message.room_id), rows: rows, urls: results[0], avatar: results[1] };
+            });
+          }));
+        }).then(function (items) {
           var messageIds = items.map(function (item) { return item.message.id; });
           var countsPromise = window.FXPostReactions && FXPostReactions.loadRoomCounts
             ? FXPostReactions.loadRoomCounts(messageIds) : Promise.resolve(new Map());

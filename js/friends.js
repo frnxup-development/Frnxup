@@ -4,7 +4,7 @@
 
   const initials = profile => (profile?.display_name || profile?.username || 'F').trim().slice(0, 2).toUpperCase();
   async function avatar(profile, size = 'lg') {
-    const photo = profile?.avatar_path ? await FX.mediaUrl(profile.avatar_path) : '';
+    const photo = profile?.avatar_path ? await (FX.profileAvatarUrl ? FX.profileAvatarUrl(profile, profile.id || profile.user_id) : FX.mediaUrl(profile.avatar_path)) : '';
     return `<span class="avatar ${size} fx-friend-avatar"><span class="fx-avatar-fallback">${FX.esc(initials(profile))}</span>${photo ? `<img src="${FX.esc(photo)}" alt="${FX.esc(profile?.display_name || profile?.username || 'Member')} profile picture" loading="lazy" decoding="async" onerror="this.remove()">` : ''}</span>`;
   }
   async function personRow(profile, actions = '') {
@@ -36,7 +36,13 @@
       .select('id,sender_id,created_at,profiles!friend_requests_sender_id_fkey(id,username,display_name,avatar_path)')
       .eq('receiver_id', FX.user.id).eq('status', 'pending').order('created_at', { ascending: false });
     if (error) return setError('#friend-requests', error, renderRequests);
-    const rows = await Promise.all((data || []).map(row => personRow(row.profiles, `<button class="button primary" data-accept="${row.id}" type="button">Accept</button><button class="button subtle" data-decline="${row.id}" type="button">Decline</button>`)));
+    const requestRows = data || [];
+    const missingIds = requestRows.filter(row => !row.profiles).map(row => row.sender_id).filter(Boolean);
+    let related = new Map();
+    if (missingIds.length && FX.relatedMemberProfiles) {
+      try { (await FX.relatedMemberProfiles(missingIds)).forEach(profile => related.set(profile.user_id, { ...profile, id: profile.user_id })); } catch (lookupError) { console.warn('[Frnxup avatars] Friend-request profile lookup unavailable:', lookupError?.message || lookupError); }
+    }
+    const rows = await Promise.all(requestRows.map(row => personRow(row.profiles || related.get(row.sender_id) || { id: row.sender_id, display_name: 'Frnxup member' }, `<button class="button primary" data-accept="${row.id}" type="button">Accept</button><button class="button subtle" data-decline="${row.id}" type="button">Decline</button>`)));
     host.innerHTML = rows.join('') || '<div class="empty">No new friend requests.</div>'; FXStates.loaded(host);
   }
 
@@ -48,7 +54,13 @@
       .select('id,receiver_id,created_at,profiles!friend_requests_receiver_id_fkey(id,username,display_name,avatar_path)')
       .eq('sender_id', FX.user.id).eq('status', 'pending').order('created_at', { ascending: false });
     if (error) return setError('#sent-requests', error, renderSentRequests);
-    const rows = await Promise.all((data || []).map(row => personRow(row.profiles, `<span class="fx-pending-label">Pending</span><button class="button subtle" data-cancel="${row.id}" type="button">Cancel</button>`)));
+    const requestRows = data || [];
+    const missingIds = requestRows.filter(row => !row.profiles).map(row => row.receiver_id).filter(Boolean);
+    let related = new Map();
+    if (missingIds.length && FX.relatedMemberProfiles) {
+      try { (await FX.relatedMemberProfiles(missingIds)).forEach(profile => related.set(profile.user_id, { ...profile, id: profile.user_id })); } catch (lookupError) { console.warn('[Frnxup avatars] Sent-request profile lookup unavailable:', lookupError?.message || lookupError); }
+    }
+    const rows = await Promise.all(requestRows.map(row => personRow(row.profiles || related.get(row.receiver_id) || { id: row.receiver_id, display_name: 'Frnxup member' }, `<span class="fx-pending-label">Pending</span><button class="button subtle" data-cancel="${row.id}" type="button">Cancel</button>`)));
     host.innerHTML = rows.join('') || '<div class="empty">You have no pending sent requests.</div>'; FXStates.loaded(host);
   }
 
@@ -93,7 +105,7 @@
     const rows = await Promise.all((people || []).map(async profile => {
       const name = profile.display_name || profile.username || 'Frnxup member';
       let photo = '';
-      try { photo = profile.avatar_path ? await FX.mediaUrl(profile.avatar_path) : ''; } catch (_) { photo = ''; }
+      try { photo = profile.avatar_path ? await (FX.profileAvatarUrl ? FX.profileAvatarUrl(profile, profile.id) : FX.mediaUrl(profile.avatar_path)) : ''; } catch (_) { photo = ''; }
       const mutual = Number(profile.mutual_friends || 0);
       const shared = Number(profile.shared_interests || profile.shared_count || 0);
       const detail = [mutual ? `${mutual} communal ${mutual === 1 ? 'friend' : 'friends'}` : '', shared ? `${shared} shared ${shared === 1 ? 'interest' : 'interests'}` : ''].filter(Boolean).join(' · ');

@@ -1,3 +1,14 @@
+var __assign = (this && this.__assign) || function () {
+    __assign = Object.assign || function(t) {
+        for (var s, i = 1, n = arguments.length; i < n; i++) {
+            s = arguments[i];
+            for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p))
+                t[p] = s[p];
+        }
+        return t;
+    };
+    return __assign.apply(this, arguments);
+};
 var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
     function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
     return new (P || (P = Promise))(function (resolve, reject) {
@@ -106,7 +117,7 @@ document.addEventListener('DOMContentLoaded', function () { return __awaiter(voi
     }
     function load() {
         return __awaiter(this, void 0, void 0, function () {
-            var _a, data, error, items, actorPageIds, actorPages, _b, pages, pagesError, _3, mediaByPost, imagePaths, signedUrls;
+            var _a, data, error, items, missingActorIds, actorProfiles, actorIndex_1, profileLookupError_1, actorPageIds, actorPages, _b, pages, pagesError, _3, mediaByPost, imagePaths, signedUrls, actorAvatarUrls;
             var _this = this;
             return __generator(this, function (_c) {
                 switch (_c.label) {
@@ -126,22 +137,39 @@ document.addEventListener('DOMContentLoaded', function () { return __awaiter(voi
                             return [2 /*return*/];
                         }
                         items = data || [];
-                        actorPageIds = __spreadArray([], __read(new Set(items.map(function (item) { return item.actor_page_id; }).filter(Boolean).map(String))), false);
-                        actorPages = new Map();
-                        if (!actorPageIds.length) return [3 /*break*/, 5];
+                        missingActorIds = __spreadArray([], __read(new Set(items.filter(function (item) { return !item.profiles && item.actor_id; }).map(function (item) { return item.actor_id; }))), false);
+                        if (!(missingActorIds.length && FX.relatedMemberProfiles)) return [3 /*break*/, 5];
                         _c.label = 2;
                     case 2:
                         _c.trys.push([2, 4, , 5]);
-                        return [4 /*yield*/, FX.client.from('frnxup_pages').select('id,name,avatar_path').in('id', actorPageIds)];
+                        return [4 /*yield*/, FX.relatedMemberProfiles(missingActorIds)];
                     case 3:
+                        actorProfiles = _c.sent();
+                        actorIndex_1 = new Map((actorProfiles || []).map(function (profile) { return [profile.user_id, __assign(__assign({}, profile), { id: profile.user_id })]; }));
+                        items.forEach(function (item) { if (!item.profiles && actorIndex_1.has(item.actor_id))
+                            item.profiles = actorIndex_1.get(item.actor_id); });
+                        return [3 /*break*/, 5];
+                    case 4:
+                        profileLookupError_1 = _c.sent();
+                        console.warn('[Frnxup avatars] Notification actor profile lookup unavailable:', (profileLookupError_1 === null || profileLookupError_1 === void 0 ? void 0 : profileLookupError_1.message) || profileLookupError_1);
+                        return [3 /*break*/, 5];
+                    case 5:
+                        actorPageIds = __spreadArray([], __read(new Set(items.map(function (item) { return item.actor_page_id; }).filter(Boolean).map(String))), false);
+                        actorPages = new Map();
+                        if (!actorPageIds.length) return [3 /*break*/, 9];
+                        _c.label = 6;
+                    case 6:
+                        _c.trys.push([6, 8, , 9]);
+                        return [4 /*yield*/, FX.client.from('frnxup_pages').select('id,name,avatar_path').in('id', actorPageIds)];
+                    case 7:
                         _b = _c.sent(), pages = _b.data, pagesError = _b.error;
                         if (!pagesError)
                             (pages || []).forEach(function (page) { return actorPages.set(String(page.id), page); });
-                        return [3 /*break*/, 5];
-                    case 4:
+                        return [3 /*break*/, 9];
+                    case 8:
                         _3 = _c.sent();
-                        return [3 /*break*/, 5];
-                    case 5:
+                        return [3 /*break*/, 9];
+                    case 9:
                         items.forEach(function (item) { item.actor_page = item.actor_page_id ? (actorPages.get(String(item.actor_page_id)) || null) : null; });
                         if (!items.length) {
                             if (markAll)
@@ -151,9 +179,9 @@ document.addEventListener('DOMContentLoaded', function () { return __awaiter(voi
                             return [2 /*return*/];
                         }
                         return [4 /*yield*/, loadMediaForNotifications(items)];
-                    case 6:
+                    case 10:
                         mediaByPost = _c.sent();
-                        imagePaths = __spreadArray([], __read(new Set(__spreadArray(__spreadArray([], __read(items.map(function (item) { var _a, _b; return ((_a = item.actor_page) === null || _a === void 0 ? void 0 : _a.avatar_path) || ((_b = item.profiles) === null || _b === void 0 ? void 0 : _b.avatar_path); }).filter(Boolean)), false), __read(items.map(function (item) { return item.target_type === 'post' ? mediaByPost.get(item.target_id) : null; }).filter(Boolean)), false))), false);
+                        imagePaths = __spreadArray([], __read(new Set(__spreadArray(__spreadArray([], __read(items.map(function (item) { var _a; return (_a = item.actor_page) === null || _a === void 0 ? void 0 : _a.avatar_path; }).filter(Boolean)), false), __read(items.map(function (item) { return item.target_type === 'post' ? mediaByPost.get(item.target_id) : null; }).filter(Boolean)), false))), false);
                         signedUrls = new Map();
                         return [4 /*yield*/, Promise.all(imagePaths.map(function (path) { return __awaiter(_this, void 0, void 0, function () {
                                 var url, _4;
@@ -174,13 +202,51 @@ document.addEventListener('DOMContentLoaded', function () { return __awaiter(voi
                                     }
                                 });
                             }); }))];
-                    case 7:
+                    case 11:
+                        _c.sent();
+                        actorAvatarUrls = new Map();
+                        return [4 /*yield*/, Promise.all(items.map(function (item) { return __awaiter(_this, void 0, void 0, function () {
+                                var profile, url, _a, _b, _5;
+                                var _c;
+                                return __generator(this, function (_d) {
+                                    switch (_d.label) {
+                                        case 0:
+                                            _d.trys.push([0, 6, , 7]);
+                                            profile = item.profiles;
+                                            if (!((_c = item.actor_page) === null || _c === void 0 ? void 0 : _c.avatar_path)) return [3 /*break*/, 1];
+                                            _a = (signedUrls.get(item.actor_page.avatar_path) || '');
+                                            return [3 /*break*/, 5];
+                                        case 1:
+                                            if (!(profile === null || profile === void 0 ? void 0 : profile.avatar_path)) return [3 /*break*/, 3];
+                                            return [4 /*yield*/, (FX.profileAvatarUrl ? FX.profileAvatarUrl(profile, item.actor_id) : FX.mediaUrl(profile.avatar_path))];
+                                        case 2:
+                                            _b = _d.sent();
+                                            return [3 /*break*/, 4];
+                                        case 3:
+                                            _b = '';
+                                            _d.label = 4;
+                                        case 4:
+                                            _a = (_b);
+                                            _d.label = 5;
+                                        case 5:
+                                            url = _a;
+                                            if (url)
+                                                actorAvatarUrls.set(item.id, url);
+                                            return [3 /*break*/, 7];
+                                        case 6:
+                                            _5 = _d.sent();
+                                            return [3 /*break*/, 7];
+                                        case 7: return [2 /*return*/];
+                                    }
+                                });
+                            }); }))];
+                    case 12:
                         _c.sent();
                         host.innerHTML = items.map(function (item) {
                             var _a, _b, _c, _d, _e;
                             var actor = ((_a = item.actor_page) === null || _a === void 0 ? void 0 : _a.name) || ((_b = item.profiles) === null || _b === void 0 ? void 0 : _b.display_name) || ((_c = item.profiles) === null || _c === void 0 ? void 0 : _c.username) || 'Frnxup';
                             var avatarPath = ((_d = item.actor_page) === null || _d === void 0 ? void 0 : _d.avatar_path) || ((_e = item.profiles) === null || _e === void 0 ? void 0 : _e.avatar_path) || '';
-                            var avatarUrl = signedUrls.get(avatarPath) || '';
+                            var avatarUrl = actorAvatarUrls.get(item.id) || signedUrls.get(avatarPath) || '';
                             var avatarMarkup = avatarUrl
                                 ? "<img src=\"".concat(FX.esc(avatarUrl), "\" alt=\"").concat(FX.esc(actor), "\" loading=\"lazy\">")
                                 : "<span>".concat(FX.esc(initials(actor)), "</span>");

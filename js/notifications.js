@@ -120,6 +120,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     const items = data || [];
+    const missingActorIds = [...new Set(items.filter(item => !item.profiles && item.actor_id).map(item => item.actor_id))];
+    if (missingActorIds.length && FX.relatedMemberProfiles) {
+      try {
+        const actorProfiles = await FX.relatedMemberProfiles(missingActorIds);
+        const actorIndex = new Map((actorProfiles || []).map(profile => [profile.user_id, { ...profile, id: profile.user_id }]));
+        items.forEach(item => { if (!item.profiles && actorIndex.has(item.actor_id)) item.profiles = actorIndex.get(item.actor_id); });
+      } catch (profileLookupError) {
+        console.warn('[Frnxup avatars] Notification actor profile lookup unavailable:', profileLookupError?.message || profileLookupError);
+      }
+    }
     const actorPageIds = [...new Set(items.map(item => item.actor_page_id).filter(Boolean).map(String))];
     const actorPages = new Map();
     if (actorPageIds.length) {
@@ -138,7 +148,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const mediaByPost = await loadMediaForNotifications(items);
     const imagePaths = [...new Set([
-      ...items.map(item => item.actor_page?.avatar_path || item.profiles?.avatar_path).filter(Boolean),
+      ...items.map(item => item.actor_page?.avatar_path).filter(Boolean),
       ...items.map(item => item.target_type === 'post' ? mediaByPost.get(item.target_id) : null).filter(Boolean)
     ])];
     const signedUrls = new Map();
@@ -148,11 +158,21 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (url) signedUrls.set(path, url);
       } catch (_) {}
     }));
+    const actorAvatarUrls = new Map();
+    await Promise.all(items.map(async item => {
+      try {
+        const profile = item.profiles;
+        const url = item.actor_page?.avatar_path
+          ? (signedUrls.get(item.actor_page.avatar_path) || '')
+          : (profile?.avatar_path ? await (FX.profileAvatarUrl ? FX.profileAvatarUrl(profile, item.actor_id) : FX.mediaUrl(profile.avatar_path)) : '');
+        if (url) actorAvatarUrls.set(item.id, url);
+      } catch (_) {}
+    }));
 
     host.innerHTML = items.map(item => {
       const actor = item.actor_page?.name || item.profiles?.display_name || item.profiles?.username || 'Frnxup';
       const avatarPath = item.actor_page?.avatar_path || item.profiles?.avatar_path || '';
-      const avatarUrl = signedUrls.get(avatarPath) || '';
+      const avatarUrl = actorAvatarUrls.get(item.id) || signedUrls.get(avatarPath) || '';
       const avatarMarkup = avatarUrl
         ? `<img src="${FX.esc(avatarUrl)}" alt="${FX.esc(actor)}" loading="lazy">`
         : `<span>${FX.esc(initials(actor))}</span>`;

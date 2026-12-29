@@ -177,6 +177,8 @@
     } catch (_) { return true; }
   }
   const mediaUrlPathByUrl = new Map();
+  const profileAvatarUrlCache = new Map();
+  const profileAvatarUrlInflight = new Map();
   const FX = {
     client, configured, user: null, profile: null, settings: {},
     qs: (selector, rootNode = document) => rootNode.querySelector(selector),
@@ -588,6 +590,66 @@
         if (error || !data?.signedUrl) return '';
         return FX.trackMediaUrl(objectPath, data.signedUrl);
       } catch (_) { return ''; }
+    },
+    async profileAvatarUrl(profileOrPath, ownerId = '') {
+      const raw = String(typeof profileOrPath === 'string'
+        ? profileOrPath
+        : (profileOrPath?.avatar_path || profileOrPath?.avatar_url || '')).trim();
+      if (!raw) return '';
+      let path = raw;
+      try {
+        if (/^(?:https?:)?\/\//i.test(raw) || raw.charAt(0) === '/') {
+          const url = new URL(raw, location.href);
+          const stored = url.pathname.match(/\/storage\/v1\/object\/(?:sign|public|authenticated)\/frnxup-media\/(.+)$/i);
+          if (stored) path = decodeURIComponent(stored[1]);
+          else if (url.protocol === 'https:' || url.origin === location.origin) return url.href;
+          else return '';
+        } else if (/^(?:data:image\/|blob:)/i.test(raw)) {
+          return raw;
+        }
+      } catch (_) { return ''; }
+      path = String(path || '').replace(/^\/+/, '').replace(/^frnxup-media\//i, '').split('?')[0];
+      if (!path) return '';
+      const candidates = [path];
+      if (ownerId && /^avatars\//i.test(path) && path.indexOf(String(ownerId) + '/') !== 0) candidates.push(String(ownerId) + '/' + path);
+      if (ownerId && !path.includes('/') && !/^[0-9a-f-]{36}$/i.test(path)) candidates.push(String(ownerId) + '/avatars/' + path);
+      const cacheKey = String(ownerId || '') + ':' + path;
+      const cached = profileAvatarUrlCache.get(cacheKey);
+      if (cached && cached.expiresAt > Date.now()) return cached.url;
+      if (profileAvatarUrlInflight.has(cacheKey)) return profileAvatarUrlInflight.get(cacheKey);
+      const pending = (async () => {
+        for (const candidate of [...new Set(candidates)]) {
+          const url = await FX.mediaUrl(candidate);
+          if (url) {
+            profileAvatarUrlCache.set(cacheKey, { url, expiresAt: Date.now() + 50 * 60 * 1000 });
+            return url;
+          }
+        }
+        return '';
+      })();
+      profileAvatarUrlInflight.set(cacheKey, pending);
+      try { return await pending; }
+      finally { profileAvatarUrlInflight.delete(cacheKey); }
+    },
+    async conversationMemberProfiles(conversationIds, userIds = null) {
+      if (!client || !this.user?.id) return [];
+      const ids = Array.isArray(conversationIds) ? [...new Set(conversationIds.filter(Boolean))] : [];
+      const members = Array.isArray(userIds) ? [...new Set(userIds.filter(Boolean))] : null;
+      if (!ids.length) return [];
+      const { data, error } = await client.rpc('frnxup_conversation_member_profiles', {
+        p_conversation_ids: ids,
+        p_user_ids: members?.length ? members : null
+      });
+      if (error) throw error;
+      return Array.isArray(data) ? data : [];
+    },
+    async relatedMemberProfiles(userIds) {
+      if (!client || !this.user?.id) return [];
+      const ids = Array.isArray(userIds) ? [...new Set(userIds.filter(Boolean))] : [];
+      if (!ids.length) return [];
+      const { data, error } = await client.rpc('frnxup_related_member_profiles', { p_user_ids: ids });
+      if (error) throw error;
+      return Array.isArray(data) ? data : [];
     },
     async profileLink(id) { return `../Dashboard/profile.html?id=${encodeURIComponent(id)}`; },
     activePageId() { try { return localStorage.getItem('frnxup_active_page_id') || null; } catch (_) { return null; } },

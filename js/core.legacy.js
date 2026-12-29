@@ -374,6 +374,8 @@ var __values = (this && this.__values) || function(o) {
         });
     }
     var mediaUrlPathByUrl = new Map();
+    var profileAvatarUrlCache = new Map();
+    var profileAvatarUrlInflight = new Map();
     var FX = {
         client: client,
         configured: configured,
@@ -1096,7 +1098,7 @@ var __values = (this && this.__values) || function(o) {
                                 ods: 'application/vnd.oasis.opendocument.spreadsheet', odp: 'application/vnd.oasis.opendocument.presentation'
                             };
                             contentType = isMessageDocument ? (documentMimeTypes[ext] || file.type || 'application/octet-stream') : (file.type || 'application/octet-stream');
-                            path = "".concat(this.user.id, "/").concat(folder, "/").concat(Date.now(), "-").concat(window.FRNXUP_BROWSER_COMPAT.uuid(), ".").concat(ext);
+                            path = "".concat(this.user.id, "/").concat(folder, "/").concat(Date.now(), "-").concat(crypto.randomUUID(), ".").concat(ext);
                             return [4 /*yield*/, client.storage.from('frnxup-media').upload(path, file, { upsert: false, contentType: contentType })];
                         case 1:
                             error = (_a.sent()).error;
@@ -1143,6 +1145,153 @@ var __values = (this && this.__values) || function(o) {
                             _5 = _b.sent();
                             return [2 /*return*/, ''];
                         case 4: return [2 /*return*/];
+                    }
+                });
+            });
+        },
+        profileAvatarUrl: function (profileOrPath_1) {
+            return __awaiter(this, arguments, void 0, function (profileOrPath, ownerId) {
+                var raw, path, url, stored, candidates, cacheKey, cached, pending;
+                var _this = this;
+                if (ownerId === void 0) { ownerId = ''; }
+                return __generator(this, function (_a) {
+                    switch (_a.label) {
+                        case 0:
+                            raw = String(typeof profileOrPath === 'string'
+                                ? profileOrPath
+                                : ((profileOrPath === null || profileOrPath === void 0 ? void 0 : profileOrPath.avatar_path) || (profileOrPath === null || profileOrPath === void 0 ? void 0 : profileOrPath.avatar_url) || '')).trim();
+                            if (!raw)
+                                return [2 /*return*/, ''];
+                            path = raw;
+                            try {
+                                if (/^(?:https?:)?\/\//i.test(raw) || raw.charAt(0) === '/') {
+                                    url = new URL(raw, location.href);
+                                    stored = url.pathname.match(/\/storage\/v1\/object\/(?:sign|public|authenticated)\/frnxup-media\/(.+)$/i);
+                                    if (stored)
+                                        path = decodeURIComponent(stored[1]);
+                                    else if (url.protocol === 'https:' || url.origin === location.origin)
+                                        return [2 /*return*/, url.href];
+                                    else
+                                        return [2 /*return*/, ''];
+                                }
+                                else if (/^(?:data:image\/|blob:)/i.test(raw)) {
+                                    return [2 /*return*/, raw];
+                                }
+                            }
+                            catch (_) {
+                                return [2 /*return*/, ''];
+                            }
+                            path = String(path || '').replace(/^\/+/, '').replace(/^frnxup-media\//i, '').split('?')[0];
+                            if (!path)
+                                return [2 /*return*/, ''];
+                            candidates = [path];
+                            if (ownerId && /^avatars\//i.test(path) && path.indexOf(String(ownerId) + '/') !== 0)
+                                candidates.push(String(ownerId) + '/' + path);
+                            if (ownerId && !path.includes('/') && !/^[0-9a-f-]{36}$/i.test(path))
+                                candidates.push(String(ownerId) + '/avatars/' + path);
+                            cacheKey = String(ownerId || '') + ':' + path;
+                            cached = profileAvatarUrlCache.get(cacheKey);
+                            if (cached && cached.expiresAt > Date.now())
+                                return [2 /*return*/, cached.url];
+                            if (profileAvatarUrlInflight.has(cacheKey))
+                                return [2 /*return*/, profileAvatarUrlInflight.get(cacheKey)];
+                            pending = (function () { return __awaiter(_this, void 0, void 0, function () {
+                                var _a, _b, candidate, url, e_1_1;
+                                var e_1, _c;
+                                return __generator(this, function (_d) {
+                                    switch (_d.label) {
+                                        case 0:
+                                            _d.trys.push([0, 5, 6, 7]);
+                                            _a = __values(__spreadArray([], __read(new Set(candidates)), false)), _b = _a.next();
+                                            _d.label = 1;
+                                        case 1:
+                                            if (!!_b.done) return [3 /*break*/, 4];
+                                            candidate = _b.value;
+                                            return [4 /*yield*/, FX.mediaUrl(candidate)];
+                                        case 2:
+                                            url = _d.sent();
+                                            if (url) {
+                                                profileAvatarUrlCache.set(cacheKey, { url: url, expiresAt: Date.now() + 50 * 60 * 1000 });
+                                                return [2 /*return*/, url];
+                                            }
+                                            _d.label = 3;
+                                        case 3:
+                                            _b = _a.next();
+                                            return [3 /*break*/, 1];
+                                        case 4: return [3 /*break*/, 7];
+                                        case 5:
+                                            e_1_1 = _d.sent();
+                                            e_1 = { error: e_1_1 };
+                                            return [3 /*break*/, 7];
+                                        case 6:
+                                            try {
+                                                if (_b && !_b.done && (_c = _a.return)) _c.call(_a);
+                                            }
+                                            finally { if (e_1) throw e_1.error; }
+                                            return [7 /*endfinally*/];
+                                        case 7: return [2 /*return*/, ''];
+                                    }
+                                });
+                            }); })();
+                            profileAvatarUrlInflight.set(cacheKey, pending);
+                            _a.label = 1;
+                        case 1:
+                            _a.trys.push([1, , 3, 4]);
+                            return [4 /*yield*/, pending];
+                        case 2: return [2 /*return*/, _a.sent()];
+                        case 3:
+                            profileAvatarUrlInflight.delete(cacheKey);
+                            return [7 /*endfinally*/];
+                        case 4: return [2 /*return*/];
+                    }
+                });
+            });
+        },
+        conversationMemberProfiles: function (conversationIds_1) {
+            return __awaiter(this, arguments, void 0, function (conversationIds, userIds) {
+                var ids, members, _a, data, error;
+                var _b;
+                if (userIds === void 0) { userIds = null; }
+                return __generator(this, function (_c) {
+                    switch (_c.label) {
+                        case 0:
+                            if (!client || !((_b = this.user) === null || _b === void 0 ? void 0 : _b.id))
+                                return [2 /*return*/, []];
+                            ids = Array.isArray(conversationIds) ? __spreadArray([], __read(new Set(conversationIds.filter(Boolean))), false) : [];
+                            members = Array.isArray(userIds) ? __spreadArray([], __read(new Set(userIds.filter(Boolean))), false) : null;
+                            if (!ids.length)
+                                return [2 /*return*/, []];
+                            return [4 /*yield*/, client.rpc('frnxup_conversation_member_profiles', {
+                                    p_conversation_ids: ids,
+                                    p_user_ids: (members === null || members === void 0 ? void 0 : members.length) ? members : null
+                                })];
+                        case 1:
+                            _a = _c.sent(), data = _a.data, error = _a.error;
+                            if (error)
+                                throw error;
+                            return [2 /*return*/, Array.isArray(data) ? data : []];
+                    }
+                });
+            });
+        },
+        relatedMemberProfiles: function (userIds) {
+            return __awaiter(this, void 0, void 0, function () {
+                var ids, _a, data, error;
+                var _b;
+                return __generator(this, function (_c) {
+                    switch (_c.label) {
+                        case 0:
+                            if (!client || !((_b = this.user) === null || _b === void 0 ? void 0 : _b.id))
+                                return [2 /*return*/, []];
+                            ids = Array.isArray(userIds) ? __spreadArray([], __read(new Set(userIds.filter(Boolean))), false) : [];
+                            if (!ids.length)
+                                return [2 /*return*/, []];
+                            return [4 /*yield*/, client.rpc('frnxup_related_member_profiles', { p_user_ids: ids })];
+                        case 1:
+                            _a = _c.sent(), data = _a.data, error = _a.error;
+                            if (error)
+                                throw error;
+                            return [2 /*return*/, Array.isArray(data) ? data : []];
                     }
                 });
             });
@@ -1764,7 +1913,7 @@ var __values = (this && this.__values) || function(o) {
             }
         }
         function mediaObjectPath(media) {
-            var e_1, _a;
+            var e_2, _a;
             var explicit = media.getAttribute('data-fx-media-object-path');
             if (explicit)
                 return explicit;
@@ -1777,12 +1926,12 @@ var __values = (this && this.__values) || function(o) {
                         return mediaUrlPathByUrl.get(key);
                 }
             }
-            catch (e_1_1) { e_1 = { error: e_1_1 }; }
+            catch (e_2_1) { e_2 = { error: e_2_1 }; }
             finally {
                 try {
                     if (candidates_1_1 && !candidates_1_1.done && (_a = candidates_1.return)) _a.call(candidates_1);
                 }
-                finally { if (e_1) throw e_1.error; }
+                finally { if (e_2) throw e_2.error; }
             }
             return '';
         }
@@ -1963,7 +2112,7 @@ var __values = (this && this.__values) || function(o) {
     };
     var fxStateStyles = document.createElement('link');
     fxStateStyles.rel = 'stylesheet';
-    fxStateStyles.href = '/Css/content-states.legacy.css?v=20261214-media-fallback-v1';
+    fxStateStyles.href = '/Css/content-states.css?v=20261214-media-fallback-v1';
     document.head.appendChild(fxStateStyles);
     if ((_a = client === null || client === void 0 ? void 0 : client.auth) === null || _a === void 0 ? void 0 : _a.onAuthStateChange) {
         client.auth.onAuthStateChange(function (event, session) {

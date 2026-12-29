@@ -549,12 +549,15 @@
     let peerName = 'Frnxup member';
     let peerAvatar = '';
     try {
-      const { data } = await FX.client.from('profiles').select('username,display_name,avatar_path').eq('id', row.caller_id).maybeSingle();
+      const cards = await FX.conversationMemberProfiles([row.conversation_id], [row.caller_id]);
+      const data = cards.find(profile => profile.user_id === row.caller_id) || null;
       if (data) {
         peerName = data.display_name || data.username || peerName;
-        peerAvatar = data.avatar_path ? await FX.mediaUrl(data.avatar_path) : '';
+        peerAvatar = await FX.profileAvatarUrl(data, row.caller_id);
       }
-    } catch (_) {}
+    } catch (error) {
+      console.warn('[Frnxup call] Could not load caller profile photo:', error?.message || error);
+    }
     if (incomingCall?.id !== row.id) return;
     incomingCall.peerName = peerName;
     incomingCall.peerAvatar = peerAvatar;
@@ -783,8 +786,20 @@
   }
 
   const avatar = (name, url, extra = '') => url
-    ? `<div class="avatar ${extra}"><img src="${FX.esc(url)}" alt=""></div>`
+    ? `<div class="avatar ${extra}"><img src="${FX.esc(url)}" alt="${FX.esc((name || 'Frnxup member') + ' profile picture')}" loading="lazy" decoding="async"></div>`
     : `<div class="avatar ${extra}">${FX.esc((name || 'F').trim().slice(0, 2).toUpperCase())}</div>`;
+
+  async function conversationProfileIndex(conversationIds, userIds) {
+    const index = new Map();
+    try {
+      const profiles = await FX.conversationMemberProfiles(conversationIds, userIds);
+      (profiles || []).forEach(profile => index.set(`${profile.conversation_id}:${profile.user_id}`, profile));
+    } catch (error) {
+      // Older deployments can continue to render the profile data embedded in the conversation query.
+      console.warn('[Frnxup avatar] Conversation profile lookup is unavailable; using embedded profile data.', error?.message || error);
+    }
+    return index;
+  }
 
   async function friendIds() {
     const { data, error } = await FX.client.from('friendships')
@@ -831,7 +846,7 @@
       if (error) throw error;
       const rows = await Promise.all((data || []).map(async person => ({
         ...person,
-        avatar_url: person.avatar_path ? await FX.mediaUrl(person.avatar_path) : ''
+        avatar_url: person.avatar_path ? await FX.profileAvatarUrl(person, person.id) : ''
       })));
       rows.forEach(person => selectedNames.set(person.id, person.display_name || person.username));
       renderSelected();
@@ -945,11 +960,16 @@
       (messages || []).forEach(message => { if (!latest.has(message.conversation_id)) latest.set(message.conversation_id, message); });
     }
     const suggestionMarkup = showArchivedConversations ? '' : await loadSuggestions();
+    const peerIds = [...new Set(rows.flatMap(conversation => (conversation.conversation_members || []).filter(member => member.user_id !== FX.user.id).map(member => member.user_id)))];
+    const memberProfiles = await conversationProfileIndex(ids, peerIds);
     const rendered = await Promise.all(rows.map(async conversation => {
       const peers = (conversation.conversation_members || []).filter(member => member.user_id !== FX.user.id);
-      const name = conversation.title || peers.map(member => member.profiles?.display_name || member.profiles?.username).join(', ') || 'Private conversation';
-      const first = peers[0]?.profiles;
-      const avatarUrl = conversation.kind === 'dm' && first?.avatar_path ? await FX.mediaUrl(first.avatar_path) : '';
+      const getPeerProfile = member => memberProfiles.get(`${conversation.id}:${member.user_id}`) || member.profiles || {};
+      const peerProfiles = peers.map(getPeerProfile);
+      const name = conversation.title || peerProfiles.map(profile => profile.display_name || profile.username).filter(Boolean).join(', ') || 'Private conversation';
+      const firstPeerId = peers[0]?.user_id || '';
+      const first = peers.length ? getPeerProfile(peers[0]) : null;
+      const avatarUrl = conversation.kind === 'dm' && first ? await FX.profileAvatarUrl(first, firstPeerId) : '';
       const message = latest.get(conversation.id);
       const preview = message ? (message.deleted_at ? 'Message deleted' : message.body || (message.media_type ? 'Shared a file' : 'New message')) : 'Start a conversation';
       const stamp = message?.created_at || conversation.last_message_at;
@@ -1005,15 +1025,22 @@
     }
     const members = conversation.conversation_members || [];
     peerReceiptUserIds = members.filter(member => member.user_id !== FX.user.id).map(member => member.user_id).filter(Boolean);
-    chatMembers = members.filter(member => member.user_id !== FX.user.id).map(member => ({
-      id: member.user_id,
-      username: String(member.profiles?.username || '').trim(),
-      displayName: member.profiles?.display_name || member.profiles?.username || 'Frnxup member',
-      avatarPath: member.profiles?.avatar_path || ''
-    })).filter(member => member.username);
-    isGroupChat = conversation.kind === 'group';
     const peers = members.filter(member => member.user_id !== FX.user.id);
-    const names = peers.map(member => member.profiles?.display_name || member.profiles?.username).filter(Boolean);
+    const memberProfiles = await conversationProfileIndex([cid], peers.map(member => member.user_id));
+    const profileFor = member => memberProfiles.get(`${cid}:${member.user_id}`) || member.profiles || {};
+    chatMembers = await Promise.all(peers.map(async member => {
+      const profile = profileFor(member);
+      return {
+        id: member.user_id,
+        username: String(profile.username || '').trim(),
+        displayName: profile.display_name || profile.username || 'Frnxup member',
+        avatarPath: profile.avatar_path || '',
+        avatarUrl: await FX.profileAvatarUrl(profile, member.user_id)
+      };
+    }));
+    chatMembers = chatMembers.filter(member => member.username);
+    isGroupChat = conversation.kind === 'group';
+    const names = peers.map(member => { const profile = profileFor(member); return profile.display_name || profile.username; }).filter(Boolean);
     $('#chat-title').textContent = conversation.title || names.join(', ') || 'Private chat';
     $('#chat-subtitle').textContent = conversation.kind === 'group' ? `Group conversation · ${members.length} members` : 'One-to-one conversation';
     const chatCard = $('#chat-card');
@@ -1021,9 +1048,9 @@
     chatCard?.classList.toggle('is-direct', conversation.kind !== 'group');
     const primaryPeer = peers[0];
     currentPeerId = conversation.kind === 'dm' ? (primaryPeer?.user_id || '') : '';
-    currentPeerName = primaryPeer?.profiles?.display_name || primaryPeer?.profiles?.username || 'Frnxup member';
-    const peerProfile = primaryPeer?.profiles;
-    currentPeerAvatarUrl = peerProfile?.avatar_path ? await FX.mediaUrl(peerProfile.avatar_path) : '';
+    const peerProfile = primaryPeer ? profileFor(primaryPeer) : null;
+    currentPeerName = peerProfile?.display_name || peerProfile?.username || 'Frnxup member';
+    currentPeerAvatarUrl = peerProfile ? await FX.profileAvatarUrl(peerProfile, primaryPeer?.user_id) : '';
     const chatAvatar = $('#chat-avatar');
     if (chatAvatar) {
       chatAvatar.src = currentPeerAvatarUrl || '/Asset/frnxup-default-avatar.jpg';
@@ -1315,7 +1342,7 @@
     if (!matches.length) { menu.hidden = true; activeMentionRange = null; return; }
     activeMentionRange = range;
     mentionActiveIndex = Math.min(mentionActiveIndex, matches.length - 1);
-    menu.innerHTML = matches.map((member, index) => `<button type="button" class="fx-chat-mention-option${index === mentionActiveIndex ? ' is-active' : ''}" role="option" aria-selected="${index === mentionActiveIndex}" data-mention-user="${FX.esc(member.username)}"><span class="fx-chat-mention-avatar">${FX.esc(member.displayName.split(/\s+/).slice(0, 2).map(part => part.charAt(0)).join('').toUpperCase() || 'F')}</span><span><strong>${FX.esc(member.displayName)}</strong><small>@${FX.esc(member.username)}</small></span></button>`).join('');
+    menu.innerHTML = matches.map((member, index) => `<button type="button" class="fx-chat-mention-option${index === mentionActiveIndex ? ' is-active' : ''}" role="option" aria-selected="${index === mentionActiveIndex}" data-mention-user="${FX.esc(member.username)}"><span class="fx-chat-mention-avatar">${member.avatarUrl ? `<img src="${FX.esc(member.avatarUrl)}" alt="" loading="lazy">` : FX.esc(member.displayName.split(/\s+/).slice(0, 2).map(part => part.charAt(0)).join('').toUpperCase() || 'F')}</span><span><strong>${FX.esc(member.displayName)}</strong><small>@${FX.esc(member.username)}</small></span></button>`).join('');
     menu.hidden = false;
   }
 

@@ -1035,9 +1035,9 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function handleIncomingCall(row) {
         return __awaiter(this, void 0, void 0, function () {
-            var peerName, peerAvatar, data, _a, _5;
-            return __generator(this, function (_b) {
-                switch (_b.label) {
+            var peerName, peerAvatar, cards, data, error_4;
+            return __generator(this, function (_a) {
+                switch (_a.label) {
                     case 0:
                         if (!row || row.callee_id !== FX.user.id || row.caller_id === FX.user.id || row.status !== 'ringing')
                             return [2 /*return*/];
@@ -1048,30 +1048,25 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         incomingCall = row;
                         peerName = 'Frnxup member';
                         peerAvatar = '';
-                        _b.label = 1;
+                        _a.label = 1;
                     case 1:
-                        _b.trys.push([1, 7, , 8]);
-                        return [4 /*yield*/, FX.client.from('profiles').select('username,display_name,avatar_path').eq('id', row.caller_id).maybeSingle()];
+                        _a.trys.push([1, 5, , 6]);
+                        return [4 /*yield*/, FX.conversationMemberProfiles([row.conversation_id], [row.caller_id])];
                     case 2:
-                        data = (_b.sent()).data;
-                        if (!data) return [3 /*break*/, 6];
+                        cards = _a.sent();
+                        data = cards.find(function (profile) { return profile.user_id === row.caller_id; }) || null;
+                        if (!data) return [3 /*break*/, 4];
                         peerName = data.display_name || data.username || peerName;
-                        if (!data.avatar_path) return [3 /*break*/, 4];
-                        return [4 /*yield*/, FX.mediaUrl(data.avatar_path)];
+                        return [4 /*yield*/, FX.profileAvatarUrl(data, row.caller_id)];
                     case 3:
-                        _a = _b.sent();
-                        return [3 /*break*/, 5];
-                    case 4:
-                        _a = '';
-                        _b.label = 5;
+                        peerAvatar = _a.sent();
+                        _a.label = 4;
+                    case 4: return [3 /*break*/, 6];
                     case 5:
-                        peerAvatar = _a;
-                        _b.label = 6;
-                    case 6: return [3 /*break*/, 8];
-                    case 7:
-                        _5 = _b.sent();
-                        return [3 /*break*/, 8];
-                    case 8:
+                        error_4 = _a.sent();
+                        console.warn('[Frnxup call] Could not load caller profile photo:', (error_4 === null || error_4 === void 0 ? void 0 : error_4.message) || error_4);
+                        return [3 /*break*/, 6];
+                    case 6:
                         if ((incomingCall === null || incomingCall === void 0 ? void 0 : incomingCall.id) !== row.id)
                             return [2 /*return*/];
                         incomingCall.peerName = peerName;
@@ -1084,7 +1079,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function acceptIncomingCall() {
         return __awaiter(this, void 0, void 0, function () {
-            var row, stream, didAccept, error_4, _6;
+            var row, stream, didAccept, error_5, _5;
             var _a;
             return __generator(this, function (_b) {
                 switch (_b.label) {
@@ -1118,7 +1113,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         _b.sent();
                         return [3 /*break*/, 11];
                     case 5:
-                        error_4 = _b.sent();
+                        error_5 = _b.sent();
                         if (stream)
                             stream.getTracks().forEach(function (track) { return track.stop(); });
                         _b.label = 6;
@@ -1129,7 +1124,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         _b.sent();
                         return [3 /*break*/, 9];
                     case 8:
-                        _6 = _b.sent();
+                        _5 = _b.sent();
                         return [3 /*break*/, 9];
                     case 9:
                         if ((activeCall === null || activeCall === void 0 ? void 0 : activeCall.id) === row.id)
@@ -1138,7 +1133,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             incomingCall = null;
                             closeCallWindow();
                         }
-                        FX.toast(callFriendlyError(error_4));
+                        FX.toast(callFriendlyError(error_5));
                         return [3 /*break*/, 11];
                     case 10:
                         isAcceptingCall = false;
@@ -1150,7 +1145,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function rejectIncomingCall() {
         return __awaiter(this, void 0, void 0, function () {
-            var row, error_5;
+            var row, error_6;
             return __generator(this, function (_a) {
                 switch (_a.label) {
                     case 0:
@@ -1166,8 +1161,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         _a.sent();
                         return [3 /*break*/, 4];
                     case 3:
-                        error_5 = _a.sent();
-                        FX.toast(callFriendlyError(error_5));
+                        error_6 = _a.sent();
+                        FX.toast(callFriendlyError(error_6));
                         return [3 /*break*/, 4];
                     case 4:
                         playCallCue('disconnected');
@@ -1179,7 +1174,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function endActiveCall() {
         return __awaiter(this, void 0, void 0, function () {
-            var call, nextStatus, error_6;
+            var call, nextStatus, error_7;
             return __generator(this, function (_a) {
                 switch (_a.label) {
                     case 0:
@@ -1195,8 +1190,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         _a.sent();
                         return [3 /*break*/, 4];
                     case 3:
-                        error_6 = _a.sent();
-                        FX.toast(callFriendlyError(error_6));
+                        error_7 = _a.sent();
+                        FX.toast(callFriendlyError(error_7));
                         return [3 /*break*/, 4];
                     case 4:
                         cleanupActiveCall(call);
@@ -1222,7 +1217,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function toggleCallCamera() {
         return __awaiter(this, void 0, void 0, function () {
-            var call, tracks, button, stream, newTrack_1, localVideo, error_7, disabled;
+            var call, tracks, button, stream, newTrack_1, localVideo, error_8, disabled;
             return __generator(this, function (_a) {
                 switch (_a.label) {
                     case 0:
@@ -1285,8 +1280,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         }
                         return [3 /*break*/, 7];
                     case 5:
-                        error_7 = _a.sent();
-                        FX.toast(callFriendlyError(error_7));
+                        error_8 = _a.sent();
+                        FX.toast(callFriendlyError(error_8));
                         return [3 /*break*/, 7];
                     case 6:
                         if (button)
@@ -1326,7 +1321,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function switchCallCamera() {
         return __awaiter(this, void 0, void 0, function () {
-            var call, oldTrack, button, localVideo, sender, nextFacing, result, error_8;
+            var call, oldTrack, button, localVideo, sender, nextFacing, result, error_9;
             var _a, _b, _c, _d, _e, _f, _g;
             return __generator(this, function (_h) {
                 switch (_h.label) {
@@ -1394,11 +1389,11 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         setCallStatus(((_e = call.pc) === null || _e === void 0 ? void 0 : _e.connectionState) === 'connected' ? 'Connected' : 'Connecting…');
                         return [3 /*break*/, 5];
                     case 3:
-                        error_8 = _h.sent();
-                        if ((error_8 === null || error_8 === void 0 ? void 0 : error_8.name) === 'CameraSwitchRestoredError') {
+                        error_9 = _h.sent();
+                        if ((error_9 === null || error_9 === void 0 ? void 0 : error_9.name) === 'CameraSwitchRestoredError') {
                             call.facingMode = window.FXCameraManager.getPreferredFacing(call.facingMode);
                             syncCallLocalPreviewFacing(call);
-                            FX.toast(error_8.message || 'Your previous camera has been restored.');
+                            FX.toast(error_9.message || 'Your previous camera has been restored.');
                             if (button) {
                                 button.setAttribute('aria-label', call.facingMode === 'user' ? 'Switch to back camera' : 'Switch to front camera');
                                 button.title = call.facingMode === 'user' ? 'Switch to back camera' : 'Switch to front camera';
@@ -1406,7 +1401,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             setCallStatus(((_f = call.pc) === null || _f === void 0 ? void 0 : _f.connectionState) === 'connected' ? 'Connected' : 'Connecting…');
                         }
                         else {
-                            FX.toast(callFriendlyError(error_8));
+                            FX.toast(callFriendlyError(error_9));
                             setCallStatus(((_g = call.pc) === null || _g === void 0 ? void 0 : _g.connectionState) === 'connected' ? 'Connected' : 'Camera unavailable');
                         }
                         return [3 /*break*/, 5];
@@ -1461,9 +1456,34 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     var avatar = function (name, url, extra) {
         if (extra === void 0) { extra = ''; }
         return url
-            ? "<div class=\"avatar ".concat(extra, "\"><img src=\"").concat(FX.esc(url), "\" alt=\"\"></div>")
+            ? "<div class=\"avatar ".concat(extra, "\"><img src=\"").concat(FX.esc(url), "\" alt=\"").concat(FX.esc((name || 'Frnxup member') + ' profile picture'), "\" loading=\"lazy\" decoding=\"async\"></div>")
             : "<div class=\"avatar ".concat(extra, "\">").concat(FX.esc((name || 'F').trim().slice(0, 2).toUpperCase()), "</div>");
     };
+    function conversationProfileIndex(conversationIds, userIds) {
+        return __awaiter(this, void 0, void 0, function () {
+            var index, profiles, error_10;
+            return __generator(this, function (_a) {
+                switch (_a.label) {
+                    case 0:
+                        index = new Map();
+                        _a.label = 1;
+                    case 1:
+                        _a.trys.push([1, 3, , 4]);
+                        return [4 /*yield*/, FX.conversationMemberProfiles(conversationIds, userIds)];
+                    case 2:
+                        profiles = _a.sent();
+                        (profiles || []).forEach(function (profile) { return index.set("".concat(profile.conversation_id, ":").concat(profile.user_id), profile); });
+                        return [3 /*break*/, 4];
+                    case 3:
+                        error_10 = _a.sent();
+                        // Older deployments can continue to render the profile data embedded in the conversation query.
+                        console.warn('[Frnxup avatar] Conversation profile lookup is unavailable; using embedded profile data.', (error_10 === null || error_10 === void 0 ? void 0 : error_10.message) || error_10);
+                        return [3 /*break*/, 4];
+                    case 4: return [2 /*return*/, index];
+                }
+            });
+        });
+    }
     function friendIds() {
         return __awaiter(this, void 0, void 0, function () {
             var _a, data, error;
@@ -1503,7 +1523,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function searchFriends() {
         return __awaiter(this, void 0, void 0, function () {
-            var host, q, ids, query, _a, data, error, rows, error_9;
+            var host, q, ids, query, _a, data, error, rows, error_11;
             var _this = this;
             return __generator(this, function (_b) {
                 switch (_b.label) {
@@ -1538,7 +1558,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                             _a = [__assign({}, person)];
                                             _c = {};
                                             if (!person.avatar_path) return [3 /*break*/, 2];
-                                            return [4 /*yield*/, FX.mediaUrl(person.avatar_path)];
+                                            return [4 /*yield*/, FX.profileAvatarUrl(person, person.id)];
                                         case 1:
                                             _b = _d.sent();
                                             return [3 /*break*/, 3];
@@ -1556,8 +1576,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         renderFriendRows(rows);
                         return [3 /*break*/, 6];
                     case 5:
-                        error_9 = _b.sent();
-                        FXStates.fail(host, error_9, { retry: searchFriends });
+                        error_11 = _b.sent();
+                        FXStates.fail(host, error_11, { retry: searchFriends });
                         return [3 /*break*/, 6];
                     case 6: return [2 /*return*/];
                 }
@@ -1578,7 +1598,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function createChat(kind) {
         return __awaiter(this, void 0, void 0, function () {
-            var title, _a, data, error, error_10;
+            var title, _a, data, error, error_12;
             return __generator(this, function (_b) {
                 switch (_b.label) {
                     case 0:
@@ -1611,8 +1631,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         location.href = "chat.html?id=".concat(encodeURIComponent(data));
                         return [3 /*break*/, 4];
                     case 3:
-                        error_10 = _b.sent();
-                        FX.toast(error_10.message);
+                        error_12 = _b.sent();
+                        FX.toast(error_12.message);
                         return [3 /*break*/, 4];
                     case 4: return [2 /*return*/];
                 }
@@ -1679,7 +1699,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function loadConversations() {
         return __awaiter(this, void 0, void 0, function () {
-            var host, _a, data, error, byId, rows, ids, latest, _b, messages, messagesError, suggestionMarkup, _c, rendered;
+            var host, _a, data, error, byId, rows, ids, latest, _b, messages, messagesError, suggestionMarkup, _c, peerIds, memberProfiles, rendered;
             var _this = this;
             return __generator(this, function (_d) {
                 switch (_d.label) {
@@ -1728,17 +1748,24 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         _d.label = 6;
                     case 6:
                         suggestionMarkup = _c;
+                        peerIds = __spreadArray([], __read(new Set(rows.flatMap(function (conversation) { return (conversation.conversation_members || []).filter(function (member) { return member.user_id !== FX.user.id; }).map(function (member) { return member.user_id; }); }))), false);
+                        return [4 /*yield*/, conversationProfileIndex(ids, peerIds)];
+                    case 7:
+                        memberProfiles = _d.sent();
                         return [4 /*yield*/, Promise.all(rows.map(function (conversation) { return __awaiter(_this, void 0, void 0, function () {
-                                var peers, name, first, avatarUrl, _a, message, preview, stamp, groupCount, link;
+                                var peers, getPeerProfile, peerProfiles, name, firstPeerId, first, avatarUrl, _a, message, preview, stamp, groupCount, link;
                                 var _b;
                                 return __generator(this, function (_c) {
                                     switch (_c.label) {
                                         case 0:
                                             peers = (conversation.conversation_members || []).filter(function (member) { return member.user_id !== FX.user.id; });
-                                            name = conversation.title || peers.map(function (member) { var _a, _b; return ((_a = member.profiles) === null || _a === void 0 ? void 0 : _a.display_name) || ((_b = member.profiles) === null || _b === void 0 ? void 0 : _b.username); }).join(', ') || 'Private conversation';
-                                            first = (_b = peers[0]) === null || _b === void 0 ? void 0 : _b.profiles;
-                                            if (!(conversation.kind === 'dm' && (first === null || first === void 0 ? void 0 : first.avatar_path))) return [3 /*break*/, 2];
-                                            return [4 /*yield*/, FX.mediaUrl(first.avatar_path)];
+                                            getPeerProfile = function (member) { return memberProfiles.get("".concat(conversation.id, ":").concat(member.user_id)) || member.profiles || {}; };
+                                            peerProfiles = peers.map(getPeerProfile);
+                                            name = conversation.title || peerProfiles.map(function (profile) { return profile.display_name || profile.username; }).filter(Boolean).join(', ') || 'Private conversation';
+                                            firstPeerId = ((_b = peers[0]) === null || _b === void 0 ? void 0 : _b.user_id) || '';
+                                            first = peers.length ? getPeerProfile(peers[0]) : null;
+                                            if (!(conversation.kind === 'dm' && first)) return [3 /*break*/, 2];
+                                            return [4 /*yield*/, FX.profileAvatarUrl(first, firstPeerId)];
                                         case 1:
                                             _a = _c.sent();
                                             return [3 /*break*/, 3];
@@ -1758,7 +1785,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                     }
                                 });
                             }); }))];
-                    case 7:
+                    case 8:
                         rendered = _d.sent();
                         if (rendered.length) {
                             host.innerHTML = showArchivedConversations ? rendered.join('') : rendered.slice(0, 2).join('') + suggestionMarkup + rendered.slice(2).join('');
@@ -1777,7 +1804,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function addFriend(id, button) {
         return __awaiter(this, void 0, void 0, function () {
-            var error, error_11;
+            var error, error_13;
             return __generator(this, function (_a) {
                 switch (_a.label) {
                     case 0:
@@ -1795,9 +1822,9 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         FX.toast('Friend request sent.');
                         return [3 /*break*/, 4];
                     case 3:
-                        error_11 = _a.sent();
+                        error_13 = _a.sent();
                         button.disabled = false;
-                        FX.toast(error_11.message);
+                        FX.toast(error_13.message);
                         return [3 /*break*/, 4];
                     case 4: return [2 /*return*/];
                 }
@@ -1806,10 +1833,10 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function loadChat() {
         return __awaiter(this, void 0, void 0, function () {
-            var chatHost, _a, conversation, error, members, peers, names, chatCard, primaryPeer, peerProfile, _b, chatAvatar, viewProfile, myMembership, archiveAction, manager, _7, channel;
-            var _c, _d;
-            return __generator(this, function (_e) {
-                switch (_e.label) {
+            var chatHost, _a, conversation, error, members, peers, memberProfiles, profileFor, names, chatCard, primaryPeer, peerProfile, _b, chatAvatar, viewProfile, myMembership, archiveAction, manager, _6, channel;
+            var _this = this;
+            return __generator(this, function (_c) {
+                switch (_c.label) {
                     case 0:
                         chatHost = $('#chat-messages');
                         if ((chatHost === null || chatHost === void 0 ? void 0 : chatHost.dataset.fxHasContent) !== 'true')
@@ -1818,7 +1845,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                 .select('id,kind,title,created_by,conversation_members(user_id,role,archived_at,profiles(username,display_name,avatar_path))')
                                 .eq('id', cid).single()];
                     case 1:
-                        _a = _e.sent(), conversation = _a.data, error = _a.error;
+                        _a = _c.sent(), conversation = _a.data, error = _a.error;
                         if (error) {
                             FXStates.fail($('#chat-messages'), error, { retry: loadChat });
                             return [2 /*return*/];
@@ -1832,18 +1859,35 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         }
                         members = conversation.conversation_members || [];
                         peerReceiptUserIds = members.filter(function (member) { return member.user_id !== FX.user.id; }).map(function (member) { return member.user_id; }).filter(Boolean);
-                        chatMembers = members.filter(function (member) { return member.user_id !== FX.user.id; }).map(function (member) {
-                            var _a, _b, _c, _d;
-                            return ({
-                                id: member.user_id,
-                                username: String(((_a = member.profiles) === null || _a === void 0 ? void 0 : _a.username) || '').trim(),
-                                displayName: ((_b = member.profiles) === null || _b === void 0 ? void 0 : _b.display_name) || ((_c = member.profiles) === null || _c === void 0 ? void 0 : _c.username) || 'Frnxup member',
-                                avatarPath: ((_d = member.profiles) === null || _d === void 0 ? void 0 : _d.avatar_path) || ''
-                            });
-                        }).filter(function (member) { return member.username; });
-                        isGroupChat = conversation.kind === 'group';
                         peers = members.filter(function (member) { return member.user_id !== FX.user.id; });
-                        names = peers.map(function (member) { var _a, _b; return ((_a = member.profiles) === null || _a === void 0 ? void 0 : _a.display_name) || ((_b = member.profiles) === null || _b === void 0 ? void 0 : _b.username); }).filter(Boolean);
+                        return [4 /*yield*/, conversationProfileIndex([cid], peers.map(function (member) { return member.user_id; }))];
+                    case 2:
+                        memberProfiles = _c.sent();
+                        profileFor = function (member) { return memberProfiles.get("".concat(cid, ":").concat(member.user_id)) || member.profiles || {}; };
+                        return [4 /*yield*/, Promise.all(peers.map(function (member) { return __awaiter(_this, void 0, void 0, function () {
+                                var profile;
+                                var _a;
+                                return __generator(this, function (_b) {
+                                    switch (_b.label) {
+                                        case 0:
+                                            profile = profileFor(member);
+                                            _a = {
+                                                id: member.user_id,
+                                                username: String(profile.username || '').trim(),
+                                                displayName: profile.display_name || profile.username || 'Frnxup member',
+                                                avatarPath: profile.avatar_path || ''
+                                            };
+                                            return [4 /*yield*/, FX.profileAvatarUrl(profile, member.user_id)];
+                                        case 1: return [2 /*return*/, (_a.avatarUrl = _b.sent(),
+                                                _a)];
+                                    }
+                                });
+                            }); }))];
+                    case 3:
+                        chatMembers = _c.sent();
+                        chatMembers = chatMembers.filter(function (member) { return member.username; });
+                        isGroupChat = conversation.kind === 'group';
+                        names = peers.map(function (member) { var profile = profileFor(member); return profile.display_name || profile.username; }).filter(Boolean);
                         $('#chat-title').textContent = conversation.title || names.join(', ') || 'Private chat';
                         $('#chat-subtitle').textContent = conversation.kind === 'group' ? "Group conversation \u00B7 ".concat(members.length, " members") : 'One-to-one conversation';
                         chatCard = $('#chat-card');
@@ -1851,17 +1895,17 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         chatCard === null || chatCard === void 0 ? void 0 : chatCard.classList.toggle('is-direct', conversation.kind !== 'group');
                         primaryPeer = peers[0];
                         currentPeerId = conversation.kind === 'dm' ? ((primaryPeer === null || primaryPeer === void 0 ? void 0 : primaryPeer.user_id) || '') : '';
-                        currentPeerName = ((_c = primaryPeer === null || primaryPeer === void 0 ? void 0 : primaryPeer.profiles) === null || _c === void 0 ? void 0 : _c.display_name) || ((_d = primaryPeer === null || primaryPeer === void 0 ? void 0 : primaryPeer.profiles) === null || _d === void 0 ? void 0 : _d.username) || 'Frnxup member';
-                        peerProfile = primaryPeer === null || primaryPeer === void 0 ? void 0 : primaryPeer.profiles;
-                        if (!(peerProfile === null || peerProfile === void 0 ? void 0 : peerProfile.avatar_path)) return [3 /*break*/, 3];
-                        return [4 /*yield*/, FX.mediaUrl(peerProfile.avatar_path)];
-                    case 2:
-                        _b = _e.sent();
-                        return [3 /*break*/, 4];
-                    case 3:
-                        _b = '';
-                        _e.label = 4;
+                        peerProfile = primaryPeer ? profileFor(primaryPeer) : null;
+                        currentPeerName = (peerProfile === null || peerProfile === void 0 ? void 0 : peerProfile.display_name) || (peerProfile === null || peerProfile === void 0 ? void 0 : peerProfile.username) || 'Frnxup member';
+                        if (!peerProfile) return [3 /*break*/, 5];
+                        return [4 /*yield*/, FX.profileAvatarUrl(peerProfile, primaryPeer === null || primaryPeer === void 0 ? void 0 : primaryPeer.user_id)];
                     case 4:
+                        _b = _c.sent();
+                        return [3 /*break*/, 6];
+                    case 5:
+                        _b = '';
+                        _c.label = 6;
+                    case 6:
                         currentPeerAvatarUrl = _b;
                         chatAvatar = $('#chat-avatar');
                         if (chatAvatar) {
@@ -1893,23 +1937,23 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             $('#group-open-comments').hidden = true;
                         }
                         return [4 /*yield*/, loadMessages()];
-                    case 5:
-                        _e.sent();
-                        if (!realtimeChannel) return [3 /*break*/, 10];
-                        _e.label = 6;
-                    case 6:
-                        _e.trys.push([6, 8, , 9]);
-                        return [4 /*yield*/, FX.client.removeChannel(realtimeChannel)];
                     case 7:
-                        _e.sent();
-                        return [3 /*break*/, 9];
+                        _c.sent();
+                        if (!realtimeChannel) return [3 /*break*/, 12];
+                        _c.label = 8;
                     case 8:
-                        _7 = _e.sent();
-                        return [3 /*break*/, 9];
+                        _c.trys.push([8, 10, , 11]);
+                        return [4 /*yield*/, FX.client.removeChannel(realtimeChannel)];
                     case 9:
-                        realtimeChannel = null;
-                        _e.label = 10;
+                        _c.sent();
+                        return [3 /*break*/, 11];
                     case 10:
+                        _6 = _c.sent();
+                        return [3 /*break*/, 11];
+                    case 11:
+                        realtimeChannel = null;
+                        _c.label = 12;
+                    case 12:
                         channel = FX.client.channel("frnxup-chat-".concat(cid))
                             .on('postgres_changes', {
                             event: 'INSERT', schema: 'public', table: 'messages', filter: "conversation_id=eq.".concat(cid)
@@ -2136,7 +2180,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                 if (linkPreviewInflight.has(url))
                     return [2 /*return*/, linkPreviewInflight.get(url)];
                 task = (function () { return __awaiter(_this, void 0, void 0, function () {
-                    var parsed, domain, videoId, result, meta, _8, thumbnail, payload, genericMeta, image, _9, _10;
+                    var parsed, domain, videoId, result, meta, _7, thumbnail, payload, genericMeta, image, _8, _9;
                     var _a, _b;
                     return __generator(this, function (_c) {
                         switch (_c.label) {
@@ -2160,7 +2204,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                 meta = _c.sent();
                                 return [3 /*break*/, 5];
                             case 4:
-                                _8 = _c.sent();
+                                _7 = _c.sent();
                                 return [3 /*break*/, 5];
                             case 5:
                                 if (meta === null || meta === void 0 ? void 0 : meta.title)
@@ -2195,11 +2239,11 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                     result.image = image;
                                 return [3 /*break*/, 10];
                             case 9:
-                                _9 = _c.sent();
+                                _8 = _c.sent();
                                 return [3 /*break*/, 10];
                             case 10: return [3 /*break*/, 12];
                             case 11:
-                                _10 = _c.sent();
+                                _9 = _c.sent();
                                 return [3 /*break*/, 12];
                             case 12: return [2 /*return*/, result];
                         }
@@ -2308,7 +2352,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         }
         activeMentionRange = range;
         mentionActiveIndex = Math.min(mentionActiveIndex, matches.length - 1);
-        menu.innerHTML = matches.map(function (member, index) { return "<button type=\"button\" class=\"fx-chat-mention-option".concat(index === mentionActiveIndex ? ' is-active' : '', "\" role=\"option\" aria-selected=\"").concat(index === mentionActiveIndex, "\" data-mention-user=\"").concat(FX.esc(member.username), "\"><span class=\"fx-chat-mention-avatar\">").concat(FX.esc(member.displayName.split(/\s+/).slice(0, 2).map(function (part) { return part.charAt(0); }).join('').toUpperCase() || 'F'), "</span><span><strong>").concat(FX.esc(member.displayName), "</strong><small>@").concat(FX.esc(member.username), "</small></span></button>"); }).join('');
+        menu.innerHTML = matches.map(function (member, index) { return "<button type=\"button\" class=\"fx-chat-mention-option".concat(index === mentionActiveIndex ? ' is-active' : '', "\" role=\"option\" aria-selected=\"").concat(index === mentionActiveIndex, "\" data-mention-user=\"").concat(FX.esc(member.username), "\"><span class=\"fx-chat-mention-avatar\">").concat(member.avatarUrl ? "<img src=\"".concat(FX.esc(member.avatarUrl), "\" alt=\"\" loading=\"lazy\">") : FX.esc(member.displayName.split(/\s+/).slice(0, 2).map(function (part) { return part.charAt(0); }).join('').toUpperCase() || 'F'), "</span><span><strong>").concat(FX.esc(member.displayName), "</strong><small>@").concat(FX.esc(member.username), "</small></span></button>"); }).join('');
         menu.hidden = false;
     }
     function chooseMention(username) {
@@ -2465,7 +2509,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function sendMessage() {
         return __awaiter(this, arguments, void 0, function (overrideFile) {
-            var input, fileInput, body, file, path, type, mentionIds, messagePayload, insertResult, mentionMenu, attachmentPreview, attachmentName, replyContext, error_12;
+            var input, fileInput, body, file, path, type, mentionIds, messagePayload, insertResult, mentionMenu, attachmentPreview, attachmentName, replyContext, error_14;
             var _a;
             if (overrideFile === void 0) { overrideFile = null; }
             return __generator(this, function (_b) {
@@ -2544,8 +2588,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         _b.sent();
                         return [3 /*break*/, 12];
                     case 11:
-                        error_12 = _b.sent();
-                        FX.toast(error_12.message || 'Your message could not be sent. Please try again.');
+                        error_14 = _b.sent();
+                        FX.toast(error_14.message || 'Your message could not be sent. Please try again.');
                         return [3 /*break*/, 12];
                     case 12: return [2 /*return*/];
                 }
@@ -2670,7 +2714,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         document.querySelectorAll('[data-conversation-row]').forEach(function (row) { return row.hidden = !row.textContent.toLowerCase().includes(q); });
                     });
                     $('#conversation-list').addEventListener('click', function (event) { return __awaiter(void 0, void 0, void 0, function () {
-                        var restore, error, error_13, add, dismiss, card;
+                        var restore, error, error_15, add, dismiss, card;
                         return __generator(this, function (_a) {
                             switch (_a.label) {
                                 case 0:
@@ -2691,9 +2735,9 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                     _a.sent();
                                     return [3 /*break*/, 5];
                                 case 4:
-                                    error_13 = _a.sent();
+                                    error_15 = _a.sent();
                                     restore.disabled = false;
-                                    FX.toast(error_13.message || 'Could not restore this conversation.');
+                                    FX.toast(error_15.message || 'Could not restore this conversation.');
                                     return [3 /*break*/, 5];
                                 case 5: return [2 /*return*/];
                                 case 6:
@@ -2832,7 +2876,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         trigger.setAttribute('aria-expanded', String(!menu.hidden));
                     });
                     (_t = $('#chat-settings-menu')) === null || _t === void 0 ? void 0 : _t.addEventListener('click', function (event) { return __awaiter(void 0, void 0, void 0, function () {
-                        var action, menu, _a, membership, lookupError, restoring, error, error_14, messages, firstReport;
+                        var action, menu, _a, membership, lookupError, restoring, error, error_16, messages, firstReport;
                         var _b;
                         return __generator(this, function (_c) {
                             switch (_c.label) {
@@ -2864,9 +2908,9 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                     location.href = restoring ? '/Messages/index.html' : '/Messages/index.html?view=archive';
                                     return [3 /*break*/, 5];
                                 case 4:
-                                    error_14 = _c.sent();
+                                    error_16 = _c.sent();
                                     action.disabled = false;
-                                    FX.toast(error_14.message || 'Could not update the conversation archive.');
+                                    FX.toast(error_16.message || 'Could not update the conversation archive.');
                                     return [3 /*break*/, 5];
                                 case 5: return [2 /*return*/];
                                 case 6:
@@ -2901,7 +2945,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         window.FrnxupComments.openModal({ type: 'group', contextId: cid, title: 'Group chat comments' });
                     });
                     (_v = $('#group-add-member')) === null || _v === void 0 ? void 0 : _v.addEventListener('click', function () { return __awaiter(void 0, void 0, void 0, function () {
-                        var username, _a, profile, profileError, error, error_15;
+                        var username, _a, profile, profileError, error, error_17;
                         return __generator(this, function (_b) {
                             switch (_b.label) {
                                 case 0: return [4 /*yield*/, window.FrnxupPrompts.prompt('Enter the exact username of your Frnxup friend to add')];
@@ -2926,8 +2970,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                     loadChat();
                                     return [3 /*break*/, 6];
                                 case 5:
-                                    error_15 = _b.sent();
-                                    FX.toast(error_15.message);
+                                    error_17 = _b.sent();
+                                    FX.toast(error_17.message);
                                     return [3 /*break*/, 6];
                                 case 6: return [2 /*return*/];
                             }
@@ -2962,7 +3006,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         });
                     }); });
                     $('#chat-messages').addEventListener('click', function (event) { return __awaiter(void 0, void 0, void 0, function () {
-                        var button, replyContext_1, reason, error, next, error, error, error_16;
+                        var button, replyContext_1, reason, error, next, error, error, error_18;
                         var _a;
                         return __generator(this, function (_b) {
                             switch (_b.label) {
@@ -3025,8 +3069,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                     _b.label = 10;
                                 case 10: return [3 /*break*/, 12];
                                 case 11:
-                                    error_16 = _b.sent();
-                                    FX.toast(error_16.message);
+                                    error_18 = _b.sent();
+                                    FX.toast(error_18.message);
                                     return [3 /*break*/, 12];
                                 case 12: return [2 /*return*/];
                             }
@@ -3035,7 +3079,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     recorder_1 = null;
                     voiceChunks_1 = [];
                     (_x = $('#record-voice')) === null || _x === void 0 ? void 0 : _x.addEventListener('click', function () { return __awaiter(void 0, void 0, void 0, function () {
-                        var voiceButton, stream_1, _11;
+                        var voiceButton, stream_1, _10;
                         var _a;
                         return __generator(this, function (_b) {
                             switch (_b.label) {
@@ -3074,7 +3118,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                     voiceButton.title = 'Stop recording and send';
                                     return [3 /*break*/, 4];
                                 case 3:
-                                    _11 = _b.sent();
+                                    _10 = _b.sent();
                                     FX.toast('Microphone permission is unavailable on this device or browser.');
                                     return [3 /*break*/, 4];
                                 case 4: return [2 /*return*/];

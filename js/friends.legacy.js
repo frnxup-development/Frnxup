@@ -73,7 +73,7 @@ var __read = (this && this.__read) || function (o, n) {
                 switch (_b.label) {
                     case 0:
                         if (!(profile === null || profile === void 0 ? void 0 : profile.avatar_path)) return [3 /*break*/, 2];
-                        return [4 /*yield*/, FX.mediaUrl(profile.avatar_path)];
+                        return [4 /*yield*/, (FX.profileAvatarUrl ? FX.profileAvatarUrl(profile, profile.id || profile.user_id) : FX.mediaUrl(profile.avatar_path))];
                     case 1:
                         _a = _b.sent();
                         return [3 /*break*/, 3];
@@ -142,7 +142,7 @@ var __read = (this && this.__read) || function (o, n) {
     }
     function renderRequests() {
         return __awaiter(this, void 0, void 0, function () {
-            var host, _a, data, error, rows;
+            var host, _a, data, error, requestRows, missingIds, related, lookupError_1, rows;
             return __generator(this, function (_b) {
                 switch (_b.label) {
                     case 0:
@@ -158,8 +158,23 @@ var __read = (this && this.__read) || function (o, n) {
                         _a = _b.sent(), data = _a.data, error = _a.error;
                         if (error)
                             return [2 /*return*/, setError('#friend-requests', error, renderRequests)];
-                        return [4 /*yield*/, Promise.all((data || []).map(function (row) { return personRow(row.profiles, "<button class=\"button primary\" data-accept=\"".concat(row.id, "\" type=\"button\">Accept</button><button class=\"button subtle\" data-decline=\"").concat(row.id, "\" type=\"button\">Decline</button>")); }))];
+                        requestRows = data || [];
+                        missingIds = requestRows.filter(function (row) { return !row.profiles; }).map(function (row) { return row.sender_id; }).filter(Boolean);
+                        related = new Map();
+                        if (!(missingIds.length && FX.relatedMemberProfiles)) return [3 /*break*/, 5];
+                        _b.label = 2;
                     case 2:
+                        _b.trys.push([2, 4, , 5]);
+                        return [4 /*yield*/, FX.relatedMemberProfiles(missingIds)];
+                    case 3:
+                        (_b.sent()).forEach(function (profile) { return related.set(profile.user_id, __assign(__assign({}, profile), { id: profile.user_id })); });
+                        return [3 /*break*/, 5];
+                    case 4:
+                        lookupError_1 = _b.sent();
+                        console.warn('[Frnxup avatars] Friend-request profile lookup unavailable:', (lookupError_1 === null || lookupError_1 === void 0 ? void 0 : lookupError_1.message) || lookupError_1);
+                        return [3 /*break*/, 5];
+                    case 5: return [4 /*yield*/, Promise.all(requestRows.map(function (row) { return personRow(row.profiles || related.get(row.sender_id) || { id: row.sender_id, display_name: 'Frnxup member' }, "<button class=\"button primary\" data-accept=\"".concat(row.id, "\" type=\"button\">Accept</button><button class=\"button subtle\" data-decline=\"").concat(row.id, "\" type=\"button\">Decline</button>")); }))];
+                    case 6:
                         rows = _b.sent();
                         host.innerHTML = rows.join('') || '<div class="empty">No new friend requests.</div>';
                         FXStates.loaded(host);
@@ -170,7 +185,7 @@ var __read = (this && this.__read) || function (o, n) {
     }
     function renderSentRequests() {
         return __awaiter(this, void 0, void 0, function () {
-            var host, _a, data, error, rows;
+            var host, _a, data, error, requestRows, missingIds, related, lookupError_2, rows;
             return __generator(this, function (_b) {
                 switch (_b.label) {
                     case 0:
@@ -186,8 +201,23 @@ var __read = (this && this.__read) || function (o, n) {
                         _a = _b.sent(), data = _a.data, error = _a.error;
                         if (error)
                             return [2 /*return*/, setError('#sent-requests', error, renderSentRequests)];
-                        return [4 /*yield*/, Promise.all((data || []).map(function (row) { return personRow(row.profiles, "<span class=\"fx-pending-label\">Pending</span><button class=\"button subtle\" data-cancel=\"".concat(row.id, "\" type=\"button\">Cancel</button>")); }))];
+                        requestRows = data || [];
+                        missingIds = requestRows.filter(function (row) { return !row.profiles; }).map(function (row) { return row.receiver_id; }).filter(Boolean);
+                        related = new Map();
+                        if (!(missingIds.length && FX.relatedMemberProfiles)) return [3 /*break*/, 5];
+                        _b.label = 2;
                     case 2:
+                        _b.trys.push([2, 4, , 5]);
+                        return [4 /*yield*/, FX.relatedMemberProfiles(missingIds)];
+                    case 3:
+                        (_b.sent()).forEach(function (profile) { return related.set(profile.user_id, __assign(__assign({}, profile), { id: profile.user_id })); });
+                        return [3 /*break*/, 5];
+                    case 4:
+                        lookupError_2 = _b.sent();
+                        console.warn('[Frnxup avatars] Sent-request profile lookup unavailable:', (lookupError_2 === null || lookupError_2 === void 0 ? void 0 : lookupError_2.message) || lookupError_2);
+                        return [3 /*break*/, 5];
+                    case 5: return [4 /*yield*/, Promise.all(requestRows.map(function (row) { return personRow(row.profiles || related.get(row.receiver_id) || { id: row.receiver_id, display_name: 'Frnxup member' }, "<span class=\"fx-pending-label\">Pending</span><button class=\"button subtle\" data-cancel=\"".concat(row.id, "\" type=\"button\">Cancel</button>")); }))];
+                    case 6:
                         rows = _b.sent();
                         host.innerHTML = rows.join('') || '<div class="empty">You have no pending sent requests.</div>';
                         FXStates.loaded(host);
@@ -305,7 +335,7 @@ var __read = (this && this.__read) || function (o, n) {
                                         case 1:
                                             _b.trys.push([1, 5, , 6]);
                                             if (!profile.avatar_path) return [3 /*break*/, 3];
-                                            return [4 /*yield*/, FX.mediaUrl(profile.avatar_path)];
+                                            return [4 /*yield*/, (FX.profileAvatarUrl ? FX.profileAvatarUrl(profile, profile.id) : FX.mediaUrl(profile.avatar_path))];
                                         case 2:
                                             _a = _b.sent();
                                             return [3 /*break*/, 4];
