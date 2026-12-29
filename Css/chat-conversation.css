@@ -263,3 +263,15 @@ body.fx-call-open { overflow:hidden; }
   .fx-link-preview-copy { padding:8px 9px; }
   .fx-chat-card .message-bubble { max-width:94%; }
 }
+
+/* Purple sent/read ticks for outgoing messages. The pale badge preserves contrast on every bubble color. */
+.fx-chat-card .message-time { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; margin-top:5px; }
+.fx-chat-card .message-time > * + * { margin-left:5px; }
+.fx-message-status { display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto; min-width:22px; height:16px; padding:1px 3px; border-radius:999px; color:#7027C8; background:rgba(250,244,255,.98); box-shadow:0 1px 3px rgba(35,13,58,.12); vertical-align:middle; }
+.fx-message-status svg { display:block; width:19px; height:13px; overflow:visible; fill:none; stroke:currentColor; stroke-width:2.1; stroke-linecap:round; stroke-linejoin:round; }
+.fx-message-status.is-sent,.fx-message-status.is-read { color:#7027C8; }
+.fx-message-seen-detail { color:#E9D7FF; font-size:9px; font-weight:700; white-space:nowrap; }
+
+/* Default Frnxup Signature wallpaper fallback; saved per-member themes override this inline. */
+.fx-chat-messages { background-image:url('/Asset/frnxup-chat-default-wallpaper.svg'); background-color:#f5effd; background-size:cover; background-position:center; background-repeat:no-repeat; }
+.dark .fx-chat-messages { background-image:url('/Asset/frnxup-chat-default-wallpaper.svg'); background-color:#f5effd; background-size:cover; background-position:center; background-repeat:no-repeat; }

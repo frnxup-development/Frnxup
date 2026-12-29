@@ -26,7 +26,7 @@
 .fx-appearance-theme { position:relative; display:flex; flex-direction:column; min-width:0; gap:5px; padding:4px; border:1px solid transparent; border-radius:12px; background:transparent; color:#322044; text-align:left; cursor:pointer; }
 .fx-appearance-theme:hover { background:#f6efff; }
 .fx-appearance-theme.is-selected { border:2px solid #7827d3; padding:3px; background:#f2e7ff; box-shadow:0 0 0 2px rgba(120,39,211,.1); }
-.fx-appearance-theme-art { display:block; width:100%; aspect-ratio:1.15 / 1; border-radius:9px; border:1px solid rgba(74,42,102,.12); box-shadow:inset 0 0 0 1px rgba(255,255,255,.28); }
+.fx-appearance-theme-art { display:block; width:100%; aspect-ratio:1.15 / 1; background-size:cover; background-position:center; border-radius:9px; border:1px solid rgba(74,42,102,.12); box-shadow:inset 0 0 0 1px rgba(255,255,255,.28); }
 .fx-appearance-theme-name { display:block; overflow:hidden; width:100%; color:#564468; font-size:9px; font-weight:800; line-height:1.2; text-align:center; text-overflow:ellipsis; white-space:nowrap; }
 .fx-appearance-theme-number { position:absolute; top:8px; left:8px; display:grid; place-items:center; width:18px; height:18px; border-radius:50%; color:#fff; background:rgba(25,12,40,.62); font-size:9px; font-weight:900; }
 .fx-appearance-selected-mark { position:absolute; top:6px; right:6px; display:none; place-items:center; width:20px; height:20px; border-radius:50%; color:#fff; background:#7827d3; font-size:12px; font-weight:900; box-shadow:0 2px 7px rgba(30,10,55,.2); }

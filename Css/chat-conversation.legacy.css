@@ -283,3 +283,15 @@ html.fx-no-flex-gap .fx-call-active-actions > * + *{margin-left:clamp(12px,4vw,2
 html.fx-no-flex-gap .fx-link-preview-copy > * + *{margin-top:4px !important;margin-left:4px !important}
 html.fx-no-flex-gap .fx-chat-draft-preview-heading > * + *{margin-left:10px !important;margin-top:10px !important}
 html.fx-no-flex-gap .fx-chat-mention-option > * + *{margin-left:10px !important;margin-top:10px !important}
+
+/* Purple sent/read ticks for outgoing messages. The pale badge preserves contrast on every bubble color. */
+.fx-chat-card .message-time { display:-webkit-box; display:-ms-flexbox; display:flex; -webkit-box-align:center; -ms-flex-align:center; align-items:center; -webkit-box-pack:end; -ms-flex-pack:end; justify-content:flex-end; -ms-flex-wrap:wrap; flex-wrap:wrap; margin-top:5px; }
+.fx-chat-card .message-time > * + * { margin-left:5px; }
+.fx-message-status { display:-webkit-inline-box; display:-ms-inline-flexbox; display:inline-flex; -webkit-box-align:center; -ms-flex-align:center; align-items:center; -webkit-box-pack:center; -ms-flex-pack:center; justify-content:center; -webkit-box-flex:0; -ms-flex:0 0 auto; flex:0 0 auto; min-width:22px; height:16px; padding:1px 3px; border-radius:999px; color:#7027C8; background:rgba(250,244,255,.98); box-shadow:0 1px 3px rgba(35,13,58,.12); vertical-align:middle; }
+.fx-message-status svg { display:block; width:19px; height:13px; overflow:visible; fill:none; stroke:currentColor; stroke-width:2.1; stroke-linecap:round; stroke-linejoin:round; }
+.fx-message-status.is-sent,.fx-message-status.is-read { color:#7027C8; }
+.fx-message-seen-detail { color:#E9D7FF; font-size:9px; font-weight:700; white-space:nowrap; }
+
+/* Default Frnxup Signature wallpaper fallback; saved per-member themes override this inline. */
+.fx-chat-messages { background-image:url('/Asset/frnxup-chat-default-wallpaper.svg'); background-color:#f5effd; background-size:cover; background-position:center; background-repeat:no-repeat; }
+.dark .fx-chat-messages { background-image:url('/Asset/frnxup-chat-default-wallpaper.svg'); background-color:#f5effd; background-size:cover; background-position:center; background-repeat:no-repeat; }
