@@ -2762,6 +2762,14 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     return [2 /*return*/];
                 case 5:
                     if (!$('#chat-messages')) return [3 /*break*/, 7];
+                    var updateChatViewportHeight_1 = function () {
+                        var height = (window.visualViewport === null || window.visualViewport === void 0 ? void 0 : window.visualViewport.height) || window.innerHeight;
+                        document.documentElement.style.setProperty('--fx-chat-viewport-height', "".concat(Math.round(height), "px"));
+                    };
+                    updateChatViewportHeight_1();
+                    window.addEventListener('resize', updateChatViewportHeight_1, { passive: true });
+                    if (window.visualViewport)
+                        window.visualViewport.addEventListener('resize', updateChatViewportHeight_1, { passive: true });
                     if (!cid)
                         return [2 /*return*/, FX.toast('Conversation not specified.')];
                     return [4 /*yield*/, loadChat()];
@@ -2782,10 +2790,27 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         document: '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.odt,.ods,.odp',
                         gif: 'image/gif,.gif'
                     };
+                    var composeBox_1 = $('.fx-chat-compose-box');
+                    var toolsToggle_1 = $('#chat-tools-toggle');
+                    var composeTools_1 = $('#fx-chat-tools');
+                    var setComposerToolsOpen_1 = function (open) {
+                        var _a, _b, _c;
+                        (_a = composeBox_1) === null || _a === void 0 ? void 0 : _a.classList.toggle('is-tools-open', open);
+                        (_b = toolsToggle_1) === null || _b === void 0 ? void 0 : _b.setAttribute('aria-expanded', String(open));
+                        (_c = toolsToggle_1) === null || _c === void 0 ? void 0 : _c.setAttribute('aria-label', open ? 'Hide attachments and recording options' : 'Show attachments and recording options');
+                        if (composeTools_1)
+                            composeTools_1.setAttribute('aria-hidden', String(!open));
+                    };
+                    (_a = toolsToggle_1) === null || _a === void 0 ? void 0 : _a.addEventListener('click', function () { return setComposerToolsOpen_1(!((composeBox_1 === null || composeBox_1 === void 0 ? void 0 : composeBox_1.classList.contains('is-tools-open')) || false)); });
+                    document.addEventListener('click', function (event) {
+                        if (composeBox_1 && !composeBox_1.contains(event.target))
+                            setComposerToolsOpen_1(false);
+                    });
                     (_a = $('.fx-chat-compose-tools')) === null || _a === void 0 ? void 0 : _a.addEventListener('click', function (event) {
                         var action = event.target.closest('[data-chat-attach]');
                         if (!action)
                             return;
+                        setComposerToolsOpen_1(false);
                         var kind = action.dataset.chatAttach;
                         if (!messageFile_1)
                             return;
@@ -2821,7 +2846,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     $('#message-input').addEventListener('input', function () {
                         var input = $('#message-input');
                         input.style.height = 'auto';
-                        input.style.height = "".concat(Math.min(input.scrollHeight, 150), "px");
+                        input.style.height = "".concat(Math.min(input.scrollHeight, 120), "px");
                         mentionActiveIndex = 0;
                         refreshMentionSuggestions();
                         scheduleDraftLinkPreviewUpdate();

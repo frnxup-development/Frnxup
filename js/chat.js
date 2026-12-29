@@ -1628,6 +1628,13 @@
     }
 
     if ($('#chat-messages')) {
+      const updateChatViewportHeight = () => {
+        const height = window.visualViewport?.height || window.innerHeight;
+        document.documentElement.style.setProperty('--fx-chat-viewport-height', `${Math.round(height)}px`);
+      };
+      updateChatViewportHeight();
+      window.addEventListener('resize', updateChatViewportHeight, { passive: true });
+      window.visualViewport?.addEventListener('resize', updateChatViewportHeight, { passive: true });
       if (!cid) return FX.toast('Conversation not specified.');
       await loadChat();
       document.addEventListener('visibilitychange', () => {
@@ -1644,9 +1651,23 @@
         document: '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.odt,.ods,.odp',
         gif: 'image/gif,.gif'
       };
+      const composeBox = $('.fx-chat-compose-box');
+      const toolsToggle = $('#chat-tools-toggle');
+      const composeTools = $('#fx-chat-tools');
+      const setComposerToolsOpen = open => {
+        composeBox?.classList.toggle('is-tools-open', open);
+        toolsToggle?.setAttribute('aria-expanded', String(open));
+        toolsToggle?.setAttribute('aria-label', open ? 'Hide attachments and recording options' : 'Show attachments and recording options');
+        if (composeTools) composeTools.setAttribute('aria-hidden', String(!open));
+      };
+      toolsToggle?.addEventListener('click', () => setComposerToolsOpen(!composeBox?.classList.contains('is-tools-open')));
+      document.addEventListener('click', event => {
+        if (composeBox && !composeBox.contains(event.target)) setComposerToolsOpen(false);
+      });
       $('.fx-chat-compose-tools')?.addEventListener('click', event => {
         const action = event.target.closest('[data-chat-attach]');
         if (!action) return;
+        setComposerToolsOpen(false);
         const kind = action.dataset.chatAttach;
         if (!messageFile) return;
         messageFile.accept = attachActions[kind] || attachActions.all;
@@ -1669,7 +1690,7 @@
       $('#message-input').addEventListener('input', () => {
         const input = $('#message-input');
         input.style.height = 'auto';
-        input.style.height = `${Math.min(input.scrollHeight, 150)}px`;
+        input.style.height = `${Math.min(input.scrollHeight, 120)}px`;
         mentionActiveIndex = 0;
         refreshMentionSuggestions();
         scheduleDraftLinkPreviewUpdate();
