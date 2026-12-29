@@ -90,6 +90,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     var chatKind = 'dm';
     var replyTo = null;
     var realtimeChannel = null;
+    var peerReceiptUserIds = [];
     var isGroupChat = false;
     var currentPeerId = '';
     var currentPeerName = '';
@@ -1805,7 +1806,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function loadChat() {
         return __awaiter(this, void 0, void 0, function () {
-            var chatHost, _a, conversation, error, members, peers, names, chatCard, primaryPeer, peerProfile, _b, chatAvatar, viewProfile, myMembership, archiveAction, manager;
+            var chatHost, _a, conversation, error, members, peers, names, chatCard, primaryPeer, peerProfile, _b, chatAvatar, viewProfile, myMembership, archiveAction, manager, _7, channel;
             var _c, _d;
             return __generator(this, function (_e) {
                 switch (_e.label) {
@@ -1830,6 +1831,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             return [2 /*return*/];
                         }
                         members = conversation.conversation_members || [];
+                        peerReceiptUserIds = members.filter(function (member) { return member.user_id !== FX.user.id; }).map(function (member) { return member.user_id; }).filter(Boolean);
                         chatMembers = members.filter(function (member) { return member.user_id !== FX.user.id; }).map(function (member) {
                             var _a, _b, _c, _d;
                             return ({
@@ -1893,11 +1895,39 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         return [4 /*yield*/, loadMessages()];
                     case 5:
                         _e.sent();
-                        if (!realtimeChannel) {
-                            realtimeChannel = FX.client.channel("frnxup-chat-".concat(cid)).on('postgres_changes', {
-                                event: 'INSERT', schema: 'public', table: 'messages', filter: "conversation_id=eq.".concat(cid)
-                            }, function () { return loadMessages(); }).subscribe();
-                        }
+                        if (!realtimeChannel) return [3 /*break*/, 10];
+                        _e.label = 6;
+                    case 6:
+                        _e.trys.push([6, 8, , 9]);
+                        return [4 /*yield*/, FX.client.removeChannel(realtimeChannel)];
+                    case 7:
+                        _e.sent();
+                        return [3 /*break*/, 9];
+                    case 8:
+                        _7 = _e.sent();
+                        return [3 /*break*/, 9];
+                    case 9:
+                        realtimeChannel = null;
+                        _e.label = 10;
+                    case 10:
+                        channel = FX.client.channel("frnxup-chat-".concat(cid))
+                            .on('postgres_changes', {
+                            event: 'INSERT', schema: 'public', table: 'messages', filter: "conversation_id=eq.".concat(cid)
+                        }, function () { return loadMessages(); });
+                        peerReceiptUserIds.forEach(function (userId) {
+                            channel = channel.on('postgres_changes', {
+                                event: 'UPDATE', schema: 'public', table: 'message_receipts', filter: "user_id=eq.".concat(userId)
+                            }, function (event) {
+                                var _a;
+                                var messageId = String(((_a = event === null || event === void 0 ? void 0 : event.new) === null || _a === void 0 ? void 0 : _a.message_id) || '');
+                                if (!/^[0-9a-f-]{36}$/i.test(messageId))
+                                    return;
+                                var ownMessage = document.querySelector("#chat-messages .message-bubble.mine[data-message-id=\"".concat(messageId, "\"]"));
+                                if (ownMessage)
+                                    loadMessages(true);
+                            });
+                        });
+                        realtimeChannel = channel.subscribe();
                         return [2 /*return*/];
                 }
             });
@@ -2106,7 +2136,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                 if (linkPreviewInflight.has(url))
                     return [2 /*return*/, linkPreviewInflight.get(url)];
                 task = (function () { return __awaiter(_this, void 0, void 0, function () {
-                    var parsed, domain, videoId, result, meta, _7, thumbnail, payload, genericMeta, image, _8, _9;
+                    var parsed, domain, videoId, result, meta, _8, thumbnail, payload, genericMeta, image, _9, _10;
                     var _a, _b;
                     return __generator(this, function (_c) {
                         switch (_c.label) {
@@ -2130,7 +2160,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                 meta = _c.sent();
                                 return [3 /*break*/, 5];
                             case 4:
-                                _7 = _c.sent();
+                                _8 = _c.sent();
                                 return [3 /*break*/, 5];
                             case 5:
                                 if (meta === null || meta === void 0 ? void 0 : meta.title)
@@ -2165,11 +2195,11 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                     result.image = image;
                                 return [3 /*break*/, 10];
                             case 9:
-                                _8 = _c.sent();
+                                _9 = _c.sent();
                                 return [3 /*break*/, 10];
                             case 10: return [3 /*break*/, 12];
                             case 11:
-                                _9 = _c.sent();
+                                _10 = _c.sent();
                                 return [3 /*break*/, 12];
                             case 12: return [2 /*return*/, result];
                         }
@@ -2342,12 +2372,15 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         }
     }
     function loadMessages() {
-        return __awaiter(this, void 0, void 0, function () {
-            var host, baseSelect, result, data, error, urls, messageMap, unread;
+        return __awaiter(this, arguments, void 0, function (preserveScroll) {
+            var host, previousScrollTop, wasNearBottom, baseSelect, result, data, error, urls, messageMap, unread;
+            if (preserveScroll === void 0) { preserveScroll = false; }
             return __generator(this, function (_a) {
                 switch (_a.label) {
                     case 0:
                         host = $('#chat-messages');
+                        previousScrollTop = host.scrollTop;
+                        wasNearBottom = host.scrollHeight - host.scrollTop - host.clientHeight < 90;
                         if (host.dataset.fxHasContent !== 'true')
                             FXStates.loading(host, { title: 'Loading messages', message: 'Fetching this conversation.' });
                         baseSelect = 'id,body,media_path,media_type,created_at,sender_id,reply_to,edited_at,deleted_at,system_label,system_card,profiles!messages_sender_id_fkey(username,display_name),message_receipts(user_id,read_at)';
@@ -2381,7 +2414,12 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             var _a, _b;
                             var own = message.sender_id === FX.user.id;
                             var text = message.deleted_at ? 'This message was deleted' : message.body;
-                            var seen = (message.message_receipts || []).filter(function (receipt) { return receipt.read_at; }).length;
+                            var receiptRows = (message.message_receipts || []).filter(function (receipt) { return peerReceiptUserIds.includes(receipt.user_id); });
+                            var seen = receiptRows.filter(function (receipt) { return receipt.read_at; }).length;
+                            var allRecipientsSeen = receiptRows.length > 0 && seen >= receiptRows.length;
+                            var receiptLabel = allRecipientsSeen ? "Seen by all ".concat(receiptRows.length, " recipient").concat(receiptRows.length === 1 ? '' : 's') : 'Sent';
+                            var statusMarkup = own ? "<span class=\"fx-message-status".concat(allRecipientsSeen ? ' is-read' : ' is-sent', "\" role=\"img\" aria-label=\"").concat(receiptLabel, "\" title=\"").concat(receiptLabel, "\"><svg viewBox=\"0 0 20 14\" aria-hidden=\"true\">").concat(allRecipientsSeen ? '<path d="M1.5 7.2 4.8 10.5 11.1 4.2"></path><path d="M8.4 7.2 11.7 10.5 18.2 3.9"></path>' : '<path d="M4.2 7.2 7.5 10.5 15.8 2.5"></path>', "</svg></span>") : '';
+                            var partialSeen = own && isGroupChat && seen > 0 && !allRecipientsSeen ? "<span class=\"fx-message-seen-detail\">Seen by ".concat(seen, "/").concat(receiptRows.length, "</span>") : '';
                             var reply = message.reply_to ? messageMap.get(message.reply_to) : null;
                             var author = message.system_label || ((_a = message.profiles) === null || _a === void 0 ? void 0 : _a.display_name) || ((_b = message.profiles) === null || _b === void 0 ? void 0 : _b.username) || 'Member';
                             var rawCard = message.system_card && typeof message.system_card === 'object' ? message.system_card : null;
@@ -2394,12 +2432,15 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             var cardMedia = rawCard ? (celebrationAnimations ? (cardUrl(rawCard.animation_url) || cardUrl(rawCard.image_url)) : cardUrl(rawCard.image_url)) : '';
                             var cardHtml = rawCard ? "<div class=\"fx-system-card\" style=\"--card-accent:".concat(FX.esc(/^#[0-9A-Fa-f]{6}$/.test(rawCard.accent || '') ? rawCard.accent : '#76519B'), "\"><div class=\"fx-system-label\">").concat(FX.esc(message.system_label || 'Frnxup Celebration'), "</div>").concat(cardMedia ? "<img src=\"".concat(cardMedia, "\" alt=\"").concat(FX.esc(rawCard.title || 'Celebration greeting'), "\" loading=\"lazy\">") : '', "<h4>").concat(FX.esc(rawCard.emoji || '🎉'), " ").concat(FX.esc(rawCard.title || 'A special greeting'), "</h4><p>").concat(FX.esc(rawCard.body || text || ''), "</p></div>") : '';
                             var linkPreviews = !rawCard && !message.deleted_at && !message.link_previews_disabled ? extractMessageUrls(text).map(makeLinkPreviewMarkup).join('') : '';
-                            return "<article class=\"message-bubble ".concat(own ? 'mine' : '', " ").concat(rawCard ? 'fx-message-card-bubble' : '', "\" style=\"align-self:").concat(own ? 'flex-end' : 'flex-start', "\">\n        ").concat(!rawCard ? "<b class=\"message-author\">".concat(FX.esc(own ? 'You' : author), "</b>") : '', "\n        ").concat(reply ? "<small class=\"message-reply-preview\">\u21B3 ".concat(FX.esc(reply.body || 'Attachment'), "</small>") : '', "\n        ").concat(cardHtml || (text ? "<div class=\"message-body\">".concat(renderMessageBody(text), "</div>") : ''), "\n        ").concat(linkPreviews ? "<div class=\"fx-message-link-previews\">".concat(linkPreviews, "</div>") : '', "\n        ").concat(urls[index] ? (message.media_type === 'video' ? "<video src=\"".concat(FX.esc(urls[index]), "\" controls playsinline></video>") : message.media_type === 'audio' ? "<audio src=\"".concat(FX.esc(urls[index]), "\" controls></audio>") : message.media_type === 'document' ? "<a class=\"fx-chat-document\" href=\"".concat(FX.esc(urls[index]), "\" target=\"_blank\" rel=\"noopener\" download><span class=\"fx-chat-document-icon\" aria-hidden=\"true\">\u21A7</span><span><b>").concat(FX.esc(messageFileName(message.media_path)), "</b><small>Open document</small></span></a>") : "<img src=\"".concat(FX.esc(urls[index]), "\" alt=\"Message attachment\" loading=\"lazy\">")) : '', "\n        <small class=\"message-time\">").concat(FX.esc(FX.relative(message.created_at)), " ").concat(message.edited_at ? '· edited' : '', " ").concat(own && seen ? "\u00B7 Seen by ".concat(seen) : '', "</small>\n        ").concat(!message.deleted_at && !rawCard ? "<div class=\"msg-tools\"><button data-reply=\"".concat(message.id, "\" data-name=\"").concat(FX.esc(author), "\">Reply</button>").concat(own ? "<button data-edit=\"".concat(message.id, "\">Edit</button><button data-delete=\"").concat(message.id, "\">Delete</button>") : "<button data-report-message=\"".concat(message.id, "\">Report</button>"), "</div>") : '', "\n      </article>");
+                            return "<article class=\"message-bubble ".concat(own ? 'mine' : '', " ").concat(rawCard ? 'fx-message-card-bubble' : '', "\" data-message-id=\"").concat(FX.esc(message.id), "\" style=\"align-self:").concat(own ? 'flex-end' : 'flex-start', "\">\n        ").concat(!rawCard ? "<b class=\"message-author\">".concat(FX.esc(own ? 'You' : author), "</b>") : '', "\n        ").concat(reply ? "<small class=\"message-reply-preview\">\u21B3 ".concat(FX.esc(reply.body || 'Attachment'), "</small>") : '', "\n        ").concat(cardHtml || (text ? "<div class=\"message-body\">".concat(renderMessageBody(text), "</div>") : ''), "\n        ").concat(linkPreviews ? "<div class=\"fx-message-link-previews\">".concat(linkPreviews, "</div>") : '', "\n        ").concat(urls[index] ? (message.media_type === 'video' ? "<video src=\"".concat(FX.esc(urls[index]), "\" controls playsinline></video>") : message.media_type === 'audio' ? "<audio src=\"".concat(FX.esc(urls[index]), "\" controls></audio>") : message.media_type === 'document' ? "<a class=\"fx-chat-document\" href=\"".concat(FX.esc(urls[index]), "\" target=\"_blank\" rel=\"noopener\" download><span class=\"fx-chat-document-icon\" aria-hidden=\"true\">\u21A7</span><span><b>").concat(FX.esc(messageFileName(message.media_path)), "</b><small>Open document</small></span></a>") : "<img src=\"".concat(FX.esc(urls[index]), "\" alt=\"Message attachment\" loading=\"lazy\">")) : '', "\n        <small class=\"message-time\"><span>").concat(FX.esc(FX.relative(message.created_at))).concat(message.edited_at ? ' · edited' : '', "</span>").concat(statusMarkup).concat(partialSeen, "</small>\n        ").concat(!message.deleted_at && !rawCard ? "<div class=\"msg-tools\"><button data-reply=\"".concat(message.id, "\" data-name=\"").concat(FX.esc(author), "\">Reply</button>").concat(own ? "<button data-edit=\"".concat(message.id, "\">Edit</button><button data-delete=\"").concat(message.id, "\">Delete</button>") : "<button data-report-message=\"".concat(message.id, "\">Report</button>"), "</div>") : '', "\n      </article>");
                         }).join('') || '<div class="empty">Start the conversation.</div>';
                         hydrateLinkPreviewCards(host);
-                        host.scrollTop = host.scrollHeight;
+                        if (preserveScroll && !wasNearBottom)
+                            host.scrollTop = previousScrollTop;
+                        else
+                            host.scrollTop = host.scrollHeight;
                         unread = (data || []).filter(function (message) { return message.sender_id !== FX.user.id && !(message.message_receipts || []).some(function (receipt) { return receipt.user_id === FX.user.id && receipt.read_at; }); });
-                        if (!unread.length) return [3 /*break*/, 6];
+                        if (!(unread.length && document.visibilityState !== 'hidden')) return [3 /*break*/, 6];
                         return [4 /*yield*/, FX.client.from('message_receipts').upsert(unread.map(function (message) { return ({ message_id: message.id, user_id: FX.user.id, read_at: new Date().toISOString() }); }), { onConflict: 'message_id,user_id' })];
                     case 5:
                         _a.sent();
@@ -2682,6 +2723,10 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     return [4 /*yield*/, loadChat()];
                 case 6:
                     _y.sent();
+                    document.addEventListener('visibilitychange', function () {
+                        if (document.visibilityState === 'visible')
+                            loadMessages();
+                    });
                     listenForIncomingCalls();
                     $('#send-message').addEventListener('click', function () { return sendMessage(); });
                     messageFile_1 = $('#message-file');
@@ -2990,7 +3035,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     recorder_1 = null;
                     voiceChunks_1 = [];
                     (_x = $('#record-voice')) === null || _x === void 0 ? void 0 : _x.addEventListener('click', function () { return __awaiter(void 0, void 0, void 0, function () {
-                        var voiceButton, stream_1, _10;
+                        var voiceButton, stream_1, _11;
                         var _a;
                         return __generator(this, function (_b) {
                             switch (_b.label) {
@@ -3029,7 +3074,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                     voiceButton.title = 'Stop recording and send';
                                     return [3 /*break*/, 4];
                                 case 3:
-                                    _10 = _b.sent();
+                                    _11 = _b.sent();
                                     FX.toast('Microphone permission is unavailable on this device or browser.');
                                     return [3 /*break*/, 4];
                                 case 4: return [2 /*return*/];

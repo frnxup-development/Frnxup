@@ -7,6 +7,7 @@
   let chatKind = 'dm';
   let replyTo = null;
   let realtimeChannel = null;
+  let peerReceiptUserIds = [];
   let isGroupChat = false;
   let currentPeerId = '';
   let currentPeerName = '';
@@ -1003,6 +1004,7 @@
       return;
     }
     const members = conversation.conversation_members || [];
+    peerReceiptUserIds = members.filter(member => member.user_id !== FX.user.id).map(member => member.user_id).filter(Boolean);
     chatMembers = members.filter(member => member.user_id !== FX.user.id).map(member => ({
       id: member.user_id,
       username: String(member.profiles?.username || '').trim(),
@@ -1049,11 +1051,25 @@
       $('#group-open-comments').hidden = true;
     }
     await loadMessages();
-    if (!realtimeChannel) {
-      realtimeChannel = FX.client.channel(`frnxup-chat-${cid}`).on('postgres_changes', {
-        event: 'INSERT', schema: 'public', table: 'messages', filter: `conversation_id=eq.${cid}`
-      }, () => loadMessages()).subscribe();
+    if (realtimeChannel) {
+      try { await FX.client.removeChannel(realtimeChannel); } catch (_) {}
+      realtimeChannel = null;
     }
+    let channel = FX.client.channel(`frnxup-chat-${cid}`)
+      .on('postgres_changes', {
+        event: 'INSERT', schema: 'public', table: 'messages', filter: `conversation_id=eq.${cid}`
+      }, () => loadMessages());
+    peerReceiptUserIds.forEach(userId => {
+      channel = channel.on('postgres_changes', {
+        event: 'UPDATE', schema: 'public', table: 'message_receipts', filter: `user_id=eq.${userId}`
+      }, event => {
+        const messageId = String(event?.new?.message_id || '');
+        if (!/^[0-9a-f-]{36}$/i.test(messageId)) return;
+        const ownMessage = document.querySelector(`#chat-messages .message-bubble.mine[data-message-id="${messageId}"]`);
+        if (ownMessage) loadMessages(true);
+      });
+    });
+    realtimeChannel = channel.subscribe();
   }
 
   function normalizeMessageUrl(raw) {
@@ -1354,8 +1370,10 @@
     catch (_) { return raw; }
   }
 
-  async function loadMessages() {
+  async function loadMessages(preserveScroll = false) {
     const host = $('#chat-messages');
+    const previousScrollTop = host.scrollTop;
+    const wasNearBottom = host.scrollHeight - host.scrollTop - host.clientHeight < 90;
     if (host.dataset.fxHasContent !== 'true') FXStates.loading(host, { title: 'Loading messages', message: 'Fetching this conversation.' });
     const baseSelect = 'id,body,media_path,media_type,created_at,sender_id,reply_to,edited_at,deleted_at,system_label,system_card,profiles!messages_sender_id_fkey(username,display_name),message_receipts(user_id,read_at)';
     let result = await FX.client.from('messages')
@@ -1377,7 +1395,12 @@
     host.innerHTML = (data || []).map((message, index) => {
       const own = message.sender_id === FX.user.id;
       const text = message.deleted_at ? 'This message was deleted' : message.body;
-      const seen = (message.message_receipts || []).filter(receipt => receipt.read_at).length;
+      const receiptRows = (message.message_receipts || []).filter(receipt => peerReceiptUserIds.includes(receipt.user_id));
+      const seen = receiptRows.filter(receipt => receipt.read_at).length;
+      const allRecipientsSeen = receiptRows.length > 0 && seen >= receiptRows.length;
+      const receiptLabel = allRecipientsSeen ? `Seen by all ${receiptRows.length} recipient${receiptRows.length === 1 ? '' : 's'}` : 'Sent';
+      const statusMarkup = own ? `<span class="fx-message-status${allRecipientsSeen ? ' is-read' : ' is-sent'}" role="img" aria-label="${receiptLabel}" title="${receiptLabel}"><svg viewBox="0 0 20 14" aria-hidden="true">${allRecipientsSeen ? '<path d="M1.5 7.2 4.8 10.5 11.1 4.2"></path><path d="M8.4 7.2 11.7 10.5 18.2 3.9"></path>' : '<path d="M4.2 7.2 7.5 10.5 15.8 2.5"></path>'}</svg></span>` : '';
+      const partialSeen = own && isGroupChat && seen > 0 && !allRecipientsSeen ? `<span class="fx-message-seen-detail">Seen by ${seen}/${receiptRows.length}</span>` : '';
       const reply = message.reply_to ? messageMap.get(message.reply_to) : null;
       const author = message.system_label || message.profiles?.display_name || message.profiles?.username || 'Member';
       const rawCard=message.system_card&&typeof message.system_card==='object'?message.system_card:null;
@@ -1386,20 +1409,22 @@
       const cardMedia=rawCard?(celebrationAnimations?(cardUrl(rawCard.animation_url)||cardUrl(rawCard.image_url)):cardUrl(rawCard.image_url)):'';
       const cardHtml=rawCard?`<div class="fx-system-card" style="--card-accent:${FX.esc(/^#[0-9A-Fa-f]{6}$/.test(rawCard.accent||'')?rawCard.accent:'#76519B')}"><div class="fx-system-label">${FX.esc(message.system_label||'Frnxup Celebration')}</div>${cardMedia?`<img src="${cardMedia}" alt="${FX.esc(rawCard.title||'Celebration greeting')}" loading="lazy">`:''}<h4>${FX.esc(rawCard.emoji||'🎉')} ${FX.esc(rawCard.title||'A special greeting')}</h4><p>${FX.esc(rawCard.body||text||'')}</p></div>`:'';
       const linkPreviews = !rawCard && !message.deleted_at && !message.link_previews_disabled ? extractMessageUrls(text).map(makeLinkPreviewMarkup).join('') : '';
-      return `<article class="message-bubble ${own ? 'mine' : ''} ${rawCard?'fx-message-card-bubble':''}" style="align-self:${own ? 'flex-end' : 'flex-start'}">
+      return `<article class="message-bubble ${own ? 'mine' : ''} ${rawCard?'fx-message-card-bubble':''}" data-message-id="${FX.esc(message.id)}" style="align-self:${own ? 'flex-end' : 'flex-start'}">
         ${!rawCard?`<b class="message-author">${FX.esc(own ? 'You' : author)}</b>`:''}
         ${reply ? `<small class="message-reply-preview">↳ ${FX.esc(reply.body || 'Attachment')}</small>` : ''}
         ${cardHtml || (text ? `<div class="message-body">${renderMessageBody(text)}</div>` : '')}
         ${linkPreviews ? `<div class="fx-message-link-previews">${linkPreviews}</div>` : ''}
         ${urls[index] ? (message.media_type === 'video' ? `<video src="${FX.esc(urls[index])}" controls playsinline></video>` : message.media_type === 'audio' ? `<audio src="${FX.esc(urls[index])}" controls></audio>` : message.media_type === 'document' ? `<a class="fx-chat-document" href="${FX.esc(urls[index])}" target="_blank" rel="noopener" download><span class="fx-chat-document-icon" aria-hidden="true">↧</span><span><b>${FX.esc(messageFileName(message.media_path))}</b><small>Open document</small></span></a>` : `<img src="${FX.esc(urls[index])}" alt="Message attachment" loading="lazy">`) : ''}
-        <small class="message-time">${FX.esc(FX.relative(message.created_at))} ${message.edited_at ? '· edited' : ''} ${own && seen ? `· Seen by ${seen}` : ''}</small>
+        <small class="message-time"><span>${FX.esc(FX.relative(message.created_at))}${message.edited_at ? ' · edited' : ''}</span>${statusMarkup}${partialSeen}</small>
         ${!message.deleted_at&&!rawCard ? `<div class="msg-tools"><button data-reply="${message.id}" data-name="${FX.esc(author)}">Reply</button>${own ? `<button data-edit="${message.id}">Edit</button><button data-delete="${message.id}">Delete</button>` : `<button data-report-message="${message.id}">Report</button>`}</div>` : ''}
       </article>`;
     }).join('') || '<div class="empty">Start the conversation.</div>';
     hydrateLinkPreviewCards(host);
-    host.scrollTop = host.scrollHeight;
+    if (preserveScroll && !wasNearBottom) host.scrollTop = previousScrollTop;
+    else host.scrollTop = host.scrollHeight;
     const unread = (data || []).filter(message => message.sender_id !== FX.user.id && !(message.message_receipts || []).some(receipt => receipt.user_id === FX.user.id && receipt.read_at));
-    if (unread.length) {
+    // A receipt means the member actually viewed the open conversation, not merely that it loaded in a background tab.
+    if (unread.length && document.visibilityState !== 'hidden') {
       await FX.client.from('message_receipts').upsert(unread.map(message => ({ message_id: message.id, user_id: FX.user.id, read_at: new Date().toISOString() })), { onConflict: 'message_id,user_id' });
     }
   }
@@ -1578,6 +1603,9 @@
     if ($('#chat-messages')) {
       if (!cid) return FX.toast('Conversation not specified.');
       await loadChat();
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') loadMessages();
+      });
       listenForIncomingCalls();
       $('#send-message').addEventListener('click', () => sendMessage());
       const messageFile = $('#message-file');

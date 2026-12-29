@@ -6,7 +6,7 @@
   const mediaBucket = 'frnxup-media';
   const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
   const THEMES = [
-    { id: 'lavender-bloom', name: 'Lavender Bloom', background: 'radial-gradient(circle at 18% 18%,rgba(190,139,255,.62),transparent 34%),radial-gradient(circle at 86% 78%,rgba(255,190,226,.42),transparent 32%),linear-gradient(145deg,#f7efff 0%,#dfc9fb 52%,#fff8ff 100%)' },
+    { id: 'lavender-bloom', name: 'Frnxup Signature', background: 'url("/Asset/frnxup-chat-default-wallpaper.svg")' },
     { id: 'midnight-neon', name: 'Midnight Neon', background: 'radial-gradient(circle at 78% 18%,rgba(255,40,158,.52),transparent 31%),linear-gradient(145deg,#080d26 0%,#241047 54%,#40145d 100%)' },
     { id: 'ocean-glass', name: 'Ocean Glass', background: 'radial-gradient(circle at 20% 18%,rgba(255,255,255,.55),transparent 26%),linear-gradient(145deg,#dff8ff 0%,#91d9f5 48%,#c2eaff 100%)' },
     { id: 'sunset-glow', name: 'Sunset Glow', background: 'radial-gradient(circle at 80% 16%,rgba(255,239,170,.76),transparent 28%),linear-gradient(155deg,#ffd4ae 0%,#f68aa5 52%,#a958aa 100%)' },
