@@ -102,6 +102,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     var callAudioContext = null;
     var callRingtoneTimer = null;
     var callToneNodes = [];
+    var callCameraSwitching = false;
     function callElement(id) { return document.getElementById(id); }
     function rtcConfiguration() {
         var _a;
@@ -206,6 +207,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         });
     }
     function showCallWindow(details, mode) {
+        var _a;
         var layer = callElement('fx-call-layer');
         var title = callElement('fx-call-title');
         var kind = callElement('fx-call-kind');
@@ -252,8 +254,14 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             cameraButton.classList.toggle('is-unavailable', details.type !== 'video');
             cameraButton.setAttribute('aria-label', details.type === 'video' ? 'Turn camera off' : 'Camera unavailable in a voice call');
         }
-        if (switchButton)
+        if (switchButton) {
             switchButton.hidden = details.type !== 'video';
+            switchButton.disabled = false;
+            switchButton.removeAttribute('aria-busy');
+            var facing = details.facingMode || ((_a = window.FXCameraManager) === null || _a === void 0 ? void 0 : _a.getPreferredFacing('user')) || 'user';
+            switchButton.setAttribute('aria-label', facing === 'user' ? 'Switch to back camera' : 'Switch to front camera');
+            switchButton.title = facing === 'user' ? 'Switch to back camera' : 'Switch to front camera';
+        }
         var remoteVideo = callElement('fx-call-remote-video');
         var remoteAudio = callElement('fx-call-remote-audio');
         var localPreview = callElement('fx-call-local-preview');
@@ -317,6 +325,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             document.body.classList.add('fx-call-open');
     }
     function closeCallWindow() {
+        callCameraSwitching = false;
         var layer = callElement('fx-call-layer');
         var returnButton = callElement('fx-call-return');
         if (layer)
@@ -375,6 +384,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             clearInterval(call.heartbeatTimer);
         if (call.disconnectTimer)
             clearTimeout(call.disconnectTimer);
+        if (call.qualityTimer)
+            clearInterval(call.qualityTimer);
     }
     function cleanupActiveCall(call, message) {
         if (call && activeCall && activeCall.id !== call.id)
@@ -404,15 +415,32 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function getCallMedia(type) {
         return __awaiter(this, void 0, void 0, function () {
+            var result, track;
             var _a;
             return __generator(this, function (_b) {
-                if (!window.isSecureContext || !((_a = navigator.mediaDevices) === null || _a === void 0 ? void 0 : _a.getUserMedia) || !window.RTCPeerConnection) {
-                    throw new Error('Calls require HTTPS and a browser that supports microphone and camera access.');
+                switch (_b.label) {
+                    case 0:
+                        if (!window.isSecureContext || !((_a = navigator.mediaDevices) === null || _a === void 0 ? void 0 : _a.getUserMedia) || !window.RTCPeerConnection) {
+                            throw new Error('Calls require HTTPS and a browser that supports microphone and camera access.');
+                        }
+                        if (!window.FXCameraManager)
+                            throw new Error('Frnxup camera services could not load. Refresh the page and try again.');
+                        return [4 /*yield*/, window.FXCameraManager.acquireMedia({
+                                audio: true,
+                                video: type === 'video',
+                                profile: 'call',
+                                fallbackFacing: 'user',
+                                allowSilent: false
+                            })];
+                    case 1:
+                        result = _b.sent();
+                        if (type === 'video') {
+                            track = result.stream.getVideoTracks()[0];
+                            result.facing = window.FXCameraManager.getFacing(track, 'user');
+                            window.FXCameraManager.rememberFacing(result.facing);
+                        }
+                        return [2 /*return*/, result.stream];
                 }
-                return [2 /*return*/, navigator.mediaDevices.getUserMedia({
-                        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-                        video: type === 'video' ? { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } : false
-                    })];
             });
         });
     }
@@ -566,6 +594,86 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             });
         });
     }
+    function startCallVideoQualityMonitor(call) {
+        var _this = this;
+        var _a, _b;
+        if (!call || call.type !== 'video' || call.qualityTimer || !((_a = call.pc) === null || _a === void 0 ? void 0 : _a.getStats) || !((_b = window.FXCameraManager) === null || _b === void 0 ? void 0 : _b.applyVideoQuality))
+            return;
+        call.qualityLevel = 'normal';
+        call.qualityPoorCount = 0;
+        call.qualityGoodCount = 0;
+        call.qualitySnapshot = { at: 0, bytesSent: 0 };
+        call.qualityTimer = setInterval(function () { return __awaiter(_this, void 0, void 0, function () {
+            var stats, available_1, sentBytes_1, received_1, lost_1, now, elapsed, bitrate, lossRate, poor, nextLevel, track, _a, error_1;
+            var _b, _c, _d;
+            return __generator(this, function (_e) {
+                switch (_e.label) {
+                    case 0:
+                        if ((activeCall === null || activeCall === void 0 ? void 0 : activeCall.id) !== call.id || ((_b = call.pc) === null || _b === void 0 ? void 0 : _b.connectionState) !== 'connected')
+                            return [2 /*return*/];
+                        _e.label = 1;
+                    case 1:
+                        _e.trys.push([1, 6, , 7]);
+                        return [4 /*yield*/, call.pc.getStats()];
+                    case 2:
+                        stats = _e.sent();
+                        available_1 = 0;
+                        sentBytes_1 = 0;
+                        received_1 = 0;
+                        lost_1 = 0;
+                        stats.forEach(function (report) {
+                            if (report.type === 'candidate-pair' && (report.selected || (report.nominated && report.state === 'succeeded')) && report.availableOutgoingBitrate) {
+                                available_1 = Math.max(available_1, report.availableOutgoingBitrate);
+                            }
+                            if (report.type === 'outbound-rtp' && (report.kind === 'video' || report.mediaType === 'video'))
+                                sentBytes_1 += report.bytesSent || 0;
+                            if (report.type === 'inbound-rtp' && (report.kind === 'video' || report.mediaType === 'video')) {
+                                received_1 += report.packetsReceived || 0;
+                                lost_1 += report.packetsLost || 0;
+                            }
+                        });
+                        now = Date.now();
+                        elapsed = call.qualitySnapshot.at ? Math.max(1, now - call.qualitySnapshot.at) : 0;
+                        bitrate = elapsed && sentBytes_1 >= call.qualitySnapshot.bytesSent
+                            ? ((sentBytes_1 - call.qualitySnapshot.bytesSent) * 8 * 1000) / elapsed : 0;
+                        call.qualitySnapshot = { at: now, bytesSent: sentBytes_1 };
+                        lossRate = received_1 + lost_1 ? lost_1 / (received_1 + lost_1) : 0;
+                        poor = (available_1 > 0 && available_1 < 500000) || (bitrate > 0 && bitrate < 220000) || lossRate > 0.08;
+                        if (poor) {
+                            call.qualityPoorCount += 1;
+                            call.qualityGoodCount = 0;
+                        }
+                        else if (available_1 > 1000000 && lossRate < 0.035) {
+                            call.qualityGoodCount += 1;
+                            call.qualityPoorCount = 0;
+                        }
+                        else {
+                            call.qualityPoorCount = Math.max(0, call.qualityPoorCount - 1);
+                            call.qualityGoodCount = 0;
+                        }
+                        nextLevel = call.qualityPoorCount >= 2 ? 'low' : call.qualityGoodCount >= 3 ? 'normal' : call.qualityLevel;
+                        if (!(nextLevel !== call.qualityLevel)) return [3 /*break*/, 5];
+                        track = (_d = (_c = call.localStream) === null || _c === void 0 ? void 0 : _c.getVideoTracks) === null || _d === void 0 ? void 0 : _d.call(_c)[0];
+                        _a = track;
+                        if (!_a) return [3 /*break*/, 4];
+                        return [4 /*yield*/, window.FXCameraManager.applyVideoQuality(track, 'call', nextLevel)];
+                    case 3:
+                        _a = (_e.sent());
+                        _e.label = 4;
+                    case 4:
+                        if (_a)
+                            call.qualityLevel = nextLevel;
+                        _e.label = 5;
+                    case 5: return [3 /*break*/, 7];
+                    case 6:
+                        error_1 = _e.sent();
+                        console.debug('[Frnxup call] Adaptive video quality check skipped:', error_1);
+                        return [3 /*break*/, 7];
+                    case 7: return [2 /*return*/];
+                }
+            });
+        }); }, 10000);
+    }
     function setupCallPeerConnection(call) {
         var _this = this;
         var pc = new RTCPeerConnection(rtcConfiguration());
@@ -573,7 +681,12 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         call.pendingCandidates = [];
         call.processedSignals = new Set();
         call.remoteStream = new MediaStream();
-        call.localStream.getTracks().forEach(function (track) { return pc.addTrack(track, call.localStream); });
+        call.videoSender = null;
+        call.localStream.getTracks().forEach(function (track) {
+            var sender = pc.addTrack(track, call.localStream);
+            if (track.kind === 'video')
+                call.videoSender = sender;
+        });
         pc.onicecandidate = function (event) {
             if (!event.candidate || (activeCall === null || activeCall === void 0 ? void 0 : activeCall.id) !== call.id)
                 return;
@@ -615,10 +728,14 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     playCallCue('connected');
                 }
                 setCallStatus('Connected');
+                startCallVideoQualityMonitor(call);
             }
             else if (pc.connectionState === 'connecting') {
                 if (call.disconnectTimer)
                     clearTimeout(call.disconnectTimer);
+                if (call.qualityTimer)
+                    clearInterval(call.qualityTimer);
+                call.qualityTimer = null;
                 call.disconnectTimer = null;
                 setCallStatus('Connecting…');
             }
@@ -653,6 +770,9 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             else if (pc.connectionState === 'failed') {
                 if (call.disconnectTimer)
                     clearTimeout(call.disconnectTimer);
+                if (call.qualityTimer)
+                    clearInterval(call.qualityTimer);
+                call.qualityTimer = null;
                 call.disconnectTimer = null;
                 setCallStatus('Call disconnected. Check your network and try again.');
                 if (!call.disconnectedTonePlayed) {
@@ -772,22 +892,23 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function startCall(type) {
         return __awaiter(this, void 0, void 0, function () {
-            var stream, _a, data, error, offer, call_1, error_1, failedCall, _4;
+            var stream, _a, data, error, offer, call_1, error_2, failedCall, _4;
             var _this = this;
-            return __generator(this, function (_b) {
-                switch (_b.label) {
+            var _b;
+            return __generator(this, function (_c) {
+                switch (_c.label) {
                     case 0:
                         if (!currentPeerId || isGroupChat)
                             return [2 /*return*/, FX.toast('Calls are available in one-to-one conversations only.')];
                         if (activeCall || incomingCall || isStartingCall)
                             return [2 /*return*/, FX.toast('Finish the current call invitation before starting another call.')];
                         isStartingCall = true;
-                        _b.label = 1;
+                        _c.label = 1;
                     case 1:
-                        _b.trys.push([1, 8, 15, 16]);
+                        _c.trys.push([1, 8, 15, 16]);
                         return [4 /*yield*/, getCallMedia(type)];
                     case 2:
-                        stream = _b.sent();
+                        stream = _c.sent();
                         if (activeCall || incomingCall) {
                             stream.getTracks().forEach(function (track) { return track.stop(); });
                             return [2 /*return*/];
@@ -798,35 +919,35 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                 p_call_type: type
                             })];
                     case 3:
-                        _a = _b.sent(), data = _a.data, error = _a.error;
+                        _a = _c.sent(), data = _a.data, error = _a.error;
                         if (error)
                             throw error;
                         activeCall = {
                             id: data.id, conversationId: data.conversation_id,
                             type: type,
                             status: 'ringing', role: 'caller',
-                            peerId: currentPeerId, peerName: currentPeerName, peerAvatar: currentPeerAvatarUrl, localStream: stream, facingMode: 'user', speakerEnabled: true, pendingCandidates: [], processedSignals: new Set()
+                            peerId: currentPeerId, peerName: currentPeerName, peerAvatar: currentPeerAvatarUrl, localStream: stream, facingMode: ((_b = window.FXCameraManager) === null || _b === void 0 ? void 0 : _b.getFacing(stream.getVideoTracks()[0], 'user')) || 'user', speakerEnabled: true, pendingCandidates: [], processedSignals: new Set()
                         };
                         startCallHeartbeat(activeCall);
                         showCallWindow(activeCall, 'outgoing');
                         setupCallPeerConnection(activeCall);
                         return [4 /*yield*/, subscribeToCall(activeCall)];
                     case 4:
-                        _b.sent();
+                        _c.sent();
                         if (!activeCall || activeCall.id !== data.id)
                             return [2 /*return*/];
                         return [4 /*yield*/, activeCall.pc.createOffer()];
                     case 5:
-                        offer = _b.sent();
+                        offer = _c.sent();
                         return [4 /*yield*/, activeCall.pc.setLocalDescription(offer)];
                     case 6:
-                        _b.sent();
+                        _c.sent();
                         return [4 /*yield*/, writeCallSignal(activeCall, 'offer', activeCall.pc.localDescription)];
                     case 7:
-                        _b.sent();
+                        _c.sent();
                         call_1 = activeCall;
                         call_1.ringTimer = setTimeout(function () { return __awaiter(_this, void 0, void 0, function () {
-                            var error_2;
+                            var error_3;
                             return __generator(this, function (_a) {
                                 switch (_a.label) {
                                     case 0:
@@ -840,8 +961,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                         _a.sent();
                                         return [3 /*break*/, 4];
                                     case 3:
-                                        error_2 = _a.sent();
-                                        console.warn('[Frnxup call] Could not mark unanswered:', error_2);
+                                        error_3 = _a.sent();
+                                        console.warn('[Frnxup call] Could not mark unanswered:', error_3);
                                         return [3 /*break*/, 4];
                                     case 4:
                                         if ((activeCall === null || activeCall === void 0 ? void 0 : activeCall.id) === call_1.id)
@@ -852,28 +973,28 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         }); }, 45000);
                         return [3 /*break*/, 16];
                     case 8:
-                        error_1 = _b.sent();
+                        error_2 = _c.sent();
                         if (stream)
                             stream.getTracks().forEach(function (track) { return track.stop(); });
                         if (!activeCall) return [3 /*break*/, 14];
                         failedCall = activeCall;
-                        _b.label = 9;
+                        _c.label = 9;
                     case 9:
-                        _b.trys.push([9, 12, , 13]);
+                        _c.trys.push([9, 12, , 13]);
                         if (!(failedCall.status === 'ringing')) return [3 /*break*/, 11];
                         return [4 /*yield*/, setCallStatusOnServer(failedCall.id, 'cancelled')];
                     case 10:
-                        _b.sent();
-                        _b.label = 11;
+                        _c.sent();
+                        _c.label = 11;
                     case 11: return [3 /*break*/, 13];
                     case 12:
-                        _4 = _b.sent();
+                        _4 = _c.sent();
                         return [3 /*break*/, 13];
                     case 13:
                         cleanupActiveCall(failedCall);
-                        _b.label = 14;
+                        _c.label = 14;
                     case 14:
-                        FX.toast(callFriendlyError(error_1));
+                        FX.toast(callFriendlyError(error_2));
                         return [3 /*break*/, 16];
                     case 15:
                         isStartingCall = false;
@@ -934,29 +1055,30 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function acceptIncomingCall() {
         return __awaiter(this, void 0, void 0, function () {
-            var row, stream, didAccept, error_3, _6;
-            return __generator(this, function (_a) {
-                switch (_a.label) {
+            var row, stream, didAccept, error_4, _6;
+            var _a;
+            return __generator(this, function (_b) {
+                switch (_b.label) {
                     case 0:
                         if (!incomingCall || activeCall || isAcceptingCall || isStartingCall)
                             return [2 /*return*/];
                         isAcceptingCall = true;
                         row = incomingCall;
                         didAccept = false;
-                        _a.label = 1;
+                        _b.label = 1;
                     case 1:
-                        _a.trys.push([1, 5, 10, 11]);
+                        _b.trys.push([1, 5, 10, 11]);
                         return [4 /*yield*/, getCallMedia(row.call_type)];
                     case 2:
-                        stream = _a.sent();
+                        stream = _b.sent();
                         return [4 /*yield*/, setCallStatusOnServer(row.id, 'accepted')];
                     case 3:
-                        _a.sent();
+                        _b.sent();
                         didAccept = true;
                         activeCall = {
                             id: row.id, conversationId: row.conversation_id, type: row.call_type, status: 'accepted', role: 'callee',
                             peerId: row.caller_id, peerName: row.peerName || 'Frnxup member', peerAvatar: row.peerAvatar || '', localStream: stream,
-                            facingMode: 'user', speakerEnabled: true, pendingCandidates: [], processedSignals: new Set()
+                            facingMode: ((_a = window.FXCameraManager) === null || _a === void 0 ? void 0 : _a.getFacing(stream.getVideoTracks()[0], 'user')) || 'user', speakerEnabled: true, pendingCandidates: [], processedSignals: new Set()
                         };
                         incomingCall = null;
                         startCallHeartbeat(activeCall);
@@ -964,21 +1086,21 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         setupCallPeerConnection(activeCall);
                         return [4 /*yield*/, subscribeToCall(activeCall)];
                     case 4:
-                        _a.sent();
+                        _b.sent();
                         return [3 /*break*/, 11];
                     case 5:
-                        error_3 = _a.sent();
+                        error_4 = _b.sent();
                         if (stream)
                             stream.getTracks().forEach(function (track) { return track.stop(); });
-                        _a.label = 6;
+                        _b.label = 6;
                     case 6:
-                        _a.trys.push([6, 8, , 9]);
+                        _b.trys.push([6, 8, , 9]);
                         return [4 /*yield*/, setCallStatusOnServer(row.id, didAccept ? 'ended' : 'rejected')];
                     case 7:
-                        _a.sent();
+                        _b.sent();
                         return [3 /*break*/, 9];
                     case 8:
-                        _6 = _a.sent();
+                        _6 = _b.sent();
                         return [3 /*break*/, 9];
                     case 9:
                         if ((activeCall === null || activeCall === void 0 ? void 0 : activeCall.id) === row.id)
@@ -987,7 +1109,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                             incomingCall = null;
                             closeCallWindow();
                         }
-                        FX.toast(callFriendlyError(error_3));
+                        FX.toast(callFriendlyError(error_4));
                         return [3 /*break*/, 11];
                     case 10:
                         isAcceptingCall = false;
@@ -999,7 +1121,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function rejectIncomingCall() {
         return __awaiter(this, void 0, void 0, function () {
-            var row, error_4;
+            var row, error_5;
             return __generator(this, function (_a) {
                 switch (_a.label) {
                     case 0:
@@ -1015,8 +1137,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         _a.sent();
                         return [3 /*break*/, 4];
                     case 3:
-                        error_4 = _a.sent();
-                        FX.toast(callFriendlyError(error_4));
+                        error_5 = _a.sent();
+                        FX.toast(callFriendlyError(error_5));
                         return [3 /*break*/, 4];
                     case 4:
                         playCallCue('disconnected');
@@ -1028,7 +1150,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function endActiveCall() {
         return __awaiter(this, void 0, void 0, function () {
-            var call, nextStatus, error_5;
+            var call, nextStatus, error_6;
             return __generator(this, function (_a) {
                 switch (_a.label) {
                     case 0:
@@ -1044,8 +1166,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         _a.sent();
                         return [3 /*break*/, 4];
                     case 3:
-                        error_5 = _a.sent();
-                        FX.toast(callFriendlyError(error_5));
+                        error_6 = _a.sent();
+                        FX.toast(callFriendlyError(error_6));
                         return [3 /*break*/, 4];
                     case 4:
                         cleanupActiveCall(call);
@@ -1070,19 +1192,89 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         }
     }
     function toggleCallCamera() {
-        if (!(activeCall === null || activeCall === void 0 ? void 0 : activeCall.localStream) || activeCall.type !== 'video')
-            return;
-        var tracks = activeCall.localStream.getVideoTracks();
-        if (!tracks.length)
-            return;
-        var disabled = tracks.some(function (track) { return track.enabled; });
-        tracks.forEach(function (track) { track.enabled = !disabled; });
-        var button = callElement('fx-call-camera');
-        if (button) {
-            button.setAttribute('aria-pressed', String(disabled));
-            button.setAttribute('aria-label', disabled ? 'Turn camera on' : 'Turn camera off');
-            button.title = disabled ? 'Turn camera on' : 'Turn camera off';
-        }
+        return __awaiter(this, void 0, void 0, function () {
+            var call, tracks, button, stream, newTrack_1, localVideo, error_7, disabled;
+            return __generator(this, function (_a) {
+                switch (_a.label) {
+                    case 0:
+                        call = activeCall;
+                        if (!(call === null || call === void 0 ? void 0 : call.localStream) || call.type !== 'video')
+                            return [2 /*return*/];
+                        tracks = call.localStream.getVideoTracks().filter(function (track) { return track.readyState !== 'ended'; });
+                        button = callElement('fx-call-camera');
+                        if (!!tracks.length) return [3 /*break*/, 8];
+                        if (!window.FXCameraManager) {
+                            FX.toast('Camera services are unavailable. Refresh Frnxup and try again.');
+                            return [2 /*return*/];
+                        }
+                        if (button)
+                            button.disabled = true;
+                        _a.label = 1;
+                    case 1:
+                        _a.trys.push([1, 5, 6, 7]);
+                        return [4 /*yield*/, window.FXCameraManager.openVideoStream({
+                                facing: call.facingMode || window.FXCameraManager.getPreferredFacing('user'),
+                                profile: 'call'
+                            })];
+                    case 2:
+                        stream = _a.sent();
+                        newTrack_1 = stream.getVideoTracks()[0];
+                        if (!newTrack_1 || (activeCall === null || activeCall === void 0 ? void 0 : activeCall.id) !== call.id) {
+                            window.FXCameraManager.stopTracks(stream);
+                            return [2 /*return*/];
+                        }
+                        newTrack_1.enabled = true;
+                        if (!call.videoSender) return [3 /*break*/, 4];
+                        return [4 /*yield*/, call.videoSender.replaceTrack(newTrack_1)];
+                    case 3:
+                        _a.sent();
+                        _a.label = 4;
+                    case 4:
+                        call.localStream.getVideoTracks().forEach(function (track) {
+                            call.localStream.removeTrack(track);
+                            if (track !== newTrack_1) {
+                                try {
+                                    track.stop();
+                                }
+                                catch (_) { }
+                            }
+                        });
+                        call.localStream.addTrack(newTrack_1);
+                        call.facingMode = window.FXCameraManager.getFacing(newTrack_1, call.facingMode || 'user');
+                        if (call.qualityLevel === 'low')
+                            window.FXCameraManager.applyVideoQuality(newTrack_1, 'call', 'low');
+                        localVideo = callElement('fx-call-local-video');
+                        if (localVideo) {
+                            localVideo.srcObject = call.localStream;
+                            localVideo.play().catch(function () { });
+                        }
+                        if (button) {
+                            button.setAttribute('aria-pressed', 'false');
+                            button.setAttribute('aria-label', 'Turn camera off');
+                            button.title = 'Turn camera off';
+                        }
+                        return [3 /*break*/, 7];
+                    case 5:
+                        error_7 = _a.sent();
+                        FX.toast(callFriendlyError(error_7));
+                        return [3 /*break*/, 7];
+                    case 6:
+                        if (button)
+                            button.disabled = false;
+                        return [7 /*endfinally*/];
+                    case 7: return [2 /*return*/];
+                    case 8:
+                        disabled = tracks.some(function (track) { return track.enabled; });
+                        tracks.forEach(function (track) { track.enabled = !disabled; });
+                        if (button) {
+                            button.setAttribute('aria-pressed', String(disabled));
+                            button.setAttribute('aria-label', disabled ? 'Turn camera on' : 'Turn camera off');
+                            button.title = disabled ? 'Turn camera on' : 'Turn camera off';
+                        }
+                        return [2 /*return*/];
+                }
+            });
+        });
     }
     function toggleCallSpeaker() {
         if (!activeCall)
@@ -1104,64 +1296,95 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function switchCallCamera() {
         return __awaiter(this, void 0, void 0, function () {
-            var call, button, nextFacingMode, nextStream, nextTrack, oldTracks, cameraWasEnabled, sender, localVideo, error_6;
-            var _a, _b;
-            return __generator(this, function (_c) {
-                switch (_c.label) {
+            var call, oldTrack, button, localVideo, sender, nextFacing, result, error_8;
+            var _a, _b, _c, _d, _e, _f, _g;
+            return __generator(this, function (_h) {
+                switch (_h.label) {
                     case 0:
                         call = activeCall;
-                        if (!call || call.type !== 'video' || !((_a = navigator.mediaDevices) === null || _a === void 0 ? void 0 : _a.getUserMedia))
+                        if (!call || call.type !== 'video' || callCameraSwitching || !window.FXCameraManager)
                             return [2 /*return*/];
+                        oldTrack = (_b = (_a = call.localStream) === null || _a === void 0 ? void 0 : _a.getVideoTracks) === null || _b === void 0 ? void 0 : _b.call(_a).find(function (track) { return track.readyState !== 'ended'; });
+                        if (!oldTrack) {
+                            FX.toast('Your camera is unavailable. Turn the camera on and try again.');
+                            return [2 /*return*/];
+                        }
                         button = callElement('fx-call-switch-camera');
-                        if (button)
+                        localVideo = callElement('fx-call-local-video');
+                        sender = call.videoSender || ((_d = (_c = call.pc) === null || _c === void 0 ? void 0 : _c.getSenders) === null || _d === void 0 ? void 0 : _d.call(_c).find(function (item) { var _a; return ((_a = item.track) === null || _a === void 0 ? void 0 : _a.kind) === 'video'; })) || null;
+                        if (sender)
+                            call.videoSender = sender;
+                        nextFacing = call.facingMode === 'environment' ? 'user' : 'environment';
+                        callCameraSwitching = true;
+                        if (button) {
                             button.disabled = true;
-                        nextFacingMode = call.facingMode === 'environment' ? 'user' : 'environment';
-                        _c.label = 1;
+                            button.setAttribute('aria-busy', 'true');
+                            button.title = 'Switching camera…';
+                        }
+                        setCallStatus(nextFacing === 'environment' ? 'Switching to back camera…' : 'Switching to front camera…');
+                        _h.label = 1;
                     case 1:
-                        _c.trys.push([1, 5, 6, 7]);
-                        return [4 /*yield*/, navigator.mediaDevices.getUserMedia({
-                                audio: false,
-                                video: { facingMode: { ideal: nextFacingMode }, width: { ideal: 640 }, height: { ideal: 480 } }
+                        _h.trys.push([1, 3, 4, 5]);
+                        return [4 /*yield*/, window.FXCameraManager.switchVideoTrack({
+                                oldTrack: oldTrack,
+                                sender: sender,
+                                facing: nextFacing,
+                                profile: 'call',
+                                onTrack: function (newTrack, replacedTrack, actualFacing) {
+                                    if ((activeCall === null || activeCall === void 0 ? void 0 : activeCall.id) !== call.id) {
+                                        try {
+                                            newTrack.stop();
+                                        }
+                                        catch (_) { }
+                                        return;
+                                    }
+                                    if (replacedTrack && call.localStream.getTracks().includes(replacedTrack))
+                                        call.localStream.removeTrack(replacedTrack);
+                                    if (!call.localStream.getTracks().includes(newTrack))
+                                        call.localStream.addTrack(newTrack);
+                                    call.facingMode = actualFacing;
+                                    if (call.qualityLevel === 'low')
+                                        window.FXCameraManager.applyVideoQuality(newTrack, 'call', 'low');
+                                    if (localVideo) {
+                                        localVideo.srcObject = call.localStream;
+                                        localVideo.play().catch(function () { });
+                                    }
+                                }
                             })];
                     case 2:
-                        nextStream = _c.sent();
-                        nextTrack = nextStream.getVideoTracks()[0];
-                        if (!nextTrack || (activeCall === null || activeCall === void 0 ? void 0 : activeCall.id) !== call.id) {
-                            nextStream.getTracks().forEach(function (track) { return track.stop(); });
-                            return [2 /*return*/];
-                        }
-                        oldTracks = call.localStream.getVideoTracks();
-                        cameraWasEnabled = oldTracks.some(function (track) { return track.enabled; });
-                        nextTrack.enabled = cameraWasEnabled;
-                        sender = (_b = call.pc) === null || _b === void 0 ? void 0 : _b.getSenders().find(function (item) { return item.track && item.track.kind === 'video'; });
-                        if (!sender) return [3 /*break*/, 4];
-                        return [4 /*yield*/, sender.replaceTrack(nextTrack)];
-                    case 3:
-                        _c.sent();
-                        _c.label = 4;
-                    case 4:
-                        oldTracks.forEach(function (track) { call.localStream.removeTrack(track); track.stop(); });
-                        call.localStream.addTrack(nextTrack);
-                        call.facingMode = nextFacingMode;
-                        localVideo = callElement('fx-call-local-video');
-                        if (localVideo) {
-                            localVideo.srcObject = call.localStream;
-                            localVideo.play().catch(function () { });
-                        }
+                        result = _h.sent();
+                        call.facingMode = result.facing;
+                        window.FXCameraManager.rememberFacing(result.facing);
                         if (button) {
-                            button.setAttribute('aria-label', nextFacingMode === 'user' ? 'Switch to back camera' : 'Switch to front camera');
-                            button.title = nextFacingMode === 'user' ? 'Switch to back camera' : 'Switch to front camera';
+                            button.setAttribute('aria-label', result.facing === 'user' ? 'Switch to back camera' : 'Switch to front camera');
+                            button.title = result.facing === 'user' ? 'Switch to back camera' : 'Switch to front camera';
                         }
-                        return [3 /*break*/, 7];
-                    case 5:
-                        error_6 = _c.sent();
-                        FX.toast(callFriendlyError(error_6));
-                        return [3 /*break*/, 7];
-                    case 6:
-                        if (button)
+                        setCallStatus(((_e = call.pc) === null || _e === void 0 ? void 0 : _e.connectionState) === 'connected' ? 'Connected' : 'Connecting…');
+                        return [3 /*break*/, 5];
+                    case 3:
+                        error_8 = _h.sent();
+                        if ((error_8 === null || error_8 === void 0 ? void 0 : error_8.name) === 'CameraSwitchRestoredError') {
+                            call.facingMode = window.FXCameraManager.getPreferredFacing(call.facingMode);
+                            FX.toast(error_8.message || 'Your previous camera has been restored.');
+                            if (button) {
+                                button.setAttribute('aria-label', call.facingMode === 'user' ? 'Switch to back camera' : 'Switch to front camera');
+                                button.title = call.facingMode === 'user' ? 'Switch to back camera' : 'Switch to front camera';
+                            }
+                            setCallStatus(((_f = call.pc) === null || _f === void 0 ? void 0 : _f.connectionState) === 'connected' ? 'Connected' : 'Connecting…');
+                        }
+                        else {
+                            FX.toast(callFriendlyError(error_8));
+                            setCallStatus(((_g = call.pc) === null || _g === void 0 ? void 0 : _g.connectionState) === 'connected' ? 'Connected' : 'Camera unavailable');
+                        }
+                        return [3 /*break*/, 5];
+                    case 4:
+                        callCameraSwitching = false;
+                        if (button) {
                             button.disabled = false;
+                            button.removeAttribute('aria-busy');
+                        }
                         return [7 /*endfinally*/];
-                    case 7: return [2 /*return*/];
+                    case 5: return [2 /*return*/];
                 }
             });
         });
@@ -1247,7 +1470,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function searchFriends() {
         return __awaiter(this, void 0, void 0, function () {
-            var host, q, ids, query, _a, data, error, rows, error_7;
+            var host, q, ids, query, _a, data, error, rows, error_9;
             var _this = this;
             return __generator(this, function (_b) {
                 switch (_b.label) {
@@ -1300,8 +1523,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         renderFriendRows(rows);
                         return [3 /*break*/, 6];
                     case 5:
-                        error_7 = _b.sent();
-                        FXStates.fail(host, error_7, { retry: searchFriends });
+                        error_9 = _b.sent();
+                        FXStates.fail(host, error_9, { retry: searchFriends });
                         return [3 /*break*/, 6];
                     case 6: return [2 /*return*/];
                 }
@@ -1322,7 +1545,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function createChat(kind) {
         return __awaiter(this, void 0, void 0, function () {
-            var title, _a, data, error, error_8;
+            var title, _a, data, error, error_10;
             return __generator(this, function (_b) {
                 switch (_b.label) {
                     case 0:
@@ -1355,8 +1578,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         location.href = "chat.html?id=".concat(encodeURIComponent(data));
                         return [3 /*break*/, 4];
                     case 3:
-                        error_8 = _b.sent();
-                        FX.toast(error_8.message);
+                        error_10 = _b.sent();
+                        FX.toast(error_10.message);
                         return [3 /*break*/, 4];
                     case 4: return [2 /*return*/];
                 }
@@ -1521,7 +1744,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function addFriend(id, button) {
         return __awaiter(this, void 0, void 0, function () {
-            var error, error_9;
+            var error, error_11;
             return __generator(this, function (_a) {
                 switch (_a.label) {
                     case 0:
@@ -1539,9 +1762,9 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         FX.toast('Friend request sent.');
                         return [3 /*break*/, 4];
                     case 3:
-                        error_9 = _a.sent();
+                        error_11 = _a.sent();
                         button.disabled = false;
-                        FX.toast(error_9.message);
+                        FX.toast(error_11.message);
                         return [3 /*break*/, 4];
                     case 4: return [2 /*return*/];
                 }
@@ -1723,7 +1946,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function sendMessage() {
         return __awaiter(this, arguments, void 0, function (overrideFile) {
-            var input, fileInput, body, file, path, type, error, attachmentPreview, attachmentName, replyContext, error_10;
+            var input, fileInput, body, file, path, type, error, attachmentPreview, attachmentName, replyContext, error_12;
             var _a;
             if (overrideFile === void 0) { overrideFile = null; }
             return __generator(this, function (_b) {
@@ -1782,8 +2005,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         _b.sent();
                         return [3 /*break*/, 7];
                     case 6:
-                        error_10 = _b.sent();
-                        FX.toast(error_10.message || 'Your message could not be sent. Please try again.');
+                        error_12 = _b.sent();
+                        FX.toast(error_12.message || 'Your message could not be sent. Please try again.');
                         return [3 /*break*/, 7];
                     case 7: return [2 /*return*/];
                 }
@@ -1908,7 +2131,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         document.querySelectorAll('[data-conversation-row]').forEach(function (row) { return row.hidden = !row.textContent.toLowerCase().includes(q); });
                     });
                     $('#conversation-list').addEventListener('click', function (event) { return __awaiter(void 0, void 0, void 0, function () {
-                        var restore, error, error_11, add, dismiss, card;
+                        var restore, error, error_13, add, dismiss, card;
                         return __generator(this, function (_a) {
                             switch (_a.label) {
                                 case 0:
@@ -1929,9 +2152,9 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                     _a.sent();
                                     return [3 /*break*/, 5];
                                 case 4:
-                                    error_11 = _a.sent();
+                                    error_13 = _a.sent();
                                     restore.disabled = false;
-                                    FX.toast(error_11.message || 'Could not restore this conversation.');
+                                    FX.toast(error_13.message || 'Could not restore this conversation.');
                                     return [3 /*break*/, 5];
                                 case 5: return [2 /*return*/];
                                 case 6:
@@ -2038,7 +2261,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         trigger.setAttribute('aria-expanded', String(!menu.hidden));
                     });
                     (_q = $('#chat-settings-menu')) === null || _q === void 0 ? void 0 : _q.addEventListener('click', function (event) { return __awaiter(void 0, void 0, void 0, function () {
-                        var action, menu, _a, membership, lookupError, restoring, error, error_12, messages, firstReport;
+                        var action, menu, _a, membership, lookupError, restoring, error, error_14, messages, firstReport;
                         var _b;
                         return __generator(this, function (_c) {
                             switch (_c.label) {
@@ -2070,9 +2293,9 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                     location.href = restoring ? '/Messages/index.html' : '/Messages/index.html?view=archive';
                                     return [3 /*break*/, 5];
                                 case 4:
-                                    error_12 = _c.sent();
+                                    error_14 = _c.sent();
                                     action.disabled = false;
-                                    FX.toast(error_12.message || 'Could not update the conversation archive.');
+                                    FX.toast(error_14.message || 'Could not update the conversation archive.');
                                     return [3 /*break*/, 5];
                                 case 5: return [2 /*return*/];
                                 case 6:
@@ -2107,7 +2330,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         window.FrnxupComments.openModal({ type: 'group', contextId: cid, title: 'Group chat comments' });
                     });
                     (_s = $('#group-add-member')) === null || _s === void 0 ? void 0 : _s.addEventListener('click', function () { return __awaiter(void 0, void 0, void 0, function () {
-                        var username, _a, profile, profileError, error, error_13;
+                        var username, _a, profile, profileError, error, error_15;
                         return __generator(this, function (_b) {
                             switch (_b.label) {
                                 case 0: return [4 /*yield*/, window.FrnxupPrompts.prompt('Enter the exact username of your Frnxup friend to add')];
@@ -2132,8 +2355,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                     loadChat();
                                     return [3 /*break*/, 6];
                                 case 5:
-                                    error_13 = _b.sent();
-                                    FX.toast(error_13.message);
+                                    error_15 = _b.sent();
+                                    FX.toast(error_15.message);
                                     return [3 /*break*/, 6];
                                 case 6: return [2 /*return*/];
                             }
@@ -2168,7 +2391,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         });
                     }); });
                     $('#chat-messages').addEventListener('click', function (event) { return __awaiter(void 0, void 0, void 0, function () {
-                        var button, replyContext_1, reason, error, next, error, error, error_14;
+                        var button, replyContext_1, reason, error, next, error, error, error_16;
                         var _a;
                         return __generator(this, function (_b) {
                             switch (_b.label) {
@@ -2231,8 +2454,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                                     _b.label = 10;
                                 case 10: return [3 /*break*/, 12];
                                 case 11:
-                                    error_14 = _b.sent();
-                                    FX.toast(error_14.message);
+                                    error_16 = _b.sent();
+                                    FX.toast(error_16.message);
                                     return [3 /*break*/, 12];
                                 case 12: return [2 /*return*/];
                             }

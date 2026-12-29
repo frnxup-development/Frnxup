@@ -1,14 +1,3 @@
-var __assign = (this && this.__assign) || function () {
-    __assign = Object.assign || function(t) {
-        for (var s, i = 1, n = arguments.length; i < n; i++) {
-            s = arguments[i];
-            for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p))
-                t[p] = s[p];
-        }
-        return t;
-    };
-    return __assign.apply(this, arguments);
-};
 var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
     function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
     return new (P || (P = Promise))(function (resolve, reject) {
@@ -45,17 +34,6 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
         if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
     }
 };
-var __values = (this && this.__values) || function(o) {
-    var s = typeof Symbol === "function" && Symbol.iterator, m = s && o[s], i = 0;
-    if (m) return m.call(o);
-    if (o && typeof o.length === "number") return {
-        next: function () {
-            if (o && i >= o.length) o = void 0;
-            return { value: o && o[i++], done: !o };
-        }
-    };
-    throw new TypeError(s ? "Object is not iterable." : "Symbol.iterator is not defined.");
-};
 /* Full-screen Frnxup camera: photo, video and Reel capture. Requires HTTPS and user permission. */
 (function () {
     'use strict';
@@ -64,6 +42,20 @@ var __values = (this && this.__values) || function(o) {
     var layer, stream = null, recorder = null, chunks = [], facing = 'environment';
     var timer = null, startedAt = 0, currentMode = 'all', currentFile = null, onFile = null;
     var videoEl, messageEl, recordBtn, shutterBtn;
+    var cameraManagerPromise = null;
+    function ensureCameraManager() {
+        if (window.FXCameraManager)
+            return Promise.resolve(window.FXCameraManager);
+        if (!cameraManagerPromise)
+            cameraManagerPromise = new Promise(function (resolve, reject) {
+                var script = document.createElement('script');
+                script.src = '/js/camera-manager.legacy.js?v=20261229-camera-manager-v2';
+                script.onload = function () { return window.FXCameraManager ? resolve(window.FXCameraManager) : reject(new Error('The shared camera manager could not initialize.')); };
+                script.onerror = function () { return reject(new Error('The shared camera manager could not be loaded.')); };
+                document.head.append(script);
+            });
+        return cameraManagerPromise;
+    }
     var supported = function (type) { return !type || currentMode === 'all' ||
         (currentMode === 'photo' && type.startsWith('image/')) ||
         (currentMode === 'video' && type.startsWith('video/')); };
@@ -215,71 +207,29 @@ var __values = (this && this.__values) || function(o) {
     }
     function acquireCamera(targetFacing) {
         return __awaiter(this, void 0, void 0, function () {
-            var wantsAudio, device, quality, videoChoices, lastError, videoChoices_1, videoChoices_1_1, video, error_1, error_2, e_1_1;
-            var e_1, _a, _b, _c;
-            return __generator(this, function (_d) {
-                switch (_d.label) {
+            var wantsAudio, manager;
+            return __generator(this, function (_a) {
+                switch (_a.label) {
                     case 0:
                         wantsAudio = currentMode !== 'photo';
-                        return [4 /*yield*/, cameraDeviceFor(targetFacing)];
+                        return [4 /*yield*/, ensureCameraManager()];
                     case 1:
-                        device = _d.sent();
-                        quality = { width: { ideal: 1080 }, height: { ideal: 1920 } };
-                        videoChoices = [];
-                        if (device === null || device === void 0 ? void 0 : device.deviceId)
-                            videoChoices.push(__assign(__assign({}, quality), { deviceId: { exact: device.deviceId } }));
-                        videoChoices.push(__assign(__assign({}, quality), { facingMode: { exact: targetFacing } }), __assign(__assign({}, quality), { facingMode: { ideal: targetFacing } }), { facingMode: { ideal: targetFacing } }, true);
-                        lastError = null;
-                        _d.label = 2;
-                    case 2:
-                        _d.trys.push([2, 12, 13, 14]);
-                        videoChoices_1 = __values(videoChoices), videoChoices_1_1 = videoChoices_1.next();
-                        _d.label = 3;
-                    case 3:
-                        if (!!videoChoices_1_1.done) return [3 /*break*/, 11];
-                        video = videoChoices_1_1.value;
-                        if (!wantsAudio) return [3 /*break*/, 7];
-                        _d.label = 4;
-                    case 4:
-                        _d.trys.push([4, 6, , 7]);
-                        _b = {};
-                        return [4 /*yield*/, navigator.mediaDevices.getUserMedia({ video: video, audio: true })];
-                    case 5: return [2 /*return*/, (_b.stream = _d.sent(), _b.silent = false, _b)];
-                    case 6:
-                        error_1 = _d.sent();
-                        lastError = error_1;
-                        return [3 /*break*/, 7];
-                    case 7:
-                        _d.trys.push([7, 9, , 10]);
-                        _c = {};
-                        return [4 /*yield*/, navigator.mediaDevices.getUserMedia({ video: video, audio: false })];
-                    case 8: return [2 /*return*/, (_c.stream = _d.sent(), _c.silent = wantsAudio, _c)];
-                    case 9:
-                        error_2 = _d.sent();
-                        lastError = error_2;
-                        return [3 /*break*/, 10];
-                    case 10:
-                        videoChoices_1_1 = videoChoices_1.next();
-                        return [3 /*break*/, 3];
-                    case 11: return [3 /*break*/, 14];
-                    case 12:
-                        e_1_1 = _d.sent();
-                        e_1 = { error: e_1_1 };
-                        return [3 /*break*/, 14];
-                    case 13:
-                        try {
-                            if (videoChoices_1_1 && !videoChoices_1_1.done && (_a = videoChoices_1.return)) _a.call(videoChoices_1);
-                        }
-                        finally { if (e_1) throw e_1.error; }
-                        return [7 /*endfinally*/];
-                    case 14: throw lastError || new Error('Camera access failed');
+                        manager = _a.sent();
+                        return [2 /*return*/, manager.acquireMedia({
+                                facing: targetFacing,
+                                fallbackFacing: 'environment',
+                                profile: 'capture',
+                                video: true,
+                                audio: wantsAudio,
+                                allowSilent: wantsAudio
+                            })];
                 }
             });
         });
     }
     function startCamera() {
         return __awaiter(this, arguments, void 0, function (nextFacing) {
-            var result, actual, actualFacing, micNote, error_3;
+            var manager, targetFacing, oldTrack, result, track, micNote, error_1, restored;
             var _a, _b, _c, _d;
             if (nextFacing === void 0) { nextFacing = facing; }
             return __generator(this, function (_e) {
@@ -296,45 +246,84 @@ var __values = (this && this.__values) || function(o) {
                             messageEl.textContent = 'Stop recording before switching cameras.';
                             return [2 /*return*/, false];
                         }
-                        stopStream();
-                        facing = nextFacing === 'user' ? 'user' : 'environment';
+                        return [4 /*yield*/, ensureCameraManager()];
+                    case 1:
+                        manager = _e.sent();
+                        targetFacing = nextFacing === 'user' ? 'user' : 'environment';
+                        oldTrack = ((_b = stream === null || stream === void 0 ? void 0 : stream.getVideoTracks) === null || _b === void 0 ? void 0 : _b.call(stream).find(function (track) { return track.readyState !== 'ended'; })) || null;
+                        facing = targetFacing;
                         setFacingButtons();
                         messageEl.textContent = "Opening ".concat(facing === 'user' ? 'front' : 'back', " camera\u2026");
                         layer.querySelector('.fx-camera-controls').hidden = false;
                         shutterBtn.hidden = currentMode === 'video';
                         recordBtn.hidden = currentMode === 'photo';
-                        _e.label = 1;
-                    case 1:
-                        _e.trys.push([1, 4, , 5]);
-                        return [4 /*yield*/, acquireCamera(facing)];
+                        layer.querySelector('[data-camera-flip]').disabled = true;
+                        layer.querySelectorAll('[data-camera-facing]').forEach(function (button) { button.disabled = true; });
+                        _e.label = 2;
                     case 2:
+                        _e.trys.push([2, 8, 9, 10]);
+                        if (!(oldTrack && manager.switchVideoTrack)) return [3 /*break*/, 4];
+                        return [4 /*yield*/, manager.switchVideoTrack({
+                                oldTrack: oldTrack,
+                                facing: targetFacing,
+                                profile: 'capture',
+                                onTrack: function (newTrack) {
+                                    if (stream && oldTrack && stream.getTracks().includes(oldTrack))
+                                        stream.removeTrack(oldTrack);
+                                    if (stream && !stream.getTracks().includes(newTrack))
+                                        stream.addTrack(newTrack);
+                                    videoEl.srcObject = stream;
+                                }
+                            })];
+                    case 3:
+                        _e.sent();
+                        return [3 /*break*/, 6];
+                    case 4:
+                        if (stream)
+                            stopStream();
+                        return [4 /*yield*/, acquireCamera(targetFacing)];
+                    case 5:
                         result = _e.sent();
                         stream = result.stream;
                         videoEl.srcObject = stream;
+                        _e.label = 6;
+                    case 6:
                         videoEl.hidden = false;
                         return [4 /*yield*/, videoEl.play().catch(function () { })];
-                    case 3:
+                    case 7:
                         _e.sent();
                         layer.querySelector('.fx-camera-hint').hidden = true;
-                        actual = (_d = (_c = (_b = stream.getVideoTracks) === null || _b === void 0 ? void 0 : _b.call(stream)[0]) === null || _c === void 0 ? void 0 : _c.getSettings) === null || _d === void 0 ? void 0 : _d.call(_c).facingMode;
-                        actualFacing = actual === 'user' || actual === 'environment' ? actual : facing;
-                        if (actualFacing !== facing) {
-                            facing = actualFacing;
-                            setFacingButtons();
-                        }
+                        track = (_c = stream === null || stream === void 0 ? void 0 : stream.getVideoTracks) === null || _c === void 0 ? void 0 : _c.call(stream)[0];
+                        facing = manager.getFacing(track, targetFacing);
+                        manager.rememberFacing(facing);
+                        setFacingButtons();
                         micNote = currentMode !== 'photo' && !stream.getAudioTracks().length ? ' · microphone unavailable, video will be silent' : '';
                         messageEl.textContent = "".concat(facing === 'user' ? 'Front' : 'Back', " camera ready").concat(micNote);
-                        layer.querySelector('[data-camera-flip]').disabled = false;
                         return [2 /*return*/, true];
-                    case 4:
-                        error_3 = _e.sent();
-                        messageEl.textContent = cameraErrorMessage(error_3, facing);
-                        layer.querySelector('.fx-camera-hint').hidden = false;
+                    case 8:
+                        error_1 = _e.sent();
+                        restored = (error_1 === null || error_1 === void 0 ? void 0 : error_1.name) === 'CameraSwitchRestoredError';
+                        if (restored) {
+                            facing = manager.getPreferredFacing(targetFacing === 'user' ? 'environment' : 'user');
+                            setFacingButtons();
+                            layer.querySelector('.fx-camera-hint').hidden = true;
+                        }
+                        else {
+                            messageEl.textContent = (error_1 === null || error_1 === void 0 ? void 0 : error_1.message) || cameraErrorMessage(error_1, targetFacing);
+                            if (!((_d = stream === null || stream === void 0 ? void 0 : stream.getVideoTracks) === null || _d === void 0 ? void 0 : _d.call(stream).some(function (track) { return track.readyState !== 'ended'; }))) {
+                                layer.querySelector('.fx-camera-hint').hidden = false;
+                            }
+                        }
+                        if (restored)
+                            messageEl.textContent = error_1.message || 'The previous camera has been restored.';
                         shutterBtn.hidden = currentMode === 'video';
                         recordBtn.hidden = currentMode === 'photo';
-                        layer.querySelector('[data-camera-flip]').disabled = false;
                         return [2 /*return*/, false];
-                    case 5: return [2 /*return*/];
+                    case 9:
+                        layer.querySelector('[data-camera-flip]').disabled = false;
+                        layer.querySelectorAll('[data-camera-facing]').forEach(function (button) { button.disabled = false; });
+                        return [7 /*endfinally*/];
+                    case 10: return [2 /*return*/];
                 }
             });
         });
@@ -527,17 +516,21 @@ var __values = (this && this.__values) || function(o) {
     }
     function open() {
         return __awaiter(this, arguments, void 0, function (options) {
-            var request;
+            var manager, request;
             var _a, _b, _c;
             if (options === void 0) { options = {}; }
             return __generator(this, function (_d) {
                 switch (_d.label) {
-                    case 0:
+                    case 0: return [4 /*yield*/, ensureCameraManager()];
+                    case 1:
+                        manager = _d.sent();
                         ensureLayer();
                         currentMode = options.mode || 'all';
                         onFile = typeof options.onFile === 'function' ? options.onFile : null;
                         currentFile = null;
-                        facing = options.facing === 'user' ? 'user' : 'environment';
+                        facing = options.facing === 'user' || options.facing === 'environment'
+                            ? options.facing
+                            : manager.getPreferredFacing('environment');
                         layer.querySelector('.fx-camera-file').accept = currentMode === 'photo' ? 'image/*' : currentMode === 'video' ? 'video/*' : 'image/*,video/*';
                         layer.querySelector('.fx-camera-rec-dot').hidden = true;
                         layer.querySelector('.fx-camera-hint').hidden = false;
@@ -555,7 +548,7 @@ var __values = (this && this.__values) || function(o) {
                         }
                         catch (_) { }
                         return [4 /*yield*/, startCamera(facing)];
-                    case 1:
+                    case 2:
                         _d.sent();
                         return [2 /*return*/, true];
                 }

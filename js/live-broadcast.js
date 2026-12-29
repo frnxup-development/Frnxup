@@ -11,6 +11,7 @@
     active: false, micOn: true, cameraOn: true, cameraFacing: 'user', effectsOn: false, effectId: 'original', effectCanvas: null, effectContext: null, effectStream: null, effectRaf: 0, receivedOffer: false,
     joinRetry: null, joinAttempts: 0, chatCount: 0, earlyViewerCandidates: [],
     durationTicker: null, startedAt: 0, wakeLock: null, cameraSwitching: false, feedbackTimer: null,
+    qualityTimer: null, qualityLevel: 'normal', qualityPoorCount: 0, qualityGoodCount: 0,
     scheduledEventId: ''
   };
   var client = window.FX && window.FX.client;
@@ -54,7 +55,7 @@
     video.srcObject = hasVideo ? stream : null;
     video.muted = !!muted;
     stage.classList.toggle('has-video', hasVideo);
-    stage.classList.toggle('is-front-camera', hasVideo && state.role === 'host' && state.cameraFacing === 'user');
+    stage.classList.remove('is-front-camera');
     stage.classList.toggle('is-soft-light', !!state.effectsOn);
     stage.setAttribute('data-effect', state.role === 'host' ? (state.effectId || 'original') : 'original');
     var effectOverlay = $('fx-live-effect-overlay');
@@ -168,6 +169,55 @@
     update();
     state.durationTicker = setInterval(update, 1000);
   }
+  function startLiveVideoQualityMonitor() {
+    if (state.qualityTimer) clearInterval(state.qualityTimer);
+    state.qualityTimer = null;
+    state.qualityLevel = 'normal';
+    state.qualityPoorCount = 0;
+    state.qualityGoodCount = 0;
+    if (!window.FXCameraManager || !window.FXCameraManager.applyVideoQuality) return;
+    state.qualityTimer = setInterval(function () {
+      if (!state.active || state.role !== 'host' || !state.media) return;
+      var peers = Object.keys(state.peers).map(function (id) { return state.peers[id]; }).filter(function (entry) { return entry && entry.pc && entry.pc.connectionState === 'connected'; });
+      if (!peers.length) return;
+      Promise.all(peers.map(function (entry) {
+        return entry.pc.getStats().then(function (reports) {
+          var available = 0, received = 0, lost = 0;
+          reports.forEach(function (report) {
+            if (report.type === 'candidate-pair' && report.state === 'succeeded' && (report.selected || report.nominated) && report.availableOutgoingBitrate) {
+              available = Math.max(available, report.availableOutgoingBitrate);
+            }
+            if (report.type === 'inbound-rtp' && (report.kind === 'video' || report.mediaType === 'video')) {
+              received += report.packetsReceived || 0;
+              lost += report.packetsLost || 0;
+            }
+          });
+          return { available: available, loss: received + lost ? lost / (received + lost) : 0 };
+        }).catch(function () { return null; });
+      })).then(function (samples) {
+        var valid = samples.filter(Boolean);
+        if (!valid.length) return;
+        var constrained = valid.some(function (sample) { return sample.available > 0 && sample.available < 650000 || sample.loss > 0.08; });
+        var strong = valid.every(function (sample) { return sample.available > 1300000 && sample.loss < 0.035; });
+        if (constrained) { state.qualityPoorCount += 1; state.qualityGoodCount = 0; }
+        else if (strong) { state.qualityGoodCount += 1; state.qualityPoorCount = 0; }
+        else { state.qualityPoorCount = Math.max(0, state.qualityPoorCount - 1); state.qualityGoodCount = 0; }
+        var nextLevel = state.qualityPoorCount >= 2 ? 'low' : state.qualityGoodCount >= 3 ? 'normal' : state.qualityLevel;
+        if (nextLevel !== state.qualityLevel) {
+          var cameraTrack = state.media.getVideoTracks().filter(function (track) { return track.readyState !== 'ended'; })[0];
+          if (cameraTrack) window.FXCameraManager.applyVideoQuality(cameraTrack, 'live', nextLevel).then(function (applied) {
+            if (applied) state.qualityLevel = nextLevel;
+          });
+        }
+      });
+    }, 12000);
+  }
+
+  function stopLiveVideoQualityMonitor() {
+    if (state.qualityTimer) clearInterval(state.qualityTimer);
+    state.qualityTimer = null;
+  }
+
   function stopDurationTicker() {
     if (state.durationTicker) clearInterval(state.durationTicker);
     state.durationTicker = null;
@@ -292,6 +342,7 @@
     return new Promise(function (resolve) { setTimeout(resolve, ms); });
   }
   function trackFacing(track) {
+    if (window.FXCameraManager) return window.FXCameraManager.getFacing(track, state.cameraFacing || 'user');
     var settings = {};
     try { settings = track && track.getSettings ? track.getSettings() : {}; } catch (_) {}
     if (settings.facingMode === 'environment' || settings.facingMode === 'user') return settings.facingMode;
@@ -300,6 +351,14 @@
   function findAlternateCamera(currentTrack, nextFacing) {
     var currentId = '';
     try { currentId = currentTrack && currentTrack.getSettings ? currentTrack.getSettings().deviceId || '' : ''; } catch (_) {}
+    if (window.FXCameraManager) {
+      return window.FXCameraManager.deviceForFacing(nextFacing, currentId).then(function (target) {
+        var camerasPromise = window.FXCameraManager.enumerateCameras();
+        return camerasPromise.then(function (cameras) {
+          return { deviceId: target.deviceId || '', currentId: currentId, cameraCount: cameras.length };
+        });
+      });
+    }
     if (!navigator.mediaDevices.enumerateDevices) return Promise.resolve({ deviceId: '', currentId: currentId });
     return navigator.mediaDevices.enumerateDevices().then(function (devices) {
       var cameras = (devices || []).filter(function (device) { return device.kind === 'videoinput'; });
@@ -311,6 +370,14 @@
     }).catch(function () { return { deviceId: '', currentId: currentId, cameraCount: 0 }; });
   }
   function openCameraDevice(facing, deviceId, avoidDeviceId) {
+    if (window.FXCameraManager) {
+      return window.FXCameraManager.openVideoStream({
+        facing: facing,
+        deviceId: deviceId || '',
+        avoidDeviceId: avoidDeviceId || '',
+        profile: 'live'
+      });
+    }
     var attempts = [];
     if (deviceId) attempts.push({ video: { deviceId: { exact: deviceId } }, audio: false });
     attempts.push({ video: { facingMode: { exact: facing } }, audio: false });
@@ -324,14 +391,10 @@
         var settings = {};
         try { settings = track.getSettings ? track.getSettings() : {}; } catch (_) {}
         if (avoidDeviceId && settings.deviceId && settings.deviceId === avoidDeviceId) {
-          stopTracks(stream);
-          lastError = new Error('The browser reopened the same camera.');
-          return tryAttempt(index + 1);
+          stopTracks(stream); lastError = new Error('The browser reopened the same camera.'); return tryAttempt(index + 1);
         }
         if (settings.facingMode && settings.facingMode !== facing && settings.facingMode !== 'unknown') {
-          stopTracks(stream);
-          lastError = new Error('The browser selected the wrong camera.');
-          return tryAttempt(index + 1);
+          stopTracks(stream); lastError = new Error('The browser selected the wrong camera.'); return tryAttempt(index + 1);
         }
         return stream;
       }, function (error) { lastError = error; return tryAttempt(index + 1); });
@@ -380,65 +443,52 @@
       setFeedback('Enable your camera before switching cameras.', 'info');
       return;
     }
-    var oldTrack = state.media.getVideoTracks()[0];
+    var oldTrack = state.media.getVideoTracks().filter(function (track) { return track.readyState !== 'ended'; })[0];
     if (!oldTrack) { setFeedback('Turn your camera on before switching lenses.', 'error'); return; }
+    if (!window.FXCameraManager || !window.FXCameraManager.switchVideoTrack) {
+      setFeedback('Camera switching is unavailable. Refresh Frnxup and try again.', 'error');
+      return;
+    }
     var oldFacing = trackFacing(oldTrack);
     var nextFacing = oldFacing === 'user' ? 'environment' : 'user';
-    var senders = videoSenders();
     state.cameraSwitching = true;
     syncMediaButtons();
-    setFeedback(nextFacing === 'environment' ? 'Releasing the front camera and starting the back camera…' : 'Releasing the back camera and starting the front camera…', 'info');
-    findAlternateCamera(oldTrack, nextFacing).then(function (target) {
-      // Detach the live sender before releasing the current lens. This is important on Android devices
-      // that cannot open a second camera while WebRTC is still holding the first video track.
-      return replacePeerVideo(senders, null).catch(function () { return null; }).then(function () {
-        if (state.media && state.media.getTracks().indexOf(oldTrack) !== -1) state.media.removeTrack(oldTrack);
-        try { oldTrack.stop(); } catch (_) {}
+    setFeedback(nextFacing === 'environment' ? 'Switching to the back camera…' : 'Switching to the front camera…', 'info');
+    window.FXCameraManager.switchVideoTrack({
+      oldTrack: oldTrack,
+      senders: videoSenders(),
+      facing: nextFacing,
+      profile: 'live',
+      // When a live effect is active, peers receive the existing canvas track. The canvas
+      // continues drawing from the new camera preview after onTrack updates the stage.
+      getSenderTrack: function (cameraTrack) {
+        var effectTrack = state.effectStream && state.effectStream.getVideoTracks && state.effectStream.getVideoTracks()[0];
+        return effectTrack && effectTrack.readyState !== 'ended' ? effectTrack : cameraTrack;
+      },
+      onTrack: function (newTrack, replacedTrack, actualFacing) {
+        if (!state.media) throw new Error('The live camera session is no longer active.');
+        newTrack.enabled = state.cameraOn;
+        if (replacedTrack && state.media.getTracks().indexOf(replacedTrack) !== -1) state.media.removeTrack(replacedTrack);
+        if (state.media.getTracks().indexOf(newTrack) === -1) state.media.addTrack(newTrack);
+        state.cameraFacing = actualFacing;
+        if (state.qualityLevel === 'low') window.FXCameraManager.applyVideoQuality(newTrack, 'live', 'low');
         setStageVideo(state.media, true);
-        return waitForCameraRelease(420).then(function () {
-          return openCameraDevice(nextFacing, target.deviceId, target.currentId).catch(function (firstError) {
-            if (firstError && (firstError.name === 'NotReadableError' || firstError.name === 'AbortError')) {
-              return waitForCameraRelease(650).then(function () { return openCameraDevice(nextFacing, target.deviceId, target.currentId); });
-            }
-            throw firstError;
-          });
-        });
-      }).then(function (newStream) {
-        var newTrack = newStream.getVideoTracks()[0];
-        return installCameraTrack(newTrack, oldTrack, nextFacing, senders).then(function () {
-          newStream.getTracks().forEach(function (track) { if (track !== newTrack) { try { track.stop(); } catch (_) {} } });
-          setFeedback(nextFacing === 'environment' ? 'Back camera is on.' : 'Front camera is on.', 'success');
-        }).catch(function (error) { stopTracks(newStream); throw error; });
-      }).catch(function (switchError) {
-        // Restore the old lens so the broadcaster is not left with a blank preview after a failed switch.
-        return waitForCameraRelease(300).then(function () { return openCameraDevice(oldFacing, target.currentId || '', ''); }).then(function (restoreStream) {
-          var restoredTrack = restoreStream.getVideoTracks()[0];
-          return installCameraTrack(restoredTrack, oldTrack, oldFacing, senders).then(function () {
-            restoreStream.getTracks().forEach(function (track) { if (track !== restoredTrack) { try { track.stop(); } catch (_) {} } });
-            var restored = new Error('The original camera was restored.');
-            restored.name = 'CameraSwitchRestoredError';
-            throw restored;
-          });
-        }).catch(function (restoreError) {
-          if (restoreError && restoreError.name === 'CameraSwitchRestoredError') throw restoreError;
-          throw new Error('Neither camera could be reopened. Close other apps using the camera, then tap Enable camera.');
-        });
-      });
+        syncMediaButtons();
+      }
+    }).then(function (result) {
+      state.cameraFacing = result.facing;
+      setFeedback(result.facing === 'environment' ? 'Back camera is on.' : 'Front camera is on.', 'success');
     }).catch(function (error) {
-      var name = error && error.name;
-      var message = name === 'CameraSwitchRestoredError'
-        ? 'The back/front camera could not start, so your previous camera has been restored.'
-        : name === 'NotAllowedError' || name === 'SecurityError'
-          ? 'Camera permission was denied. Allow camera access in your browser settings.'
-          : name === 'NotReadableError' || name === 'AbortError'
-            ? 'Android could not release the camera. Close other camera apps or browser tabs and try again.'
-            : error && error.message ? error.message : 'Frnxup could not switch cameras. Check that your phone has both cameras.';
-      setFeedback(message, 'error');
-      if (state.media && !state.media.getVideoTracks().length) {
+      var restored = error && error.name === 'CameraSwitchRestoredError';
+      if (error && error.name === 'CameraSwitchFailedError') {
+        if (state.media && state.media.getTracks().indexOf(oldTrack) !== -1) state.media.removeTrack(oldTrack);
         state.cameraOn = false;
         setStageVideo(state.media, true);
-        replacePeerVideo(senders, null).catch(function () {});
+        syncMediaButtons();
       }
+      setFeedback(restored
+        ? (error.message || 'The previous camera has been restored.')
+        : (error && error.message || 'Frnxup could not switch cameras. Check permissions and close other apps using the camera.'), 'error');
     }).then(function () {
       state.cameraSwitching = false;
       syncMediaButtons();
@@ -813,6 +863,7 @@
     }
   }
   function stopMedia() {
+    stopLiveVideoQualityMonitor();
     stopEffectPipeline();
     state.effectId = 'original'; state.effectsOn = false;
     if (state.media) state.media.getTracks().forEach(function (track) { try { track.stop(); } catch (_) {} });
@@ -928,6 +979,7 @@
           updateHostViewerCount();
           startHeartbeat();
           startDurationTicker();
+          startLiveVideoQualityMonitor();
           requestImmersiveMode();
           setFeedback('You are live. Invite people to watch using your live link.', 'success');
           refreshStreams();
@@ -977,26 +1029,31 @@
     });
   }
   function requestHostMedia() {
+    if (window.FXCameraManager) {
+      return window.FXCameraManager.acquireMedia({
+        video: true,
+        audio: true,
+        profile: 'live',
+        fallbackFacing: 'user',
+        allowSilent: true
+      }).then(function (result) {
+        if (result.silent) result.stream.__frnxupAudioUnavailable = true;
+        return result.stream;
+      });
+    }
     var preferredVideo = { facingMode: { ideal: 'user' } };
     var audioConstraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
     return navigator.mediaDevices.getUserMedia({ video: preferredVideo, audio: audioConstraints }).catch(function (firstError) {
       if (firstError && (firstError.name === 'NotAllowedError' || firstError.name === 'SecurityError' || firstError.name === 'PermissionDeniedError')) throw firstError;
-      // A number of Android browsers fail when camera and microphone are requested together.
-      // Retry video independently, then add an audio track if the microphone can be opened.
       return navigator.mediaDevices.getUserMedia({ video: preferredVideo, audio: false }).then(function (videoStream) {
         return navigator.mediaDevices.getUserMedia({ video: false, audio: audioConstraints }).then(function (audioStream) {
           audioStream.getAudioTracks().forEach(function (track) { videoStream.addTrack(track); });
-          audioStream.getVideoTracks().forEach(function (track) { try { track.stop(); } catch (_) {} });
+          audioStream.getAudioTracks().forEach(function (track) { try { track.stop(); } catch (_) {} });
           return videoStream;
-        }).catch(function () {
-          videoStream.__frnxupAudioUnavailable = true;
-          return videoStream;
-        });
+        }).catch(function () { videoStream.__frnxupAudioUnavailable = true; return videoStream; });
       }).catch(function (videoError) {
-        // Last-resort browser-default camera constraints handle older mobile camera drivers.
         return navigator.mediaDevices.getUserMedia({ video: true, audio: false }).then(function (videoStream) {
-          videoStream.__frnxupAudioUnavailable = true;
-          return videoStream;
+          videoStream.__frnxupAudioUnavailable = true; return videoStream;
         }).catch(function () { throw videoError || firstError; });
       });
     });
@@ -1007,7 +1064,7 @@
     if (name === 'NotFoundError' || name === 'DevicesNotFoundError') return 'No camera was found. Connect or enable a camera, then try again.';
     if (name === 'NotReadableError' || name === 'AbortError') return 'Your camera could not start. Close other apps or browser tabs using the camera, then try again.';
     if (name === 'OverconstrainedError') return 'Your camera does not support the requested video mode. Try again using your phone camera settings.';
-    return 'Frnxup could not start your camera. Check browser permissions and close any other app using the camera.';
+    return error && error.message ? error.message : 'Frnxup could not start your camera. Check browser permissions and close any other app using the camera.';
   }
   function enableMedia() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -1199,6 +1256,7 @@
         });
         state.media.addTrack(freshTrack);
         state.cameraFacing = trackFacing(freshTrack);
+        if (state.qualityLevel === 'low' && window.FXCameraManager) window.FXCameraManager.applyVideoQuality(freshTrack, 'live', 'low');
         state.cameraOn = true;
         setStageVideo(state.media, true);
         return replacePeerVideo(videoSenders(), getOutgoingVideoTrack()).then(function () {

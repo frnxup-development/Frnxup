@@ -19,6 +19,7 @@
   let callAudioContext = null;
   let callRingtoneTimer = null;
   let callToneNodes = [];
+  let callCameraSwitching = false;
 
   function callElement(id) { return document.getElementById(id); }
   function rtcConfiguration() {
@@ -143,7 +144,14 @@
       cameraButton.classList.toggle('is-unavailable', details.type !== 'video');
       cameraButton.setAttribute('aria-label', details.type === 'video' ? 'Turn camera off' : 'Camera unavailable in a voice call');
     }
-    if (switchButton) switchButton.hidden = details.type !== 'video';
+    if (switchButton) {
+      switchButton.hidden = details.type !== 'video';
+      switchButton.disabled = false;
+      switchButton.removeAttribute('aria-busy');
+      const facing = details.facingMode || window.FXCameraManager?.getPreferredFacing('user') || 'user';
+      switchButton.setAttribute('aria-label', facing === 'user' ? 'Switch to back camera' : 'Switch to front camera');
+      switchButton.title = facing === 'user' ? 'Switch to back camera' : 'Switch to front camera';
+    }
     const remoteVideo = callElement('fx-call-remote-video');
     const remoteAudio = callElement('fx-call-remote-audio');
     const localPreview = callElement('fx-call-local-preview');
@@ -180,6 +188,7 @@
     if (activeCall) document.body.classList.add('fx-call-open');
   }
   function closeCallWindow() {
+    callCameraSwitching = false;
     const layer = callElement('fx-call-layer');
     const returnButton = callElement('fx-call-return');
     if (layer) layer.hidden = true;
@@ -206,6 +215,7 @@
     if (call.ringTimer) clearTimeout(call.ringTimer);
     if (call.heartbeatTimer) clearInterval(call.heartbeatTimer);
     if (call.disconnectTimer) clearTimeout(call.disconnectTimer);
+    if (call.qualityTimer) clearInterval(call.qualityTimer);
   }
   function cleanupActiveCall(call, message) {
     if (call && activeCall && activeCall.id !== call.id) return;
@@ -230,10 +240,20 @@
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection) {
       throw new Error('Calls require HTTPS and a browser that supports microphone and camera access.');
     }
-    return navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-      video: type === 'video' ? { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } : false
+    if (!window.FXCameraManager) throw new Error('Frnxup camera services could not load. Refresh the page and try again.');
+    const result = await window.FXCameraManager.acquireMedia({
+      audio: true,
+      video: type === 'video',
+      profile: 'call',
+      fallbackFacing: 'user',
+      allowSilent: false
     });
+    if (type === 'video') {
+      const track = result.stream.getVideoTracks()[0];
+      result.facing = window.FXCameraManager.getFacing(track, 'user');
+      window.FXCameraManager.rememberFacing(result.facing);
+    }
+    return result.stream;
   }
   function startCallHeartbeat(call) {
     if (!call) return;
@@ -288,13 +308,62 @@
       }
     }
   }
+  function startCallVideoQualityMonitor(call) {
+    if (!call || call.type !== 'video' || call.qualityTimer || !call.pc?.getStats || !window.FXCameraManager?.applyVideoQuality) return;
+    call.qualityLevel = 'normal';
+    call.qualityPoorCount = 0;
+    call.qualityGoodCount = 0;
+    call.qualitySnapshot = { at: 0, bytesSent: 0 };
+    call.qualityTimer = setInterval(async () => {
+      if (activeCall?.id !== call.id || call.pc?.connectionState !== 'connected') return;
+      try {
+        const stats = await call.pc.getStats();
+        let available = 0;
+        let sentBytes = 0;
+        let received = 0;
+        let lost = 0;
+        stats.forEach(report => {
+          if (report.type === 'candidate-pair' && (report.selected || (report.nominated && report.state === 'succeeded')) && report.availableOutgoingBitrate) {
+            available = Math.max(available, report.availableOutgoingBitrate);
+          }
+          if (report.type === 'outbound-rtp' && (report.kind === 'video' || report.mediaType === 'video')) sentBytes += report.bytesSent || 0;
+          if (report.type === 'inbound-rtp' && (report.kind === 'video' || report.mediaType === 'video')) {
+            received += report.packetsReceived || 0;
+            lost += report.packetsLost || 0;
+          }
+        });
+        const now = Date.now();
+        const elapsed = call.qualitySnapshot.at ? Math.max(1, now - call.qualitySnapshot.at) : 0;
+        const bitrate = elapsed && sentBytes >= call.qualitySnapshot.bytesSent
+          ? ((sentBytes - call.qualitySnapshot.bytesSent) * 8 * 1000) / elapsed : 0;
+        call.qualitySnapshot = { at: now, bytesSent: sentBytes };
+        const lossRate = received + lost ? lost / (received + lost) : 0;
+        const poor = (available > 0 && available < 500000) || (bitrate > 0 && bitrate < 220000) || lossRate > 0.08;
+        if (poor) { call.qualityPoorCount += 1; call.qualityGoodCount = 0; }
+        else if (available > 1000000 && lossRate < 0.035) { call.qualityGoodCount += 1; call.qualityPoorCount = 0; }
+        else { call.qualityPoorCount = Math.max(0, call.qualityPoorCount - 1); call.qualityGoodCount = 0; }
+        const nextLevel = call.qualityPoorCount >= 2 ? 'low' : call.qualityGoodCount >= 3 ? 'normal' : call.qualityLevel;
+        if (nextLevel !== call.qualityLevel) {
+          const track = call.localStream?.getVideoTracks?.()[0];
+          if (track && await window.FXCameraManager.applyVideoQuality(track, 'call', nextLevel)) call.qualityLevel = nextLevel;
+        }
+      } catch (error) {
+        console.debug('[Frnxup call] Adaptive video quality check skipped:', error);
+      }
+    }, 10000);
+  }
+
   function setupCallPeerConnection(call) {
     const pc = new RTCPeerConnection(rtcConfiguration());
     call.pc = pc;
     call.pendingCandidates = [];
     call.processedSignals = new Set();
     call.remoteStream = new MediaStream();
-    call.localStream.getTracks().forEach(track => pc.addTrack(track, call.localStream));
+    call.videoSender = null;
+    call.localStream.getTracks().forEach(track => {
+      const sender = pc.addTrack(track, call.localStream);
+      if (track.kind === 'video') call.videoSender = sender;
+    });
     pc.onicecandidate = event => {
       if (!event.candidate || activeCall?.id !== call.id) return;
       writeCallSignal(call, 'ice_candidate', event.candidate.toJSON ? event.candidate.toJSON() : event.candidate)
@@ -326,8 +395,11 @@
         stopCallRingtone();
         if (!call.connectedTonePlayed) { call.connectedTonePlayed = true; playCallCue('connected'); }
         setCallStatus('Connected');
+        startCallVideoQualityMonitor(call);
       } else if (pc.connectionState === 'connecting') {
         if (call.disconnectTimer) clearTimeout(call.disconnectTimer);
+        if (call.qualityTimer) clearInterval(call.qualityTimer);
+        call.qualityTimer = null;
         call.disconnectTimer = null;
         setCallStatus('Connecting…');
       } else if (pc.connectionState === 'disconnected') {
@@ -339,6 +411,8 @@
         }, 10000);
       } else if (pc.connectionState === 'failed') {
         if (call.disconnectTimer) clearTimeout(call.disconnectTimer);
+        if (call.qualityTimer) clearInterval(call.qualityTimer);
+        call.qualityTimer = null;
         call.disconnectTimer = null;
         setCallStatus('Call disconnected. Check your network and try again.');
         if (!call.disconnectedTonePlayed) { call.disconnectedTonePlayed = true; playCallCue('disconnected'); }
@@ -412,7 +486,7 @@
       if (error) throw error;
       activeCall = {
         id: data.id, conversationId: data.conversation_id, type, status: 'ringing', role: 'caller',
-        peerId: currentPeerId, peerName: currentPeerName, peerAvatar: currentPeerAvatarUrl, localStream: stream, facingMode: 'user', speakerEnabled: true, pendingCandidates: [], processedSignals: new Set()
+        peerId: currentPeerId, peerName: currentPeerName, peerAvatar: currentPeerAvatarUrl, localStream: stream, facingMode: window.FXCameraManager?.getFacing(stream.getVideoTracks()[0], 'user') || 'user', speakerEnabled: true, pendingCandidates: [], processedSignals: new Set()
       };
       startCallHeartbeat(activeCall);
       showCallWindow(activeCall, 'outgoing');
@@ -472,7 +546,7 @@
       activeCall = {
         id: row.id, conversationId: row.conversation_id, type: row.call_type, status: 'accepted', role: 'callee',
         peerId: row.caller_id, peerName: row.peerName || 'Frnxup member', peerAvatar: row.peerAvatar || '', localStream: stream,
-        facingMode: 'user', speakerEnabled: true, pendingCandidates: [], processedSignals: new Set()
+        facingMode: window.FXCameraManager?.getFacing(stream.getVideoTracks()[0], 'user') || 'user', speakerEnabled: true, pendingCandidates: [], processedSignals: new Set()
       };
       incomingCall = null;
       startCallHeartbeat(activeCall);
@@ -519,19 +593,53 @@
       button.title = muted ? 'Unmute microphone' : 'Mute microphone';
     }
   }
-  function toggleCallCamera() {
-    if (!activeCall?.localStream || activeCall.type !== 'video') return;
-    const tracks = activeCall.localStream.getVideoTracks();
-    if (!tracks.length) return;
+  async function toggleCallCamera() {
+    const call = activeCall;
+    if (!call?.localStream || call.type !== 'video') return;
+    const tracks = call.localStream.getVideoTracks().filter(track => track.readyState !== 'ended');
+    const button = callElement('fx-call-camera');
+    if (!tracks.length) {
+      if (!window.FXCameraManager) { FX.toast('Camera services are unavailable. Refresh Frnxup and try again.'); return; }
+      if (button) button.disabled = true;
+      try {
+        const stream = await window.FXCameraManager.openVideoStream({
+          facing: call.facingMode || window.FXCameraManager.getPreferredFacing('user'),
+          profile: 'call'
+        });
+        const newTrack = stream.getVideoTracks()[0];
+        if (!newTrack || activeCall?.id !== call.id) {
+          window.FXCameraManager.stopTracks(stream);
+          return;
+        }
+        newTrack.enabled = true;
+        if (call.videoSender) await call.videoSender.replaceTrack(newTrack);
+        call.localStream.getVideoTracks().forEach(track => {
+          call.localStream.removeTrack(track);
+          if (track !== newTrack) { try { track.stop(); } catch (_) {} }
+        });
+        call.localStream.addTrack(newTrack);
+        call.facingMode = window.FXCameraManager.getFacing(newTrack, call.facingMode || 'user');
+        if (call.qualityLevel === 'low') window.FXCameraManager.applyVideoQuality(newTrack, 'call', 'low');
+        const localVideo = callElement('fx-call-local-video');
+        if (localVideo) { localVideo.srcObject = call.localStream; localVideo.play().catch(() => {}); }
+        if (button) {
+          button.setAttribute('aria-pressed', 'false');
+          button.setAttribute('aria-label', 'Turn camera off');
+          button.title = 'Turn camera off';
+        }
+      } catch (error) { FX.toast(callFriendlyError(error)); }
+      finally { if (button) button.disabled = false; }
+      return;
+    }
     const disabled = tracks.some(track => track.enabled);
     tracks.forEach(track => { track.enabled = !disabled; });
-    const button = callElement('fx-call-camera');
     if (button) {
       button.setAttribute('aria-pressed', String(disabled));
       button.setAttribute('aria-label', disabled ? 'Turn camera on' : 'Turn camera off');
       button.title = disabled ? 'Turn camera on' : 'Turn camera off';
     }
   }
+
   function toggleCallSpeaker() {
     if (!activeCall) return;
     activeCall.speakerEnabled = activeCall.speakerEnabled === false;
@@ -549,43 +657,71 @@
   }
   async function switchCallCamera() {
     const call = activeCall;
-    if (!call || call.type !== 'video' || !navigator.mediaDevices?.getUserMedia) return;
+    if (!call || call.type !== 'video' || callCameraSwitching || !window.FXCameraManager) return;
+    const oldTrack = call.localStream?.getVideoTracks?.().find(track => track.readyState !== 'ended');
+    if (!oldTrack) { FX.toast('Your camera is unavailable. Turn the camera on and try again.'); return; }
     const button = callElement('fx-call-switch-camera');
-    if (button) button.disabled = true;
-    const nextFacingMode = call.facingMode === 'environment' ? 'user' : 'environment';
+    const localVideo = callElement('fx-call-local-video');
+    const sender = call.videoSender || call.pc?.getSenders?.().find(item => item.track?.kind === 'video') || null;
+    if (sender) call.videoSender = sender;
+    const nextFacing = call.facingMode === 'environment' ? 'user' : 'environment';
+    callCameraSwitching = true;
+    if (button) {
+      button.disabled = true;
+      button.setAttribute('aria-busy', 'true');
+      button.title = 'Switching camera…';
+    }
+    setCallStatus(nextFacing === 'environment' ? 'Switching to back camera…' : 'Switching to front camera…');
     try {
-      const nextStream = await navigator.mediaDevices.getUserMedia({
-        audio: false,
-        video: { facingMode: { ideal: nextFacingMode }, width: { ideal: 640 }, height: { ideal: 480 } }
+      const result = await window.FXCameraManager.switchVideoTrack({
+        oldTrack,
+        sender,
+        facing: nextFacing,
+        profile: 'call',
+        onTrack: (newTrack, replacedTrack, actualFacing) => {
+          if (activeCall?.id !== call.id) {
+            try { newTrack.stop(); } catch (_) {}
+            return;
+          }
+          if (replacedTrack && call.localStream.getTracks().includes(replacedTrack)) call.localStream.removeTrack(replacedTrack);
+          if (!call.localStream.getTracks().includes(newTrack)) call.localStream.addTrack(newTrack);
+          call.facingMode = actualFacing;
+          if (call.qualityLevel === 'low') window.FXCameraManager.applyVideoQuality(newTrack, 'call', 'low');
+          if (localVideo) {
+            localVideo.srcObject = call.localStream;
+            localVideo.play().catch(() => {});
+          }
+        }
       });
-      const nextTrack = nextStream.getVideoTracks()[0];
-      if (!nextTrack || activeCall?.id !== call.id) {
-        nextStream.getTracks().forEach(track => track.stop());
-        return;
-      }
-      const oldTracks = call.localStream.getVideoTracks();
-      const cameraWasEnabled = oldTracks.some(track => track.enabled);
-      nextTrack.enabled = cameraWasEnabled;
-      const sender = call.pc?.getSenders().find(item => item.track && item.track.kind === 'video');
-      if (sender) await sender.replaceTrack(nextTrack);
-      oldTracks.forEach(track => { call.localStream.removeTrack(track); track.stop(); });
-      call.localStream.addTrack(nextTrack);
-      call.facingMode = nextFacingMode;
-      const localVideo = callElement('fx-call-local-video');
-      if (localVideo) {
-        localVideo.srcObject = call.localStream;
-        localVideo.play().catch(() => {});
-      }
+      call.facingMode = result.facing;
+      window.FXCameraManager.rememberFacing(result.facing);
       if (button) {
-        button.setAttribute('aria-label', nextFacingMode === 'user' ? 'Switch to back camera' : 'Switch to front camera');
-        button.title = nextFacingMode === 'user' ? 'Switch to back camera' : 'Switch to front camera';
+        button.setAttribute('aria-label', result.facing === 'user' ? 'Switch to back camera' : 'Switch to front camera');
+        button.title = result.facing === 'user' ? 'Switch to back camera' : 'Switch to front camera';
       }
+      setCallStatus(call.pc?.connectionState === 'connected' ? 'Connected' : 'Connecting…');
     } catch (error) {
-      FX.toast(callFriendlyError(error));
+      if (error?.name === 'CameraSwitchRestoredError') {
+        call.facingMode = window.FXCameraManager.getPreferredFacing(call.facingMode);
+        FX.toast(error.message || 'Your previous camera has been restored.');
+        if (button) {
+          button.setAttribute('aria-label', call.facingMode === 'user' ? 'Switch to back camera' : 'Switch to front camera');
+          button.title = call.facingMode === 'user' ? 'Switch to back camera' : 'Switch to front camera';
+        }
+        setCallStatus(call.pc?.connectionState === 'connected' ? 'Connected' : 'Connecting…');
+      } else {
+        FX.toast(callFriendlyError(error));
+        setCallStatus(call.pc?.connectionState === 'connected' ? 'Connected' : 'Camera unavailable');
+      }
     } finally {
-      if (button) button.disabled = false;
+      callCameraSwitching = false;
+      if (button) {
+        button.disabled = false;
+        button.removeAttribute('aria-busy');
+      }
     }
   }
+
   function listenForIncomingCalls() {
     if (!FX.user?.id || callsInboxChannel || !FX.client) return;
     callsInboxChannel = FX.client.channel(`frnxup-incoming-calls-${FX.user.id}`)

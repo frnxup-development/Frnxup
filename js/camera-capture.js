@@ -6,6 +6,19 @@
   let layer, stream = null, recorder = null, chunks = [], facing = 'environment';
   let timer = null, startedAt = 0, currentMode = 'all', currentFile = null, onFile = null;
   let videoEl, messageEl, recordBtn, shutterBtn;
+  let cameraManagerPromise = null;
+
+  function ensureCameraManager() {
+    if (window.FXCameraManager) return Promise.resolve(window.FXCameraManager);
+    if (!cameraManagerPromise) cameraManagerPromise = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = '/js/camera-manager.legacy.js?v=20261229-camera-manager-v2';
+      script.onload = () => window.FXCameraManager ? resolve(window.FXCameraManager) : reject(new Error('The shared camera manager could not initialize.'));
+      script.onerror = () => reject(new Error('The shared camera manager could not be loaded.'));
+      document.head.append(script);
+    });
+    return cameraManagerPromise;
+  }
 
   const supported = type => !type || currentMode === 'all' ||
     (currentMode === 'photo' && type.startsWith('image/')) ||
@@ -118,27 +131,15 @@
 
   async function acquireCamera(targetFacing) {
     const wantsAudio = currentMode !== 'photo';
-    const device = await cameraDeviceFor(targetFacing);
-    const quality = { width: { ideal: 1080 }, height: { ideal: 1920 } };
-    const videoChoices = [];
-    if (device?.deviceId) videoChoices.push({ ...quality, deviceId: { exact: device.deviceId } });
-    videoChoices.push(
-      { ...quality, facingMode: { exact: targetFacing } },
-      { ...quality, facingMode: { ideal: targetFacing } },
-      { facingMode: { ideal: targetFacing } },
-      true
-    );
-
-    let lastError = null;
-    for (const video of videoChoices) {
-      if (wantsAudio) {
-        try { return { stream: await navigator.mediaDevices.getUserMedia({ video, audio: true }), silent: false }; }
-        catch (error) { lastError = error; }
-      }
-      try { return { stream: await navigator.mediaDevices.getUserMedia({ video, audio: false }), silent: wantsAudio }; }
-      catch (error) { lastError = error; }
-    }
-    throw lastError || new Error('Camera access failed');
+    const manager = await ensureCameraManager();
+    return manager.acquireMedia({
+      facing: targetFacing,
+      fallbackFacing: 'environment',
+      profile: 'capture',
+      video: true,
+      audio: wantsAudio,
+      allowSilent: wantsAudio
+    });
   }
 
   async function startCamera(nextFacing = facing) {
@@ -154,35 +155,65 @@
       return false;
     }
 
-    stopStream();
-    facing = nextFacing === 'user' ? 'user' : 'environment';
+    const manager = await ensureCameraManager();
+    const targetFacing = nextFacing === 'user' ? 'user' : 'environment';
+    const oldTrack = stream?.getVideoTracks?.().find(track => track.readyState !== 'ended') || null;
+    facing = targetFacing;
     setFacingButtons();
     messageEl.textContent = `Opening ${facing === 'user' ? 'front' : 'back'} camera…`;
     layer.querySelector('.fx-camera-controls').hidden = false;
     shutterBtn.hidden = currentMode === 'video';
     recordBtn.hidden = currentMode === 'photo';
+    layer.querySelector('[data-camera-flip]').disabled = true;
+    layer.querySelectorAll('[data-camera-facing]').forEach(button => { button.disabled = true; });
 
     try {
-      const result = await acquireCamera(facing);
-      stream = result.stream;
-      videoEl.srcObject = stream;
+      if (oldTrack && manager.switchVideoTrack) {
+        await manager.switchVideoTrack({
+          oldTrack,
+          facing: targetFacing,
+          profile: 'capture',
+          onTrack: newTrack => {
+            if (stream && oldTrack && stream.getTracks().includes(oldTrack)) stream.removeTrack(oldTrack);
+            if (stream && !stream.getTracks().includes(newTrack)) stream.addTrack(newTrack);
+            videoEl.srcObject = stream;
+          }
+        });
+      } else {
+        if (stream) stopStream();
+        const result = await acquireCamera(targetFacing);
+        stream = result.stream;
+        videoEl.srcObject = stream;
+      }
       videoEl.hidden = false;
       await videoEl.play().catch(() => {});
       layer.querySelector('.fx-camera-hint').hidden = true;
-      const actual = stream.getVideoTracks?.()[0]?.getSettings?.().facingMode;
-      const actualFacing = actual === 'user' || actual === 'environment' ? actual : facing;
-      if (actualFacing !== facing) { facing = actualFacing; setFacingButtons(); }
+      const track = stream?.getVideoTracks?.()[0];
+      facing = manager.getFacing(track, targetFacing);
+      manager.rememberFacing(facing);
+      setFacingButtons();
       const micNote = currentMode !== 'photo' && !stream.getAudioTracks().length ? ' · microphone unavailable, video will be silent' : '';
       messageEl.textContent = `${facing === 'user' ? 'Front' : 'Back'} camera ready${micNote}`;
-      layer.querySelector('[data-camera-flip]').disabled = false;
       return true;
     } catch (error) {
-      messageEl.textContent = cameraErrorMessage(error, facing);
-      layer.querySelector('.fx-camera-hint').hidden = false;
+      const restored = error?.name === 'CameraSwitchRestoredError';
+      if (restored) {
+        facing = manager.getPreferredFacing(targetFacing === 'user' ? 'environment' : 'user');
+        setFacingButtons();
+        layer.querySelector('.fx-camera-hint').hidden = true;
+      } else {
+        messageEl.textContent = error?.message || cameraErrorMessage(error, targetFacing);
+        if (!stream?.getVideoTracks?.().some(track => track.readyState !== 'ended')) {
+          layer.querySelector('.fx-camera-hint').hidden = false;
+        }
+      }
+      if (restored) messageEl.textContent = error.message || 'The previous camera has been restored.';
       shutterBtn.hidden = currentMode === 'video';
       recordBtn.hidden = currentMode === 'photo';
-      layer.querySelector('[data-camera-flip]').disabled = false;
       return false;
+    } finally {
+      layer.querySelector('[data-camera-flip]').disabled = false;
+      layer.querySelectorAll('[data-camera-facing]').forEach(button => { button.disabled = false; });
     }
   }
 
@@ -320,11 +351,14 @@
   }
 
   async function open(options = {}) {
+    const manager = await ensureCameraManager();
     ensureLayer();
     currentMode = options.mode || 'all';
     onFile = typeof options.onFile === 'function' ? options.onFile : null;
     currentFile = null;
-    facing = options.facing === 'user' ? 'user' : 'environment';
+    facing = options.facing === 'user' || options.facing === 'environment'
+      ? options.facing
+      : manager.getPreferredFacing('environment');
     layer.querySelector('.fx-camera-file').accept = currentMode === 'photo' ? 'image/*' : currentMode === 'video' ? 'video/*' : 'image/*,video/*';
     layer.querySelector('.fx-camera-rec-dot').hidden = true;
     layer.querySelector('.fx-camera-hint').hidden = false;
