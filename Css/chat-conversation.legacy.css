@@ -263,33 +263,13 @@ body.fx-call-open { overflow:hidden; }
   .fx-link-preview-copy { padding:8px 9px; }
   .fx-chat-card .message-bubble { max-width:94%; }
 }
-html.fx-no-flex-gap .fx-chat-header > * + *{margin-left:12px !important;margin-top:12px !important}
-html.fx-no-flex-gap .fx-chat-identity > * + *{margin-left:11px !important;margin-top:11px !important}
-html.fx-no-flex-gap .fx-chat-person-copy > * + *{margin-top:4px !important;margin-left:4px !important}
-html.fx-no-flex-gap .fx-chat-header-actions > * + *{margin-left:10px !important;margin-top:10px !important}
-html.fx-no-flex-gap .fx-chat-group-tools > * + *{margin-left:12px !important;margin-top:12px !important}
-html.fx-no-flex-gap .fx-chat-group-members > *{margin-right:6px !important;margin-bottom:6px !important}
-html.fx-no-flex-gap .fx-chat-group-members{margin-right:calc(-1 * (6px)) !important;margin-bottom:calc(-1 * (6px)) !important}
-html.fx-no-flex-gap .fx-chat-group-actions > * + *{margin-left:7px !important;margin-top:7px !important}
-html.fx-no-flex-gap .fx-chat-messages > * + *{margin-top:12px !important;margin-left:12px !important}
-html.fx-no-flex-gap .fx-chat-document > * + *{margin-left:11px !important;margin-top:11px !important}
-html.fx-no-flex-gap .fx-chat-attachment-preview > * + *{margin-left:10px !important;margin-top:10px !important}
-html.fx-no-flex-gap .fx-chat-compose-tools > * + *{margin-left:clamp(7px,1.35vw,15px) !important;margin-top:clamp(7px,1.35vw,15px) !important}
-html.fx-no-flex-gap .fx-chat-emoji-picker > * + *{margin-top:9px !important;margin-left:9px !important}
-html.fx-no-flex-gap .fx-chat-emoji-picker-head > * + *{margin-left:12px !important;margin-top:12px !important}
-html.fx-no-flex-gap .fx-chat-emoji-categories > * + *{margin-left:5px !important;margin-top:5px !important}
-html.fx-no-flex-gap .fx-call-incoming-actions > * + *{margin-left:clamp(12px,4vw,24px) !important;margin-top:clamp(12px,4vw,24px) !important}
-html.fx-no-flex-gap .fx-call-active-actions > * + *{margin-left:clamp(12px,4vw,24px) !important;margin-top:clamp(12px,4vw,24px) !important}
-html.fx-no-flex-gap .fx-link-preview-copy > * + *{margin-top:4px !important;margin-left:4px !important}
-html.fx-no-flex-gap .fx-chat-draft-preview-heading > * + *{margin-left:10px !important;margin-top:10px !important}
-html.fx-no-flex-gap .fx-chat-mention-option > * + *{margin-left:10px !important;margin-top:10px !important}
 
 /* Purple sent/read ticks for outgoing messages. The pale badge preserves contrast on every bubble color. */
-.fx-chat-card .message-time { display:-webkit-box; display:-ms-flexbox; display:flex; -webkit-box-align:center; -ms-flex-align:center; align-items:center; -webkit-box-pack:end; -ms-flex-pack:end; justify-content:flex-end; -ms-flex-wrap:wrap; flex-wrap:wrap; margin-top:5px; }
+.fx-chat-card .message-time { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; margin-top:5px; }
 .fx-chat-card .message-time > * + * { margin-left:5px; }
-.fx-message-status { display:-webkit-inline-box; display:-ms-inline-flexbox; display:inline-flex; -webkit-box-align:center; -ms-flex-align:center; align-items:center; -webkit-box-pack:center; -ms-flex-pack:center; justify-content:center; -webkit-box-flex:0; -ms-flex:0 0 auto; flex:0 0 auto; min-width:22px; height:16px; padding:1px 3px; border-radius:999px; color:#7027C8; background:rgba(250,244,255,.98); box-shadow:0 1px 3px rgba(35,13,58,.12); vertical-align:middle; }
+.fx-message-status { display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto; min-width:22px; height:16px; padding:1px 3px; border-radius:999px; color:#7027C8; background:rgba(250,244,255,.98); box-shadow:0 1px 3px rgba(35,13,58,.12); vertical-align:middle; }
 .fx-message-status svg { display:block; width:19px; height:13px; overflow:visible; fill:none; stroke:currentColor; stroke-width:2.1; stroke-linecap:round; stroke-linejoin:round; }
-.fx-message-status.is-sent,.fx-message-status.is-read { color:#7027C8; }
+.fx-message-status.is-sent, .fx-message-status.is-read { color:#7027C8; }
 .fx-message-seen-detail { color:#E9D7FF; font-size:9px; font-weight:700; white-space:nowrap; }
 
 /* Default Frnxup Signature wallpaper fallback; saved per-member themes override this inline. */
@@ -322,7 +302,7 @@ html.fx-no-flex-gap .fx-chat-mention-option > * + *{margin-left:10px !important;
 .fx-chat-emoji-picker { bottom:56px; }
 @media (max-width:700px) {
   body.messages-page.fx-one-to-one-chat { height:100%; min-height:100%; overflow:hidden; overscroll-behavior:none; }
-  .fx-chat-main { width:100%; height:calc(100vh - var(--fx-header-two-height,57px)); height:calc(var(--fx-chat-viewport-height,100dvh) - var(--fx-header-two-height,57px)); min-height:0; margin:0; padding:0; overflow:hidden; }
+  .fx-chat-main { width:100%; height:calc(100vh - var(--fx-header-two-height,57px)); height:calc(var(--fx-chat-viewport-height,100vh) - var(--fx-header-two-height,57px)); height:calc(var(--fx-chat-viewport-height,100dvh) - var(--fx-header-two-height,57px)); min-height:0; margin:0; padding:0; overflow:hidden; }
   .fx-chat-card { width:100%; height:100%; min-height:0; max-height:100%; overflow:hidden; border:0; border-radius:0; box-shadow:none; }
   .fx-chat-header { flex:0 0 auto; min-height:66px; padding:7px 9px; border-radius:0; }
   .fx-chat-avatar-wrap, .fx-chat-avatar { flex-basis:43px; width:43px; height:43px; }
@@ -357,3 +337,58 @@ html.fx-no-flex-gap .fx-chat-mention-option > * + *{margin-left:10px !important;
   .fx-chat-compact-action { flex-basis:32px; width:32px; }
   .fx-chat-send { flex-basis:38px; width:38px; height:38px; }
 }
+
+/* Clean chat interactions: message actions live in a long-press sheet, not on bubbles. */
+.fx-chat-card .message-bubble .msg-tools { display:none !important; }
+.fx-chat-card .message-bubble { touch-action:pan-y; transition:transform .16s ease, box-shadow .16s ease; -webkit-touch-callout:none; }
+.fx-chat-card .message-bubble.is-swipe-replying { box-shadow:0 7px 20px rgba(116,76,158,.16); }
+.fx-chat-reply-context { min-height:36px; margin:0 0 9px; padding:9px 12px; border:1px solid rgba(151,111,190,.18); border-radius:12px; background:linear-gradient(115deg,#F7F0FC 0%,#F1E8F9 100%); color:#68418A; font-size:12px; line-height:1.45; }
+.dark .fx-chat-reply-context { border-color:rgba(192,157,222,.18); background:linear-gradient(115deg,#33263E 0%,#2C2236 100%); color:#D9C1ED; }
+.fx-message-actions-open { overflow:hidden; }
+.fx-message-actions-overlay { position:fixed; top:0; right:0; bottom:0; left:0; inset:0; z-index:2100; display:flex; align-items:flex-end; justify-content:center; padding:12px 12px env(safe-area-inset-bottom,12px); background:rgba(28,18,38,.48); -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px); animation:fx-message-menu-fade .16s ease-out; }
+.fx-message-actions-sheet { width:100%; width:min(100%,560px); max-height:78vh; max-height:min(78vh,720px); overflow-y:auto; overscroll-behavior:contain; padding:9px 14px calc(12px + env(safe-area-inset-bottom,0px)); border:1px solid rgba(153,117,184,.2); border-radius:25px 25px 18px 18px; background:#FFFCFF; color:#281D32; box-shadow:0 -12px 45px rgba(35,20,49,.2); animation:fx-message-menu-rise .2s ease-out; }
+.fx-message-actions-handle { display:block; width:54px; height:5px; margin:2px auto 13px; border-radius:99px; background:#D9CDE2; }
+.fx-message-actions-summary { display:grid; gap:4px; padding:7px 7px 15px; border-bottom:1px solid #EEE7F3; }
+.fx-message-actions-summary b { color:#4F3764; font-size:14px; font-weight:800; }
+.fx-message-actions-summary small { overflow:hidden; color:#82748D; font-size:12px; line-height:1.4; text-overflow:ellipsis; white-space:nowrap; }
+.fx-message-actions-list { display:grid; gap:2px; padding-top:7px; }
+.fx-message-action { display:flex; align-items:center; gap:14px; min-height:54px; width:100%; padding:6px 5px; border:0; border-radius:13px; background:transparent; color:#30263A; text-align:left; font:500 15px/1.2 system-ui,sans-serif; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.fx-message-action:active, .fx-message-action:hover { background:#F6F0FA; }
+.fx-message-action-icon { display:grid; place-items:center; flex:0 0 38px; width:38px; height:38px; border-radius:50%; background:#F0EAF5; color:#73548E; font-size:20px; font-weight:750; }
+.fx-message-action-icon.is-delete { background:#F8EFF5; color:#A65F83; }
+.fx-message-action:focus-visible { outline:2px solid #B99ACF; outline-offset:1px; }
+.dark .fx-message-actions-sheet { border-color:#4B3A58; background:#211B29; color:#F5EFF9; box-shadow:0 -12px 45px rgba(0,0,0,.42); }
+.dark .fx-message-actions-handle { background:#655572; }
+.dark .fx-message-actions-summary { border-color:#403347; }
+.dark .fx-message-actions-summary b { color:#E7D8F2; }
+.dark .fx-message-actions-summary small { color:#B9A9C5; }
+.dark .fx-message-action { color:#F0EAF5; }
+.dark .fx-message-action:active, .dark .fx-message-action:hover { background:#34273F; }
+.dark .fx-message-action-icon { background:#3A2C46; color:#D5BDE8; }
+.dark .fx-message-action-icon.is-delete { background:#472D3D; color:#E6A4C1; }
+@keyframes fx-message-menu-fade { from { opacity:0; } to { opacity:1; } }
+@keyframes fx-message-menu-rise { from { transform:translateY(24px); opacity:.8; } to { transform:translateY(0); opacity:1; } }
+@media(prefers-reduced-motion:reduce) { .fx-message-actions-overlay, .fx-message-actions-sheet { animation:none; } .fx-chat-card .message-bubble { transition:none; } }
+html.fx-no-flex-gap .fx-chat-header > * + *{margin-left:12px !important;margin-top:12px !important}
+html.fx-no-flex-gap .fx-chat-identity > * + *{margin-left:11px !important;margin-top:11px !important}
+html.fx-no-flex-gap .fx-chat-person-copy > * + *{margin-top:4px !important;margin-left:4px !important}
+html.fx-no-flex-gap .fx-chat-header-actions > * + *{margin-left:10px !important;margin-top:10px !important}
+html.fx-no-flex-gap .fx-chat-group-tools > * + *{margin-left:12px !important;margin-top:12px !important}
+html.fx-no-flex-gap .fx-chat-group-members > *{margin-right:6px !important;margin-bottom:6px !important}
+html.fx-no-flex-gap .fx-chat-group-members{margin-right:calc(-1 * (6px)) !important;margin-bottom:calc(-1 * (6px)) !important}
+html.fx-no-flex-gap .fx-chat-group-actions > * + *{margin-left:7px !important;margin-top:7px !important}
+html.fx-no-flex-gap .fx-chat-messages > * + *{margin-top:12px !important;margin-left:12px !important}
+html.fx-no-flex-gap .fx-chat-document > * + *{margin-left:11px !important;margin-top:11px !important}
+html.fx-no-flex-gap .fx-chat-attachment-preview > * + *{margin-left:10px !important;margin-top:10px !important}
+html.fx-no-flex-gap .fx-chat-compose-tools > * + *{margin-left:clamp(7px,1.35vw,15px) !important;margin-top:clamp(7px,1.35vw,15px) !important}
+html.fx-no-flex-gap .fx-chat-emoji-picker > * + *{margin-top:9px !important;margin-left:9px !important}
+html.fx-no-flex-gap .fx-chat-emoji-picker-head > * + *{margin-left:12px !important;margin-top:12px !important}
+html.fx-no-flex-gap .fx-chat-emoji-categories > * + *{margin-left:5px !important;margin-top:5px !important}
+html.fx-no-flex-gap .fx-call-incoming-actions > * + *{margin-left:clamp(12px,4vw,24px) !important;margin-top:clamp(12px,4vw,24px) !important}
+html.fx-no-flex-gap .fx-call-active-actions > * + *{margin-left:clamp(12px,4vw,24px) !important;margin-top:clamp(12px,4vw,24px) !important}
+html.fx-no-flex-gap .fx-link-preview-copy > * + *{margin-top:4px !important;margin-left:4px !important}
+html.fx-no-flex-gap .fx-chat-draft-preview-heading > * + *{margin-left:10px !important;margin-top:10px !important}
+html.fx-no-flex-gap .fx-chat-mention-option > * + *{margin-left:10px !important;margin-top:10px !important}
+html.fx-no-flex-gap .fx-chat-compose-input-row > * + *{margin-left:6px !important;margin-top:6px !important}
+html.fx-no-flex-gap .fx-chat-compose-tools > * + *{margin-left:5px !important;margin-top:5px !important}
+html.fx-no-flex-gap .fx-message-action > * + *{margin-left:14px !important;margin-top:14px !important}
