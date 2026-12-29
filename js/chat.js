@@ -10,11 +10,15 @@
   let isGroupChat = false;
   let currentPeerId = '';
   let currentPeerName = '';
+  let currentPeerAvatarUrl = '';
   let activeCall = null;
   let incomingCall = null;
   let callsInboxChannel = null;
   let isStartingCall = false;
   let isAcceptingCall = false;
+  let callAudioContext = null;
+  let callRingtoneTimer = null;
+  let callToneNodes = [];
 
   function callElement(id) { return document.getElementById(id); }
   function rtcConfiguration() {
@@ -25,12 +29,65 @@
     ];
     return { iceServers, iceCandidatePoolSize: 8 };
   }
+  function getCallAudioContext() {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return null;
+    if (!callAudioContext) callAudioContext = new AudioContextClass();
+    if (callAudioContext.state === 'suspended') callAudioContext.resume().catch(() => {});
+    return callAudioContext;
+  }
+  function unlockCallAudio() {
+    const context = getCallAudioContext();
+    if (context && context.state === 'suspended') context.resume().catch(() => {});
+  }
+  function stopCallRingtone() {
+    if (callRingtoneTimer) clearInterval(callRingtoneTimer);
+    callRingtoneTimer = null;
+  }
+  function playCallToneSequence(frequencies, duration = 0.18, gap = 0.08) {
+    const context = getCallAudioContext();
+    if (!context) return;
+    const schedule = () => {
+      const start = context.currentTime + 0.025;
+      frequencies.forEach((frequency, index) => {
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        const at = start + index * (duration + gap);
+        oscillator.type = 'sine';
+        oscillator.frequency.setValueAtTime(frequency, at);
+        gain.gain.setValueAtTime(0.0001, at);
+        gain.gain.exponentialRampToValueAtTime(0.12, at + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001, at + duration);
+        oscillator.connect(gain);
+        gain.connect(context.destination);
+        oscillator.start(at);
+        oscillator.stop(at + duration + 0.02);
+        callToneNodes.push(oscillator);
+        oscillator.onended = () => { callToneNodes = callToneNodes.filter(node => node !== oscillator); };
+      });
+    };
+    if (context.state === 'suspended') context.resume().then(schedule).catch(() => {});
+    else schedule();
+  }
+  function startCallRingtone() {
+    stopCallRingtone();
+    playCallToneSequence([440, 480], 0.34, 0.09);
+    callRingtoneTimer = setInterval(() => playCallToneSequence([440, 480], 0.34, 0.09), 2500);
+  }
+  function playCallCue(kind) {
+    stopCallRingtone();
+    if (kind === 'connected') playCallToneSequence([523.25, 659.25], 0.16, 0.07);
+    else if (kind === 'disconnected') playCallToneSequence([493.88, 392, 311.13], 0.19, 0.08);
+  }
+
   function callInitials(name) {
     return String(name || 'Frnxup member').trim().split(/\s+/).slice(0, 2).map(part => part.charAt(0)).join('').toUpperCase() || 'F';
   }
   function setCallStatus(message) {
     const status = callElement('fx-call-status');
     if (status) status.textContent = message;
+    const returnButton = callElement('fx-call-return');
+    if (returnButton && activeCall) returnButton.textContent = `Return to ${activeCall.peerName || 'call'}`;
   }
   function waitForRealtime(channel, timeoutMs = 8000) {
     return new Promise(resolve => {
@@ -53,33 +110,82 @@
     const title = callElement('fx-call-title');
     const kind = callElement('fx-call-kind');
     const avatarHost = callElement('fx-call-peer-avatar');
+    const avatarImage = callElement('fx-call-peer-avatar-image');
+    const avatarInitials = callElement('fx-call-peer-avatar-initials');
+    const peerInfo = callElement('fx-call-peer-info');
     const incomingActions = callElement('fx-call-incoming-actions');
     const activeActions = callElement('fx-call-active-actions');
     const cameraButton = callElement('fx-call-camera');
+    const switchButton = callElement('fx-call-switch-camera');
+    const returnButton = callElement('fx-call-return');
     if (!layer) return;
     layer.hidden = false;
+    layer.classList.toggle('is-video-call', details.type === 'video');
+    layer.classList.toggle('is-voice-call', details.type !== 'video');
+    document.body.classList.add('fx-call-open');
+    if (returnButton) returnButton.hidden = true;
     if (title) title.textContent = details.peerName || 'Frnxup member';
     if (kind) kind.textContent = details.type === 'video' ? 'Video call' : 'Voice call';
-    if (avatarHost) { avatarHost.textContent = callInitials(details.peerName); avatarHost.hidden = false; }
+    if (avatarHost) avatarHost.hidden = false;
+    if (avatarInitials) avatarInitials.textContent = callInitials(details.peerName);
+    if (avatarImage) {
+      avatarImage.hidden = !details.peerAvatar;
+      avatarImage.src = details.peerAvatar || '/Asset/frnxup-default-avatar.jpg';
+      avatarImage.alt = `${details.peerName || 'Frnxup member'} profile picture`;
+      avatarImage.onerror = () => { avatarImage.onerror = null; avatarImage.src = '/Asset/frnxup-default-avatar.jpg'; };
+    }
+    if (peerInfo) peerInfo.hidden = false;
     if (incomingActions) incomingActions.hidden = mode !== 'incoming';
     if (activeActions) activeActions.hidden = mode === 'incoming';
-    if (cameraButton) cameraButton.hidden = details.type !== 'video';
+    if (cameraButton) {
+      cameraButton.hidden = false;
+      cameraButton.disabled = details.type !== 'video';
+      cameraButton.classList.toggle('is-unavailable', details.type !== 'video');
+      cameraButton.setAttribute('aria-label', details.type === 'video' ? 'Turn camera off' : 'Camera unavailable in a voice call');
+    }
+    if (switchButton) switchButton.hidden = details.type !== 'video';
     const remoteVideo = callElement('fx-call-remote-video');
     const remoteAudio = callElement('fx-call-remote-audio');
     const localPreview = callElement('fx-call-local-preview');
-    if (remoteVideo) { remoteVideo.hidden = true; remoteVideo.srcObject = null; }
-    if (remoteAudio) { remoteAudio.srcObject = null; remoteAudio.hidden = details.type !== 'voice'; }
-    if (localPreview) localPreview.hidden = true;
-    setCallStatus(mode === 'incoming' ? 'Incoming call…' : mode === 'outgoing' ? 'Calling…' : 'Connecting…');
+    if (remoteVideo) { remoteVideo.hidden = true; remoteVideo.srcObject = null; remoteVideo.muted = false; }
+    if (remoteAudio) { remoteAudio.srcObject = null; remoteAudio.hidden = details.type !== 'voice'; remoteAudio.muted = false; }
+    if (localPreview) localPreview.hidden = !(mode === 'active' && details.type === 'video');
+    setCallStatus(mode === 'incoming' ? 'Incoming call…' : mode === 'outgoing' ? 'Ringing…' : 'Connecting…');
     const endButton = callElement('fx-call-end');
-    if (endButton) endButton.textContent = mode === 'outgoing' ? 'Cancel call' : 'End call';
+    if (endButton) endButton.setAttribute('aria-label', mode === 'outgoing' ? 'Cancel call' : 'End call');
     const muteButton = callElement('fx-call-mute');
-    if (muteButton) { muteButton.textContent = 'Mute'; muteButton.setAttribute('aria-pressed', 'false'); }
-    if (cameraButton) { cameraButton.textContent = 'Camera off'; cameraButton.setAttribute('aria-pressed', 'false'); }
+    if (muteButton) { muteButton.setAttribute('aria-pressed', 'false'); muteButton.setAttribute('aria-label', 'Mute microphone'); }
+    if (cameraButton) { cameraButton.setAttribute('aria-pressed', 'false'); cameraButton.setAttribute('aria-label', 'Turn camera off'); }
+    const speakerButton = callElement('fx-call-speaker');
+    if (speakerButton) { speakerButton.hidden = details.type === 'video'; speakerButton.setAttribute('aria-pressed', 'false'); speakerButton.setAttribute('aria-label', 'Turn speaker off'); }
+    if (mode === 'incoming' || mode === 'outgoing') startCallRingtone();
+    else stopCallRingtone();
+  }
+  function minimizeCallWindow() {
+    if (!activeCall) return;
+    const layer = callElement('fx-call-layer');
+    const returnButton = callElement('fx-call-return');
+    if (layer) layer.hidden = true;
+    if (returnButton) {
+      returnButton.hidden = false;
+      returnButton.textContent = `Return to ${activeCall.peerName || 'call'}`;
+    }
+    document.body.classList.remove('fx-call-open');
+  }
+  function restoreCallWindow() {
+    const layer = callElement('fx-call-layer');
+    const returnButton = callElement('fx-call-return');
+    if (layer && activeCall) layer.hidden = false;
+    if (returnButton) returnButton.hidden = true;
+    if (activeCall) document.body.classList.add('fx-call-open');
   }
   function closeCallWindow() {
     const layer = callElement('fx-call-layer');
+    const returnButton = callElement('fx-call-return');
     if (layer) layer.hidden = true;
+    if (returnButton) returnButton.hidden = true;
+    document.body.classList.remove('fx-call-open');
+    stopCallRingtone();
     const remoteVideo = callElement('fx-call-remote-video');
     const remoteAudio = callElement('fx-call-remote-audio');
     const localVideo = callElement('fx-call-local-video');
@@ -99,10 +205,13 @@
     if (call.channel && FX.client) FX.client.removeChannel(call.channel);
     if (call.ringTimer) clearTimeout(call.ringTimer);
     if (call.heartbeatTimer) clearInterval(call.heartbeatTimer);
+    if (call.disconnectTimer) clearTimeout(call.disconnectTimer);
   }
   function cleanupActiveCall(call, message) {
     if (call && activeCall && activeCall.id !== call.id) return;
-    stopCallMedia(call || activeCall);
+    const endingCall = call || activeCall;
+    if (endingCall && !endingCall.disconnectedTonePlayed) { endingCall.disconnectedTonePlayed = true; playCallCue('disconnected'); }
+    stopCallMedia(endingCall);
     activeCall = null;
     incomingCall = null;
     closeCallWindow();
@@ -198,10 +307,12 @@
       const remoteVideo = callElement('fx-call-remote-video');
       const remoteAudio = callElement('fx-call-remote-audio');
       const avatarHost = callElement('fx-call-peer-avatar');
+      const peerInfo = callElement('fx-call-peer-info');
       if (call.type === 'video' && remoteVideo) {
         remoteVideo.srcObject = call.remoteStream;
         remoteVideo.hidden = false;
         if (avatarHost) avatarHost.hidden = true;
+        if (peerInfo) peerInfo.hidden = true;
         remoteVideo.play().catch(() => {});
       } else if (remoteAudio) {
         remoteAudio.hidden = false;
@@ -211,10 +322,27 @@
     };
     pc.onconnectionstatechange = () => {
       if (activeCall?.id !== call.id) return;
-      if (pc.connectionState === 'connected') setCallStatus('Connected');
-      else if (pc.connectionState === 'connecting') setCallStatus('Connecting…');
-      else if (pc.connectionState === 'disconnected') setCallStatus('Connection interrupted. Reconnecting…');
-      else if (pc.connectionState === 'failed') setCallStatus('Could not connect. Check your network and try again.');
+      if (pc.connectionState === 'connected') {
+        stopCallRingtone();
+        if (!call.connectedTonePlayed) { call.connectedTonePlayed = true; playCallCue('connected'); }
+        setCallStatus('Connected');
+      } else if (pc.connectionState === 'connecting') {
+        if (call.disconnectTimer) clearTimeout(call.disconnectTimer);
+        call.disconnectTimer = null;
+        setCallStatus('Connecting…');
+      } else if (pc.connectionState === 'disconnected') {
+        setCallStatus('Connection interrupted. Reconnecting…');
+        if (!call.disconnectTimer) call.disconnectTimer = setTimeout(async () => {
+          if (activeCall?.id !== call.id || pc.connectionState !== 'disconnected') return;
+          try { await setCallStatusOnServer(call.id, 'ended'); } catch (_) {}
+          if (activeCall?.id === call.id) cleanupActiveCall(call, 'Call disconnected.');
+        }, 10000);
+      } else if (pc.connectionState === 'failed') {
+        if (call.disconnectTimer) clearTimeout(call.disconnectTimer);
+        call.disconnectTimer = null;
+        setCallStatus('Call disconnected. Check your network and try again.');
+        if (!call.disconnectedTonePlayed) { call.disconnectedTonePlayed = true; playCallCue('disconnected'); }
+      }
     };
     const localVideo = callElement('fx-call-local-video');
     const localPreview = callElement('fx-call-local-preview');
@@ -254,6 +382,7 @@
     if (!row || activeCall?.id !== call.id) return;
     call.status = row.status;
     if (row.status === 'accepted') {
+      stopCallRingtone();
       setCallStatus(call.pc?.connectionState === 'connected' ? 'Connected' : 'Connecting…');
     } else if (['rejected','cancelled','ended','no_answer'].includes(row.status)) {
       const messages = {
@@ -283,7 +412,7 @@
       if (error) throw error;
       activeCall = {
         id: data.id, conversationId: data.conversation_id, type, status: 'ringing', role: 'caller',
-        peerId: currentPeerId, peerName: currentPeerName, localStream: stream, pendingCandidates: [], processedSignals: new Set()
+        peerId: currentPeerId, peerName: currentPeerName, peerAvatar: currentPeerAvatarUrl, localStream: stream, facingMode: 'user', speakerEnabled: true, pendingCandidates: [], processedSignals: new Set()
       };
       startCallHeartbeat(activeCall);
       showCallWindow(activeCall, 'outgoing');
@@ -317,13 +446,18 @@
     if (activeCall || incomingCall || isAcceptingCall) return;
     incomingCall = row;
     let peerName = 'Frnxup member';
+    let peerAvatar = '';
     try {
-      const { data } = await FX.client.from('profiles').select('username,display_name').eq('id', row.caller_id).maybeSingle();
-      if (data) peerName = data.display_name || data.username || peerName;
+      const { data } = await FX.client.from('profiles').select('username,display_name,avatar_path').eq('id', row.caller_id).maybeSingle();
+      if (data) {
+        peerName = data.display_name || data.username || peerName;
+        peerAvatar = data.avatar_path ? await FX.mediaUrl(data.avatar_path) : '';
+      }
     } catch (_) {}
     if (incomingCall?.id !== row.id) return;
     incomingCall.peerName = peerName;
-    showCallWindow({ type: row.call_type, peerName }, 'incoming');
+    incomingCall.peerAvatar = peerAvatar;
+    showCallWindow({ type: row.call_type, peerName, peerAvatar }, 'incoming');
   }
   async function acceptIncomingCall() {
     if (!incomingCall || activeCall || isAcceptingCall || isStartingCall) return;
@@ -337,8 +471,8 @@
       didAccept = true;
       activeCall = {
         id: row.id, conversationId: row.conversation_id, type: row.call_type, status: 'accepted', role: 'callee',
-        peerId: row.caller_id, peerName: row.peerName || 'Frnxup member', localStream: stream,
-        pendingCandidates: [], processedSignals: new Set()
+        peerId: row.caller_id, peerName: row.peerName || 'Frnxup member', peerAvatar: row.peerAvatar || '', localStream: stream,
+        facingMode: 'user', speakerEnabled: true, pendingCandidates: [], processedSignals: new Set()
       };
       incomingCall = null;
       startCallHeartbeat(activeCall);
@@ -361,6 +495,7 @@
     incomingCall = null;
     try { await setCallStatusOnServer(row.id, 'rejected'); }
     catch (error) { FX.toast(callFriendlyError(error)); }
+    playCallCue('disconnected');
     closeCallWindow();
   }
   async function endActiveCall() {
@@ -378,7 +513,11 @@
     const muted = tracks.some(track => track.enabled);
     tracks.forEach(track => { track.enabled = !muted; });
     const button = callElement('fx-call-mute');
-    if (button) { button.textContent = muted ? 'Unmute' : 'Mute'; button.setAttribute('aria-pressed', String(muted)); }
+    if (button) {
+      button.setAttribute('aria-pressed', String(muted));
+      button.setAttribute('aria-label', muted ? 'Unmute microphone' : 'Mute microphone');
+      button.title = muted ? 'Unmute microphone' : 'Mute microphone';
+    }
   }
   function toggleCallCamera() {
     if (!activeCall?.localStream || activeCall.type !== 'video') return;
@@ -387,7 +526,65 @@
     const disabled = tracks.some(track => track.enabled);
     tracks.forEach(track => { track.enabled = !disabled; });
     const button = callElement('fx-call-camera');
-    if (button) { button.textContent = disabled ? 'Camera on' : 'Camera off'; button.setAttribute('aria-pressed', String(disabled)); }
+    if (button) {
+      button.setAttribute('aria-pressed', String(disabled));
+      button.setAttribute('aria-label', disabled ? 'Turn camera on' : 'Turn camera off');
+      button.title = disabled ? 'Turn camera on' : 'Turn camera off';
+    }
+  }
+  function toggleCallSpeaker() {
+    if (!activeCall) return;
+    activeCall.speakerEnabled = activeCall.speakerEnabled === false;
+    const enabled = activeCall.speakerEnabled;
+    const remoteVideo = callElement('fx-call-remote-video');
+    const remoteAudio = callElement('fx-call-remote-audio');
+    if (remoteVideo) remoteVideo.muted = !enabled;
+    if (remoteAudio) remoteAudio.muted = !enabled;
+    const button = callElement('fx-call-speaker');
+    if (button) {
+      button.setAttribute('aria-pressed', String(!enabled));
+      button.setAttribute('aria-label', enabled ? 'Turn speaker off' : 'Turn speaker on');
+      button.title = enabled ? 'Turn speaker off' : 'Turn speaker on';
+    }
+  }
+  async function switchCallCamera() {
+    const call = activeCall;
+    if (!call || call.type !== 'video' || !navigator.mediaDevices?.getUserMedia) return;
+    const button = callElement('fx-call-switch-camera');
+    if (button) button.disabled = true;
+    const nextFacingMode = call.facingMode === 'environment' ? 'user' : 'environment';
+    try {
+      const nextStream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: nextFacingMode }, width: { ideal: 640 }, height: { ideal: 480 } }
+      });
+      const nextTrack = nextStream.getVideoTracks()[0];
+      if (!nextTrack || activeCall?.id !== call.id) {
+        nextStream.getTracks().forEach(track => track.stop());
+        return;
+      }
+      const oldTracks = call.localStream.getVideoTracks();
+      const cameraWasEnabled = oldTracks.some(track => track.enabled);
+      nextTrack.enabled = cameraWasEnabled;
+      const sender = call.pc?.getSenders().find(item => item.track && item.track.kind === 'video');
+      if (sender) await sender.replaceTrack(nextTrack);
+      oldTracks.forEach(track => { call.localStream.removeTrack(track); track.stop(); });
+      call.localStream.addTrack(nextTrack);
+      call.facingMode = nextFacingMode;
+      const localVideo = callElement('fx-call-local-video');
+      if (localVideo) {
+        localVideo.srcObject = call.localStream;
+        localVideo.play().catch(() => {});
+      }
+      if (button) {
+        button.setAttribute('aria-label', nextFacingMode === 'user' ? 'Switch to back camera' : 'Switch to front camera');
+        button.title = nextFacingMode === 'user' ? 'Switch to back camera' : 'Switch to front camera';
+      }
+    } catch (error) {
+      FX.toast(callFriendlyError(error));
+    } finally {
+      if (button) button.disabled = false;
+    }
   }
   function listenForIncomingCalls() {
     if (!FX.user?.id || callsInboxChannel || !FX.client) return;
@@ -401,6 +598,7 @@
         const row = event.new;
         if (incomingCall?.id === row.id && ['rejected','cancelled','ended','no_answer'].includes(row.status)) {
           incomingCall = null;
+          playCallCue('disconnected');
           closeCallWindow();
           if (row.status === 'no_answer') FX.toast('The caller could not reach you.');
         }
@@ -649,10 +847,10 @@
     currentPeerId = conversation.kind === 'dm' ? (primaryPeer?.user_id || '') : '';
     currentPeerName = primaryPeer?.profiles?.display_name || primaryPeer?.profiles?.username || 'Frnxup member';
     const peerProfile = primaryPeer?.profiles;
+    currentPeerAvatarUrl = peerProfile?.avatar_path ? await FX.mediaUrl(peerProfile.avatar_path) : '';
     const chatAvatar = $('#chat-avatar');
     if (chatAvatar) {
-      const peerAvatarUrl = peerProfile?.avatar_path ? await FX.mediaUrl(peerProfile.avatar_path) : '';
-      chatAvatar.src = peerAvatarUrl || '/Asset/frnxup-default-avatar.jpg';
+      chatAvatar.src = currentPeerAvatarUrl || '/Asset/frnxup-default-avatar.jpg';
       chatAvatar.alt = `${peerProfile?.display_name || peerProfile?.username || 'Frnxup member'} profile picture`;
       chatAvatar.onerror = () => { chatAvatar.onerror = null; chatAvatar.src = '/Asset/frnxup-default-avatar.jpg'; };
     }
@@ -943,6 +1141,12 @@
       callElement('fx-call-end')?.addEventListener('click', endActiveCall);
       callElement('fx-call-mute')?.addEventListener('click', toggleCallMute);
       callElement('fx-call-camera')?.addEventListener('click', toggleCallCamera);
+      callElement('fx-call-speaker')?.addEventListener('click', toggleCallSpeaker);
+      callElement('fx-call-switch-camera')?.addEventListener('click', switchCallCamera);
+      callElement('fx-call-back')?.addEventListener('click', () => { if (activeCall) minimizeCallWindow(); else if (incomingCall) rejectIncomingCall(); });
+      callElement('fx-call-return')?.addEventListener('click', restoreCallWindow);
+      document.addEventListener('pointerdown', unlockCallAudio, { once: true, passive: true });
+      document.addEventListener('keydown', unlockCallAudio, { once: true });
       $('#chat-settings-trigger')?.addEventListener('click', () => {
         const menu = $('#chat-settings-menu');
         const trigger = $('#chat-settings-trigger');
