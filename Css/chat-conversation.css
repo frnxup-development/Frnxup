@@ -27,6 +27,17 @@
 .fx-chat-settings-menu a { display:block; padding:10px 11px; border-radius:9px; color:var(--text); font-size:13px; font-weight:700; text-decoration:none; }
 .fx-chat-settings-menu a:hover { background:var(--surface-2); color:var(--message-link); }
 .fx-chat-settings-menu p { margin:4px 10px 6px; color:var(--muted); font-size:11px; line-height:1.45; }
+
+.fx-chat-settings-menu { max-height:min(72vh,560px); overflow-y:auto; overscroll-behavior:contain; }
+.fx-chat-settings-menu .fx-chat-settings-heading { margin:3px 10px 5px; color:var(--muted); font-size:10px; font-weight:900; letter-spacing:.08em; text-transform:uppercase; }
+.fx-chat-settings-menu .fx-chat-settings-action { display:block; width:100%; padding:10px 11px; border:0; border-radius:9px; background:transparent; color:var(--text); text-align:left; font:700 13px/1.25 system-ui,sans-serif; cursor:pointer; }
+.fx-chat-settings-menu .fx-chat-settings-action:hover { background:var(--surface-2); color:var(--message-link); }
+.fx-chat-settings-menu .fx-chat-settings-action.is-danger { color:#B23B59; }
+.dark .fx-chat-settings-menu .fx-chat-settings-action.is-danger { color:#FF9FB3; }
+.fx-chat-settings-menu .fx-chat-settings-action:disabled { opacity:.55; cursor:wait; }
+.fx-chat-card .msg-tools button[data-report-message] { color:#B23B59; }
+.dark .fx-chat-card .msg-tools button[data-report-message] { color:#FF9FB3; }
+
 .fx-chat-group-tools { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 16px; border-bottom:1px solid var(--line); background:var(--surface); }
 .fx-chat-group-tools[hidden] { display:none; }
 .fx-chat-group-members { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }

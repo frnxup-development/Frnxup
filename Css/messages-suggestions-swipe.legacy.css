@@ -91,3 +91,11 @@
   .messages-page .suggestion-heading-actions button{flex-basis:27px!important;width:27px!important;min-width:27px!important;height:27px!important}
   .messages-page .suggestion-heading-actions a{font-size:10px!important}
 }
+
+/* Personal conversation archive and restore controls. */
+
+.messages-page .fx-archived-conversation-row{display:flex;align-items:center;gap:8px;min-width:0;padding:4px 10px;border-bottom:1px solid var(--line)}
+.messages-page .fx-archived-conversation-row .message-row{flex:1 1 auto;min-width:0;border-bottom:0}
+.messages-page .fx-restore-conversation{flex:0 0 auto;padding:9px 12px;border:1px solid rgba(123,75,174,.28);border-radius:10px;background:var(--message-selected-bg);color:var(--message-link);font:800 12px/1 system-ui,sans-serif;cursor:pointer}
+.messages-page .fx-restore-conversation:disabled{opacity:.55;cursor:wait}
+@media(max-width:420px){.messages-page .fx-archived-conversation-row{gap:5px;padding-inline:6px}.messages-page .fx-restore-conversation{padding:8px 9px;font-size:11px}}
