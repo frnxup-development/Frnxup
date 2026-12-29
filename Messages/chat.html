@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="../Css/app.legacy.css?v=20261205-instant-challenge-link-v1">
   <link rel="stylesheet" href="../Css/comments.legacy.css?v=20261211-comment-composer-motion-v1">
   <link rel="stylesheet" href="../Css/edu-afrika-challenge-dm.legacy.css?v=20261206-dm-card-v1">
-  <link rel="stylesheet" href="../Css/chat-conversation.legacy.css?v=20261229-one-to-one-calls-v1">
+  <link rel="stylesheet" href="../Css/chat-conversation.legacy.css?v=20261229-fullscreen-calls-v2">
   <link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
   <link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
 </head>
@@ -125,33 +125,57 @@
   <div id="fx-call-layer" class="fx-call-layer" hidden>
     <section class="fx-call-dialog" role="dialog" aria-modal="true" aria-labelledby="fx-call-title" aria-describedby="fx-call-status">
       <header class="fx-call-dialog-header">
-        <div>
-          <small id="fx-call-kind">Frnxup call</small>
-          <h2 id="fx-call-title">Calling</h2>
-        </div>
-        <span class="fx-call-secure-label">Private call</span>
+        <button type="button" class="fx-call-back" id="fx-call-back" aria-label="Minimize call and return to chat" title="Return to chat">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        </button>
+        <span class="fx-call-secure-label">End-to-end encrypted</span>
+        <span class="fx-call-header-spacer" aria-hidden="true"></span>
       </header>
       <div class="fx-call-stage" id="fx-call-stage">
-        <div class="fx-call-peer-avatar" id="fx-call-peer-avatar">F</div>
         <video id="fx-call-remote-video" class="fx-call-remote-video" autoplay playsinline hidden></video>
         <audio id="fx-call-remote-audio" autoplay hidden></audio>
+        <div class="fx-call-peer-info" id="fx-call-peer-info">
+          <div class="fx-call-peer-avatar" id="fx-call-peer-avatar">
+            <span id="fx-call-peer-avatar-initials">F</span>
+            <img id="fx-call-peer-avatar-image" src="/Asset/frnxup-default-avatar.jpg" alt="" hidden>
+          </div>
+          <h2 id="fx-call-title">Frnxup member</h2>
+          <small id="fx-call-kind">Voice call</small>
+          <p class="fx-call-status" id="fx-call-status" aria-live="polite">Preparing your call…</p>
+        </div>
         <div class="fx-call-local-preview" id="fx-call-local-preview" hidden>
           <video id="fx-call-local-video" autoplay playsinline muted></video>
           <small>You</small>
         </div>
       </div>
-      <p class="fx-call-status" id="fx-call-status" aria-live="polite">Preparing your call…</p>
       <div class="fx-call-incoming-actions" id="fx-call-incoming-actions" hidden>
-        <button type="button" class="fx-call-control is-reject" id="fx-call-reject">Decline</button>
-        <button type="button" class="fx-call-control is-accept" id="fx-call-accept">Accept</button>
+        <button type="button" class="fx-call-control is-reject" id="fx-call-reject" aria-label="Decline call" title="Decline call">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14.5c4.6-4.1 11.4-4.1 16 0l1.2 1.1-2.7 3.2a1.7 1.7 0 0 1-2 .4l-2.2-1.1a1.7 1.7 0 0 1-.9-1.6l.1-1.2a11 11 0 0 0-3 0l.1 1.2a1.7 1.7 0 0 1-.9 1.6l-2.2 1.1a1.7 1.7 0 0 1-2-.4l-2.7-3.2Z"/></svg>
+        </button>
+        <button type="button" class="fx-call-control is-accept" id="fx-call-accept" aria-label="Accept call" title="Accept call">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14.5c4.6-4.1 11.4-4.1 16 0l1.2 1.1-2.7 3.2a1.7 1.7 0 0 1-2 .4l-2.2-1.1a1.7 1.7 0 0 1-.9-1.6l.1-1.2a11 11 0 0 0-3 0l.1 1.2a1.7 1.7 0 0 1-.9 1.6l-2.2 1.1a1.7 1.7 0 0 1-2-.4l-2.7-3.2Z"/></svg>
+        </button>
       </div>
       <div class="fx-call-active-actions" id="fx-call-active-actions" hidden>
-        <button type="button" class="fx-call-control" id="fx-call-mute" aria-pressed="false">Mute</button>
-        <button type="button" class="fx-call-control" id="fx-call-camera" aria-pressed="false" hidden>Camera off</button>
-        <button type="button" class="fx-call-control is-end" id="fx-call-end">End call</button>
+        <button type="button" class="fx-call-control" id="fx-call-camera" aria-pressed="false" aria-label="Turn camera off" title="Turn camera off" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="12" height="12" rx="2"/><path d="m15 10 6-4v12l-6-4"/><path class="fx-call-camera-off-slash" d="m3 3 18 18"/></svg>
+        </button>
+        <button type="button" class="fx-call-control" id="fx-call-mute" aria-pressed="false" aria-label="Mute microphone" title="Mute microphone">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg>
+        </button>
+        <button type="button" class="fx-call-control" id="fx-call-speaker" aria-pressed="false" aria-label="Turn speaker off" title="Turn speaker off">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3Z"/><path d="M16 9l5 6m0-6-5 6"/></svg>
+        </button>
+        <button type="button" class="fx-call-control" id="fx-call-switch-camera" aria-label="Switch to back camera" title="Switch to back camera" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6l2 1M4 17l2-1a7 7 0 0 0 12.4-3"/></svg>
+        </button>
+        <button type="button" class="fx-call-control is-end" id="fx-call-end" aria-label="End call" title="End call">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14c5-4.5 13-4.5 18 0l-2.8 3.5a1.5 1.5 0 0 1-1.9.4l-2.1-1.1a1.5 1.5 0 0 1-.8-1.4l.1-1.1a10 10 0 0 0-3 0l.1 1.1a1.5 1.5 0 0 1-.8 1.4l-2.1 1.1a1.5 1.5 0 0 1-1.9-.4Z"/></svg>
+        </button>
       </div>
     </section>
   </div>
+  <button type="button" class="fx-call-return" id="fx-call-return" hidden>Return to call</button>
   <div id="fx-toast" class="toast"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
   <script src="../js/config.legacy.js?v=20261229-call-ice-config-v1"></script>
@@ -159,7 +183,7 @@
   <script src="../js/layout.legacy.js?v=20261224-facebook-style-menu-v1"></script>
   <script src="../js/comment-system.legacy.js?v=20261211-comment-emoji-library-v1"></script>
   <script src="../js/chat-emoji.legacy.js?v=20261229-chat-emoji-picker-v1"></script>
-  <script src="../js/chat.legacy.js?v=20261229-one-to-one-calls-v1"></script>
+  <script src="../js/chat.legacy.js?v=20261229-fullscreen-calls-v2"></script>
   <script src="/js/media-tools.legacy.js?v=20261204-support-purple-v1"></script>
   <script src="/js/frnxup-prompts.legacy.js?v=20261209-branded-prompts-v1"></script>
 </body>
