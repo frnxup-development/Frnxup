@@ -5,13 +5,13 @@
   <script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
   <script src="../js/theme.legacy.js?v=20261204-support-purple-v1"></script>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#5A10CF">
   <title>Chat · Frnxup</title>
   <link rel="stylesheet" href="../Css/app.legacy.css?v=20261205-instant-challenge-link-v1">
   <link rel="stylesheet" href="../Css/comments.legacy.css?v=20261211-comment-composer-motion-v1">
   <link rel="stylesheet" href="../Css/edu-afrika-challenge-dm.legacy.css?v=20261206-dm-card-v1">
-  <link rel="stylesheet" href="../Css/chat-conversation.legacy.css?v=20261229-purple-wallpaper-v2">
+  <link rel="stylesheet" href="../Css/chat-conversation.legacy.css?v=20261229-compact-fullscreen-composer-v1">
   <link rel="stylesheet" href="../Css/chat-appearance.legacy.css?v=20261229-bright-purple-wallpaper-v2">
   <link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
   <link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
@@ -83,14 +83,20 @@
         <div class="fx-unified-composer fx-chat-composer" aria-label="Write a message">
           <div class="fx-chat-compose-box">
             <div class="fx-chat-compose-input-row">
+              <button class="fx-chat-compact-action fx-chat-tools-toggle" id="chat-tools-toggle" type="button" aria-label="Show attachments and recording options" title="Attachments and tools" aria-expanded="false" aria-controls="fx-chat-tools">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              </button>
               <textarea id="message-input" data-fx-comment-input rows="1" maxlength="5000" placeholder="Message…" aria-label="Message"></textarea>
+              <button class="fx-chat-compact-action fx-chat-quick-emoji" type="button" data-chat-emoji-toggle aria-expanded="false" aria-controls="chat-emoji-picker" aria-label="Choose emoji" title="Emoji">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg>
+              </button>
               <button class="fx-chat-send" id="send-message" type="button" aria-label="Send message" title="Send message">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
               </button>
             </div>
-            <div class="fx-unified-compose-tools fx-chat-compose-tools" role="group" aria-label="Message actions">
-              <button class="fx-chat-tool fx-chat-tool-add" type="button" data-chat-attach="all" aria-label="More attachments" title="More attachments">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <div class="fx-unified-compose-tools fx-chat-compose-tools" id="fx-chat-tools" role="group" aria-label="Message actions" aria-hidden="true">
+              <button class="fx-chat-tool fx-chat-tool-add" type="button" data-chat-attach="all" aria-label="Choose a file" title="File">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5 12.7 19.8a5 5 0 0 1-7.1-7.1l8.5-8.5a3.4 3.4 0 0 1 4.8 4.8l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8"/></svg>
               </button>
               <button class="fx-chat-tool" type="button" data-chat-attach="image" aria-label="Choose image" title="Image">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg>
@@ -103,9 +109,6 @@
               </button>
               <button class="fx-chat-tool fx-chat-tool-gif" type="button" data-chat-attach="gif" aria-label="Attach GIF" title="GIF">GIF</button>
               <span class="fx-chat-tools-divider" aria-hidden="true"></span>
-              <button class="fx-chat-tool fx-chat-emoji" type="button" data-chat-emoji-toggle aria-expanded="false" aria-controls="chat-emoji-picker" aria-label="Choose emoji" title="Emoji">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg>
-              </button>
               <button class="fx-chat-tool fx-chat-voice" id="record-voice" type="button" aria-label="Record voice message" title="Record voice message">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg>
               </button>
@@ -227,7 +230,7 @@
   <script src="../js/comment-system.legacy.js?v=20261211-comment-emoji-library-v1"></script>
   <script src="../js/chat-emoji.legacy.js?v=20261229-chat-emoji-picker-v1"></script>
   <script src="../js/camera-manager.legacy.js?v=20261229-camera-preview-direction-v1"></script>
-  <script src="../js/chat.legacy.js?v=20261229-member-avatar-access-v1"></script>
+  <script src="../js/chat.legacy.js?v=20261229-compact-fullscreen-composer-v1"></script>
   <script src="../js/chat-appearance.legacy.js?v=20261229-bright-purple-wallpaper-v2"></script>
   <script src="/js/media-tools.legacy.js?v=20261204-support-purple-v1"></script>
   <script src="/js/frnxup-prompts.legacy.js?v=20261209-branded-prompts-v1"></script>
