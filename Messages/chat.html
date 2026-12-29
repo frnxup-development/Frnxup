@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="../Css/comments.legacy.css?v=20261211-comment-composer-motion-v1">
   <link rel="stylesheet" href="../Css/edu-afrika-challenge-dm.legacy.css?v=20261206-dm-card-v1">
   <link rel="stylesheet" href="../Css/chat-conversation.legacy.css?v=20261229-message-links-mentions-v1">
+  <link rel="stylesheet" href="../Css/chat-appearance.legacy.css?v=20261229-chat-appearance-v1">
   <link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
   <link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
 </head>
@@ -46,6 +47,7 @@
         </div>
         <nav class="fx-chat-settings-menu" id="chat-settings-menu" aria-label="Message settings" hidden>
           <p class="fx-chat-settings-heading">Message settings</p>
+          <button class="fx-chat-settings-action" id="chat-appearance-open" type="button" data-chat-appearance-open>Chat theme &amp; color</button>
           <a id="chat-view-profile" href="/Dashboard/profile.html" hidden>View profile</a>
           <a href="/Dashboard/notification-settings.html#login-alerts-enabled">Security alert</a>
           <a href="/Dashboard/privacy.html#online-visibility">Active status</a>
@@ -123,6 +125,45 @@
         <small class="fx-chat-safety-note">Use messages respectfully. Block or report abusive accounts.</small>
       </footer>
     </section>
+    <div class="fx-chat-appearance-layer" id="fx-chat-appearance-panel" hidden>
+      <section class="fx-chat-appearance-dialog" role="dialog" aria-modal="true" aria-labelledby="fx-chat-appearance-title">
+        <header class="fx-chat-appearance-header">
+          <div><small>PERSONALIZE THIS CONVERSATION</small><h2 id="fx-chat-appearance-title">Chat Settings</h2><p>Only your chat view changes. The other person keeps their own theme.</p></div>
+          <button type="button" id="fx-chat-appearance-close" class="fx-chat-appearance-close" aria-label="Close chat settings">×</button>
+        </header>
+        <div class="fx-chat-appearance-body">
+          <section class="fx-appearance-section" aria-labelledby="fx-appearance-theme-heading">
+            <div class="fx-appearance-section-heading"><div><h3 id="fx-appearance-theme-heading">Chat theme</h3><p>Choose one of 15 Frnxup designs</p></div><span class="fx-appearance-count">15 DESIGNS</span></div>
+            <div class="fx-appearance-theme-grid" id="fx-chat-theme-grid" role="listbox" aria-label="Choose a chat theme"></div>
+            <button type="button" id="fx-chat-custom-photo" class="fx-appearance-photo-button"><span class="fx-appearance-photo-icon" aria-hidden="true">▧</span><span><b>Use my photo</b><small>Choose an image from your gallery</small></span><span class="fx-appearance-chevron" aria-hidden="true">›</span></button>
+            <input id="fx-chat-background-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif" hidden>
+            <div class="fx-appearance-photo-controls" id="fx-chat-photo-controls" hidden>
+              <div class="fx-appearance-control-row"><label for="fx-chat-photo-x">Horizontal position</label><input id="fx-chat-photo-x" type="range" min="0" max="100" value="50"></div>
+              <div class="fx-appearance-control-row"><label for="fx-chat-photo-y">Vertical position</label><input id="fx-chat-photo-y" type="range" min="0" max="100" value="50"></div>
+              <div class="fx-appearance-control-row"><label for="fx-chat-photo-scale">Photo zoom</label><input id="fx-chat-photo-scale" type="range" min="100" max="180" value="100"></div>
+              <div class="fx-appearance-control-row"><label for="fx-chat-photo-dim">Background dimming</label><input id="fx-chat-photo-dim" type="range" min="0" max="65" value="16"></div>
+            </div>
+          </section>
+          <section class="fx-appearance-section" aria-labelledby="fx-appearance-color-heading">
+            <div class="fx-appearance-section-heading"><div><h3 id="fx-appearance-color-heading">Chat color</h3><p>Change your message bubbles and accents</p></div></div>
+            <div class="fx-appearance-color-grid" id="fx-chat-color-grid" role="listbox" aria-label="Choose a chat color"></div>
+          </section>
+          <section class="fx-appearance-preview-section" aria-label="Live chat preview">
+            <div class="fx-appearance-preview-label"><b>Live preview</b><small>See your changes before saving</small></div>
+            <div class="fx-appearance-preview" id="fx-chat-appearance-preview">
+              <div class="fx-appearance-preview-bubble is-them">Hello! Your chat is looking lovely.</div>
+              <div class="fx-appearance-preview-bubble is-you">Your chosen theme, your style. <small>✓✓</small></div>
+            </div>
+          </section>
+          <p class="fx-appearance-privacy-note">Your theme and gallery photo are private to your account and this conversation.</p>
+        </div>
+        <footer class="fx-chat-appearance-footer">
+          <button type="button" id="fx-chat-appearance-reset" class="fx-appearance-reset">Reset to default</button>
+          <button type="button" id="fx-chat-appearance-save" class="fx-appearance-save">Save changes</button>
+        </footer>
+        <div class="fx-appearance-status" id="fx-chat-appearance-status" role="status" aria-live="polite"></div>
+      </section>
+    </div>
   </main>
   <div id="fx-call-layer" class="fx-call-layer" hidden>
     <section class="fx-call-dialog" role="dialog" aria-modal="true" aria-labelledby="fx-call-title" aria-describedby="fx-call-status">
@@ -187,6 +228,7 @@
   <script src="../js/chat-emoji.legacy.js?v=20261229-chat-emoji-picker-v1"></script>
   <script src="../js/camera-manager.legacy.js?v=20261229-camera-preview-direction-v1"></script>
   <script src="../js/chat.legacy.js?v=20261229-message-links-mentions-v1"></script>
+  <script src="../js/chat-appearance.legacy.js?v=20261229-chat-appearance-v1"></script>
   <script src="/js/media-tools.legacy.js?v=20261204-support-purple-v1"></script>
   <script src="/js/frnxup-prompts.legacy.js?v=20261209-branded-prompts-v1"></script>
 </body>
