@@ -6,6 +6,8 @@ window.FRNXUP_CONFIG = {
     SUPABASE_ANON_KEY: 'sb_publishable_i1e2AOJxhFqJlAQaTJ6vzQ_FTo9qQLe',
     SITE_NAME: 'Frnxup',
     MEDIA_BUCKET: 'frnxup-media',
+    // Optional WebRTC ICE servers. Use short-lived TURN credentials from a secure backend; never hard-code permanent secrets here.
+    RTC_ICE_SERVERS: [],
     // Public Meta App ID only. Never add META_APP_SECRET or Supabase service keys here.
     FACEBOOK_APP_ID: 'YOUR_META_APP_ID',
     FACEBOOK_GRAPH_VERSION: 'v27.0'
@@ -20,7 +22,7 @@ window.FRNXUP_CONFIG = {
     var current = document.currentScript;
     var base = (current === null || current === void 0 ? void 0 : current.src) || new URL('js/config.js', location.origin).href;
     var script = document.createElement('script');
-    script.src = new URL('language.legacy.js?v=20261204-language-fullpage-v3', base).href;
+    script.src = new URL('language.js?v=20261204-language-fullpage-v3', base).href;
     script.async = false;
     script.dataset.frnxupLanguageLayer = '';
     document.head.appendChild(script);

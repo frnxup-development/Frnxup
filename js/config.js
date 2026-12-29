@@ -6,6 +6,8 @@ window.FRNXUP_CONFIG = {
   SUPABASE_ANON_KEY: 'sb_publishable_i1e2AOJxhFqJlAQaTJ6vzQ_FTo9qQLe',
   SITE_NAME: 'Frnxup',
   MEDIA_BUCKET: 'frnxup-media',
+  // Optional WebRTC ICE servers. Use short-lived TURN credentials from a secure backend; never hard-code permanent secrets here.
+  RTC_ICE_SERVERS: [],
   // Public Meta App ID only. Never add META_APP_SECRET or Supabase service keys here.
   FACEBOOK_APP_ID: 'YOUR_META_APP_ID',
   FACEBOOK_GRAPH_VERSION: 'v27.0'
