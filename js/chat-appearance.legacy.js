@@ -57,7 +57,7 @@ var __read = (this && this.__read) || function (o, n) {
     var mediaBucket = 'frnxup-media';
     var MAX_IMAGE_BYTES = 8 * 1024 * 1024;
     var THEMES = [
-        { id: 'lavender-bloom', name: 'Frnxup Signature', background: 'url("/Asset/frnxup-chat-default-wallpaper.svg")' },
+        { id: 'lavender-bloom', name: 'Frnxup Signature', background: 'url("/Asset/frnxup-default-chat-wallpaper.jpg")' },
         { id: 'midnight-neon', name: 'Midnight Neon', background: 'radial-gradient(circle at 78% 18%,rgba(255,40,158,.52),transparent 31%),linear-gradient(145deg,#080d26 0%,#241047 54%,#40145d 100%)' },
         { id: 'ocean-glass', name: 'Ocean Glass', background: 'radial-gradient(circle at 20% 18%,rgba(255,255,255,.55),transparent 26%),linear-gradient(145deg,#dff8ff 0%,#91d9f5 48%,#c2eaff 100%)' },
         { id: 'sunset-glow', name: 'Sunset Glow', background: 'radial-gradient(circle at 80% 16%,rgba(255,239,170,.76),transparent 28%),linear-gradient(155deg,#ffd4ae 0%,#f68aa5 52%,#a958aa 100%)' },
@@ -171,7 +171,7 @@ var __read = (this && this.__read) || function (o, n) {
         card.style.setProperty('--fx-chat-outgoing-text', '#ffffff');
         card.dataset.chatTheme = state.themeId;
         messages.style.backgroundImage = state.backgroundUrl ? wallpaperImage() : background;
-        messages.style.backgroundColor = '#f5f0fb';
+        messages.style.backgroundColor = '#4B0AB8';
         messages.style.backgroundSize = backgroundSizeFor(messages, 'cover');
         messages.style.backgroundPosition = state.backgroundUrl ? "".concat(state.x, "% ").concat(state.y, "%") : 'center';
         messages.style.backgroundRepeat = 'no-repeat';
