@@ -114,6 +114,9 @@ var __values = (this && this.__values) || function(o) {
     var callHistoryDurationTimer = null;
     var callRecordLayer = null;
     var callRecordDetail = null;
+    var mediaShareLayer = null;
+    var mediaShareContext = null;
+    var mediaShareBusy = false;
     function messageTextFromBubble(bubble) {
         var body = bubble === null || bubble === void 0 ? void 0 : bubble.querySelector('.message-body');
         var content = (body === null || body === void 0 ? void 0 : body.querySelector('.fx-message-expand-content')) || body;
@@ -1958,6 +1961,359 @@ var __values = (this && this.__values) || function(o) {
             });
         });
     }
+    function ensureMediaShareLayer() {
+        if (mediaShareLayer && mediaShareLayer.isConnected)
+            return mediaShareLayer;
+        var layer = document.createElement('div');
+        layer.className = 'fx-media-share-overlay';
+        layer.id = 'fx-media-share-overlay';
+        layer.hidden = true;
+        layer.innerHTML = "\n      <section class=\"fx-media-share-dialog\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"fx-media-share-title\">\n        <header class=\"fx-media-share-header\">\n          <button type=\"button\" class=\"fx-media-share-back\" data-media-share-close aria-label=\"Close friend picker\" title=\"Back\">\u2039</button>\n          <div><h2 id=\"fx-media-share-title\">Share with friends</h2><small>Choose up to 30 Frnxup friends</small></div>\n          <button type=\"button\" class=\"fx-media-share-close\" data-media-share-close aria-label=\"Close friend picker\">\u00D7</button>\n        </header>\n        <div class=\"fx-media-share-summary\" id=\"fx-media-share-summary\">\n          <span class=\"fx-media-share-summary-icon\" aria-hidden=\"true\">\u2197</span>\n          <span><b id=\"fx-media-share-kind\">Media</b><small id=\"fx-media-share-caption\">Select friends to share this attachment.</small></span>\n          <span class=\"fx-media-share-limit\">Max 30</span>\n        </div>\n        <label class=\"fx-media-share-search\"><span aria-hidden=\"true\">\u2315</span><input id=\"fx-media-share-search\" type=\"search\" autocomplete=\"off\" placeholder=\"Search friends\u2026\" aria-label=\"Search friends\"></label>\n        <div class=\"fx-media-share-friend-list\" id=\"fx-media-share-friend-list\" aria-label=\"Frnxup friends\"><div class=\"fx-media-share-loading\">Loading your friends\u2026</div></div>\n        <footer class=\"fx-media-share-footer\">\n          <div class=\"fx-media-share-selection\"><b id=\"fx-media-share-count\">0 of 30 selected</b><button type=\"button\" data-media-share-clear>Clear all</button></div>\n          <button type=\"button\" class=\"fx-media-share-send\" data-media-share-send disabled><span aria-hidden=\"true\">\u2197</span><span>Share media</span></button>\n          <small class=\"fx-media-share-feedback\" id=\"fx-media-share-feedback\" role=\"status\" aria-live=\"polite\"></small>\n        </footer>\n      </section>";
+        document.body.appendChild(layer);
+        layer.addEventListener('click', function (event) {
+            if (event.target === layer || event.target.closest('[data-media-share-close]')) {
+                if (!mediaShareBusy)
+                    closeMediaSharePicker();
+                return;
+            }
+            var row = event.target.closest('[data-media-share-friend]');
+            if (row && mediaShareContext) {
+                var id_1 = row.dataset.mediaShareFriend;
+                if (mediaShareContext.selected.has(id_1))
+                    mediaShareContext.selected.delete(id_1);
+                else if (mediaShareContext.selected.size < 30) {
+                    var friend = mediaShareContext.friends.find(function (person) { return person.id === id_1; });
+                    if (friend)
+                        mediaShareContext.selected.set(id_1, friend);
+                }
+                else {
+                    var feedback = layer.querySelector('#fx-media-share-feedback');
+                    if (feedback)
+                        feedback.textContent = 'You can share with a maximum of 30 friends at a time.';
+                }
+                renderMediaShareFriends();
+                return;
+            }
+            if (event.target.closest('[data-media-share-clear]') && mediaShareContext && !mediaShareBusy) {
+                mediaShareContext.selected.clear();
+                renderMediaShareFriends();
+                return;
+            }
+            if (event.target.closest('[data-media-share-send]'))
+                shareMediaToSelectedFriends().catch(function (error) {
+                    var feedback = layer.querySelector('#fx-media-share-feedback');
+                    if (feedback)
+                        feedback.textContent = (error === null || error === void 0 ? void 0 : error.message) || 'Media could not be shared.';
+                });
+        });
+        var search = layer.querySelector('#fx-media-share-search');
+        search.addEventListener('input', renderMediaShareFriends);
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && mediaShareLayer && !mediaShareLayer.hidden && !mediaShareBusy)
+                closeMediaSharePicker();
+        });
+        mediaShareLayer = layer;
+        return layer;
+    }
+    function closeMediaSharePicker() {
+        if (mediaShareBusy)
+            return;
+        if (mediaShareLayer)
+            mediaShareLayer.hidden = true;
+        document.body.classList.remove('fx-media-share-open');
+        mediaShareContext = null;
+    }
+    function mediaKindLabel(type) {
+        return ({ image: 'Photo', video: 'Video', audio: 'Audio', document: 'Document' })[type] || 'Media';
+    }
+    function renderMediaShareFriends() {
+        var layer = ensureMediaShareLayer();
+        var context = mediaShareContext;
+        if (!context)
+            return;
+        var query = (layer.querySelector('#fx-media-share-search').value || '').trim().toLowerCase();
+        var rows = context.friends.filter(function (person) {
+            var name = "".concat(person.display_name || '', " ").concat(person.username || '').toLowerCase();
+            return !query || name.includes(query);
+        });
+        var list = layer.querySelector('#fx-media-share-friend-list');
+        if (!rows.length) {
+            list.innerHTML = "<div class=\"fx-media-share-empty\">".concat(context.friends.length ? 'No friends match your search.' : 'Your Frnxup friends will appear here.', "</div>");
+        }
+        else {
+            list.innerHTML = rows.map(function (person) {
+                var name = person.display_name || person.username || 'Frnxup friend';
+                var picked = context.selected.has(person.id);
+                var locked = mediaShareBusy || (!picked && context.selected.size >= 30);
+                var initials = name.trim().slice(0, 2).toUpperCase();
+                var avatar = person.avatar_url
+                    ? "<img src=\"".concat(FX.esc(person.avatar_url), "\" alt=\"\" loading=\"lazy\" decoding=\"async\" onerror=\"this.remove()\">")
+                    : "<span>".concat(FX.esc(initials), "</span>");
+                return "<button type=\"button\" class=\"fx-media-share-friend".concat(picked ? ' is-selected' : '').concat(locked ? ' is-limit-locked' : '', "\" data-media-share-friend=\"").concat(FX.esc(person.id), "\" aria-pressed=\"").concat(picked ? 'true' : 'false', "\" ").concat(locked ? "disabled aria-label=\"".concat(mediaShareBusy ? 'Sharing in progress' : 'Selection limit reached', "\"") : '', ">\n          <span class=\"fx-media-share-avatar\">").concat(avatar, "</span>\n          <span class=\"fx-media-share-friend-copy\"><b>").concat(FX.esc(name), "</b><small>@").concat(FX.esc(person.username || 'member'), "</small></span>\n          <span class=\"fx-media-share-check\" aria-hidden=\"true\">").concat(picked ? '✓' : '', "</span>\n        </button>");
+            }).join('');
+        }
+        layer.querySelector('#fx-media-share-count').textContent = "".concat(context.selected.size, " of 30 selected");
+        var send = layer.querySelector('[data-media-share-send]');
+        send.disabled = context.selected.size === 0 || mediaShareBusy;
+        send.querySelector('span:last-child').textContent = mediaShareBusy ? 'Sharing…' : "Share".concat(context.selected.size ? " (".concat(context.selected.size, ")") : ' media');
+        layer.querySelector('[data-media-share-clear]').disabled = context.selected.size === 0 || mediaShareBusy;
+    }
+    function openMediaSharePicker(messageBubble) {
+        return __awaiter(this, void 0, void 0, function () {
+            var mediaPath, mediaType, layer, ids, _a, data, error, profiles, avatarRows, error_13, list;
+            var _this = this;
+            return __generator(this, function (_b) {
+                switch (_b.label) {
+                    case 0:
+                        if (!messageBubble || messageBubble.dataset.messageDeleted === 'true')
+                            return [2 /*return*/];
+                        mediaPath = messageBubble.dataset.mediaPath || '';
+                        mediaType = messageBubble.dataset.mediaType || '';
+                        if (!mediaPath || !mediaType) {
+                            FX.toast('This message has no shareable attachment.');
+                            return [2 /*return*/];
+                        }
+                        layer = ensureMediaShareLayer();
+                        mediaShareContext = {
+                            messageId: messageBubble.dataset.messageId,
+                            mediaPath: mediaPath,
+                            mediaType: mediaType,
+                            body: messageTextFromBubble(messageBubble),
+                            friends: [],
+                            selected: new Map()
+                        };
+                        layer.hidden = false;
+                        document.body.classList.add('fx-media-share-open');
+                        layer.querySelector('#fx-media-share-kind').textContent = "".concat(mediaKindLabel(mediaType), " ready to share");
+                        layer.querySelector('#fx-media-share-caption').textContent = mediaShareContext.body
+                            ? mediaShareContext.body.replace(/\s+/g, ' ').slice(0, 72) + (mediaShareContext.body.length > 72 ? '…' : '')
+                            : 'Original media quality will be preserved.';
+                        layer.querySelector('#fx-media-share-search').value = '';
+                        layer.querySelector('#fx-media-share-feedback').textContent = '';
+                        layer.querySelector('#fx-media-share-friend-list').innerHTML = '<div class="fx-media-share-loading">Loading your friends…</div>';
+                        layer.querySelector('#fx-media-share-count').textContent = '0 of 30 selected';
+                        layer.querySelector('[data-media-share-send]').disabled = true;
+                        _b.label = 1;
+                    case 1:
+                        _b.trys.push([1, 5, , 6]);
+                        return [4 /*yield*/, friendIds()];
+                    case 2:
+                        ids = _b.sent();
+                        if (!mediaShareContext || mediaShareContext.messageId !== messageBubble.dataset.messageId)
+                            return [2 /*return*/];
+                        if (!ids.length) {
+                            mediaShareContext.friends = [];
+                            renderMediaShareFriends();
+                            return [2 /*return*/];
+                        }
+                        return [4 /*yield*/, FX.client.from('profiles')
+                                .select('id,username,display_name,avatar_path')
+                                .in('id', ids).eq('account_status', 'active')
+                                .order('display_name', { ascending: true }).limit(1000)];
+                    case 3:
+                        _a = _b.sent(), data = _a.data, error = _a.error;
+                        if (error)
+                            throw error;
+                        profiles = data || [];
+                        return [4 /*yield*/, Promise.all(profiles.map(function (person) { return __awaiter(_this, void 0, void 0, function () {
+                                var _a, _b;
+                                var _c;
+                                return __generator(this, function (_d) {
+                                    switch (_d.label) {
+                                        case 0:
+                                            _a = [__assign({}, person)];
+                                            _c = {};
+                                            if (!person.avatar_path) return [3 /*break*/, 2];
+                                            return [4 /*yield*/, FX.profileAvatarUrl(person, person.id).catch(function () { return ''; })];
+                                        case 1:
+                                            _b = _d.sent();
+                                            return [3 /*break*/, 3];
+                                        case 2:
+                                            _b = '';
+                                            _d.label = 3;
+                                        case 3: return [2 /*return*/, (__assign.apply(void 0, _a.concat([(_c.avatar_url = _b, _c)])))];
+                                    }
+                                });
+                            }); }))];
+                    case 4:
+                        avatarRows = _b.sent();
+                        if (!mediaShareContext || mediaShareContext.messageId !== messageBubble.dataset.messageId)
+                            return [2 /*return*/];
+                        mediaShareContext.friends = avatarRows;
+                        renderMediaShareFriends();
+                        layer.querySelector('#fx-media-share-search').focus({ preventScroll: true });
+                        return [3 /*break*/, 6];
+                    case 5:
+                        error_13 = _b.sent();
+                        list = layer.querySelector('#fx-media-share-friend-list');
+                        list.innerHTML = '<div class="fx-media-share-empty">Your friends could not be loaded. Close and try again.</div>';
+                        layer.querySelector('#fx-media-share-feedback').textContent = (error_13 === null || error_13 === void 0 ? void 0 : error_13.message) || 'Friend list unavailable.';
+                        return [3 /*break*/, 6];
+                    case 6: return [2 /*return*/];
+                }
+            });
+        });
+    }
+    function findOrCreateMediaShareDm(friendId, myConversationIds) {
+        return __awaiter(this, void 0, void 0, function () {
+            var commonIds, _a, theirRows, theirError, _b, conversations, conversationError, _c, createdId, createError;
+            var _d;
+            return __generator(this, function (_e) {
+                switch (_e.label) {
+                    case 0:
+                        commonIds = [];
+                        if (!myConversationIds.length) return [3 /*break*/, 2];
+                        return [4 /*yield*/, FX.client.from('conversation_members')
+                                .select('conversation_id').eq('user_id', friendId).in('conversation_id', myConversationIds)];
+                    case 1:
+                        _a = _e.sent(), theirRows = _a.data, theirError = _a.error;
+                        if (theirError)
+                            throw theirError;
+                        (theirRows || []).forEach(function (row) { return commonIds.push(row.conversation_id); });
+                        _e.label = 2;
+                    case 2:
+                        if (!commonIds.length) return [3 /*break*/, 4];
+                        return [4 /*yield*/, FX.client.from('conversations')
+                                .select('id,kind').in('id', commonIds).eq('kind', 'dm').limit(1)];
+                    case 3:
+                        _b = _e.sent(), conversations = _b.data, conversationError = _b.error;
+                        if (conversationError)
+                            throw conversationError;
+                        if ((_d = conversations === null || conversations === void 0 ? void 0 : conversations[0]) === null || _d === void 0 ? void 0 : _d.id)
+                            return [2 /*return*/, conversations[0].id];
+                        _e.label = 4;
+                    case 4: return [4 /*yield*/, FX.client.rpc('create_conversation', {
+                            p_kind: 'dm', p_title: null, p_member_ids: [friendId]
+                        })];
+                    case 5:
+                        _c = _e.sent(), createdId = _c.data, createError = _c.error;
+                        if (createError)
+                            throw createError;
+                        if (!createdId)
+                            throw new Error('A private conversation could not be created.');
+                        return [2 /*return*/, createdId];
+                }
+            });
+        });
+    }
+    function shareMediaToSelectedFriends() {
+        return __awaiter(this, void 0, void 0, function () {
+            var context, selected, layer, feedback, sent, failures, _a, mine, mineError, myConversationIds_1, cursor_1, workers, failedNames, failureNote, error_14;
+            var _this = this;
+            var _b, _c;
+            return __generator(this, function (_d) {
+                switch (_d.label) {
+                    case 0:
+                        if (!mediaShareContext || mediaShareBusy)
+                            return [2 /*return*/];
+                        context = mediaShareContext;
+                        selected = Array.from(context.selected.values());
+                        if (!selected.length)
+                            return [2 /*return*/];
+                        if (selected.length > 30)
+                            throw new Error('You can share with up to 30 friends at a time.');
+                        mediaShareBusy = true;
+                        layer = ensureMediaShareLayer();
+                        feedback = layer.querySelector('#fx-media-share-feedback');
+                        if (feedback)
+                            feedback.textContent = "Sharing with ".concat(selected.length, " friend").concat(selected.length === 1 ? '' : 's', "\u2026");
+                        renderMediaShareFriends();
+                        sent = 0;
+                        failures = [];
+                        _d.label = 1;
+                    case 1:
+                        _d.trys.push([1, 4, , 5]);
+                        return [4 /*yield*/, FX.client.from('conversation_members')
+                                .select('conversation_id').eq('user_id', FX.user.id)];
+                    case 2:
+                        _a = _d.sent(), mine = _a.data, mineError = _a.error;
+                        if (mineError)
+                            throw mineError;
+                        myConversationIds_1 = (mine || []).map(function (row) { return row.conversation_id; });
+                        cursor_1 = 0;
+                        workers = Array.from({ length: Math.min(3, selected.length) }, function () { return __awaiter(_this, void 0, void 0, function () {
+                            var index, friend, conversationId, payload, error, error_15;
+                            return __generator(this, function (_a) {
+                                switch (_a.label) {
+                                    case 0:
+                                        if (!(cursor_1 < selected.length)) return [3 /*break*/, 6];
+                                        index = cursor_1++;
+                                        friend = selected[index];
+                                        _a.label = 1;
+                                    case 1:
+                                        _a.trys.push([1, 4, , 5]);
+                                        return [4 /*yield*/, findOrCreateMediaShareDm(friend.id, myConversationIds_1)];
+                                    case 2:
+                                        conversationId = _a.sent();
+                                        payload = {
+                                            conversation_id: conversationId,
+                                            sender_id: FX.user.id,
+                                            body: context.body || '',
+                                            media_path: context.mediaPath,
+                                            media_type: context.mediaType,
+                                            reply_to: null
+                                        };
+                                        return [4 /*yield*/, FX.client.from('messages').insert(payload)];
+                                    case 3:
+                                        error = (_a.sent()).error;
+                                        if (error)
+                                            throw error;
+                                        sent += 1;
+                                        if (feedback)
+                                            feedback.textContent = "Shared with ".concat(sent, " of ").concat(selected.length, " friends\u2026");
+                                        return [3 /*break*/, 5];
+                                    case 4:
+                                        error_15 = _a.sent();
+                                        failures.push({ friend: friend, error: error_15 });
+                                        return [3 /*break*/, 5];
+                                    case 5: return [3 /*break*/, 0];
+                                    case 6: return [2 /*return*/];
+                                }
+                            });
+                        }); });
+                        return [4 /*yield*/, Promise.all(workers)];
+                    case 3:
+                        _d.sent();
+                        mediaShareBusy = false;
+                        if (sent) {
+                            closeMediaSharePicker();
+                            failedNames = failures.slice(0, 3).map(function (item) { return item.friend.display_name || item.friend.username || 'Friend'; }).join(', ');
+                            failureNote = failures.length ? " Could not share with: ".concat(failedNames).concat(failures.length > 3 ? " and ".concat(failures.length - 3, " more") : '', ".") : '';
+                            FX.toast("Media shared with ".concat(sent, " friend").concat(sent === 1 ? '' : 's', ".").concat(failureNote));
+                        }
+                        else {
+                            if (feedback)
+                                feedback.textContent = ((_c = (_b = failures[0]) === null || _b === void 0 ? void 0 : _b.error) === null || _c === void 0 ? void 0 : _c.message) || 'The media could not be shared. Please try again.';
+                            renderMediaShareFriends();
+                        }
+                        return [3 /*break*/, 5];
+                    case 4:
+                        error_14 = _d.sent();
+                        mediaShareBusy = false;
+                        if (feedback)
+                            feedback.textContent = (error_14 === null || error_14 === void 0 ? void 0 : error_14.message) || 'The media could not be shared.';
+                        renderMediaShareFriends();
+                        throw error_14;
+                    case 5: return [2 /*return*/];
+                }
+            });
+        });
+    }
+    function setupMediaShareInteractions(host) {
+        if (!host || host.dataset.mediaShareReady === 'true')
+            return;
+        host.dataset.mediaShareReady = 'true';
+        host.addEventListener('click', function (event) {
+            var _a;
+            var button = event.target.closest('[data-media-share]');
+            if (!button)
+                return;
+            event.preventDefault();
+            event.stopPropagation();
+            var bubble = (_a = button.closest('.fx-chat-message-row')) === null || _a === void 0 ? void 0 : _a.querySelector('.message-bubble');
+            openMediaSharePicker(bubble).catch(function (error) { return FX.toast((error === null || error === void 0 ? void 0 : error.message) || 'Could not open the friend list.'); });
+        });
+    }
     function friendIds() {
         return __awaiter(this, void 0, void 0, function () {
             var _a, data, error;
@@ -1997,7 +2353,7 @@ var __values = (this && this.__values) || function(o) {
     }
     function searchFriends() {
         return __awaiter(this, void 0, void 0, function () {
-            var host, q, ids, query, _a, data, error, rows, error_13;
+            var host, q, ids, query, _a, data, error, rows, error_16;
             var _this = this;
             return __generator(this, function (_b) {
                 switch (_b.label) {
@@ -2050,8 +2406,8 @@ var __values = (this && this.__values) || function(o) {
                         renderFriendRows(rows);
                         return [3 /*break*/, 6];
                     case 5:
-                        error_13 = _b.sent();
-                        FXStates.fail(host, error_13, { retry: searchFriends });
+                        error_16 = _b.sent();
+                        FXStates.fail(host, error_16, { retry: searchFriends });
                         return [3 /*break*/, 6];
                     case 6: return [2 /*return*/];
                 }
@@ -2072,7 +2428,7 @@ var __values = (this && this.__values) || function(o) {
     }
     function createChat(kind) {
         return __awaiter(this, void 0, void 0, function () {
-            var title, _a, data, error, error_14;
+            var title, _a, data, error, error_17;
             return __generator(this, function (_b) {
                 switch (_b.label) {
                     case 0:
@@ -2105,8 +2461,8 @@ var __values = (this && this.__values) || function(o) {
                         location.href = "chat.html?id=".concat(encodeURIComponent(data));
                         return [3 /*break*/, 4];
                     case 3:
-                        error_14 = _b.sent();
-                        FX.toast(error_14.message);
+                        error_17 = _b.sent();
+                        FX.toast(error_17.message);
                         return [3 /*break*/, 4];
                     case 4: return [2 /*return*/];
                 }
@@ -2278,7 +2634,7 @@ var __values = (this && this.__values) || function(o) {
     }
     function addFriend(id, button) {
         return __awaiter(this, void 0, void 0, function () {
-            var error, error_15;
+            var error, error_18;
             return __generator(this, function (_a) {
                 switch (_a.label) {
                     case 0:
@@ -2296,9 +2652,9 @@ var __values = (this && this.__values) || function(o) {
                         FX.toast('Friend request sent.');
                         return [3 /*break*/, 4];
                     case 3:
-                        error_15 = _a.sent();
+                        error_18 = _a.sent();
                         button.disabled = false;
-                        FX.toast(error_15.message);
+                        FX.toast(error_18.message);
                         return [3 /*break*/, 4];
                     case 4: return [2 /*return*/];
                 }
@@ -3017,7 +3373,7 @@ var __values = (this && this.__values) || function(o) {
     }
     function fetchCallRecords() {
         return __awaiter(this, void 0, void 0, function () {
-            var _a, data, error, error_16;
+            var _a, data, error, error_19;
             var _b;
             return __generator(this, function (_c) {
                 switch (_c.label) {
@@ -3038,8 +3394,8 @@ var __values = (this && this.__values) || function(o) {
                             throw error;
                         return [2 /*return*/, data || []];
                     case 3:
-                        error_16 = _c.sent();
-                        console.warn('[Frnxup call history] Call records could not be loaded:', (error_16 === null || error_16 === void 0 ? void 0 : error_16.message) || error_16);
+                        error_19 = _c.sent();
+                        console.warn('[Frnxup call history] Call records could not be loaded:', (error_19 === null || error_19 === void 0 ? void 0 : error_19.message) || error_19);
                         return [2 /*return*/, callHistoryRows || []];
                     case 4: return [2 /*return*/];
                 }
@@ -3051,7 +3407,7 @@ var __values = (this && this.__values) || function(o) {
     }
     function pollCallRecords() {
         return __awaiter(this, void 0, void 0, function () {
-            var rows, signature, error_17;
+            var rows, signature, error_20;
             return __generator(this, function (_a) {
                 switch (_a.label) {
                     case 0:
@@ -3073,8 +3429,8 @@ var __values = (this && this.__values) || function(o) {
                         _a.label = 4;
                     case 4: return [3 /*break*/, 6];
                     case 5:
-                        error_17 = _a.sent();
-                        console.warn('[Frnxup call history] Refresh failed:', (error_17 === null || error_17 === void 0 ? void 0 : error_17.message) || error_17);
+                        error_20 = _a.sent();
+                        console.warn('[Frnxup call history] Refresh failed:', (error_20 === null || error_20 === void 0 ? void 0 : error_20.message) || error_20);
                         return [3 /*break*/, 6];
                     case 6: return [2 /*return*/];
                 }
@@ -3368,10 +3724,16 @@ var __values = (this && this.__values) || function(o) {
                             var mediaMarkup = messageMediaUrl ? (message.media_type === 'video' ? "<video src=\"".concat(FX.esc(messageMediaUrl), "\" controls playsinline></video>") : message.media_type === 'audio' ? "<audio src=\"".concat(FX.esc(messageMediaUrl), "\" controls></audio>") : message.media_type === 'document' ? "<a class=\"fx-chat-document\" href=\"".concat(FX.esc(messageMediaUrl), "\" target=\"_blank\" rel=\"noopener\" download><span class=\"fx-chat-document-icon\" aria-hidden=\"true\">\u21A7</span><span><b>").concat(FX.esc(messageFileName(message.media_path)), "</b><small>Open document</small></span></a>") : "<img src=\"".concat(FX.esc(messageMediaUrl), "\" alt=\"Message attachment\" loading=\"lazy\">")) : '';
                             var bodyMarkup = cardHtml || (text ? renderMessageBodyMarkup(text) : '');
                             var imageWithText = message.media_type === 'image' && Boolean(messageMediaUrl) && Boolean(text) && !cardHtml;
-                            return "<article class=\"message-bubble ".concat(own ? 'mine' : '', " ").concat(rawCard ? 'fx-message-card-bubble' : '', "\" data-message-id=\"").concat(FX.esc(message.id), "\" data-message-author=\"").concat(FX.esc(author), "\" data-message-mine=\"").concat(own ? 'true' : 'false', "\" data-message-deleted=\"").concat(message.deleted_at ? 'true' : 'false', "\" style=\"align-self:").concat(own ? 'flex-end' : 'flex-start', "\">\n        ").concat(!rawCard ? "<b class=\"message-author\">".concat(FX.esc(own ? 'You' : author), "</b>") : '', "\n        ").concat(replyPreview, "\n        ").concat(imageWithText ? "".concat(mediaMarkup).concat(bodyMarkup) : "".concat(bodyMarkup).concat(mediaMarkup), "\n        ").concat(linkPreviews ? "<div class=\"fx-message-link-previews\">".concat(linkPreviews, "</div>") : '', "\n        <small class=\"message-time\"><span>").concat(FX.esc(FX.relative(message.created_at))).concat(message.edited_at ? ' · edited' : '', "</span>").concat(statusMarkup).concat(partialSeen, "</small>\n      </article>");
+                            var shareableMedia = Boolean(message.media_path && message.media_type && messageMediaUrl && !message.deleted_at && !rawCard);
+                            var bubbleMarkup = "<article class=\"message-bubble ".concat(own ? 'mine' : '', " ").concat(rawCard ? 'fx-message-card-bubble' : '', "\" data-message-id=\"").concat(FX.esc(message.id), "\" data-message-author=\"").concat(FX.esc(author), "\" data-message-mine=\"").concat(own ? 'true' : 'false', "\" data-message-deleted=\"").concat(message.deleted_at ? 'true' : 'false', "\" data-media-path=\"").concat(shareableMedia ? FX.esc(message.media_path) : '', "\" data-media-type=\"").concat(shareableMedia ? FX.esc(message.media_type) : '', "\" style=\"align-self:").concat(own ? 'flex-end' : 'flex-start', "\">\n        ").concat(!rawCard ? "<b class=\"message-author\">".concat(FX.esc(own ? 'You' : author), "</b>") : '', "\n        ").concat(replyPreview, "\n        ").concat(imageWithText ? "".concat(mediaMarkup).concat(bodyMarkup) : "".concat(bodyMarkup).concat(mediaMarkup), "\n        ").concat(linkPreviews ? "<div class=\"fx-message-link-previews\">".concat(linkPreviews, "</div>") : '', "\n        <small class=\"message-time\"><span>").concat(FX.esc(FX.relative(message.created_at))).concat(message.edited_at ? ' · edited' : '', "</span>").concat(statusMarkup).concat(partialSeen, "</small>\n      </article>");
+                            if (!shareableMedia)
+                                return bubbleMarkup;
+                            var shareLabel = "Share ".concat(mediaKindLabel(message.media_type).toLowerCase(), " with friends");
+                            return "<div class=\"fx-chat-message-row ".concat(own ? 'is-mine' : 'is-other', "\">").concat(bubbleMarkup, "<button type=\"button\" class=\"fx-chat-message-share\" data-media-share=\"").concat(FX.esc(message.id), "\" aria-label=\"").concat(FX.esc(shareLabel), "\" title=\"").concat(FX.esc(shareLabel), "\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"18\" cy=\"5\" r=\"3\"></circle><circle cx=\"6\" cy=\"12\" r=\"3\"></circle><circle cx=\"18\" cy=\"19\" r=\"3\"></circle><path d=\"m8.7 10.5 6.6-4M8.7 13.5l6.6 4\"></path></svg></button></div>");
                         }).join('') || '<div class="empty">Start the conversation.</div>';
                         hydrateLinkPreviewCards(host);
                         setupMessageGestures(host);
+                        setupMediaShareInteractions(host);
                         if (preserveScroll && !wasNearBottom)
                             host.scrollTop = previousScrollTop;
                         else
@@ -3462,7 +3824,7 @@ var __values = (this && this.__values) || function(o) {
     }
     function sendMessage() {
         return __awaiter(this, arguments, void 0, function (overrideFile) {
-            var input, fileInput, body, file, path, type, mentionIds, messagePayload, insertResult, mentionMenu, replyContext, error_18;
+            var input, fileInput, body, file, path, type, mentionIds, messagePayload, insertResult, mentionMenu, replyContext, error_21;
             var _a;
             if (overrideFile === void 0) { overrideFile = null; }
             return __generator(this, function (_b) {
@@ -3536,8 +3898,8 @@ var __values = (this && this.__values) || function(o) {
                         _b.sent();
                         return [3 /*break*/, 12];
                     case 11:
-                        error_18 = _b.sent();
-                        FX.toast(error_18.message || 'Your message could not be sent. Please try again.');
+                        error_21 = _b.sent();
+                        FX.toast(error_21.message || 'Your message could not be sent. Please try again.');
                         return [3 /*break*/, 12];
                     case 12: return [2 /*return*/];
                 }
@@ -3662,7 +4024,7 @@ var __values = (this && this.__values) || function(o) {
                         document.querySelectorAll('[data-conversation-row]').forEach(function (row) { return row.hidden = !row.textContent.toLowerCase().includes(q); });
                     });
                     $('#conversation-list').addEventListener('click', function (event) { return __awaiter(void 0, void 0, void 0, function () {
-                        var restore, error, error_19, add, dismiss, card;
+                        var restore, error, error_22, add, dismiss, card;
                         return __generator(this, function (_a) {
                             switch (_a.label) {
                                 case 0:
@@ -3683,9 +4045,9 @@ var __values = (this && this.__values) || function(o) {
                                     _a.sent();
                                     return [3 /*break*/, 5];
                                 case 4:
-                                    error_19 = _a.sent();
+                                    error_22 = _a.sent();
                                     restore.disabled = false;
-                                    FX.toast(error_19.message || 'Could not restore this conversation.');
+                                    FX.toast(error_22.message || 'Could not restore this conversation.');
                                     return [3 /*break*/, 5];
                                 case 5: return [2 /*return*/];
                                 case 6:
@@ -3841,7 +4203,7 @@ var __values = (this && this.__values) || function(o) {
                         trigger.setAttribute('aria-expanded', String(!menu.hidden));
                     });
                     (_u = $('#chat-settings-menu')) === null || _u === void 0 ? void 0 : _u.addEventListener('click', function (event) { return __awaiter(void 0, void 0, void 0, function () {
-                        var action, menu, _a, membership, lookupError, restoring, error, error_20, messages, firstReport;
+                        var action, menu, _a, membership, lookupError, restoring, error, error_23, messages, firstReport;
                         var _b;
                         return __generator(this, function (_c) {
                             switch (_c.label) {
@@ -3873,9 +4235,9 @@ var __values = (this && this.__values) || function(o) {
                                     location.href = restoring ? '/Messages/index.html' : '/Messages/index.html?view=archive';
                                     return [3 /*break*/, 5];
                                 case 4:
-                                    error_20 = _c.sent();
+                                    error_23 = _c.sent();
                                     action.disabled = false;
-                                    FX.toast(error_20.message || 'Could not update the conversation archive.');
+                                    FX.toast(error_23.message || 'Could not update the conversation archive.');
                                     return [3 /*break*/, 5];
                                 case 5: return [2 /*return*/];
                                 case 6:
@@ -3910,7 +4272,7 @@ var __values = (this && this.__values) || function(o) {
                         window.FrnxupComments.openModal({ type: 'group', contextId: cid, title: 'Group chat comments' });
                     });
                     (_w = $('#group-add-member')) === null || _w === void 0 ? void 0 : _w.addEventListener('click', function () { return __awaiter(void 0, void 0, void 0, function () {
-                        var username, _a, profile, profileError, error, error_21;
+                        var username, _a, profile, profileError, error, error_24;
                         return __generator(this, function (_b) {
                             switch (_b.label) {
                                 case 0: return [4 /*yield*/, window.FrnxupPrompts.prompt('Enter the exact username of your Frnxup friend to add')];
@@ -3935,8 +4297,8 @@ var __values = (this && this.__values) || function(o) {
                                     loadChat();
                                     return [3 /*break*/, 6];
                                 case 5:
-                                    error_21 = _b.sent();
-                                    FX.toast(error_21.message);
+                                    error_24 = _b.sent();
+                                    FX.toast(error_24.message);
                                     return [3 /*break*/, 6];
                                 case 6: return [2 /*return*/];
                             }
