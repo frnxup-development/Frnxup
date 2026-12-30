@@ -1613,6 +1613,55 @@
     catch (_) { return raw; }
   }
 
+  function summarizeReplyText(message) {
+    if (message?.deleted_at) return 'This message was deleted';
+    const body = String(message?.body || '').replace(/https?:\/\/\S+/gi, 'Link').replace(/\s+/g, ' ').trim();
+    if (body) {
+      const firstSentence = body.match(/^(.{1,110}?[.!?])(?:\s|$)/)?.[1];
+      const compact = firstSentence || body;
+      return compact.length > 82 ? `${compact.slice(0, 79).trimEnd()}…` : compact;
+    }
+    if (message?.media_type === 'image') return 'Photo attachment';
+    if (message?.media_type === 'video') return 'Video attachment';
+    if (message?.media_type === 'audio') return 'Voice message';
+    if (message?.media_type === 'document') return messageFileName(message.media_path);
+    return 'Attachment';
+  }
+
+  function replyPreviewMarkup(message, mediaUrl) {
+    if (!message) return '';
+    const author = message.system_label || message.profiles?.display_name || message.profiles?.username || 'Member';
+    const summary = summarizeReplyText(message);
+    const thumbnail = message.media_type === 'image' && mediaUrl
+      ? `<img class="message-reply-preview-thumb" src="${FX.esc(mediaUrl)}" alt="" loading="lazy">`
+      : `<span class="message-reply-preview-thumb is-icon" aria-hidden="true">${message.media_type === 'video' ? '▶' : message.media_type === 'audio' ? '♫' : message.media_type === 'document' ? '▤' : '↳'}</span>`;
+    return `<button type="button" class="message-reply-preview" data-jump-to-message="${FX.esc(message.id)}" aria-label="View original message from ${FX.esc(author)}">
+      ${thumbnail}<span class="message-reply-preview-copy"><b>${FX.esc(author)}</b><small>${FX.esc(summary)}</small></span><span class="message-reply-preview-arrow" aria-hidden="true">View ↗</span>
+    </button>`;
+  }
+
+  function setupReplyNavigation(host) {
+    if (!host || host.dataset.replyNavigationReady === 'true') return;
+    host.dataset.replyNavigationReady = 'true';
+    host.addEventListener('click', event => {
+      const preview = event.target.closest('[data-jump-to-message]');
+      if (!preview) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const targetId = preview.dataset.jumpToMessage;
+      const original = Array.from(host.querySelectorAll('.message-bubble')).find(item => item.dataset.messageId === targetId);
+      if (!original) {
+        FX.toast('The original message is not available in this chat view.');
+        return;
+      }
+      original.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      original.classList.remove('is-original-highlight');
+      void original.offsetWidth;
+      original.classList.add('is-original-highlight');
+      window.setTimeout(() => original.classList.remove('is-original-highlight'), 1900);
+    });
+  }
+
   async function loadMessages(preserveScroll = false) {
     const host = $('#chat-messages');
     const previousScrollTop = host.scrollTop;
@@ -1642,6 +1691,8 @@
     const visibleData = (data || []).filter(message => !hiddenIds.includes(message.id));
     const urls = await Promise.all(visibleData.map(message => FX.mediaUrl(message.media_path)));
     const messageMap = new Map(visibleData.map(message => [message.id, message]));
+    const mediaUrlById = new Map(visibleData.map((message, index) => [message.id, urls[index]]));
+    setupReplyNavigation(host);
     if (!visibleData.length) { FXStates.empty(host, { title: 'Start the conversation', message: (data || []).length ? 'You have hidden the messages in this conversation.' : 'There are no messages in this chat yet.' }); return; }
     host.innerHTML = visibleData.map((message, index) => {
       const own = message.sender_id === FX.user.id;
@@ -1653,6 +1704,7 @@
       const statusMarkup = own ? `<span class="fx-message-status${allRecipientsSeen ? ' is-read' : ' is-sent'}" role="img" aria-label="${receiptLabel}" title="${receiptLabel}"><svg viewBox="0 0 20 14" aria-hidden="true">${allRecipientsSeen ? '<path d="M1.5 7.2 4.8 10.5 11.1 4.2"></path><path d="M8.4 7.2 11.7 10.5 18.2 3.9"></path>' : '<path d="M4.2 7.2 7.5 10.5 15.8 2.5"></path>'}</svg></span>` : '';
       const partialSeen = own && isGroupChat && seen > 0 && !allRecipientsSeen ? `<span class="fx-message-seen-detail">Seen by ${seen}/${receiptRows.length}</span>` : '';
       const reply = message.reply_to ? messageMap.get(message.reply_to) : null;
+      const replyPreview = reply ? replyPreviewMarkup(reply, mediaUrlById.get(reply.id)) : '';
       const author = message.system_label || message.profiles?.display_name || message.profiles?.username || 'Member';
       const rawCard=message.system_card&&typeof message.system_card==='object'?message.system_card:null;
       const cardUrl=value=>{const u=String(value||'');return u.startsWith('/Asset/celebrations/')||/^https:\/\//i.test(u)?u:''};
@@ -1662,7 +1714,7 @@
       const linkPreviews = !rawCard && !message.deleted_at && !message.link_previews_disabled ? extractMessageUrls(text).map(makeLinkPreviewMarkup).join('') : '';
       return `<article class="message-bubble ${own ? 'mine' : ''} ${rawCard?'fx-message-card-bubble':''}" data-message-id="${FX.esc(message.id)}" data-message-author="${FX.esc(author)}" data-message-mine="${own ? 'true' : 'false'}" data-message-deleted="${message.deleted_at ? 'true' : 'false'}" style="align-self:${own ? 'flex-end' : 'flex-start'}">
         ${!rawCard?`<b class="message-author">${FX.esc(own ? 'You' : author)}</b>`:''}
-        ${reply ? `<small class="message-reply-preview">↳ ${FX.esc(reply.body || 'Attachment')}</small>` : ''}
+        ${replyPreview}
         ${cardHtml || (text ? `<div class="message-body">${renderMessageBody(text)}</div>` : '')}
         ${linkPreviews ? `<div class="fx-message-link-previews">${linkPreviews}</div>` : ''}
         ${urls[index] ? (message.media_type === 'video' ? `<video src="${FX.esc(urls[index])}" controls playsinline></video>` : message.media_type === 'audio' ? `<audio src="${FX.esc(urls[index])}" controls></audio>` : message.media_type === 'document' ? `<a class="fx-chat-document" href="${FX.esc(urls[index])}" target="_blank" rel="noopener" download><span class="fx-chat-document-icon" aria-hidden="true">↧</span><span><b>${FX.esc(messageFileName(message.media_path))}</b><small>Open document</small></span></a>` : `<img src="${FX.esc(urls[index])}" alt="Message attachment" loading="lazy">`) : ''}

@@ -31,9 +31,39 @@
     { name: 'Indigo', value: '#3456C7' }, { name: 'Gold', value: '#C58A18' },
     { name: 'Brown', value: '#92604A' }, { name: 'Slate', value: '#667085' }
   ];
+  const FONT_STYLES = [
+    { id: 'system', name: 'System Default', family: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' },
+    { id: 'roboto', name: 'Roboto', family: 'Roboto, "Arial", sans-serif' },
+    { id: 'inter', name: 'Inter', family: 'Inter, system-ui, sans-serif' },
+    { id: 'arial', name: 'Arial', family: 'Arial, Helvetica, sans-serif' },
+    { id: 'segoe', name: 'Segoe UI', family: '"Segoe UI", Tahoma, sans-serif' },
+    { id: 'verdana', name: 'Verdana', family: 'Verdana, Geneva, sans-serif' },
+    { id: 'trebuchet', name: 'Trebuchet MS', family: '"Trebuchet MS", Arial, sans-serif' },
+    { id: 'georgia', name: 'Georgia', family: 'Georgia, "Times New Roman", serif' },
+    { id: 'times', name: 'Times New Roman', family: '"Times New Roman", Times, serif' },
+    { id: 'courier', name: 'Courier New', family: '"Courier New", Courier, monospace' }
+  ];
+  const FONT_SIZES = [
+    { id: 'very-small', name: 'Very small', value: 11 },
+    { id: 'small', name: 'Small', value: 12 },
+    { id: 'normal', name: 'Normal', value: 14 },
+    { id: 'large', name: 'Large', value: 16 },
+    { id: 'very-large', name: 'Very large', value: 18 },
+    { id: 'extra-large', name: 'Extra large', value: 20 }
+  ];
+  function activeFont() { return FONT_STYLES.find(font => font.id === state.fontFamily) || FONT_STYLES[0]; }
+  function activeFontSize() { return FONT_SIZES.find(size => size.id === state.fontSize) || FONT_SIZES[2]; }
+  function localFontPreferenceKey() { return `frnxup:chat-font-preferences:v1:${state.user?.id || 'guest'}:${conversationId || 'none'}`; }
+  function readLocalFontPreferences() {
+    try { return JSON.parse(localStorage.getItem(localFontPreferenceKey()) || '{}'); } catch (_) { return {}; }
+  }
+  function writeLocalFontPreferences() {
+    try { localStorage.setItem(localFontPreferenceKey(), JSON.stringify({ font_family: state.fontFamily, font_size: state.fontSize })); } catch (_) {}
+  }
 
   const state = {
     user: null, themeId: 'lavender-bloom', color: '#7027C8', backgroundPath: null,
+    fontFamily: 'system', fontSize: 'normal',
     backgroundUrl: '', photoFile: null, objectUrl: '', x: 50, y: 50, scale: 100, dim: 16,
     oldBackgroundPath: null, imageWidth: 0, imageHeight: 0, customMode: false, saving: false, loaded: false
   };
@@ -116,7 +146,19 @@
     card.style.setProperty('--fx-chat-accent-dark', shade(color, 0.2));
     card.style.setProperty('--fx-chat-accent-soft', `${color}20`);
     card.style.setProperty('--fx-chat-outgoing-text', '#ffffff');
+    card.style.setProperty('--fx-chat-font-family', activeFont().family);
+    card.style.setProperty('--fx-chat-font-size', `${activeFontSize().value}px`);
     card.dataset.chatTheme = state.themeId;
+    card.dataset.chatFontFamily = state.fontFamily;
+    card.dataset.chatFontSize = state.fontSize;
+    if (preview) {
+      preview.style.fontFamily = activeFont().family;
+      preview.style.fontSize = `${activeFontSize().value}px`;
+    }
+    const fontFamilyControl = $('#fx-chat-font-family');
+    const fontSizeControl = $('#fx-chat-font-size');
+    if (fontFamilyControl) fontFamilyControl.value = state.fontFamily;
+    if (fontSizeControl) fontSizeControl.value = state.fontSize;
     messages.style.backgroundImage = state.backgroundUrl ? wallpaperImage() : background;
     messages.style.backgroundColor = '#4B0AB8';
     messages.style.backgroundSize = backgroundSizeFor(messages, 'cover');
@@ -142,10 +184,23 @@
   }
   async function loadCurrentPreferences() {
     status('Loading your saved chat appearance…');
-    const { data, error } = await FX.client.from('conversation_chat_preferences')
-      .select('theme_id,color_hex,background_path,background_position_x,background_position_y,background_scale,background_dim')
+    let result = await FX.client.from('conversation_chat_preferences')
+      .select('theme_id,color_hex,background_path,background_position_x,background_position_y,background_scale,background_dim,font_family,font_size')
       .eq('conversation_id', conversationId).eq('user_id', state.user.id).maybeSingle();
+    let fontColumnsAvailable = true;
+    if (result.error && /font_family|font_size|schema cache|column .* does not exist/i.test(result.error.message || '')) {
+      fontColumnsAvailable = false;
+      result = await FX.client.from('conversation_chat_preferences')
+        .select('theme_id,color_hex,background_path,background_position_x,background_position_y,background_scale,background_dim')
+        .eq('conversation_id', conversationId).eq('user_id', state.user.id).maybeSingle();
+    }
+    const { data, error } = result;
     if (error) throw error;
+    const localFonts = readLocalFontPreferences();
+    state.fontFamily = (fontColumnsAvailable && data?.font_family) || localFonts.font_family || 'system';
+    state.fontSize = (fontColumnsAvailable && data?.font_size) || localFonts.font_size || 'normal';
+    if (!FONT_STYLES.some(font => font.id === state.fontFamily)) state.fontFamily = 'system';
+    if (!FONT_SIZES.some(size => size.id === state.fontSize)) state.fontSize = 'normal';
     state.themeId = data?.theme_id || 'lavender-bloom';
     state.color = data?.color_hex || '#7027C8';
     state.backgroundPath = data?.background_path || null;
@@ -198,7 +253,7 @@
   function resetDraft() {
     if (state.objectUrl) URL.revokeObjectURL(state.objectUrl);
     state.objectUrl = ''; state.photoFile = null; state.backgroundUrl = ''; state.backgroundPath = null; state.imageWidth = 0; state.imageHeight = 0;
-    state.customMode = false; state.themeId = 'lavender-bloom'; state.color = '#7027C8'; state.x = 50; state.y = 50; state.scale = 100; state.dim = 16;
+    state.customMode = false; state.themeId = 'lavender-bloom'; state.color = '#7027C8'; state.fontFamily = 'system'; state.fontSize = 'normal'; state.x = 50; state.y = 50; state.scale = 100; state.dim = 16;
     renderThemeChoices(); renderColorChoices(); setThemeControls(); applyPreview();
     status('Default appearance selected. Save changes to apply it.');
   }
@@ -256,10 +311,18 @@
         color_hex: state.color, background_path: state.backgroundPath,
         background_position_x: state.x, background_position_y: state.y,
         background_scale: state.scale, background_dim: state.dim,
+        font_family: state.fontFamily, font_size: state.fontSize,
         updated_at: new Date().toISOString()
       };
-      const { error } = await FX.client.from('conversation_chat_preferences').upsert(payload, { onConflict: 'conversation_id,user_id' });
-      if (error) throw error;
+      let saveResult = await FX.client.from('conversation_chat_preferences').upsert(payload, { onConflict: 'conversation_id,user_id' });
+      let fontSavedToDatabase = true;
+      if (saveResult.error && /font_family|font_size|schema cache|column .* does not exist/i.test(saveResult.error.message || '')) {
+        fontSavedToDatabase = false;
+        delete payload.font_family; delete payload.font_size;
+        saveResult = await FX.client.from('conversation_chat_preferences').upsert(payload, { onConflict: 'conversation_id,user_id' });
+      }
+      if (saveResult.error) throw saveResult.error;
+      writeLocalFontPreferences();
       const oldPath = state.oldBackgroundPath;
       if (oldPath && oldPath !== state.backgroundPath) {
         try { await FX.client.storage.from(mediaBucket).remove([oldPath]); } catch (_) {}
@@ -283,8 +346,10 @@
         state.imageWidth = 0; state.imageHeight = 0;
       }
       applyPreview();
-      if (!$('#fx-chat-appearance-status')?.textContent.includes('will load again')) status('Chat appearance saved for this conversation.');
-      if (window.FX?.toast) FX.toast('Chat appearance saved.');
+      if (!$('#fx-chat-appearance-status')?.textContent.includes('will load again')) {
+        status(fontSavedToDatabase ? 'Chat appearance and font settings saved for this conversation.' : 'Chat appearance saved. Font settings are saved on this device until the chat-font migration is applied.');
+      }
+      if (window.FX?.toast) FX.toast(fontSavedToDatabase ? 'Chat appearance saved.' : 'Chat appearance saved. Font settings are saved on this device.');
       setTimeout(closePanel, 650);
     } catch (error) {
       if (uploadedPath) { try { await FX.client.storage.from(mediaBucket).remove([uploadedPath]); } catch (_) {} }
@@ -321,6 +386,16 @@
       state.color = button.dataset.color;
       renderColorChoices(); applyPreview();
       status('Chat color updated in the preview.');
+    });
+    $('#fx-chat-font-family')?.addEventListener('change', event => {
+      state.fontFamily = FONT_STYLES.some(font => font.id === event.target.value) ? event.target.value : 'system';
+      applyPreview();
+      status(`${FONT_STYLES.find(font => font.id === state.fontFamily).name} selected. Save to apply it.`);
+    });
+    $('#fx-chat-font-size')?.addEventListener('change', event => {
+      state.fontSize = FONT_SIZES.some(size => size.id === event.target.value) ? event.target.value : 'normal';
+      applyPreview();
+      status(`${FONT_SIZES.find(size => size.id === state.fontSize).name} text selected. Save to apply it.`);
     });
     $('#fx-chat-custom-photo')?.addEventListener('click', () => $('#fx-chat-background-file')?.click());
     $('#fx-chat-background-file')?.addEventListener('change', event => {

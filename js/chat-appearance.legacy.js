@@ -82,8 +82,46 @@ var __read = (this && this.__read) || function (o, n) {
         { name: 'Indigo', value: '#3456C7' }, { name: 'Gold', value: '#C58A18' },
         { name: 'Brown', value: '#92604A' }, { name: 'Slate', value: '#667085' }
     ];
+    var FONT_STYLES = [
+        { id: 'system', name: 'System Default', family: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' },
+        { id: 'roboto', name: 'Roboto', family: 'Roboto, "Arial", sans-serif' },
+        { id: 'inter', name: 'Inter', family: 'Inter, system-ui, sans-serif' },
+        { id: 'arial', name: 'Arial', family: 'Arial, Helvetica, sans-serif' },
+        { id: 'segoe', name: 'Segoe UI', family: '"Segoe UI", Tahoma, sans-serif' },
+        { id: 'verdana', name: 'Verdana', family: 'Verdana, Geneva, sans-serif' },
+        { id: 'trebuchet', name: 'Trebuchet MS', family: '"Trebuchet MS", Arial, sans-serif' },
+        { id: 'georgia', name: 'Georgia', family: 'Georgia, "Times New Roman", serif' },
+        { id: 'times', name: 'Times New Roman', family: '"Times New Roman", Times, serif' },
+        { id: 'courier', name: 'Courier New', family: '"Courier New", Courier, monospace' }
+    ];
+    var FONT_SIZES = [
+        { id: 'very-small', name: 'Very small', value: 11 },
+        { id: 'small', name: 'Small', value: 12 },
+        { id: 'normal', name: 'Normal', value: 14 },
+        { id: 'large', name: 'Large', value: 16 },
+        { id: 'very-large', name: 'Very large', value: 18 },
+        { id: 'extra-large', name: 'Extra large', value: 20 }
+    ];
+    function activeFont() { return FONT_STYLES.find(function (font) { return font.id === state.fontFamily; }) || FONT_STYLES[0]; }
+    function activeFontSize() { return FONT_SIZES.find(function (size) { return size.id === state.fontSize; }) || FONT_SIZES[2]; }
+    function localFontPreferenceKey() { var _a; return "frnxup:chat-font-preferences:v1:".concat(((_a = state.user) === null || _a === void 0 ? void 0 : _a.id) || 'guest', ":").concat(conversationId || 'none'); }
+    function readLocalFontPreferences() {
+        try {
+            return JSON.parse(localStorage.getItem(localFontPreferenceKey()) || '{}');
+        }
+        catch (_) {
+            return {};
+        }
+    }
+    function writeLocalFontPreferences() {
+        try {
+            localStorage.setItem(localFontPreferenceKey(), JSON.stringify({ font_family: state.fontFamily, font_size: state.fontSize }));
+        }
+        catch (_) { }
+    }
     var state = {
         user: null, themeId: 'lavender-bloom', color: '#7027C8', backgroundPath: null,
+        fontFamily: 'system', fontSize: 'normal',
         backgroundUrl: '', photoFile: null, objectUrl: '', x: 50, y: 50, scale: 100, dim: 16,
         oldBackgroundPath: null, imageWidth: 0, imageHeight: 0, customMode: false, saving: false, loaded: false
     };
@@ -169,7 +207,21 @@ var __read = (this && this.__read) || function (o, n) {
         card.style.setProperty('--fx-chat-accent-dark', shade(color, 0.2));
         card.style.setProperty('--fx-chat-accent-soft', "".concat(color, "20"));
         card.style.setProperty('--fx-chat-outgoing-text', '#ffffff');
+        card.style.setProperty('--fx-chat-font-family', activeFont().family);
+        card.style.setProperty('--fx-chat-font-size', "".concat(activeFontSize().value, "px"));
         card.dataset.chatTheme = state.themeId;
+        card.dataset.chatFontFamily = state.fontFamily;
+        card.dataset.chatFontSize = state.fontSize;
+        if (preview) {
+            preview.style.fontFamily = activeFont().family;
+            preview.style.fontSize = "".concat(activeFontSize().value, "px");
+        }
+        var fontFamilyControl = $('#fx-chat-font-family');
+        var fontSizeControl = $('#fx-chat-font-size');
+        if (fontFamilyControl)
+            fontFamilyControl.value = state.fontFamily;
+        if (fontSizeControl)
+            fontSizeControl.value = state.fontSize;
         messages.style.backgroundImage = state.backgroundUrl ? wallpaperImage() : background;
         messages.style.backgroundColor = '#4B0AB8';
         messages.style.backgroundSize = backgroundSizeFor(messages, 'cover');
@@ -195,44 +247,62 @@ var __read = (this && this.__read) || function (o, n) {
     }
     function loadCurrentPreferences() {
         return __awaiter(this, void 0, void 0, function () {
-            var _a, data, error, _b, signed, signedError;
-            var _c, _d, _e, _f;
-            return __generator(this, function (_g) {
-                switch (_g.label) {
+            var result, fontColumnsAvailable, data, error, localFonts, _a, signed, signedError;
+            var _b, _c, _d, _e;
+            return __generator(this, function (_f) {
+                switch (_f.label) {
                     case 0:
                         status('Loading your saved chat appearance…');
                         return [4 /*yield*/, FX.client.from('conversation_chat_preferences')
-                                .select('theme_id,color_hex,background_path,background_position_x,background_position_y,background_scale,background_dim')
+                                .select('theme_id,color_hex,background_path,background_position_x,background_position_y,background_scale,background_dim,font_family,font_size')
                                 .eq('conversation_id', conversationId).eq('user_id', state.user.id).maybeSingle()];
                     case 1:
-                        _a = _g.sent(), data = _a.data, error = _a.error;
+                        result = _f.sent();
+                        fontColumnsAvailable = true;
+                        if (!(result.error && /font_family|font_size|schema cache|column .* does not exist/i.test(result.error.message || ''))) return [3 /*break*/, 3];
+                        fontColumnsAvailable = false;
+                        return [4 /*yield*/, FX.client.from('conversation_chat_preferences')
+                                .select('theme_id,color_hex,background_path,background_position_x,background_position_y,background_scale,background_dim')
+                                .eq('conversation_id', conversationId).eq('user_id', state.user.id).maybeSingle()];
+                    case 2:
+                        result = _f.sent();
+                        _f.label = 3;
+                    case 3:
+                        data = result.data, error = result.error;
                         if (error)
                             throw error;
+                        localFonts = readLocalFontPreferences();
+                        state.fontFamily = (fontColumnsAvailable && (data === null || data === void 0 ? void 0 : data.font_family)) || localFonts.font_family || 'system';
+                        state.fontSize = (fontColumnsAvailable && (data === null || data === void 0 ? void 0 : data.font_size)) || localFonts.font_size || 'normal';
+                        if (!FONT_STYLES.some(function (font) { return font.id === state.fontFamily; }))
+                            state.fontFamily = 'system';
+                        if (!FONT_SIZES.some(function (size) { return size.id === state.fontSize; }))
+                            state.fontSize = 'normal';
                         state.themeId = (data === null || data === void 0 ? void 0 : data.theme_id) || 'lavender-bloom';
                         state.color = (data === null || data === void 0 ? void 0 : data.color_hex) || '#7027C8';
                         state.backgroundPath = (data === null || data === void 0 ? void 0 : data.background_path) || null;
                         state.oldBackgroundPath = state.backgroundPath;
                         state.customMode = !!state.backgroundPath;
-                        state.x = Number((_c = data === null || data === void 0 ? void 0 : data.background_position_x) !== null && _c !== void 0 ? _c : 50);
-                        state.y = Number((_d = data === null || data === void 0 ? void 0 : data.background_position_y) !== null && _d !== void 0 ? _d : 50);
-                        state.scale = Number((_e = data === null || data === void 0 ? void 0 : data.background_scale) !== null && _e !== void 0 ? _e : 100);
-                        state.dim = Number((_f = data === null || data === void 0 ? void 0 : data.background_dim) !== null && _f !== void 0 ? _f : 16);
+                        state.x = Number((_b = data === null || data === void 0 ? void 0 : data.background_position_x) !== null && _b !== void 0 ? _b : 50);
+                        state.y = Number((_c = data === null || data === void 0 ? void 0 : data.background_position_y) !== null && _c !== void 0 ? _c : 50);
+                        state.scale = Number((_d = data === null || data === void 0 ? void 0 : data.background_scale) !== null && _d !== void 0 ? _d : 100);
+                        state.dim = Number((_e = data === null || data === void 0 ? void 0 : data.background_dim) !== null && _e !== void 0 ? _e : 16);
                         state.photoFile = null;
                         state.backgroundUrl = '';
-                        if (!state.backgroundPath) return [3 /*break*/, 3];
+                        if (!state.backgroundPath) return [3 /*break*/, 5];
                         return [4 /*yield*/, FX.client.storage.from(mediaBucket).createSignedUrl(state.backgroundPath, 3600)];
-                    case 2:
-                        _b = _g.sent(), signed = _b.data, signedError = _b.error;
+                    case 4:
+                        _a = _f.sent(), signed = _a.data, signedError = _a.error;
                         if (signedError)
                             throw signedError;
                         state.backgroundUrl = signed.signedUrl;
                         rememberImageDimensions(state.backgroundUrl);
-                        return [3 /*break*/, 4];
-                    case 3:
+                        return [3 /*break*/, 6];
+                    case 5:
                         state.imageWidth = 0;
                         state.imageHeight = 0;
-                        _g.label = 4;
-                    case 4:
+                        _f.label = 6;
+                    case 6:
                         state.loaded = true;
                         renderThemeChoices();
                         renderColorChoices();
@@ -294,6 +364,8 @@ var __read = (this && this.__read) || function (o, n) {
         state.customMode = false;
         state.themeId = 'lavender-bloom';
         state.color = '#7027C8';
+        state.fontFamily = 'system';
+        state.fontSize = 'normal';
         state.x = 50;
         state.y = 50;
         state.scale = 100;
@@ -367,7 +439,7 @@ var __read = (this && this.__read) || function (o, n) {
     }
     function savePreferences() {
         return __awaiter(this, void 0, void 0, function () {
-            var saveButton, uploadedPath, prepared, extension, path, uploadError, payload, error, oldPath, _2, _a, signed, signedError, error_1, _3;
+            var saveButton, uploadedPath, prepared, extension, path, uploadError, payload, saveResult, fontSavedToDatabase, oldPath, _2, _a, signed, signedError, error_1, _3;
             var _b, _c, _d;
             return __generator(this, function (_e) {
                 switch (_e.label) {
@@ -381,7 +453,7 @@ var __read = (this && this.__read) || function (o, n) {
                         uploadedPath = null;
                         _e.label = 1;
                     case 1:
-                        _e.trys.push([1, 13, 18, 19]);
+                        _e.trys.push([1, 15, 20, 21]);
                         if (!state.user || !conversationId)
                             throw new Error('Open a conversation while signed in to save its appearance.');
                         if (!state.photoFile) return [3 /*break*/, 4];
@@ -405,35 +477,47 @@ var __read = (this && this.__read) || function (o, n) {
                             color_hex: state.color, background_path: state.backgroundPath,
                             background_position_x: state.x, background_position_y: state.y,
                             background_scale: state.scale, background_dim: state.dim,
+                            font_family: state.fontFamily, font_size: state.fontSize,
                             updated_at: new Date().toISOString()
                         };
                         return [4 /*yield*/, FX.client.from('conversation_chat_preferences').upsert(payload, { onConflict: 'conversation_id,user_id' })];
                     case 5:
-                        error = (_e.sent()).error;
-                        if (error)
-                            throw error;
-                        oldPath = state.oldBackgroundPath;
-                        if (!(oldPath && oldPath !== state.backgroundPath)) return [3 /*break*/, 9];
-                        _e.label = 6;
+                        saveResult = _e.sent();
+                        fontSavedToDatabase = true;
+                        if (!(saveResult.error && /font_family|font_size|schema cache|column .* does not exist/i.test(saveResult.error.message || ''))) return [3 /*break*/, 7];
+                        fontSavedToDatabase = false;
+                        delete payload.font_family;
+                        delete payload.font_size;
+                        return [4 /*yield*/, FX.client.from('conversation_chat_preferences').upsert(payload, { onConflict: 'conversation_id,user_id' })];
                     case 6:
-                        _e.trys.push([6, 8, , 9]);
-                        return [4 /*yield*/, FX.client.storage.from(mediaBucket).remove([oldPath])];
+                        saveResult = _e.sent();
+                        _e.label = 7;
                     case 7:
-                        _e.sent();
-                        return [3 /*break*/, 9];
+                        if (saveResult.error)
+                            throw saveResult.error;
+                        writeLocalFontPreferences();
+                        oldPath = state.oldBackgroundPath;
+                        if (!(oldPath && oldPath !== state.backgroundPath)) return [3 /*break*/, 11];
+                        _e.label = 8;
                     case 8:
-                        _2 = _e.sent();
-                        return [3 /*break*/, 9];
+                        _e.trys.push([8, 10, , 11]);
+                        return [4 /*yield*/, FX.client.storage.from(mediaBucket).remove([oldPath])];
                     case 9:
+                        _e.sent();
+                        return [3 /*break*/, 11];
+                    case 10:
+                        _2 = _e.sent();
+                        return [3 /*break*/, 11];
+                    case 11:
                         state.oldBackgroundPath = state.backgroundPath;
                         state.photoFile = null;
                         if (state.objectUrl)
                             URL.revokeObjectURL(state.objectUrl);
                         state.objectUrl = '';
                         state.customMode = !!state.backgroundPath;
-                        if (!state.backgroundPath) return [3 /*break*/, 11];
+                        if (!state.backgroundPath) return [3 /*break*/, 13];
                         return [4 /*yield*/, FX.client.storage.from(mediaBucket).createSignedUrl(state.backgroundPath, 3600)];
-                    case 10:
+                    case 12:
                         _a = _e.sent(), signed = _a.data, signedError = _a.error;
                         if (!signedError && (signed === null || signed === void 0 ? void 0 : signed.signedUrl)) {
                             state.backgroundUrl = signed.signedUrl;
@@ -443,52 +527,53 @@ var __read = (this && this.__read) || function (o, n) {
                             state.backgroundUrl = '';
                             status('Your theme was saved. Your gallery background will load again when you reopen the chat.');
                         }
-                        return [3 /*break*/, 12];
-                    case 11:
+                        return [3 /*break*/, 14];
+                    case 13:
                         state.backgroundUrl = '';
                         state.imageWidth = 0;
                         state.imageHeight = 0;
-                        _e.label = 12;
-                    case 12:
-                        applyPreview();
-                        if (!((_b = $('#fx-chat-appearance-status')) === null || _b === void 0 ? void 0 : _b.textContent.includes('will load again')))
-                            status('Chat appearance saved for this conversation.');
-                        if ((_c = window.FX) === null || _c === void 0 ? void 0 : _c.toast)
-                            FX.toast('Chat appearance saved.');
-                        setTimeout(closePanel, 650);
-                        return [3 /*break*/, 19];
-                    case 13:
-                        error_1 = _e.sent();
-                        if (!uploadedPath) return [3 /*break*/, 17];
                         _e.label = 14;
                     case 14:
-                        _e.trys.push([14, 16, , 17]);
-                        return [4 /*yield*/, FX.client.storage.from(mediaBucket).remove([uploadedPath])];
+                        applyPreview();
+                        if (!((_b = $('#fx-chat-appearance-status')) === null || _b === void 0 ? void 0 : _b.textContent.includes('will load again'))) {
+                            status(fontSavedToDatabase ? 'Chat appearance and font settings saved for this conversation.' : 'Chat appearance saved. Font settings are saved on this device until the chat-font migration is applied.');
+                        }
+                        if ((_c = window.FX) === null || _c === void 0 ? void 0 : _c.toast)
+                            FX.toast(fontSavedToDatabase ? 'Chat appearance saved.' : 'Chat appearance saved. Font settings are saved on this device.');
+                        setTimeout(closePanel, 650);
+                        return [3 /*break*/, 21];
                     case 15:
-                        _e.sent();
-                        return [3 /*break*/, 17];
+                        error_1 = _e.sent();
+                        if (!uploadedPath) return [3 /*break*/, 19];
+                        _e.label = 16;
                     case 16:
-                        _3 = _e.sent();
-                        return [3 /*break*/, 17];
+                        _e.trys.push([16, 18, , 19]);
+                        return [4 /*yield*/, FX.client.storage.from(mediaBucket).remove([uploadedPath])];
                     case 17:
+                        _e.sent();
+                        return [3 /*break*/, 19];
+                    case 18:
+                        _3 = _e.sent();
+                        return [3 /*break*/, 19];
+                    case 19:
                         if (uploadedPath)
                             state.backgroundPath = state.oldBackgroundPath;
                         status(error_1.message || 'Could not save chat appearance.', true);
                         if ((_d = window.FX) === null || _d === void 0 ? void 0 : _d.toast)
                             FX.toast(error_1.message || 'Could not save chat appearance.');
-                        return [3 /*break*/, 19];
-                    case 18:
+                        return [3 /*break*/, 21];
+                    case 20:
                         state.saving = false;
                         saveButton.disabled = false;
                         saveButton.textContent = 'Save changes';
                         return [7 /*endfinally*/];
-                    case 19: return [2 /*return*/];
+                    case 21: return [2 /*return*/];
                 }
             });
         });
     }
     function bind() {
-        var _a, _b, _c, _d, _e, _f, _g, _h;
+        var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
         document.addEventListener('click', function (event) {
             if (event.target.closest('[data-chat-appearance-open]')) {
                 event.preventDefault();
@@ -530,8 +615,18 @@ var __read = (this && this.__read) || function (o, n) {
             applyPreview();
             status('Chat color updated in the preview.');
         });
-        (_e = $('#fx-chat-custom-photo')) === null || _e === void 0 ? void 0 : _e.addEventListener('click', function () { var _a; return (_a = $('#fx-chat-background-file')) === null || _a === void 0 ? void 0 : _a.click(); });
-        (_f = $('#fx-chat-background-file')) === null || _f === void 0 ? void 0 : _f.addEventListener('change', function (event) {
+        (_e = $('#fx-chat-font-family')) === null || _e === void 0 ? void 0 : _e.addEventListener('change', function (event) {
+            state.fontFamily = FONT_STYLES.some(function (font) { return font.id === event.target.value; }) ? event.target.value : 'system';
+            applyPreview();
+            status("".concat(FONT_STYLES.find(function (font) { return font.id === state.fontFamily; }).name, " selected. Save to apply it."));
+        });
+        (_f = $('#fx-chat-font-size')) === null || _f === void 0 ? void 0 : _f.addEventListener('change', function (event) {
+            state.fontSize = FONT_SIZES.some(function (size) { return size.id === event.target.value; }) ? event.target.value : 'normal';
+            applyPreview();
+            status("".concat(FONT_SIZES.find(function (size) { return size.id === state.fontSize; }).name, " text selected. Save to apply it."));
+        });
+        (_g = $('#fx-chat-custom-photo')) === null || _g === void 0 ? void 0 : _g.addEventListener('click', function () { var _a; return (_a = $('#fx-chat-background-file')) === null || _a === void 0 ? void 0 : _a.click(); });
+        (_h = $('#fx-chat-background-file')) === null || _h === void 0 ? void 0 : _h.addEventListener('change', function (event) {
             var _a;
             var file = (_a = event.target.files) === null || _a === void 0 ? void 0 : _a[0];
             event.target.value = '';
@@ -560,8 +655,8 @@ var __read = (this && this.__read) || function (o, n) {
             var _c = __read(_a, 2), id = _c[0], key = _c[1];
             (_b = $("#".concat(id))) === null || _b === void 0 ? void 0 : _b.addEventListener('input', function (event) { state[key] = Number(event.target.value); applyPreview(); });
         });
-        (_g = $('#fx-chat-appearance-reset')) === null || _g === void 0 ? void 0 : _g.addEventListener('click', resetDraft);
-        (_h = $('#fx-chat-appearance-save')) === null || _h === void 0 ? void 0 : _h.addEventListener('click', savePreferences);
+        (_j = $('#fx-chat-appearance-reset')) === null || _j === void 0 ? void 0 : _j.addEventListener('click', resetDraft);
+        (_k = $('#fx-chat-appearance-save')) === null || _k === void 0 ? void 0 : _k.addEventListener('click', savePreferences);
         window.addEventListener('resize', function () { applyPreview(); });
         document.addEventListener('keydown', function (event) {
             var _a;
