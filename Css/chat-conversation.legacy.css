@@ -439,3 +439,36 @@ html.fx-no-flex-gap .fx-chat-card .message-reply-preview > * + *{margin-left:8px
 html.fx-no-flex-gap .fx-chat-card .message-reply-preview-copy > * + *{margin-top:2px !important;margin-left:2px !important}
 html.fx-no-flex-gap .fx-chat-attachment-preview-content > * + *{margin-left:10px !important;margin-top:10px !important}
 
+
+/* Frnxup full-screen chat photo viewer and image actions */
+.fx-chat-photo-open { overflow:hidden; }
+.fx-chat-photo-viewer { position:fixed; inset:0; z-index:3200; display:flex; align-items:center; justify-content:center; padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px); background:rgba(18,12,23,.97); color:#fff; }
+.fx-chat-photo-viewer[hidden] { display:none; }
+.fx-chat-photo-viewer-panel { position:relative; width:100%; height:100%; display:flex; flex-direction:column; min-height:0; }
+.fx-chat-photo-viewer-head { display:flex; align-items:center; gap:14px; min-height:58px; padding:8px 14px; background:rgba(45,29,57,.92); border-bottom:1px solid rgba(222,202,239,.14); }
+.fx-chat-photo-viewer-head button { border:0; border-radius:50%; width:42px; height:42px; color:#fff; background:rgba(190,157,216,.16); font-size:25px; cursor:pointer; }
+.fx-chat-photo-viewer-head [data-photo-meta] { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; color:#EDE3F4; }
+.fx-chat-photo-more { font-size:30px!important; color:#F0DDFB!important; }
+.fx-chat-photo-stage { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; padding:12px; overflow:auto; touch-action:pan-x pan-y pinch-zoom; }
+.fx-chat-photo-stage img { display:block; max-width:100%; max-height:100%; width:auto; height:auto; object-fit:contain; border-radius:8px; user-select:none; }
+.fx-chat-photo-viewer-panel footer { display:flex; justify-content:space-between; gap:10px; padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px)); color:#CDB9DB; font-size:12px; }
+.fx-chat-photo-menu { position:absolute; z-index:3; top:64px; right:12px; width:min(270px,calc(100vw - 24px)); max-height:calc(100% - 90px); overflow:auto; padding:8px; border:1px solid rgba(211,187,230,.28); border-radius:19px; background:#251B2D; box-shadow:0 16px 50px rgba(0,0,0,.48); }
+.fx-chat-photo-menu[hidden] { display:none; }
+.fx-chat-photo-menu button { display:flex; align-items:center; gap:13px; width:100%; min-height:48px; padding:9px 12px; border:0; border-radius:12px; color:#F8F2FB; background:transparent; text-align:left; font:600 14px/1.25 inherit; cursor:pointer; }
+.fx-chat-photo-menu button:active,.fx-chat-photo-menu button:hover { background:rgba(180,137,207,.18); }
+.fx-chat-photo-menu button span { display:grid; place-items:center; width:30px; height:30px; border-radius:10px; background:rgba(190,155,218,.17); font-size:17px; }
+.fx-chat-photo-menu button b { font-weight:650; }
+.fx-chat-photo-editor { position:fixed; inset:0; z-index:3300; display:flex; align-items:center; justify-content:center; padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px); background:#17121C; color:#F8F3FB; }
+.fx-chat-photo-editor-panel { width:100%; height:100%; display:flex; flex-direction:column; min-height:0; }
+.fx-chat-photo-editor-panel header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 14px; min-height:58px; background:#2A1D34; }
+.fx-chat-photo-editor-panel header button { border:0; border-radius:12px; padding:10px 13px; color:#F4E9FC; background:#56366C; font-weight:700; }
+.fx-chat-editor-stage { flex:1; min-height:160px; display:flex; align-items:center; justify-content:center; padding:12px; overflow:auto; }
+.fx-chat-editor-stage canvas { max-width:100%; max-height:100%; object-fit:contain; border-radius:8px; touch-action:none; }
+.fx-chat-editor-tools { display:flex; gap:7px; padding:10px; overflow-x:auto; background:#261B2E; }
+.fx-chat-editor-tools button { flex:0 0 auto; border:1px solid #614773; border-radius:13px; padding:10px 12px; color:#F4E9FC; background:#382645; font-weight:650; }
+.fx-chat-editor-adjust { display:grid; grid-template-columns:1fr; gap:7px; padding:10px 15px; background:#211827; }
+.fx-chat-editor-adjust label { display:grid; grid-template-columns:92px 1fr; align-items:center; gap:10px; color:#D9C8E5; font-size:12px; }
+.fx-chat-editor-adjust input { width:100%; accent-color:#A77AC5; }
+.fx-chat-editor-note { margin:0; padding:8px 14px calc(12px + env(safe-area-inset-bottom,0px)); color:#BBAAC8; background:#211827; font-size:11px; text-align:center; }
+@media(min-width:700px) { .fx-chat-photo-viewer-panel,.fx-chat-photo-editor-panel { max-width:760px; margin:auto; } .fx-chat-photo-menu { right:max(12px,calc((100vw - 760px)/2 + 12px)); } }
+@media(prefers-reduced-motion:reduce) { .fx-chat-photo-viewer,.fx-chat-photo-menu,.fx-chat-photo-editor { animation:none!important; } }
