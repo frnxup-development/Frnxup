@@ -369,3 +369,26 @@ body.fx-call-open { overflow:hidden; }
 @keyframes fx-message-menu-fade { from { opacity:0; } to { opacity:1; } }
 @keyframes fx-message-menu-rise { from { transform:translateY(24px); opacity:.8; } to { transform:translateY(0); opacity:1; } }
 @media(prefers-reduced-motion:reduce) { .fx-message-actions-overlay,.fx-message-actions-sheet { animation:none; } .fx-chat-card .message-bubble { transition:none; } }
+
+
+/* Compact quoted replies: tiny media thumbnail and a one-line summary link to the source post. */
+.fx-chat-card .message-reply-preview {
+  display:flex; align-items:center; gap:8px; width:min(100%,360px); min-height:48px; margin:6px 0 8px; padding:5px 8px;
+  border:1px solid rgba(135,94,167,.18); border-left:3px solid #9B78B8; border-radius:11px; background:rgba(126,82,163,.075);
+  color:inherit; text-align:left; cursor:pointer; font:inherit; overflow:hidden; -webkit-tap-highlight-color:transparent;
+}
+.fx-chat-card .message-reply-preview:active { background:rgba(126,82,163,.14); }
+.fx-chat-card .message-reply-preview-thumb { display:block; flex:0 0 40px; width:40px; height:40px; object-fit:cover; border-radius:7px; background:#EDE4F3; }
+.fx-chat-card .message-reply-preview-thumb.is-icon { display:grid; place-items:center; color:#795A91; font-size:18px; font-weight:800; }
+.fx-chat-card .message-reply-preview-copy { display:flex; flex:1 1 auto; flex-direction:column; min-width:0; gap:2px; overflow:hidden; }
+.fx-chat-card .message-reply-preview-copy b { display:block; overflow:hidden; color:#73538B; font-size:10px; font-weight:850; text-overflow:ellipsis; white-space:nowrap; }
+.fx-chat-card .message-reply-preview-copy small { display:block; overflow:hidden; color:#74677F; font-size:11px; line-height:1.35; text-overflow:ellipsis; white-space:nowrap; }
+.fx-chat-card .message-bubble.mine .message-reply-preview { border-color:rgba(255,255,255,.24); border-left-color:rgba(255,255,255,.7); background:rgba(255,255,255,.13); color:#fff; }
+.fx-chat-card .message-bubble.mine .message-reply-preview-copy b,
+.fx-chat-card .message-bubble.mine .message-reply-preview-copy small,
+.fx-chat-card .message-bubble.mine .message-reply-preview-arrow { color:rgba(255,255,255,.9); }
+.fx-chat-card .message-reply-preview-arrow { flex:0 0 auto; color:#87659F; font-size:10px; font-weight:850; white-space:nowrap; }
+.fx-chat-card .message-reply-preview:focus-visible { outline:2px solid #B99ACF; outline-offset:2px; }
+.fx-chat-card .message-bubble.is-original-highlight { outline:3px solid rgba(146,103,183,.72); outline-offset:3px; box-shadow:0 0 0 7px rgba(146,103,183,.13),0 9px 26px rgba(79,49,105,.18); animation:fx-original-post-pulse .62s ease-in-out 2; }
+@keyframes fx-original-post-pulse { 50% { box-shadow:0 0 0 10px rgba(146,103,183,.08),0 9px 26px rgba(79,49,105,.2); } }
+@media(prefers-reduced-motion:reduce) { .fx-chat-card .message-bubble.is-original-highlight { animation:none; } }

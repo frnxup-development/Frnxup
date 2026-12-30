@@ -87,3 +87,20 @@ body.fx-chat-appearance-open { overflow:hidden; }
   .fx-chat-appearance-dialog { animation:fx-appearance-enter .2s ease-out both; }
   @keyframes fx-appearance-enter { from { opacity:0; transform:translateY(10px) scale(.99); } to { opacity:1; transform:translateY(0) scale(1); } }
 }
+
+
+/* Per-conversation chat font controls and live text preferences. */
+#chat-card.fx-has-chat-appearance .message-bubble,
+#chat-card.fx-has-chat-appearance .message-body,
+#chat-card.fx-has-chat-appearance .message-reply-preview { font-family:var(--fx-chat-font-family,system-ui,sans-serif); }
+#chat-card.fx-has-chat-appearance .message-body { font-size:var(--fx-chat-font-size,14px); line-height:1.48; }
+#chat-card.fx-has-chat-appearance .message-bubble { font-size:var(--fx-chat-font-size,14px); }
+#chat-card.fx-has-chat-appearance .message-reply-preview-copy small { font-size:calc(var(--fx-chat-font-size,14px) * .76); }
+.fx-chat-font-controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.fx-chat-font-control { display:grid; gap:7px; min-width:0; color:#59486C; font-size:11px; font-weight:800; }
+.fx-chat-font-control select { width:100%; min-width:0; min-height:43px; padding:0 34px 0 11px; border:1px solid #E4D7F1; border-radius:11px; outline:0; appearance:auto; background:#FFF; color:#38244D; font:600 13px/1.2 system-ui,sans-serif; }
+.fx-chat-font-control select:focus { border-color:#A17ABD; box-shadow:0 0 0 3px rgba(126,82,163,.12); }
+.fx-chat-font-section { background:linear-gradient(150deg,#FFFEFF 0%,#F9F4FC 100%); }
+.fx-appearance-preview { font-family:var(--fx-chat-font-family,system-ui,sans-serif); font-size:var(--fx-chat-font-size,14px); }
+.fx-appearance-preview-bubble { font-family:inherit; font-size:inherit; }
+@media(max-width:420px) { .fx-chat-font-controls { grid-template-columns:1fr; gap:10px; } }
