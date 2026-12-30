@@ -16,6 +16,7 @@
   let messageSchemaEnhanced = true;
   let draftPreviewTimer = null;
   let draftPreviewsHidden = false;
+  let attachmentPreviewUrl = null;
   let activeMentionRange = null;
   let mentionActiveIndex = 0;
   const linkPreviewInflight = new Map();
@@ -27,7 +28,8 @@
 
   function messageTextFromBubble(bubble) {
     const body = bubble?.querySelector('.message-body');
-    return (body?.innerText || body?.textContent || '').trim();
+    const content = body?.querySelector('.fx-message-expand-content') || body;
+    return (content?.innerText || content?.textContent || '').trim();
   }
 
   function openReplyForMessage(bubble) {
@@ -1383,6 +1385,14 @@
     return output;
   }
 
+  function renderMessageBodyMarkup(value) {
+    const text = String(value || '');
+    const formatted = renderMessageBody(text);
+    const shouldCollapse = text.length > 420 || text.split(/\r?\n/).length > 7;
+    if (!shouldCollapse) return `<div class="message-body">${formatted}</div>`;
+    return `<div class="message-body fx-message-expandable is-collapsed"><div class="fx-message-expand-content">${formatted}</div><button type="button" class="fx-message-expand-toggle" data-message-expand aria-expanded="false">See all</button></div>`;
+  }
+
   function isPrivateOrSensitiveMessageUrl(value) {
     try {
       const url = new URL(value);
@@ -1644,6 +1654,18 @@
     if (!host || host.dataset.replyNavigationReady === 'true') return;
     host.dataset.replyNavigationReady = 'true';
     host.addEventListener('click', event => {
+      const expandButton = event.target.closest('[data-message-expand]');
+      if (expandButton) {
+        event.preventDefault();
+        event.stopPropagation();
+        const body = expandButton.closest('.fx-message-expandable');
+        if (!body) return;
+        const expanded = body.classList.toggle('is-expanded');
+        body.classList.toggle('is-collapsed', !expanded);
+        expandButton.setAttribute('aria-expanded', String(expanded));
+        expandButton.textContent = expanded ? 'See less' : 'See all';
+        return;
+      }
       const preview = event.target.closest('[data-jump-to-message]');
       if (!preview) return;
       event.preventDefault();
@@ -1712,12 +1734,14 @@
       const cardMedia=rawCard?(celebrationAnimations?(cardUrl(rawCard.animation_url)||cardUrl(rawCard.image_url)):cardUrl(rawCard.image_url)):'';
       const cardHtml=rawCard?`<div class="fx-system-card" style="--card-accent:${FX.esc(/^#[0-9A-Fa-f]{6}$/.test(rawCard.accent||'')?rawCard.accent:'#76519B')}"><div class="fx-system-label">${FX.esc(message.system_label||'Frnxup Celebration')}</div>${cardMedia?`<img src="${cardMedia}" alt="${FX.esc(rawCard.title||'Celebration greeting')}" loading="lazy">`:''}<h4>${FX.esc(rawCard.emoji||'🎉')} ${FX.esc(rawCard.title||'A special greeting')}</h4><p>${FX.esc(rawCard.body||text||'')}</p></div>`:'';
       const linkPreviews = !rawCard && !message.deleted_at && !message.link_previews_disabled ? extractMessageUrls(text).map(makeLinkPreviewMarkup).join('') : '';
+      const mediaMarkup = urls[index] ? (message.media_type === 'video' ? `<video src="${FX.esc(urls[index])}" controls playsinline></video>` : message.media_type === 'audio' ? `<audio src="${FX.esc(urls[index])}" controls></audio>` : message.media_type === 'document' ? `<a class="fx-chat-document" href="${FX.esc(urls[index])}" target="_blank" rel="noopener" download><span class="fx-chat-document-icon" aria-hidden="true">↧</span><span><b>${FX.esc(messageFileName(message.media_path))}</b><small>Open document</small></span></a>` : `<img src="${FX.esc(urls[index])}" alt="Message attachment" loading="lazy">`) : '';
+      const bodyMarkup = cardHtml || (text ? renderMessageBodyMarkup(text) : '');
+      const imageWithText = message.media_type === 'image' && Boolean(urls[index]) && Boolean(text) && !cardHtml;
       return `<article class="message-bubble ${own ? 'mine' : ''} ${rawCard?'fx-message-card-bubble':''}" data-message-id="${FX.esc(message.id)}" data-message-author="${FX.esc(author)}" data-message-mine="${own ? 'true' : 'false'}" data-message-deleted="${message.deleted_at ? 'true' : 'false'}" style="align-self:${own ? 'flex-end' : 'flex-start'}">
         ${!rawCard?`<b class="message-author">${FX.esc(own ? 'You' : author)}</b>`:''}
         ${replyPreview}
-        ${cardHtml || (text ? `<div class="message-body">${renderMessageBody(text)}</div>` : '')}
+        ${imageWithText ? `${mediaMarkup}${bodyMarkup}` : `${bodyMarkup}${mediaMarkup}`}
         ${linkPreviews ? `<div class="fx-message-link-previews">${linkPreviews}</div>` : ''}
-        ${urls[index] ? (message.media_type === 'video' ? `<video src="${FX.esc(urls[index])}" controls playsinline></video>` : message.media_type === 'audio' ? `<audio src="${FX.esc(urls[index])}" controls></audio>` : message.media_type === 'document' ? `<a class="fx-chat-document" href="${FX.esc(urls[index])}" target="_blank" rel="noopener" download><span class="fx-chat-document-icon" aria-hidden="true">↧</span><span><b>${FX.esc(messageFileName(message.media_path))}</b><small>Open document</small></span></a>` : `<img src="${FX.esc(urls[index])}" alt="Message attachment" loading="lazy">`) : ''}
         <small class="message-time"><span>${FX.esc(FX.relative(message.created_at))}${message.edited_at ? ' · edited' : ''}</span>${statusMarkup}${partialSeen}</small>
       </article>`;
     }).join('') || '<div class="empty">Start the conversation.</div>';
@@ -1740,6 +1764,50 @@
     if (type.startsWith('image/') || /\.(png|jpe?g|gif|webp|heic|heif|avif)$/i.test(name)) return 'image';
     if (/\.(pdf|doc|docx|xls|xlsx|ppt|pptx|txt|csv|odt|ods|odp)$/i.test(name)) return 'document';
     throw new Error('Choose an image, video, audio file, GIF or supported document.');
+  }
+
+  function clearAttachmentPreview() {
+    if (attachmentPreviewUrl) {
+      URL.revokeObjectURL(attachmentPreviewUrl);
+      attachmentPreviewUrl = null;
+    }
+    const mediaHost = $('#message-attachment-media');
+    if (mediaHost) mediaHost.innerHTML = '';
+    const attachmentName = $('#message-attachment-name');
+    const attachmentPreview = $('#message-attachment-preview');
+    if (attachmentName) attachmentName.textContent = '';
+    if (attachmentPreview) attachmentPreview.hidden = true;
+  }
+
+  function updateAttachmentPreview(file) {
+    const mediaHost = $('#message-attachment-media');
+    const attachmentName = $('#message-attachment-name');
+    const attachmentPreview = $('#message-attachment-preview');
+    if (!file || !mediaHost || !attachmentPreview) {
+      clearAttachmentPreview();
+      return;
+    }
+    if (attachmentPreviewUrl) URL.revokeObjectURL(attachmentPreviewUrl);
+    attachmentPreviewUrl = URL.createObjectURL(file);
+    mediaHost.innerHTML = '';
+    let type = 'document';
+    try { type = messageMediaType(file); } catch (_) {}
+    if (type === 'image' || type === 'video' || type === 'audio') {
+      const media = document.createElement(type === 'image' ? 'img' : type);
+      media.className = `fx-chat-attachment-preview-${type}`;
+      media.src = attachmentPreviewUrl;
+      if (type === 'image') media.alt = 'Selected image preview';
+      if (type === 'video') { media.muted = true; media.controls = true; media.playsInline = true; media.preload = 'metadata'; }
+      if (type === 'audio') { media.controls = true; media.preload = 'metadata'; }
+      mediaHost.appendChild(media);
+    } else {
+      const icon = document.createElement('span');
+      icon.className = 'fx-chat-attachment-preview-file-icon';
+      icon.textContent = /\.pdf$/i.test(file.name || '') ? 'PDF' : 'FILE';
+      mediaHost.appendChild(icon);
+    }
+    if (attachmentName) attachmentName.textContent = file.name || 'Selected attachment';
+    attachmentPreview.hidden = false;
   }
 
   async function sendMessage(overrideFile = null) {
@@ -1781,11 +1849,8 @@
       const mentionMenu = $('#fx-chat-mention-menu');
       if (mentionMenu) mentionMenu.hidden = true;
       if (fileInput) fileInput.value = '';
-      const attachmentPreview = $('#message-attachment-preview');
-      const attachmentName = $('#message-attachment-name');
       const replyContext = $('#reply-context');
-      if (attachmentPreview) attachmentPreview.hidden = true;
-      if (attachmentName) attachmentName.textContent = '';
+      clearAttachmentPreview();
       if (replyContext) {
         replyContext.textContent = '';
         replyContext.classList.remove('is-visible');
@@ -1920,7 +1985,6 @@
       $('#send-message').addEventListener('click', () => sendMessage());
       const messageFile = $('#message-file');
       const attachmentPreview = $('#message-attachment-preview');
-      const attachmentName = $('#message-attachment-name');
       const attachActions = {
         all: 'image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.odt,.ods,.odp',
         image: 'image/*', camera: 'image/*',
@@ -1950,18 +2014,17 @@
         if (kind === 'camera') messageFile.setAttribute('capture', 'environment');
         else messageFile.removeAttribute('capture');
         messageFile.value = '';
+        clearAttachmentPreview();
         messageFile.click();
       });
       messageFile?.addEventListener('change', () => {
         const file = messageFile.files?.[0];
-        if (!file) { if (attachmentPreview) attachmentPreview.hidden = true; return; }
-        if (attachmentName) attachmentName.textContent = file.name || 'Selected attachment';
-        if (attachmentPreview) attachmentPreview.hidden = false;
+        if (!file) { clearAttachmentPreview(); return; }
+        updateAttachmentPreview(file);
       });
       $('#clear-message-attachment')?.addEventListener('click', () => {
         if (messageFile) messageFile.value = '';
-        if (attachmentName) attachmentName.textContent = '';
-        if (attachmentPreview) attachmentPreview.hidden = true;
+        clearAttachmentPreview();
       });
       $('#message-input').addEventListener('input', () => {
         const input = $('#message-input');
