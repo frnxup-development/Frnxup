@@ -1,0 +1,82 @@
+/* Frnxup member profile — compact Friends Actions panel */
+#public-profile #profile-other-actions.fx-profile-friends-actions {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
+  margin: 24px 0 0;
+  padding: 18px;
+  border: 1px solid #eadcf7;
+  border-radius: 22px;
+  background: linear-gradient(145deg, #fff 0%, #fbf7ff 100%);
+  box-shadow: 0 10px 30px rgba(92, 45, 135, .07);
+}
+#public-profile #profile-other-actions[hidden] { display: none !important; }
+#profile-other-actions .fx-profile-friends-actions__heading {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 0 13px;
+  border-bottom: 2px solid #d9bafa;
+  color: #5b16a5;
+  font: 800 21px/1.2 Manrope, system-ui, sans-serif;
+}
+#profile-other-actions .fx-profile-friends-actions__heading-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: #f0e3ff;
+  color: #6d20b8;
+  font-size: 25px;
+}
+#profile-other-actions > button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  min-height: 58px;
+  margin: 0;
+  padding: 13px 16px;
+  border: 1px solid #d9bafa;
+  border-radius: 17px;
+  background: linear-gradient(135deg, #f2e7ff, #e9d8ff);
+  color: #57129e;
+  box-shadow: 0 3px 10px rgba(92, 45, 135, .05);
+  font: 800 clamp(14px, 2.7vw, 18px)/1.25 Manrope, system-ui, sans-serif;
+  white-space: normal;
+  cursor: pointer;
+}
+#profile-other-actions > button::before {
+  flex: 0 0 auto;
+  font-size: 23px;
+  line-height: 1;
+}
+#profile-other-actions #profile-add { grid-column: 1 / -1; min-height: 64px; }
+#profile-other-actions #profile-add::before { content: '⊘'; }
+#profile-other-actions #profile-message::before { content: '♟'; }
+#profile-other-actions #profile-block {
+  background: linear-gradient(135deg, #7214c2, #4d079c);
+  border-color: #6b16b7;
+  color: #fff;
+}
+#profile-other-actions #profile-block::before { content: '⊘'; }
+#profile-other-actions #profile-message:disabled {
+  opacity: 1;
+  cursor: default;
+  color: #5d3683;
+  background: linear-gradient(135deg, #f2e7ff, #e9d8ff);
+}
+/* Keep the decline control out of the dashboard while retaining the legacy JS hook. */
+#profile-other-actions #profile-decline { display: none !important; }
+#public-profile + section.card { margin-top: 18px !important; border-radius: 20px; }
+@media (max-width: 480px) {
+  #public-profile #profile-other-actions.fx-profile-friends-actions { gap: 10px; padding: 14px; border-radius: 18px; }
+  #profile-other-actions .fx-profile-friends-actions__heading { font-size: 19px; }
+  #profile-other-actions > button { min-height: 56px; padding: 11px 9px; border-radius: 14px; font-size: 14px; }
+  #profile-other-actions #profile-add { min-height: 60px; }
+}
