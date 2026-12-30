@@ -108,7 +108,7 @@ var __read = (this && this.__read) || function (o, n) {
         FXStates.fail(host, error, { retry: retry }); }
     function renderMyFriends() {
         return __awaiter(this, void 0, void 0, function () {
-            var host, _a, friendships, error, ids, _b, profiles, profileError, rows;
+            var host, _a, friendships, error, count, ids, friendCount, remaining, countLabel, progress, capacityMarkup, findFriendsLink, _b, profiles, profileError, rows;
             return __generator(this, function (_c) {
                 switch (_c.label) {
                     case 0:
@@ -117,14 +117,39 @@ var __read = (this && this.__read) || function (o, n) {
                             return [2 /*return*/];
                         if (host.dataset.fxHasContent !== 'true')
                             FXStates.loading(host, { title: 'Loading your friends', message: 'Checking your Frnxup connections.' });
-                        return [4 /*yield*/, FX.client.from('friendships').select('user_a,user_b').or("user_a.eq.".concat(FX.user.id, ",user_b.eq.").concat(FX.user.id))];
+                        return [4 /*yield*/, FX.client.from('friendships')
+                                .select('user_a,user_b', { count: 'exact' })
+                                .or("user_a.eq.".concat(FX.user.id, ",user_b.eq.").concat(FX.user.id))];
                     case 1:
-                        _a = _c.sent(), friendships = _a.data, error = _a.error;
+                        _a = _c.sent(), friendships = _a.data, error = _a.error, count = _a.count;
                         if (error)
                             return [2 /*return*/, setError('#my-friends', error, renderMyFriends)];
                         ids = (friendships || []).map(function (row) { return row.user_a === FX.user.id ? row.user_b : row.user_a; });
-                        if (!ids.length)
-                            return [2 /*return*/, setEmpty('#my-friends', 'Your friends will appear here. Find people and send a friend request to get started.')];
+                        friendCount = typeof count === 'number' && Number.isFinite(count) ? count : ids.length;
+                        remaining = Math.max(0, 10000 - friendCount);
+                        countLabel = "".concat(friendCount.toLocaleString(), " / 10,000 friends");
+                        progress = Math.min(100, (friendCount / 10000) * 100);
+                        capacityMarkup = "<section class=\"fx-friend-capacity\" aria-label=\"Friend capacity\"><div class=\"fx-friend-capacity-copy\"><strong>".concat(FX.esc(countLabel), "</strong><span>").concat(remaining.toLocaleString(), " ").concat(remaining === 1 ? 'slot' : 'slots', " available</span></div><div class=\"fx-friend-capacity-track\" role=\"progressbar\" aria-valuemin=\"0\" aria-valuemax=\"10000\" aria-valuenow=\"").concat(Math.min(10000, friendCount), "\"><span style=\"width:").concat(progress.toFixed(2), "%\"></span></div></section>");
+                        findFriendsLink = $('#fx-find-friends');
+                        if (findFriendsLink) {
+                            if (friendCount >= 10000) {
+                                findFriendsLink.removeAttribute('href');
+                                findFriendsLink.setAttribute('aria-disabled', 'true');
+                                findFriendsLink.classList.add('is-disabled');
+                                findFriendsLink.title = 'You have reached the maximum of 10,000 friends.';
+                            }
+                            else {
+                                findFriendsLink.setAttribute('href', 'suggestions.html');
+                                findFriendsLink.setAttribute('aria-disabled', 'false');
+                                findFriendsLink.classList.remove('is-disabled');
+                                findFriendsLink.removeAttribute('title');
+                            }
+                        }
+                        if (!ids.length) {
+                            host.innerHTML = "".concat(capacityMarkup, "<div class=\"empty\">Your friends will appear here. Find people and send a friend request to get started.</div>");
+                            FXStates.loaded(host);
+                            return [2 /*return*/];
+                        }
                         return [4 /*yield*/, FX.client.from('profiles').select('id,username,display_name,avatar_path').in('id', ids).order('display_name')];
                     case 2:
                         _b = _c.sent(), profiles = _b.data, profileError = _b.error;
@@ -133,7 +158,7 @@ var __read = (this && this.__read) || function (o, n) {
                         return [4 /*yield*/, Promise.all((profiles || []).map(function (profile) { return personRow(profile, "<a class=\"button subtle\" href=\"/Dashboard/profile.html?id=".concat(encodeURIComponent(profile.id), "\">Profile</a><button class=\"button danger\" data-remove-friend=\"").concat(profile.id, "\" type=\"button\">Remove</button>")); }))];
                     case 3:
                         rows = _c.sent();
-                        host.innerHTML = rows.join('') || '<div class="empty">Your friends will appear here.</div>';
+                        host.innerHTML = capacityMarkup + (rows.join('') || '<div class="empty">Your friends will appear here.</div>');
                         FXStates.loaded(host);
                         return [2 /*return*/];
                 }

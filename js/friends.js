@@ -18,14 +18,39 @@
     const host = $('#my-friends');
     if (!host) return;
     if (host.dataset.fxHasContent !== 'true') FXStates.loading(host, { title: 'Loading your friends', message: 'Checking your Frnxup connections.' });
-    const { data: friendships, error } = await FX.client.from('friendships').select('user_a,user_b').or(`user_a.eq.${FX.user.id},user_b.eq.${FX.user.id}`);
+    const { data: friendships, error, count } = await FX.client.from('friendships')
+      .select('user_a,user_b', { count: 'exact' })
+      .or(`user_a.eq.${FX.user.id},user_b.eq.${FX.user.id}`);
     if (error) return setError('#my-friends', error, renderMyFriends);
     const ids = (friendships || []).map(row => row.user_a === FX.user.id ? row.user_b : row.user_a);
-    if (!ids.length) return setEmpty('#my-friends', 'Your friends will appear here. Find people and send a friend request to get started.');
+    const friendCount = typeof count === 'number' && Number.isFinite(count) ? count : ids.length;
+    const remaining = Math.max(0, 10000 - friendCount);
+    const countLabel = `${friendCount.toLocaleString()} / 10,000 friends`;
+    const progress = Math.min(100, (friendCount / 10000) * 100);
+    const capacityMarkup = `<section class="fx-friend-capacity" aria-label="Friend capacity"><div class="fx-friend-capacity-copy"><strong>${FX.esc(countLabel)}</strong><span>${remaining.toLocaleString()} ${remaining === 1 ? 'slot' : 'slots'} available</span></div><div class="fx-friend-capacity-track" role="progressbar" aria-valuemin="0" aria-valuemax="10000" aria-valuenow="${Math.min(10000, friendCount)}"><span style="width:${progress.toFixed(2)}%"></span></div></section>`;
+    const findFriendsLink = $('#fx-find-friends');
+    if (findFriendsLink) {
+      if (friendCount >= 10000) {
+        findFriendsLink.removeAttribute('href');
+        findFriendsLink.setAttribute('aria-disabled', 'true');
+        findFriendsLink.classList.add('is-disabled');
+        findFriendsLink.title = 'You have reached the maximum of 10,000 friends.';
+      } else {
+        findFriendsLink.setAttribute('href', 'suggestions.html');
+        findFriendsLink.setAttribute('aria-disabled', 'false');
+        findFriendsLink.classList.remove('is-disabled');
+        findFriendsLink.removeAttribute('title');
+      }
+    }
+    if (!ids.length) {
+      host.innerHTML = `${capacityMarkup}<div class="empty">Your friends will appear here. Find people and send a friend request to get started.</div>`;
+      FXStates.loaded(host);
+      return;
+    }
     const { data: profiles, error: profileError } = await FX.client.from('profiles').select('id,username,display_name,avatar_path').in('id', ids).order('display_name');
     if (profileError) return setError('#my-friends', profileError, renderMyFriends);
     const rows = await Promise.all((profiles || []).map(profile => personRow(profile, `<a class="button subtle" href="/Dashboard/profile.html?id=${encodeURIComponent(profile.id)}">Profile</a><button class="button danger" data-remove-friend="${profile.id}" type="button">Remove</button>`)));
-    host.innerHTML = rows.join('') || '<div class="empty">Your friends will appear here.</div>'; FXStates.loaded(host);
+    host.innerHTML = capacityMarkup + (rows.join('') || '<div class="empty">Your friends will appear here.</div>'); FXStates.loaded(host);
   }
 
   async function renderRequests() {
