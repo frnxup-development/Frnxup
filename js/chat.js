@@ -397,7 +397,7 @@
     const remoteAudio = callElement('fx-call-remote-audio');
     const localPreview = callElement('fx-call-local-preview');
     if (remoteVideo) { remoteVideo.hidden = true; remoteVideo.srcObject = null; remoteVideo.muted = false; }
-    if (remoteAudio) { remoteAudio.srcObject = null; remoteAudio.hidden = details.type !== 'voice'; remoteAudio.muted = false; }
+    if (remoteAudio) { remoteAudio.srcObject = null; remoteAudio.hidden = true; remoteAudio.muted = false; }
     if (localPreview) localPreview.hidden = !(mode === 'active' && details.type === 'video');
     setCallStatus(mode === 'incoming' ? 'Incoming call…' : mode === 'outgoing' ? 'Ringing…' : 'Connecting…');
     const endButton = callElement('fx-call-end');
@@ -458,6 +458,7 @@
     if (call.channel && FX.client) FX.client.removeChannel(call.channel);
     if (call.ringTimer) clearTimeout(call.ringTimer);
     if (call.heartbeatTimer) clearInterval(call.heartbeatTimer);
+    if (call.signalPollTimer) clearInterval(call.signalPollTimer);
     if (call.disconnectTimer) clearTimeout(call.disconnectTimer);
     if (call.qualityTimer) clearInterval(call.qualityTimer);
   }
@@ -633,24 +634,55 @@
         .catch(error => console.warn('[Frnxup call] ICE signal could not be sent:', error));
     };
     pc.ontrack = event => {
-      const incomingStream = event.streams && event.streams[0];
-      if (incomingStream) call.remoteStream = incomingStream;
-      else if (!call.remoteStream.getTracks().some(track => track.id === event.track.id)) call.remoteStream.addTrack(event.track);
+      const track = event.track;
+      if (!track) return;
+      if (!call.remoteStream) call.remoteStream = new MediaStream();
+      if (!call.remoteStream.getTracks().some(item => item.id === track.id)) call.remoteStream.addTrack(track);
       const remoteVideo = callElement('fx-call-remote-video');
       const remoteAudio = callElement('fx-call-remote-audio');
-      const avatarHost = callElement('fx-call-peer-avatar');
       const peerInfo = callElement('fx-call-peer-info');
-      if (call.type === 'video' && remoteVideo) {
-        remoteVideo.srcObject = call.remoteStream;
-        remoteVideo.hidden = false;
-        if (avatarHost) avatarHost.hidden = true;
-        if (peerInfo) peerInfo.hidden = true;
-        remoteVideo.play().catch(() => {});
-      } else if (remoteAudio) {
+
+      if (track.kind === 'audio' && remoteAudio) {
+        // Keep audio on a dedicated audio element for both call types. This
+        // avoids a video element being treated as ready when only audio arrived.
+        remoteAudio.srcObject = new MediaStream([track]);
         remoteAudio.hidden = false;
-        remoteAudio.srcObject = call.remoteStream;
-        remoteAudio.play().catch(() => {});
+        remoteAudio.play().catch(error => {
+          console.warn('[Frnxup call] Remote audio playback is waiting for browser interaction:', error?.message || error);
+          if (activeCall?.id === call.id) setCallStatus('Call connected. Tap the screen if you cannot hear audio.');
+        });
+        if (call.type === 'video' && activeCall?.id === call.id && peerInfo && !peerInfo.hidden) {
+          setCallStatus('Audio connected · waiting for video…');
+        }
       }
+
+      if (track.kind === 'video' && call.type === 'video' && remoteVideo) {
+        const revealVideoWhenReady = () => {
+          if (activeCall?.id !== call.id) return;
+          if (remoteVideo.videoWidth > 0 && remoteVideo.videoHeight > 0 && remoteVideo.readyState >= 2) {
+            remoteVideo.hidden = false;
+            if (peerInfo) peerInfo.hidden = true;
+            setCallStatus('Connected');
+          }
+        };
+        remoteVideo.muted = true;
+        remoteVideo.srcObject = new MediaStream([track]);
+        remoteVideo.hidden = false;
+        remoteVideo.addEventListener('loadeddata', revealVideoWhenReady);
+        remoteVideo.addEventListener('playing', revealVideoWhenReady);
+        track.addEventListener?.('unmute', revealVideoWhenReady);
+        remoteVideo.play().then(revealVideoWhenReady).catch(error => {
+          console.warn('[Frnxup call] Remote video playback is waiting for browser interaction:', error?.message || error);
+          if (activeCall?.id === call.id) setCallStatus('Video received. Waiting for playback…');
+        });
+        revealVideoWhenReady();
+      }
+    };
+    pc.oniceconnectionstatechange = () => {
+      if (activeCall?.id !== call.id) return;
+      if (pc.iceConnectionState === 'checking') setCallStatus('Finding a secure connection…');
+      else if (pc.iceConnectionState === 'failed') setCallStatus('Could not establish a direct connection. Check your network and try again.');
+      else if (pc.iceConnectionState === 'disconnected') setCallStatus('Connection interrupted. Reconnecting…');
     };
     pc.onconnectionstatechange = () => {
       if (activeCall?.id !== call.id) return;
@@ -677,7 +709,7 @@
         if (call.qualityTimer) clearInterval(call.qualityTimer);
         call.qualityTimer = null;
         call.disconnectTimer = null;
-        setCallStatus('Call disconnected. Check your network and try again.');
+        setCallStatus('Unable to connect on this network. Check your internet and try again. A relay connection may be required.');
         if (!call.disconnectedTonePlayed) { call.disconnectedTonePlayed = true; playCallCue('disconnected'); }
       }
     };
@@ -690,6 +722,44 @@
       localVideo.play().catch(() => {});
     }
   }
+  function startCallSignalPolling(call) {
+    if (!call || call.signalPollTimer || !FX.client) return;
+    let pollInFlight = false;
+    const poll = async () => {
+      if (activeCall?.id !== call.id) {
+        if (call.signalPollTimer) clearInterval(call.signalPollTimer);
+        call.signalPollTimer = null;
+        return;
+      }
+      if (pollInFlight) return;
+      pollInFlight = true;
+      try {
+        const { data: signals, error: signalError } = await FX.client.from('frnxup_call_signals')
+          .select('id,call_id,sender_id,signal_type,payload,created_at')
+          .eq('call_id', call.id).order('created_at', { ascending: true }).limit(100);
+        if (signalError) throw signalError;
+        for (const signal of signals || []) {
+          if (activeCall?.id !== call.id) break;
+          await processCallSignal(call, signal);
+        }
+        if (activeCall?.id !== call.id) return;
+        const { data: currentRow, error: callError } = await FX.client.from('frnxup_calls')
+          .select('id,status').eq('id', call.id).maybeSingle();
+        if (callError) throw callError;
+        if (currentRow) handleCallStatusUpdate(call, currentRow);
+      } catch (error) {
+        console.warn('[Frnxup call] Signaling fallback poll failed; it will retry:', error?.message || error);
+        if (activeCall?.id === call.id && call.pc?.connectionState !== 'connected') {
+          setCallStatus('Connection setup is delayed. Retrying…');
+        }
+      } finally {
+        pollInFlight = false;
+      }
+    };
+    call.signalPollTimer = setInterval(poll, 1800);
+    poll();
+  }
+
   async function subscribeToCall(call) {
     call.channel = FX.client.channel(`frnxup-call-${call.id}`)
       .on('postgres_changes', {
@@ -703,18 +773,22 @@
       .on('postgres_changes', {
         event: 'UPDATE', schema: 'public', table: 'frnxup_calls', filter: `id=eq.${call.id}`
       }, event => handleCallStatusUpdate(call, event.new));
-    if (!await waitForRealtime(call.channel)) throw new Error('Realtime call signaling is unavailable. Check the network connection and try again.');
-    // A caller may have written its offer before the callee finished granting
-    // permissions. Fetch the persisted signal history after subscribing.
+    const realtimeReady = await waitForRealtime(call.channel);
+    if (!realtimeReady) {
+      console.warn('[Frnxup call] Realtime signaling is unavailable; using database polling fallback.');
+    }
+    // Always fetch persisted signaling: the offer may have been written before
+    // this participant completed media permission prompts or channel setup.
     const { data, error } = await FX.client.from('frnxup_call_signals')
       .select('id,call_id,sender_id,signal_type,payload,created_at')
-      .eq('call_id', call.id).order('created_at', { ascending: true });
+      .eq('call_id', call.id).order('created_at', { ascending: true }).limit(100);
     if (error) throw error;
     for (const signal of data || []) await processCallSignal(call, signal);
     const { data: currentRow, error: callError } = await FX.client.from('frnxup_calls')
-      .select('status').eq('id', call.id).maybeSingle();
+      .select('id,status').eq('id', call.id).maybeSingle();
     if (callError) throw callError;
     if (currentRow) handleCallStatusUpdate(call, currentRow);
+    if (!realtimeReady && activeCall?.id === call.id) startCallSignalPolling(call);
   }
   function handleCallStatusUpdate(call, row) {
     if (!row || activeCall?.id !== call.id) return;
