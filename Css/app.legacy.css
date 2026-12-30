@@ -287,8 +287,6 @@ body h3{font-size:calc(20px * var(--fx-font-scale, 1))!important}
 .fx-upload-preview-card>.fx-upload-file-icon{height:calc(110px * var(--fx-font-scale, 1));display:grid;place-items:center;background:var(--surface-2);color:var(--muted);font:900 calc(24px * var(--fx-font-scale, 1)) Manrope}
 body a:not(.brand):not(.fx-sidebar-brand){font-size:calc(15px * var(--fx-font-scale, 1))!important}
 
-.fx-active-page-banner{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;padding:9px 14px;background:#EFE7F4;color:#301A40;border-bottom:1px solid #CEB6DF;font-size:calc(14px * var(--fx-font-scale, 1));font-weight:700}.fx-active-page-banner a{color:#69398B;font-weight:900}.fx-active-page-banner button{border:0;background:transparent;color:#301A40;font-weight:900;cursor:pointer}.dark .fx-active-page-banner{background:#281635;color:#ECE3F3;border-color:#44255A}.dark .fx-active-page-banner button{color:#ECE3F3}
-
 
 /* Frnxup Page owner badge: #A98BCB identity indicator */
 .fx-post-page-badge, .fx-profile-page-badge{display:inline-flex;align-items:center;gap:5px;margin:5px 0 0;padding:4px 9px;border-radius:999px;background:#EBE1F3;color:#47265E;border:1px solid #AF85CD;font-size:calc(11px * var(--fx-font-scale, 1));font-weight:900;text-decoration:none;line-height:1.3} .dark .fx-post-page-badge, .dark .fx-profile-page-badge{background:#241330;color:#B994D3;border-color:#552E71}
@@ -392,8 +390,6 @@ html.fx-no-flex-gap .fx-lightbox-panel footer > * + *{margin-left:10px !importan
 html.fx-no-flex-gap .fx-upload-preview-meta > * + *{margin-left:7px !important;margin-top:7px !important}
 html.fx-no-flex-gap .fx-profile-upload-confirm > *{margin-right:9px !important;margin-bottom:9px !important}
 html.fx-no-flex-gap .fx-profile-upload-confirm{margin-right:calc(-1 * (9px)) !important;margin-bottom:calc(-1 * (9px)) !important}
-html.fx-no-flex-gap .fx-active-page-banner > *{margin-right:14px !important;margin-bottom:14px !important}
-html.fx-no-flex-gap .fx-active-page-banner{margin-right:calc(-1 * (14px)) !important;margin-bottom:calc(-1 * (14px)) !important}
 html.fx-no-flex-gap .fx-post-page-badge > * + *{margin-left:5px !important;margin-top:5px !important}
 html.fx-no-flex-gap .fx-profile-page-badge > * + *{margin-left:5px !important;margin-top:5px !important}
 html.fx-no-flex-gap .fx-post-page-badge > * + *{margin-left:5px !important;margin-top:5px !important}
