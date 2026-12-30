@@ -25,6 +25,12 @@
   let messageTouchState = null;
   let messageLongPressTimer = null;
   let lastMessageMenuOpenedAt = 0;
+  let callHistoryRows = [];
+  let callHistorySignature = '';
+  let callHistoryPollTimer = null;
+  let callHistoryDurationTimer = null;
+  let callRecordLayer = null;
+  let callRecordDetail = null;
 
   function messageTextFromBubble(bubble) {
     const body = bubble?.querySelector('.message-body');
@@ -1396,7 +1402,13 @@
     let channel = FX.client.channel(`frnxup-chat-${cid}`)
       .on('postgres_changes', {
         event: 'INSERT', schema: 'public', table: 'messages', filter: `conversation_id=eq.${cid}`
-      }, () => loadMessages());
+      }, () => loadMessages())
+      .on('postgres_changes', {
+        event: 'INSERT', schema: 'public', table: 'frnxup_calls', filter: `conversation_id=eq.${cid}`
+      }, () => loadMessages(true))
+      .on('postgres_changes', {
+        event: 'UPDATE', schema: 'public', table: 'frnxup_calls', filter: `conversation_id=eq.${cid}`
+      }, () => loadMessages(true));
     peerReceiptUserIds.forEach(userId => {
       channel = channel.on('postgres_changes', {
         event: 'UPDATE', schema: 'public', table: 'message_receipts', filter: `user_id=eq.${userId}`
@@ -1408,6 +1420,12 @@
       });
     });
     realtimeChannel = channel.subscribe();
+    if (callHistoryPollTimer) clearInterval(callHistoryPollTimer);
+    if (callHistoryDurationTimer) clearInterval(callHistoryDurationTimer);
+    if (!isGroupChat) {
+      callHistoryPollTimer = setInterval(pollCallRecords, 18000);
+      callHistoryDurationTimer = setInterval(updateCallRecordTimers, 1000);
+    }
   }
 
   function normalizeMessageUrl(raw) {
@@ -1747,6 +1765,15 @@
     if (!host || host.dataset.replyNavigationReady === 'true') return;
     host.dataset.replyNavigationReady = 'true';
     host.addEventListener('click', event => {
+      const callButton = event.target.closest('[data-call-record-action]');
+      const callCard = event.target.closest('[data-call-record-card]');
+      if (callButton || callCard) {
+        event.preventDefault();
+        event.stopPropagation();
+        const callId = callButton?.dataset.callRecordAction || callCard?.dataset.callRecordCard;
+        handleCallRecordAction(callId, callButton?.dataset.callRecordCommand || 'open').catch(error => FX.toast(error?.message || 'Could not open this call record.'));
+        return;
+      }
       const expandButton = event.target.closest('[data-message-expand]');
       if (expandButton) {
         event.preventDefault();
@@ -1777,7 +1804,235 @@
     });
   }
 
-  async function loadMessages(preserveScroll = false) {
+  function formatCallDuration(startAt, endAt) {
+    if (!startAt || !endAt) return '';
+    const start = new Date(startAt).getTime();
+    const end = new Date(endAt).getTime();
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return '';
+    const seconds = Math.floor((end - start) / 1000);
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const remainder = seconds % 60;
+    return hours
+      ? `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(remainder).padStart(2, '0')}`
+      : `${String(minutes).padStart(2, '0')}:${String(remainder).padStart(2, '0')}`;
+  }
+
+  function formatCallTimestamp(value) {
+    if (!value) return '';
+    const date = new Date(value);
+    if (!Number.isFinite(date.getTime())) return '';
+    try {
+      return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+    } catch (_) {
+      return date.toLocaleString();
+    }
+  }
+
+  async function fetchCallRecords() {
+    if (isGroupChat || !cid || !FX.client || !FX.user?.id) return [];
+    try {
+      const { data, error } = await FX.client.from('frnxup_calls')
+        .select('id,conversation_id,caller_id,callee_id,call_type,status,created_at,answered_at,ended_at')
+        .eq('conversation_id', cid)
+        .order('created_at', { ascending: true })
+        .limit(100);
+      if (error) throw error;
+      return data || [];
+    } catch (error) {
+      console.warn('[Frnxup call history] Call records could not be loaded:', error?.message || error);
+      return callHistoryRows || [];
+    }
+  }
+
+  function getCallHistorySignature(rows) {
+    return (rows || []).map(row => [row.id, row.status, row.answered_at || '', row.ended_at || ''].join(':')).join('|');
+  }
+
+  async function pollCallRecords() {
+    if (document.visibilityState === 'hidden' || !cid || isGroupChat) return;
+    try {
+      const rows = await fetchCallRecords();
+      const signature = getCallHistorySignature(rows);
+      if (signature !== callHistorySignature) {
+        callHistoryRows = rows;
+        callHistorySignature = signature;
+        await loadMessages(true, rows);
+      }
+    } catch (error) {
+      console.warn('[Frnxup call history] Refresh failed:', error?.message || error);
+    }
+  }
+
+  function renderCallRecord(call) {
+    const outgoing = call.caller_id === FX.user.id;
+    const type = call.call_type === 'video' ? 'video' : 'voice';
+    const typeLabel = type === 'video' ? 'Video call' : 'Voice call';
+    const directionLabel = outgoing ? 'Outgoing' : 'Incoming';
+    let stateLabel = 'Completed';
+    let statusClass = 'is-completed';
+    let actionLabel = 'View details';
+    let buttonCommand = 'open';
+    let liveDuration = '';
+    let duration = '';
+
+    if (call.status === 'ringing') {
+      stateLabel = outgoing ? 'Calling' : 'Incoming';
+      statusClass = 'is-ongoing';
+      actionLabel = outgoing ? 'View call' : 'Answer';
+    } else if (call.status === 'accepted') {
+      stateLabel = 'Ongoing';
+      statusClass = 'is-ongoing';
+      actionLabel = 'Join call';
+      liveDuration = call.answered_at ? `<small class="fx-call-record-live-duration" data-call-duration-start="${FX.esc(call.answered_at)}">${FX.esc(formatCallDuration(call.answered_at, new Date().toISOString()))}</small>` : '<small>In progress</small>';
+    } else if (call.status === 'no_answer') {
+      stateLabel = outgoing ? 'No answer' : 'Missed';
+      statusClass = 'is-missed';
+      actionLabel = 'Call back';
+      buttonCommand = 'callback';
+    } else if (call.status === 'rejected') {
+      stateLabel = outgoing ? 'Declined' : 'You declined';
+      statusClass = 'is-neutral';
+      actionLabel = 'View details';
+    } else if (call.status === 'cancelled') {
+      stateLabel = outgoing ? 'Cancelled' : 'Caller cancelled';
+      statusClass = 'is-neutral';
+      actionLabel = 'View details';
+    } else if (call.status === 'ended') {
+      if (call.answered_at) {
+        stateLabel = 'Completed';
+        statusClass = 'is-completed';
+        duration = formatCallDuration(call.answered_at, call.ended_at);
+        actionLabel = 'View details';
+      } else {
+        stateLabel = outgoing ? 'Cancelled' : 'Missed';
+        statusClass = outgoing ? 'is-neutral' : 'is-missed';
+        actionLabel = outgoing ? 'View details' : 'Call back';
+        buttonCommand = outgoing ? 'open' : 'callback';
+      }
+    }
+
+    const icon = type === 'video'
+      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="13.5" height="14" rx="3"></rect><path d="m16 10 5.5-3.5v11L16 14"></path></svg>'
+      : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 3.2 10 6.8 8.1 9.2a14 14 0 0 0 6.7 6.7l2.4-1.9 3.6 2.8-.6 3.3a2 2 0 0 1-2.2 1.6A18.4 18.4 0 0 1 2.3 6a2 2 0 0 1 1.6-2.2z"></path></svg>';
+    const directionIcon = outgoing ? '↗' : '↙';
+    const statusIcon = call.status === 'no_answer' || (call.status === 'ended' && !call.answered_at && !outgoing)
+      ? '<span class="fx-call-record-status-icon is-missed" aria-hidden="true">↙</span>'
+      : ['ringing', 'accepted'].includes(call.status)
+        ? '<span class="fx-call-record-status-icon is-live" aria-hidden="true">●</span>'
+        : call.status === 'ended' && call.answered_at
+          ? '<span class="fx-call-record-status-icon" aria-hidden="true">✓</span>'
+          : '<span class="fx-call-record-status-icon" aria-hidden="true">–</span>';
+    const detail = duration ? `Duration · ${duration}` : call.answered_at ? `Started · ${formatCallTimestamp(call.answered_at)}` : `Placed · ${formatCallTimestamp(call.created_at)}`;
+    return `<article class="fx-call-record ${statusClass}" data-call-record-card="${FX.esc(call.id)}" data-call-id="${FX.esc(call.id)}">
+      <span class="fx-call-record-icon" aria-hidden="true">${icon}<i>${directionIcon}</i></span>
+      <span class="fx-call-record-copy"><b>${typeLabel}</b><span>${statusIcon}<span>${directionLabel} · ${FX.esc(stateLabel)}</span></span><small>${FX.esc(detail)}</small>${liveDuration}</span>
+      <button type="button" class="fx-call-record-action" data-call-record-action="${FX.esc(call.id)}" data-call-record-command="${buttonCommand}" aria-label="${FX.esc(actionLabel)}: ${typeLabel}">${FX.esc(actionLabel)}</button>
+    </article>`;
+  }
+
+  function ensureCallRecordLayer() {
+    if (callRecordLayer && document.body.contains(callRecordLayer)) return callRecordLayer;
+    const layer = document.createElement('div');
+    layer.className = 'fx-call-record-layer';
+    layer.id = 'fx-call-record-layer';
+    layer.hidden = true;
+    layer.innerHTML = `<section class="fx-call-record-dialog" role="dialog" aria-modal="true" aria-labelledby="fx-call-record-title">
+      <button type="button" class="fx-call-record-close" data-call-record-close aria-label="Close call details">×</button>
+      <div class="fx-call-record-detail-icon" id="fx-call-record-detail-icon" aria-hidden="true">☎</div>
+      <p class="fx-call-record-detail-eyebrow" id="fx-call-record-direction">CALL HISTORY</p>
+      <h2 id="fx-call-record-title">Call details</h2>
+      <p class="fx-call-record-detail-status" id="fx-call-record-status"></p>
+      <dl><div><dt>Contact</dt><dd id="fx-call-record-contact"></dd></div><div><dt>Started</dt><dd id="fx-call-record-date"></dd></div><div><dt>Duration</dt><dd id="fx-call-record-duration"></dd></div></dl>
+      <p class="fx-call-record-detail-note" id="fx-call-record-note"></p>
+      <button type="button" class="fx-call-record-callback" id="fx-call-record-callback">Call back</button>
+    </section>`;
+    document.body.appendChild(layer);
+    layer.addEventListener('click', event => {
+      if (event.target === layer || event.target.closest('[data-call-record-close]')) {
+        layer.hidden = true;
+        callRecordDetail = null;
+        return;
+      }
+      if (event.target.closest('#fx-call-record-callback') && callRecordDetail) {
+        const selected = callRecordDetail;
+        layer.hidden = true;
+        callRecordDetail = null;
+        startCall(selected.call_type === 'video' ? 'video' : 'voice');
+      }
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !layer.hidden) {
+        layer.hidden = true;
+        callRecordDetail = null;
+      }
+    });
+    callRecordLayer = layer;
+    return layer;
+  }
+
+  function showCallRecordDetails(call) {
+    if (!call) return;
+    const layer = ensureCallRecordLayer();
+    callRecordDetail = call;
+    const type = call.call_type === 'video' ? 'video' : 'voice';
+    const title = type === 'video' ? 'Video call' : 'Voice call';
+    const outgoing = call.caller_id === FX.user.id;
+    const isAnswered = !!call.answered_at;
+    const duration = isAnswered && call.ended_at ? formatCallDuration(call.answered_at, call.ended_at) : '';
+    const missed = call.status === 'no_answer' || (!isAnswered && call.status === 'ended' && !outgoing);
+    const status = call.status === 'ringing' ? (outgoing ? 'Calling' : 'Incoming call') : call.status === 'accepted' ? 'Ongoing' : missed ? 'Missed call' : call.status === 'rejected' ? (outgoing ? 'Declined' : 'You declined') : call.status === 'cancelled' ? 'Cancelled' : isAnswered ? 'Completed' : 'Ended';
+    const icon = callElement('fx-call-record-detail-icon');
+    if (icon) icon.innerHTML = type === 'video' ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="13.5" height="14" rx="3"></rect><path d="m16 10 5.5-3.5v11L16 14"></path></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 3.2 10 6.8 8.1 9.2a14 14 0 0 0 6.7 6.7l2.4-1.9 3.6 2.8-.6 3.3a2 2 0 0 1-2.2 1.6A18.4 18.4 0 0 1 2.3 6a2 2 0 0 1 1.6-2.2z"></path></svg>';
+    callElement('fx-call-record-direction').textContent = `${outgoing ? 'Outgoing' : 'Incoming'} call`;
+    callElement('fx-call-record-title').textContent = title;
+    callElement('fx-call-record-status').textContent = status;
+    callElement('fx-call-record-contact').textContent = currentPeerName || 'Frnxup member';
+    callElement('fx-call-record-date').textContent = formatCallTimestamp(call.answered_at || call.created_at) || '—';
+    callElement('fx-call-record-duration').textContent = duration || (call.status === 'accepted' ? 'In progress' : '—');
+    callElement('fx-call-record-note').textContent = call.status === 'accepted' ? 'This call is active. Use Join call in the chat when the live session is available on this device.' : 'Call activity is saved in this conversation. It does not contain an audio or video recording.';
+    const callback = callElement('fx-call-record-callback');
+    callback.hidden = call.status === 'accepted' || call.status === 'ringing';
+    callback.textContent = `Call back · ${type}`;
+    layer.hidden = false;
+  }
+
+  async function handleCallRecordAction(callId, command) {
+    const call = callHistoryRows.find(row => row.id === callId);
+    if (!call) {
+      FX.toast('This call record is no longer available. Refresh the conversation and try again.');
+      return;
+    }
+    if (command === 'callback') {
+      await startCall(call.call_type === 'video' ? 'video' : 'voice');
+      return;
+    }
+    if (call.status === 'ringing' || call.status === 'accepted') {
+      if (activeCall?.id === call.id) { restoreCallWindow(); return; }
+      if (incomingCall?.id === call.id) {
+        showCallWindow({ type: call.call_type, peerName: incomingCall.peerName || currentPeerName, peerAvatar: incomingCall.peerAvatar || currentPeerAvatarUrl }, 'incoming');
+        return;
+      }
+      if (call.status === 'ringing' && call.callee_id === FX.user.id) {
+        await handleIncomingCall(call);
+        if (incomingCall?.id === call.id) return;
+      }
+      showCallRecordDetails(call);
+      callElement('fx-call-record-status').textContent = call.status === 'accepted' ? 'This call is still marked ongoing, but its live media session is not available on this device.' : 'The call invitation is no longer ringing on this device.';
+      callElement('fx-call-record-note').textContent = 'You can close this panel and start a new call when the other participant is available.';
+      return;
+    }
+    showCallRecordDetails(call);
+  }
+
+  function updateCallRecordTimers() {
+    document.querySelectorAll('[data-call-duration-start]').forEach(node => {
+      const value = node.getAttribute('data-call-duration-start');
+      node.textContent = formatCallDuration(value, new Date().toISOString());
+    });
+  }
+
+  async function loadMessages(preserveScroll = false, prefetchedCallRows = null) {
     const host = $('#chat-messages');
     const previousScrollTop = host.scrollTop;
     const wasNearBottom = host.scrollHeight - host.scrollTop - host.clientHeight < 90;
@@ -1804,12 +2059,21 @@
       if (!hiddenError) hiddenIds = Array.from(new Set(hiddenIds.concat((hiddenRows || []).map(row => row.message_id))));
     } catch (_) {}
     const visibleData = (data || []).filter(message => !hiddenIds.includes(message.id));
+    const callRows = isGroupChat ? [] : (prefetchedCallRows || await fetchCallRecords());
+    callHistoryRows = callRows;
+    callHistorySignature = getCallHistorySignature(callRows);
     const urls = await Promise.all(visibleData.map(message => FX.mediaUrl(message.media_path)));
     const messageMap = new Map(visibleData.map(message => [message.id, message]));
     const mediaUrlById = new Map(visibleData.map((message, index) => [message.id, urls[index]]));
     setupReplyNavigation(host);
-    if (!visibleData.length) { FXStates.empty(host, { title: 'Start the conversation', message: (data || []).length ? 'You have hidden the messages in this conversation.' : 'There are no messages in this chat yet.' }); return; }
-    host.innerHTML = visibleData.map((message, index) => {
+    if (!visibleData.length && !callRows.length) { FXStates.empty(host, { title: 'Start the conversation', message: (data || []).length ? 'You have hidden the messages in this conversation.' : 'There are no messages in this chat yet.' }); return; }
+    const timelineItems = [
+      ...visibleData.map(message => ({ kind: 'message', row: message })),
+      ...callRows.map(call => ({ kind: 'call', row: call }))
+    ].sort((left, right) => new Date(left.row.created_at).getTime() - new Date(right.row.created_at).getTime());
+    host.innerHTML = timelineItems.map(item => {
+      if (item.kind === 'call') return renderCallRecord(item.row);
+      const message = item.row;
       const own = message.sender_id === FX.user.id;
       const text = message.deleted_at ? 'This message was deleted' : message.body;
       const receiptRows = (message.message_receipts || []).filter(receipt => peerReceiptUserIds.includes(receipt.user_id));
@@ -1827,9 +2091,10 @@
       const cardMedia=rawCard?(celebrationAnimations?(cardUrl(rawCard.animation_url)||cardUrl(rawCard.image_url)):cardUrl(rawCard.image_url)):'';
       const cardHtml=rawCard?`<div class="fx-system-card" style="--card-accent:${FX.esc(/^#[0-9A-Fa-f]{6}$/.test(rawCard.accent||'')?rawCard.accent:'#76519B')}"><div class="fx-system-label">${FX.esc(message.system_label||'Frnxup Celebration')}</div>${cardMedia?`<img src="${cardMedia}" alt="${FX.esc(rawCard.title||'Celebration greeting')}" loading="lazy">`:''}<h4>${FX.esc(rawCard.emoji||'🎉')} ${FX.esc(rawCard.title||'A special greeting')}</h4><p>${FX.esc(rawCard.body||text||'')}</p></div>`:'';
       const linkPreviews = !rawCard && !message.deleted_at && !message.link_previews_disabled ? extractMessageUrls(text).map(makeLinkPreviewMarkup).join('') : '';
-      const mediaMarkup = urls[index] ? (message.media_type === 'video' ? `<video src="${FX.esc(urls[index])}" controls playsinline></video>` : message.media_type === 'audio' ? `<audio src="${FX.esc(urls[index])}" controls></audio>` : message.media_type === 'document' ? `<a class="fx-chat-document" href="${FX.esc(urls[index])}" target="_blank" rel="noopener" download><span class="fx-chat-document-icon" aria-hidden="true">↧</span><span><b>${FX.esc(messageFileName(message.media_path))}</b><small>Open document</small></span></a>` : `<img src="${FX.esc(urls[index])}" alt="Message attachment" loading="lazy">`) : '';
+      const messageMediaUrl = mediaUrlById.get(message.id) || '';
+      const mediaMarkup = messageMediaUrl ? (message.media_type === 'video' ? `<video src="${FX.esc(messageMediaUrl)}" controls playsinline></video>` : message.media_type === 'audio' ? `<audio src="${FX.esc(messageMediaUrl)}" controls></audio>` : message.media_type === 'document' ? `<a class="fx-chat-document" href="${FX.esc(messageMediaUrl)}" target="_blank" rel="noopener" download><span class="fx-chat-document-icon" aria-hidden="true">↧</span><span><b>${FX.esc(messageFileName(message.media_path))}</b><small>Open document</small></span></a>` : `<img src="${FX.esc(messageMediaUrl)}" alt="Message attachment" loading="lazy">`) : '';
       const bodyMarkup = cardHtml || (text ? renderMessageBodyMarkup(text) : '');
-      const imageWithText = message.media_type === 'image' && Boolean(urls[index]) && Boolean(text) && !cardHtml;
+      const imageWithText = message.media_type === 'image' && Boolean(messageMediaUrl) && Boolean(text) && !cardHtml;
       return `<article class="message-bubble ${own ? 'mine' : ''} ${rawCard?'fx-message-card-bubble':''}" data-message-id="${FX.esc(message.id)}" data-message-author="${FX.esc(author)}" data-message-mine="${own ? 'true' : 'false'}" data-message-deleted="${message.deleted_at ? 'true' : 'false'}" style="align-self:${own ? 'flex-end' : 'flex-start'}">
         ${!rawCard?`<b class="message-author">${FX.esc(own ? 'You' : author)}</b>`:''}
         ${replyPreview}

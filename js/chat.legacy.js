@@ -108,6 +108,12 @@ var __values = (this && this.__values) || function(o) {
     var messageTouchState = null;
     var messageLongPressTimer = null;
     var lastMessageMenuOpenedAt = 0;
+    var callHistoryRows = [];
+    var callHistorySignature = '';
+    var callHistoryPollTimer = null;
+    var callHistoryDurationTimer = null;
+    var callRecordLayer = null;
+    var callRecordDetail = null;
     function messageTextFromBubble(bubble) {
         var body = bubble === null || bubble === void 0 ? void 0 : bubble.querySelector('.message-body');
         var content = (body === null || body === void 0 ? void 0 : body.querySelector('.fx-message-expand-content')) || body;
@@ -2425,7 +2431,13 @@ var __values = (this && this.__values) || function(o) {
                         channel = FX.client.channel("frnxup-chat-".concat(cid))
                             .on('postgres_changes', {
                             event: 'INSERT', schema: 'public', table: 'messages', filter: "conversation_id=eq.".concat(cid)
-                        }, function () { return loadMessages(); });
+                        }, function () { return loadMessages(); })
+                            .on('postgres_changes', {
+                            event: 'INSERT', schema: 'public', table: 'frnxup_calls', filter: "conversation_id=eq.".concat(cid)
+                        }, function () { return loadMessages(true); })
+                            .on('postgres_changes', {
+                            event: 'UPDATE', schema: 'public', table: 'frnxup_calls', filter: "conversation_id=eq.".concat(cid)
+                        }, function () { return loadMessages(true); });
                         peerReceiptUserIds.forEach(function (userId) {
                             channel = channel.on('postgres_changes', {
                                 event: 'UPDATE', schema: 'public', table: 'message_receipts', filter: "user_id=eq.".concat(userId)
@@ -2440,6 +2452,14 @@ var __values = (this && this.__values) || function(o) {
                             });
                         });
                         realtimeChannel = channel.subscribe();
+                        if (callHistoryPollTimer)
+                            clearInterval(callHistoryPollTimer);
+                        if (callHistoryDurationTimer)
+                            clearInterval(callHistoryDurationTimer);
+                        if (!isGroupChat) {
+                            callHistoryPollTimer = setInterval(pollCallRecords, 18000);
+                            callHistoryDurationTimer = setInterval(updateCallRecordTimers, 1000);
+                        }
                         return [2 /*return*/];
                 }
             });
@@ -2927,6 +2947,15 @@ var __values = (this && this.__values) || function(o) {
             return;
         host.dataset.replyNavigationReady = 'true';
         host.addEventListener('click', function (event) {
+            var callButton = event.target.closest('[data-call-record-action]');
+            var callCard = event.target.closest('[data-call-record-card]');
+            if (callButton || callCard) {
+                event.preventDefault();
+                event.stopPropagation();
+                var callId = (callButton === null || callButton === void 0 ? void 0 : callButton.dataset.callRecordAction) || (callCard === null || callCard === void 0 ? void 0 : callCard.dataset.callRecordCard);
+                handleCallRecordAction(callId, (callButton === null || callButton === void 0 ? void 0 : callButton.dataset.callRecordCommand) || 'open').catch(function (error) { return FX.toast((error === null || error === void 0 ? void 0 : error.message) || 'Could not open this call record.'); });
+                return;
+            }
             var expandButton = event.target.closest('[data-message-expand]');
             if (expandButton) {
                 event.preventDefault();
@@ -2958,12 +2987,282 @@ var __values = (this && this.__values) || function(o) {
             window.setTimeout(function () { return original.classList.remove('is-original-highlight'); }, 1900);
         });
     }
+    function formatCallDuration(startAt, endAt) {
+        if (!startAt || !endAt)
+            return '';
+        var start = new Date(startAt).getTime();
+        var end = new Date(endAt).getTime();
+        if (!Number.isFinite(start) || !Number.isFinite(end) || end < start)
+            return '';
+        var seconds = Math.floor((end - start) / 1000);
+        var hours = Math.floor(seconds / 3600);
+        var minutes = Math.floor((seconds % 3600) / 60);
+        var remainder = seconds % 60;
+        return hours
+            ? "".concat(String(hours).padStart(2, '0'), ":").concat(String(minutes).padStart(2, '0'), ":").concat(String(remainder).padStart(2, '0'))
+            : "".concat(String(minutes).padStart(2, '0'), ":").concat(String(remainder).padStart(2, '0'));
+    }
+    function formatCallTimestamp(value) {
+        if (!value)
+            return '';
+        var date = new Date(value);
+        if (!Number.isFinite(date.getTime()))
+            return '';
+        try {
+            return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+        }
+        catch (_) {
+            return date.toLocaleString();
+        }
+    }
+    function fetchCallRecords() {
+        return __awaiter(this, void 0, void 0, function () {
+            var _a, data, error, error_16;
+            var _b;
+            return __generator(this, function (_c) {
+                switch (_c.label) {
+                    case 0:
+                        if (isGroupChat || !cid || !FX.client || !((_b = FX.user) === null || _b === void 0 ? void 0 : _b.id))
+                            return [2 /*return*/, []];
+                        _c.label = 1;
+                    case 1:
+                        _c.trys.push([1, 3, , 4]);
+                        return [4 /*yield*/, FX.client.from('frnxup_calls')
+                                .select('id,conversation_id,caller_id,callee_id,call_type,status,created_at,answered_at,ended_at')
+                                .eq('conversation_id', cid)
+                                .order('created_at', { ascending: true })
+                                .limit(100)];
+                    case 2:
+                        _a = _c.sent(), data = _a.data, error = _a.error;
+                        if (error)
+                            throw error;
+                        return [2 /*return*/, data || []];
+                    case 3:
+                        error_16 = _c.sent();
+                        console.warn('[Frnxup call history] Call records could not be loaded:', (error_16 === null || error_16 === void 0 ? void 0 : error_16.message) || error_16);
+                        return [2 /*return*/, callHistoryRows || []];
+                    case 4: return [2 /*return*/];
+                }
+            });
+        });
+    }
+    function getCallHistorySignature(rows) {
+        return (rows || []).map(function (row) { return [row.id, row.status, row.answered_at || '', row.ended_at || ''].join(':'); }).join('|');
+    }
+    function pollCallRecords() {
+        return __awaiter(this, void 0, void 0, function () {
+            var rows, signature, error_17;
+            return __generator(this, function (_a) {
+                switch (_a.label) {
+                    case 0:
+                        if (document.visibilityState === 'hidden' || !cid || isGroupChat)
+                            return [2 /*return*/];
+                        _a.label = 1;
+                    case 1:
+                        _a.trys.push([1, 5, , 6]);
+                        return [4 /*yield*/, fetchCallRecords()];
+                    case 2:
+                        rows = _a.sent();
+                        signature = getCallHistorySignature(rows);
+                        if (!(signature !== callHistorySignature)) return [3 /*break*/, 4];
+                        callHistoryRows = rows;
+                        callHistorySignature = signature;
+                        return [4 /*yield*/, loadMessages(true, rows)];
+                    case 3:
+                        _a.sent();
+                        _a.label = 4;
+                    case 4: return [3 /*break*/, 6];
+                    case 5:
+                        error_17 = _a.sent();
+                        console.warn('[Frnxup call history] Refresh failed:', (error_17 === null || error_17 === void 0 ? void 0 : error_17.message) || error_17);
+                        return [3 /*break*/, 6];
+                    case 6: return [2 /*return*/];
+                }
+            });
+        });
+    }
+    function renderCallRecord(call) {
+        var outgoing = call.caller_id === FX.user.id;
+        var type = call.call_type === 'video' ? 'video' : 'voice';
+        var typeLabel = type === 'video' ? 'Video call' : 'Voice call';
+        var directionLabel = outgoing ? 'Outgoing' : 'Incoming';
+        var stateLabel = 'Completed';
+        var statusClass = 'is-completed';
+        var actionLabel = 'View details';
+        var buttonCommand = 'open';
+        var liveDuration = '';
+        var duration = '';
+        if (call.status === 'ringing') {
+            stateLabel = outgoing ? 'Calling' : 'Incoming';
+            statusClass = 'is-ongoing';
+            actionLabel = outgoing ? 'View call' : 'Answer';
+        }
+        else if (call.status === 'accepted') {
+            stateLabel = 'Ongoing';
+            statusClass = 'is-ongoing';
+            actionLabel = 'Join call';
+            liveDuration = call.answered_at ? "<small class=\"fx-call-record-live-duration\" data-call-duration-start=\"".concat(FX.esc(call.answered_at), "\">").concat(FX.esc(formatCallDuration(call.answered_at, new Date().toISOString())), "</small>") : '<small>In progress</small>';
+        }
+        else if (call.status === 'no_answer') {
+            stateLabel = outgoing ? 'No answer' : 'Missed';
+            statusClass = 'is-missed';
+            actionLabel = 'Call back';
+            buttonCommand = 'callback';
+        }
+        else if (call.status === 'rejected') {
+            stateLabel = outgoing ? 'Declined' : 'You declined';
+            statusClass = 'is-neutral';
+            actionLabel = 'View details';
+        }
+        else if (call.status === 'cancelled') {
+            stateLabel = outgoing ? 'Cancelled' : 'Caller cancelled';
+            statusClass = 'is-neutral';
+            actionLabel = 'View details';
+        }
+        else if (call.status === 'ended') {
+            if (call.answered_at) {
+                stateLabel = 'Completed';
+                statusClass = 'is-completed';
+                duration = formatCallDuration(call.answered_at, call.ended_at);
+                actionLabel = 'View details';
+            }
+            else {
+                stateLabel = outgoing ? 'Cancelled' : 'Missed';
+                statusClass = outgoing ? 'is-neutral' : 'is-missed';
+                actionLabel = outgoing ? 'View details' : 'Call back';
+                buttonCommand = outgoing ? 'open' : 'callback';
+            }
+        }
+        var icon = type === 'video'
+            ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="13.5" height="14" rx="3"></rect><path d="m16 10 5.5-3.5v11L16 14"></path></svg>'
+            : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 3.2 10 6.8 8.1 9.2a14 14 0 0 0 6.7 6.7l2.4-1.9 3.6 2.8-.6 3.3a2 2 0 0 1-2.2 1.6A18.4 18.4 0 0 1 2.3 6a2 2 0 0 1 1.6-2.2z"></path></svg>';
+        var directionIcon = outgoing ? '↗' : '↙';
+        var statusIcon = call.status === 'no_answer' || (call.status === 'ended' && !call.answered_at && !outgoing)
+            ? '<span class="fx-call-record-status-icon is-missed" aria-hidden="true">↙</span>'
+            : ['ringing', 'accepted'].includes(call.status)
+                ? '<span class="fx-call-record-status-icon is-live" aria-hidden="true">●</span>'
+                : call.status === 'ended' && call.answered_at
+                    ? '<span class="fx-call-record-status-icon" aria-hidden="true">✓</span>'
+                    : '<span class="fx-call-record-status-icon" aria-hidden="true">–</span>';
+        var detail = duration ? "Duration \u00B7 ".concat(duration) : call.answered_at ? "Started \u00B7 ".concat(formatCallTimestamp(call.answered_at)) : "Placed \u00B7 ".concat(formatCallTimestamp(call.created_at));
+        return "<article class=\"fx-call-record ".concat(statusClass, "\" data-call-record-card=\"").concat(FX.esc(call.id), "\" data-call-id=\"").concat(FX.esc(call.id), "\">\n      <span class=\"fx-call-record-icon\" aria-hidden=\"true\">").concat(icon, "<i>").concat(directionIcon, "</i></span>\n      <span class=\"fx-call-record-copy\"><b>").concat(typeLabel, "</b><span>").concat(statusIcon, "<span>").concat(directionLabel, " \u00B7 ").concat(FX.esc(stateLabel), "</span></span><small>").concat(FX.esc(detail), "</small>").concat(liveDuration, "</span>\n      <button type=\"button\" class=\"fx-call-record-action\" data-call-record-action=\"").concat(FX.esc(call.id), "\" data-call-record-command=\"").concat(buttonCommand, "\" aria-label=\"").concat(FX.esc(actionLabel), ": ").concat(typeLabel, "\">").concat(FX.esc(actionLabel), "</button>\n    </article>");
+    }
+    function ensureCallRecordLayer() {
+        if (callRecordLayer && document.body.contains(callRecordLayer))
+            return callRecordLayer;
+        var layer = document.createElement('div');
+        layer.className = 'fx-call-record-layer';
+        layer.id = 'fx-call-record-layer';
+        layer.hidden = true;
+        layer.innerHTML = "<section class=\"fx-call-record-dialog\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"fx-call-record-title\">\n      <button type=\"button\" class=\"fx-call-record-close\" data-call-record-close aria-label=\"Close call details\">\u00D7</button>\n      <div class=\"fx-call-record-detail-icon\" id=\"fx-call-record-detail-icon\" aria-hidden=\"true\">\u260E</div>\n      <p class=\"fx-call-record-detail-eyebrow\" id=\"fx-call-record-direction\">CALL HISTORY</p>\n      <h2 id=\"fx-call-record-title\">Call details</h2>\n      <p class=\"fx-call-record-detail-status\" id=\"fx-call-record-status\"></p>\n      <dl><div><dt>Contact</dt><dd id=\"fx-call-record-contact\"></dd></div><div><dt>Started</dt><dd id=\"fx-call-record-date\"></dd></div><div><dt>Duration</dt><dd id=\"fx-call-record-duration\"></dd></div></dl>\n      <p class=\"fx-call-record-detail-note\" id=\"fx-call-record-note\"></p>\n      <button type=\"button\" class=\"fx-call-record-callback\" id=\"fx-call-record-callback\">Call back</button>\n    </section>";
+        document.body.appendChild(layer);
+        layer.addEventListener('click', function (event) {
+            if (event.target === layer || event.target.closest('[data-call-record-close]')) {
+                layer.hidden = true;
+                callRecordDetail = null;
+                return;
+            }
+            if (event.target.closest('#fx-call-record-callback') && callRecordDetail) {
+                var selected = callRecordDetail;
+                layer.hidden = true;
+                callRecordDetail = null;
+                startCall(selected.call_type === 'video' ? 'video' : 'voice');
+            }
+        });
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && !layer.hidden) {
+                layer.hidden = true;
+                callRecordDetail = null;
+            }
+        });
+        callRecordLayer = layer;
+        return layer;
+    }
+    function showCallRecordDetails(call) {
+        if (!call)
+            return;
+        var layer = ensureCallRecordLayer();
+        callRecordDetail = call;
+        var type = call.call_type === 'video' ? 'video' : 'voice';
+        var title = type === 'video' ? 'Video call' : 'Voice call';
+        var outgoing = call.caller_id === FX.user.id;
+        var isAnswered = !!call.answered_at;
+        var duration = isAnswered && call.ended_at ? formatCallDuration(call.answered_at, call.ended_at) : '';
+        var missed = call.status === 'no_answer' || (!isAnswered && call.status === 'ended' && !outgoing);
+        var status = call.status === 'ringing' ? (outgoing ? 'Calling' : 'Incoming call') : call.status === 'accepted' ? 'Ongoing' : missed ? 'Missed call' : call.status === 'rejected' ? (outgoing ? 'Declined' : 'You declined') : call.status === 'cancelled' ? 'Cancelled' : isAnswered ? 'Completed' : 'Ended';
+        var icon = callElement('fx-call-record-detail-icon');
+        if (icon)
+            icon.innerHTML = type === 'video' ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="13.5" height="14" rx="3"></rect><path d="m16 10 5.5-3.5v11L16 14"></path></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 3.2 10 6.8 8.1 9.2a14 14 0 0 0 6.7 6.7l2.4-1.9 3.6 2.8-.6 3.3a2 2 0 0 1-2.2 1.6A18.4 18.4 0 0 1 2.3 6a2 2 0 0 1 1.6-2.2z"></path></svg>';
+        callElement('fx-call-record-direction').textContent = "".concat(outgoing ? 'Outgoing' : 'Incoming', " call");
+        callElement('fx-call-record-title').textContent = title;
+        callElement('fx-call-record-status').textContent = status;
+        callElement('fx-call-record-contact').textContent = currentPeerName || 'Frnxup member';
+        callElement('fx-call-record-date').textContent = formatCallTimestamp(call.answered_at || call.created_at) || '—';
+        callElement('fx-call-record-duration').textContent = duration || (call.status === 'accepted' ? 'In progress' : '—');
+        callElement('fx-call-record-note').textContent = call.status === 'accepted' ? 'This call is active. Use Join call in the chat when the live session is available on this device.' : 'Call activity is saved in this conversation. It does not contain an audio or video recording.';
+        var callback = callElement('fx-call-record-callback');
+        callback.hidden = call.status === 'accepted' || call.status === 'ringing';
+        callback.textContent = "Call back \u00B7 ".concat(type);
+        layer.hidden = false;
+    }
+    function handleCallRecordAction(callId, command) {
+        return __awaiter(this, void 0, void 0, function () {
+            var call;
+            return __generator(this, function (_a) {
+                switch (_a.label) {
+                    case 0:
+                        call = callHistoryRows.find(function (row) { return row.id === callId; });
+                        if (!call) {
+                            FX.toast('This call record is no longer available. Refresh the conversation and try again.');
+                            return [2 /*return*/];
+                        }
+                        if (!(command === 'callback')) return [3 /*break*/, 2];
+                        return [4 /*yield*/, startCall(call.call_type === 'video' ? 'video' : 'voice')];
+                    case 1:
+                        _a.sent();
+                        return [2 /*return*/];
+                    case 2:
+                        if (!(call.status === 'ringing' || call.status === 'accepted')) return [3 /*break*/, 5];
+                        if ((activeCall === null || activeCall === void 0 ? void 0 : activeCall.id) === call.id) {
+                            restoreCallWindow();
+                            return [2 /*return*/];
+                        }
+                        if ((incomingCall === null || incomingCall === void 0 ? void 0 : incomingCall.id) === call.id) {
+                            showCallWindow({ type: call.call_type, peerName: incomingCall.peerName || currentPeerName, peerAvatar: incomingCall.peerAvatar || currentPeerAvatarUrl }, 'incoming');
+                            return [2 /*return*/];
+                        }
+                        if (!(call.status === 'ringing' && call.callee_id === FX.user.id)) return [3 /*break*/, 4];
+                        return [4 /*yield*/, handleIncomingCall(call)];
+                    case 3:
+                        _a.sent();
+                        if ((incomingCall === null || incomingCall === void 0 ? void 0 : incomingCall.id) === call.id)
+                            return [2 /*return*/];
+                        _a.label = 4;
+                    case 4:
+                        showCallRecordDetails(call);
+                        callElement('fx-call-record-status').textContent = call.status === 'accepted' ? 'This call is still marked ongoing, but its live media session is not available on this device.' : 'The call invitation is no longer ringing on this device.';
+                        callElement('fx-call-record-note').textContent = 'You can close this panel and start a new call when the other participant is available.';
+                        return [2 /*return*/];
+                    case 5:
+                        showCallRecordDetails(call);
+                        return [2 /*return*/];
+                }
+            });
+        });
+    }
+    function updateCallRecordTimers() {
+        document.querySelectorAll('[data-call-duration-start]').forEach(function (node) {
+            var value = node.getAttribute('data-call-duration-start');
+            node.textContent = formatCallDuration(value, new Date().toISOString());
+        });
+    }
     function loadMessages() {
-        return __awaiter(this, arguments, void 0, function (preserveScroll) {
-            var host, previousScrollTop, wasNearBottom, baseSelect, result, data, error, hiddenKey, hiddenIds, _a, hiddenRows, hiddenError, _11, visibleData, urls, messageMap, mediaUrlById, unread;
+        return __awaiter(this, arguments, void 0, function (preserveScroll, prefetchedCallRows) {
+            var host, previousScrollTop, wasNearBottom, baseSelect, result, data, error, hiddenKey, hiddenIds, _a, hiddenRows, hiddenError, _11, visibleData, callRows, _b, _c, urls, messageMap, mediaUrlById, timelineItems, unread;
             if (preserveScroll === void 0) { preserveScroll = false; }
-            return __generator(this, function (_b) {
-                switch (_b.label) {
+            if (prefetchedCallRows === void 0) { prefetchedCallRows = null; }
+            return __generator(this, function (_d) {
+                switch (_d.label) {
                     case 0:
                         host = $('#chat-messages');
                         previousScrollTop = host.scrollTop;
@@ -2975,14 +3274,14 @@ var __values = (this && this.__values) || function(o) {
                                 .select(messageSchemaEnhanced ? "".concat(baseSelect, ",mentioned_user_ids,link_previews_disabled") : baseSelect)
                                 .eq('conversation_id', cid).order('created_at', { ascending: true }).limit(500)];
                     case 1:
-                        result = _b.sent();
+                        result = _d.sent();
                         if (!(result.error && messageSchemaEnhanced && /mentioned_user_ids|link_previews_disabled|schema cache|column .* does not exist/i.test(result.error.message || ''))) return [3 /*break*/, 3];
                         messageSchemaEnhanced = false;
                         return [4 /*yield*/, FX.client.from('messages').select(baseSelect)
                                 .eq('conversation_id', cid).order('created_at', { ascending: true }).limit(500)];
                     case 2:
-                        result = _b.sent();
-                        _b.label = 3;
+                        result = _d.sent();
+                        _d.label = 3;
                     case 3:
                         data = result.data, error = result.error;
                         if (error) {
@@ -2997,32 +3296,53 @@ var __values = (this && this.__values) || function(o) {
                         catch (_) {
                             hiddenIds = [];
                         }
-                        _b.label = 4;
+                        _d.label = 4;
                     case 4:
-                        _b.trys.push([4, 6, , 7]);
+                        _d.trys.push([4, 6, , 7]);
                         return [4 /*yield*/, FX.client.from('message_hidden_for').select('message_id').eq('user_id', FX.user.id)];
                     case 5:
-                        _a = _b.sent(), hiddenRows = _a.data, hiddenError = _a.error;
+                        _a = _d.sent(), hiddenRows = _a.data, hiddenError = _a.error;
                         if (!hiddenError)
                             hiddenIds = Array.from(new Set(hiddenIds.concat((hiddenRows || []).map(function (row) { return row.message_id; }))));
                         return [3 /*break*/, 7];
                     case 6:
-                        _11 = _b.sent();
+                        _11 = _d.sent();
                         return [3 /*break*/, 7];
                     case 7:
                         visibleData = (data || []).filter(function (message) { return !hiddenIds.includes(message.id); });
-                        return [4 /*yield*/, Promise.all(visibleData.map(function (message) { return FX.mediaUrl(message.media_path); }))];
+                        if (!isGroupChat) return [3 /*break*/, 8];
+                        _b = [];
+                        return [3 /*break*/, 11];
                     case 8:
-                        urls = _b.sent();
+                        _c = prefetchedCallRows;
+                        if (_c) return [3 /*break*/, 10];
+                        return [4 /*yield*/, fetchCallRecords()];
+                    case 9:
+                        _c = (_d.sent());
+                        _d.label = 10;
+                    case 10:
+                        _b = (_c);
+                        _d.label = 11;
+                    case 11:
+                        callRows = _b;
+                        callHistoryRows = callRows;
+                        callHistorySignature = getCallHistorySignature(callRows);
+                        return [4 /*yield*/, Promise.all(visibleData.map(function (message) { return FX.mediaUrl(message.media_path); }))];
+                    case 12:
+                        urls = _d.sent();
                         messageMap = new Map(visibleData.map(function (message) { return [message.id, message]; }));
                         mediaUrlById = new Map(visibleData.map(function (message, index) { return [message.id, urls[index]]; }));
                         setupReplyNavigation(host);
-                        if (!visibleData.length) {
+                        if (!visibleData.length && !callRows.length) {
                             FXStates.empty(host, { title: 'Start the conversation', message: (data || []).length ? 'You have hidden the messages in this conversation.' : 'There are no messages in this chat yet.' });
                             return [2 /*return*/];
                         }
-                        host.innerHTML = visibleData.map(function (message, index) {
+                        timelineItems = __spreadArray(__spreadArray([], __read(visibleData.map(function (message) { return ({ kind: 'message', row: message }); })), false), __read(callRows.map(function (call) { return ({ kind: 'call', row: call }); })), false).sort(function (left, right) { return new Date(left.row.created_at).getTime() - new Date(right.row.created_at).getTime(); });
+                        host.innerHTML = timelineItems.map(function (item) {
                             var _a, _b;
+                            if (item.kind === 'call')
+                                return renderCallRecord(item.row);
+                            var message = item.row;
                             var own = message.sender_id === FX.user.id;
                             var text = message.deleted_at ? 'This message was deleted' : message.body;
                             var receiptRows = (message.message_receipts || []).filter(function (receipt) { return peerReceiptUserIds.includes(receipt.user_id); });
@@ -3044,9 +3364,10 @@ var __values = (this && this.__values) || function(o) {
                             var cardMedia = rawCard ? (celebrationAnimations ? (cardUrl(rawCard.animation_url) || cardUrl(rawCard.image_url)) : cardUrl(rawCard.image_url)) : '';
                             var cardHtml = rawCard ? "<div class=\"fx-system-card\" style=\"--card-accent:".concat(FX.esc(/^#[0-9A-Fa-f]{6}$/.test(rawCard.accent || '') ? rawCard.accent : '#76519B'), "\"><div class=\"fx-system-label\">").concat(FX.esc(message.system_label || 'Frnxup Celebration'), "</div>").concat(cardMedia ? "<img src=\"".concat(cardMedia, "\" alt=\"").concat(FX.esc(rawCard.title || 'Celebration greeting'), "\" loading=\"lazy\">") : '', "<h4>").concat(FX.esc(rawCard.emoji || '🎉'), " ").concat(FX.esc(rawCard.title || 'A special greeting'), "</h4><p>").concat(FX.esc(rawCard.body || text || ''), "</p></div>") : '';
                             var linkPreviews = !rawCard && !message.deleted_at && !message.link_previews_disabled ? extractMessageUrls(text).map(makeLinkPreviewMarkup).join('') : '';
-                            var mediaMarkup = urls[index] ? (message.media_type === 'video' ? "<video src=\"".concat(FX.esc(urls[index]), "\" controls playsinline></video>") : message.media_type === 'audio' ? "<audio src=\"".concat(FX.esc(urls[index]), "\" controls></audio>") : message.media_type === 'document' ? "<a class=\"fx-chat-document\" href=\"".concat(FX.esc(urls[index]), "\" target=\"_blank\" rel=\"noopener\" download><span class=\"fx-chat-document-icon\" aria-hidden=\"true\">\u21A7</span><span><b>").concat(FX.esc(messageFileName(message.media_path)), "</b><small>Open document</small></span></a>") : "<img src=\"".concat(FX.esc(urls[index]), "\" alt=\"Message attachment\" loading=\"lazy\">")) : '';
+                            var messageMediaUrl = mediaUrlById.get(message.id) || '';
+                            var mediaMarkup = messageMediaUrl ? (message.media_type === 'video' ? "<video src=\"".concat(FX.esc(messageMediaUrl), "\" controls playsinline></video>") : message.media_type === 'audio' ? "<audio src=\"".concat(FX.esc(messageMediaUrl), "\" controls></audio>") : message.media_type === 'document' ? "<a class=\"fx-chat-document\" href=\"".concat(FX.esc(messageMediaUrl), "\" target=\"_blank\" rel=\"noopener\" download><span class=\"fx-chat-document-icon\" aria-hidden=\"true\">\u21A7</span><span><b>").concat(FX.esc(messageFileName(message.media_path)), "</b><small>Open document</small></span></a>") : "<img src=\"".concat(FX.esc(messageMediaUrl), "\" alt=\"Message attachment\" loading=\"lazy\">")) : '';
                             var bodyMarkup = cardHtml || (text ? renderMessageBodyMarkup(text) : '');
-                            var imageWithText = message.media_type === 'image' && Boolean(urls[index]) && Boolean(text) && !cardHtml;
+                            var imageWithText = message.media_type === 'image' && Boolean(messageMediaUrl) && Boolean(text) && !cardHtml;
                             return "<article class=\"message-bubble ".concat(own ? 'mine' : '', " ").concat(rawCard ? 'fx-message-card-bubble' : '', "\" data-message-id=\"").concat(FX.esc(message.id), "\" data-message-author=\"").concat(FX.esc(author), "\" data-message-mine=\"").concat(own ? 'true' : 'false', "\" data-message-deleted=\"").concat(message.deleted_at ? 'true' : 'false', "\" style=\"align-self:").concat(own ? 'flex-end' : 'flex-start', "\">\n        ").concat(!rawCard ? "<b class=\"message-author\">".concat(FX.esc(own ? 'You' : author), "</b>") : '', "\n        ").concat(replyPreview, "\n        ").concat(imageWithText ? "".concat(mediaMarkup).concat(bodyMarkup) : "".concat(bodyMarkup).concat(mediaMarkup), "\n        ").concat(linkPreviews ? "<div class=\"fx-message-link-previews\">".concat(linkPreviews, "</div>") : '', "\n        <small class=\"message-time\"><span>").concat(FX.esc(FX.relative(message.created_at))).concat(message.edited_at ? ' · edited' : '', "</span>").concat(statusMarkup).concat(partialSeen, "</small>\n      </article>");
                         }).join('') || '<div class="empty">Start the conversation.</div>';
                         hydrateLinkPreviewCards(host);
@@ -3056,12 +3377,12 @@ var __values = (this && this.__values) || function(o) {
                         else
                             host.scrollTop = host.scrollHeight;
                         unread = (data || []).filter(function (message) { return message.sender_id !== FX.user.id && !(message.message_receipts || []).some(function (receipt) { return receipt.user_id === FX.user.id && receipt.read_at; }); });
-                        if (!(unread.length && document.visibilityState !== 'hidden')) return [3 /*break*/, 10];
+                        if (!(unread.length && document.visibilityState !== 'hidden')) return [3 /*break*/, 14];
                         return [4 /*yield*/, FX.client.from('message_receipts').upsert(unread.map(function (message) { return ({ message_id: message.id, user_id: FX.user.id, read_at: new Date().toISOString() }); }), { onConflict: 'message_id,user_id' })];
-                    case 9:
-                        _b.sent();
-                        _b.label = 10;
-                    case 10: return [2 /*return*/];
+                    case 13:
+                        _d.sent();
+                        _d.label = 14;
+                    case 14: return [2 /*return*/];
                 }
             });
         });
@@ -3141,7 +3462,7 @@ var __values = (this && this.__values) || function(o) {
     }
     function sendMessage() {
         return __awaiter(this, arguments, void 0, function (overrideFile) {
-            var input, fileInput, body, file, path, type, mentionIds, messagePayload, insertResult, mentionMenu, replyContext, error_16;
+            var input, fileInput, body, file, path, type, mentionIds, messagePayload, insertResult, mentionMenu, replyContext, error_18;
             var _a;
             if (overrideFile === void 0) { overrideFile = null; }
             return __generator(this, function (_b) {
@@ -3215,8 +3536,8 @@ var __values = (this && this.__values) || function(o) {
                         _b.sent();
                         return [3 /*break*/, 12];
                     case 11:
-                        error_16 = _b.sent();
-                        FX.toast(error_16.message || 'Your message could not be sent. Please try again.');
+                        error_18 = _b.sent();
+                        FX.toast(error_18.message || 'Your message could not be sent. Please try again.');
                         return [3 /*break*/, 12];
                     case 12: return [2 /*return*/];
                 }
@@ -3341,7 +3662,7 @@ var __values = (this && this.__values) || function(o) {
                         document.querySelectorAll('[data-conversation-row]').forEach(function (row) { return row.hidden = !row.textContent.toLowerCase().includes(q); });
                     });
                     $('#conversation-list').addEventListener('click', function (event) { return __awaiter(void 0, void 0, void 0, function () {
-                        var restore, error, error_17, add, dismiss, card;
+                        var restore, error, error_19, add, dismiss, card;
                         return __generator(this, function (_a) {
                             switch (_a.label) {
                                 case 0:
@@ -3362,9 +3683,9 @@ var __values = (this && this.__values) || function(o) {
                                     _a.sent();
                                     return [3 /*break*/, 5];
                                 case 4:
-                                    error_17 = _a.sent();
+                                    error_19 = _a.sent();
                                     restore.disabled = false;
-                                    FX.toast(error_17.message || 'Could not restore this conversation.');
+                                    FX.toast(error_19.message || 'Could not restore this conversation.');
                                     return [3 /*break*/, 5];
                                 case 5: return [2 /*return*/];
                                 case 6:
@@ -3520,7 +3841,7 @@ var __values = (this && this.__values) || function(o) {
                         trigger.setAttribute('aria-expanded', String(!menu.hidden));
                     });
                     (_u = $('#chat-settings-menu')) === null || _u === void 0 ? void 0 : _u.addEventListener('click', function (event) { return __awaiter(void 0, void 0, void 0, function () {
-                        var action, menu, _a, membership, lookupError, restoring, error, error_18, messages, firstReport;
+                        var action, menu, _a, membership, lookupError, restoring, error, error_20, messages, firstReport;
                         var _b;
                         return __generator(this, function (_c) {
                             switch (_c.label) {
@@ -3552,9 +3873,9 @@ var __values = (this && this.__values) || function(o) {
                                     location.href = restoring ? '/Messages/index.html' : '/Messages/index.html?view=archive';
                                     return [3 /*break*/, 5];
                                 case 4:
-                                    error_18 = _c.sent();
+                                    error_20 = _c.sent();
                                     action.disabled = false;
-                                    FX.toast(error_18.message || 'Could not update the conversation archive.');
+                                    FX.toast(error_20.message || 'Could not update the conversation archive.');
                                     return [3 /*break*/, 5];
                                 case 5: return [2 /*return*/];
                                 case 6:
@@ -3589,7 +3910,7 @@ var __values = (this && this.__values) || function(o) {
                         window.FrnxupComments.openModal({ type: 'group', contextId: cid, title: 'Group chat comments' });
                     });
                     (_w = $('#group-add-member')) === null || _w === void 0 ? void 0 : _w.addEventListener('click', function () { return __awaiter(void 0, void 0, void 0, function () {
-                        var username, _a, profile, profileError, error, error_19;
+                        var username, _a, profile, profileError, error, error_21;
                         return __generator(this, function (_b) {
                             switch (_b.label) {
                                 case 0: return [4 /*yield*/, window.FrnxupPrompts.prompt('Enter the exact username of your Frnxup friend to add')];
@@ -3614,8 +3935,8 @@ var __values = (this && this.__values) || function(o) {
                                     loadChat();
                                     return [3 /*break*/, 6];
                                 case 5:
-                                    error_19 = _b.sent();
-                                    FX.toast(error_19.message);
+                                    error_21 = _b.sent();
+                                    FX.toast(error_21.message);
                                     return [3 /*break*/, 6];
                                 case 6: return [2 /*return*/];
                             }
