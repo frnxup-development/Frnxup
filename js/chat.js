@@ -485,19 +485,38 @@
       throw new Error('Calls require HTTPS and a browser that supports microphone and camera access.');
     }
     if (!window.FXCameraManager) throw new Error('Frnxup camera services could not load. Refresh the page and try again.');
-    const result = await window.FXCameraManager.acquireMedia({
+
+    // FXCameraManager returns a MediaStream directly for audio-only requests,
+    // but returns { stream, silent } when it negotiates video. Normalize both
+    // shapes here so voice calls never dereference an undefined .stream.
+    const acquired = await window.FXCameraManager.acquireMedia({
       audio: true,
       video: type === 'video',
       profile: 'call',
       fallbackFacing: 'user',
       allowSilent: false
     });
-    if (type === 'video') {
-      const track = result.stream.getVideoTracks()[0];
-      result.facing = window.FXCameraManager.getFacing(track, 'user');
-      window.FXCameraManager.rememberFacing(result.facing);
+    const stream = acquired?.stream || acquired;
+    if (!stream || typeof stream.getTracks !== 'function') {
+      throw new Error('The browser did not provide a usable microphone or camera stream. Check device permissions and try again.');
     }
-    return result.stream;
+
+    const activeAudioTrack = stream.getAudioTracks?.().find(track => track.readyState !== 'ended');
+    if (!activeAudioTrack) {
+      stream.getTracks().forEach(track => track.stop());
+      throw new Error('The microphone did not provide an active audio track. Allow microphone access and try again.');
+    }
+
+    if (type === 'video') {
+      const track = stream.getVideoTracks?.().find(item => item.readyState !== 'ended');
+      if (!track) {
+        stream.getTracks().forEach(item => item.stop());
+        throw new Error('The camera did not provide an active video track. Allow camera access and try again.');
+      }
+      const facing = window.FXCameraManager.getFacing(track, 'user');
+      window.FXCameraManager.rememberFacing(facing);
+    }
+    return stream;
   }
   function startCallHeartbeat(call) {
     if (!call) return;

@@ -768,10 +768,10 @@ var __values = (this && this.__values) || function(o) {
     }
     function getCallMedia(type) {
         return __awaiter(this, void 0, void 0, function () {
-            var result, track;
-            var _a;
-            return __generator(this, function (_b) {
-                switch (_b.label) {
+            var acquired, stream, activeAudioTrack, track, facing;
+            var _a, _b, _c;
+            return __generator(this, function (_d) {
+                switch (_d.label) {
                     case 0:
                         if (!window.isSecureContext || !((_a = navigator.mediaDevices) === null || _a === void 0 ? void 0 : _a.getUserMedia) || !window.RTCPeerConnection) {
                             throw new Error('Calls require HTTPS and a browser that supports microphone and camera access.');
@@ -786,13 +786,26 @@ var __values = (this && this.__values) || function(o) {
                                 allowSilent: false
                             })];
                     case 1:
-                        result = _b.sent();
-                        if (type === 'video') {
-                            track = result.stream.getVideoTracks()[0];
-                            result.facing = window.FXCameraManager.getFacing(track, 'user');
-                            window.FXCameraManager.rememberFacing(result.facing);
+                        acquired = _d.sent();
+                        stream = (acquired === null || acquired === void 0 ? void 0 : acquired.stream) || acquired;
+                        if (!stream || typeof stream.getTracks !== 'function') {
+                            throw new Error('The browser did not provide a usable microphone or camera stream. Check device permissions and try again.');
                         }
-                        return [2 /*return*/, result.stream];
+                        activeAudioTrack = (_b = stream.getAudioTracks) === null || _b === void 0 ? void 0 : _b.call(stream).find(function (track) { return track.readyState !== 'ended'; });
+                        if (!activeAudioTrack) {
+                            stream.getTracks().forEach(function (track) { return track.stop(); });
+                            throw new Error('The microphone did not provide an active audio track. Allow microphone access and try again.');
+                        }
+                        if (type === 'video') {
+                            track = (_c = stream.getVideoTracks) === null || _c === void 0 ? void 0 : _c.call(stream).find(function (item) { return item.readyState !== 'ended'; });
+                            if (!track) {
+                                stream.getTracks().forEach(function (item) { return item.stop(); });
+                                throw new Error('The camera did not provide an active video track. Allow camera access and try again.');
+                            }
+                            facing = window.FXCameraManager.getFacing(track, 'user');
+                            window.FXCameraManager.rememberFacing(facing);
+                        }
+                        return [2 /*return*/, stream];
                 }
             });
         });
