@@ -29,3 +29,13 @@
  .fx-friends-list-page .fx-friend-row{grid-template-columns:62px minmax(0,1fr)!important}
  .fx-friends-list-page .fx-friend-avatar.avatar,.fx-friends-list-page .fx-friend-avatar.avatar.lg{flex-basis:62px!important;width:62px!important;height:62px!important;min-width:62px!important;min-height:62px!important;max-width:62px!important;max-height:62px!important}
 }
+
+
+/* 10,000-friend capacity indicator */
+.fx-friend-capacity{display:block;margin:0 0 12px;padding:12px 14px;border:1px solid rgba(154,112,190,.22);border-radius:14px;background:linear-gradient(135deg,rgba(150,105,190,.10),rgba(215,190,238,.12));color:var(--text,#F8F5FB)}
+.fx-friend-capacity-copy{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:8px}
+.fx-friend-capacity-copy strong{font-size:14px;font-weight:800;color:var(--text,#F8F5FB)}
+.fx-friend-capacity-copy span{font-size:12px;color:var(--muted,#AD9ABA)}
+.fx-friend-capacity-track{height:6px;overflow:hidden;border-radius:999px;background:rgba(145,110,170,.18)}
+.fx-friend-capacity-track span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#b68bd4,#8052a6);transition:width .2s ease}
+.fx-friends-list-page #fx-find-friends.is-disabled{opacity:.5;pointer-events:none;cursor:not-allowed}
