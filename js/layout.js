@@ -666,15 +666,12 @@
         updateSidebarAuthState(false);
       }
 
+      // Page identity stays active for publishing, but the account-mode banner is
+      // intentionally not rendered. Account switching remains available in menus.
       const activeId = FX.activePageId?.();
       if (!FX.user || !activeId || !shell || document.body.dataset.fxCreatorsFeed === '1' || document.body.dataset.fxCreatorAnalytics === '1') return;
-      const { data: activePage } = await FX.client.from('frnxup_pages').select('id,name').eq('id', activeId).eq('owner_user_id', FX.user.id).eq('status', 'active').maybeSingle();
-      if (!activePage) { FX.setActivePage(null); return; }
-      const banner = document.createElement('div');
-      banner.className = 'fx-active-page-banner';
-      banner.innerHTML = `<span>Posting as <b>${FX.esc(activePage.name)}</b></span><a href="${appHref('/Pages/dashboard.html')}?id=${encodeURIComponent(activePage.id)}">Open Page</a><button type="button">Switch to personal account</button>`;
-      banner.querySelector('button').addEventListener('click', () => { FX.setActivePage(null); location.reload(); });
-      shell.insertAdjacentElement('afterend', banner);
+      const { data: activePage } = await FX.client.from('frnxup_pages').select('id').eq('id', activeId).eq('owner_user_id', FX.user.id).eq('status', 'active').maybeSingle();
+      if (!activePage) FX.setActivePage(null);
     } catch (_) { /* A navigation helper must never block the page. */ }
   });
 })();

@@ -997,7 +997,7 @@ var _this = this;
         document.head.appendChild(badgeStyle);
     }
     document.addEventListener('DOMContentLoaded', function () { return __awaiter(_this, void 0, void 0, function () {
-        var _5, activeId, activePage, banner, _6;
+        var _5, activeId, activePage, _6;
         var _a;
         return __generator(this, function (_b) {
             switch (_b.label) {
@@ -1039,18 +1039,13 @@ var _this = this;
                     activeId = (_a = FX.activePageId) === null || _a === void 0 ? void 0 : _a.call(FX);
                     if (!FX.user || !activeId || !shell || document.body.dataset.fxCreatorsFeed === '1' || document.body.dataset.fxCreatorAnalytics === '1' || location.pathname === routePath('/index.html') || location.pathname.replace(/\/+$/, '') === appRoot.pathname.replace(/\/+$/, ''))
                         return [2 /*return*/];
-                    return [4 /*yield*/, FX.client.from('frnxup_pages').select('id,name').eq('id', activeId).eq('owner_user_id', FX.user.id).eq('status', 'active').maybeSingle()];
+                    return [4 /*yield*/, FX.client.from('frnxup_pages').select('id').eq('id', activeId).eq('owner_user_id', FX.user.id).eq('status', 'active').maybeSingle()];
                 case 8:
                     activePage = (_b.sent()).data;
                     if (!activePage) {
                         FX.setActivePage(null);
                         return [2 /*return*/];
                     }
-                    banner = document.createElement('div');
-                    banner.className = 'fx-active-page-banner';
-                    banner.innerHTML = "<span>Posting as <b>".concat(FX.esc(activePage.name), "</b></span><a href=\"").concat(appHref('/Pages/dashboard.html'), "?id=").concat(encodeURIComponent(activePage.id), "\">Open Page</a><button type=\"button\">Switch to personal account</button>");
-                    banner.querySelector('button').addEventListener('click', function () { FX.setActivePage(null); location.reload(); });
-                    shell.insertAdjacentElement('afterend', banner);
                     return [3 /*break*/, 10];
                 case 9:
                     _6 = _b.sent();
