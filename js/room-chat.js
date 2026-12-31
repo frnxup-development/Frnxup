@@ -138,8 +138,8 @@
     if (!modal) return;
     var existing = await FX.client.from('conversation_members').select('user_id').eq('conversation_id', roomId());
     if (existing.error) throw existing.error;
-    roomFriendSlots = Math.max(0, 50 - (existing.data || []).length);
-    if (!roomFriendSlots) throw new Error('This Room has reached its 50-member limit.');
+    roomFriendSlots = Math.max(0, 2000 - (existing.data || []).length);
+    if (!roomFriendSlots) throw new Error('This Room has reached its 2,000-member limit.');
     roomFriendSelected = {};
     var search = document.getElementById('fx-room-add-search');
     if (search) search.value = '';

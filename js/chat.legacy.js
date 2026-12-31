@@ -87,6 +87,9 @@ var __values = (this && this.__values) || function(o) {
     var showArchivedConversations = new URLSearchParams(location.search).get('view') === 'archive';
     var selectedFriends = [];
     var selectedNames = new Map();
+    var friendSearchOffset = 0;
+    var friendSearchQuery = '';
+    var friendSearchSequence = 0;
     var chatKind = 'dm';
     var replyTo = null;
     var realtimeChannel = null;
@@ -2515,28 +2518,45 @@ var __values = (this && this.__values) || function(o) {
         if (!selectedFriends.length)
             host.innerHTML = "<small class=\"muted\">".concat(chatKind === 'dm' ? 'Select one friend to start a private conversation.' : 'Select Frnxup friends to invite to your Room.', "</small>");
     }
-    function renderFriendRows(rows) {
+    function renderFriendRows(rows, append) {
         var host = $('#chat-friend-results');
-        host.innerHTML = rows.map(function (person) {
+        var markup = rows.map(function (person) {
             var name = person.display_name || person.username || 'Frnxup member';
             var picked = selectedFriends.includes(person.id);
             return "<button type=\"button\" class=\"chat-friend-row ".concat(picked ? 'picked' : '', "\" data-person=\"").concat(person.id, "\">\n        ").concat(avatar(name, person.avatar_url, 'sm'), "\n        <span class=\"grow\"><b>").concat(FX.esc(name), "</b><small>@").concat(FX.esc(person.username || 'member'), "</small></span>\n        <span class=\"friend-select-mark\">").concat(picked ? '✓' : '+', "</span>\n      </button>");
         }).join('');
-        if (!rows.length)
+        if (!append)
+            host.innerHTML = '';
+        var oldMore = host.querySelector('[data-load-more-friends]');
+        if (oldMore)
+            oldMore.remove();
+        if (markup)
+            host.insertAdjacentHTML('beforeend', markup);
+        if (!host.querySelector('[data-person]')) {
             FXStates.empty(host, { title: 'No matching friends found', message: 'Try a different name or invite someone to Frnxup.' });
-        else
-            FXStates.loaded(host);
+            return;
+        }
+        if (rows.length === 50)
+            host.insertAdjacentHTML('beforeend', '<button type="button" class="button secondary full" data-load-more-friends>Show more friends</button>');
+        FXStates.loaded(host);
     }
-    function searchFriends() {
+    function searchFriends(reset) {
         return __awaiter(this, void 0, void 0, function () {
-            var host, q, ids, query, _a, data, error, rows, error_17;
+            var host, q, append, request, ids, query, _a, data, error, rows, error_17;
             var _this = this;
             return __generator(this, function (_b) {
                 switch (_b.label) {
                     case 0:
                         host = $('#chat-friend-results');
                         q = $('#chat-friend-search').value.trim().replace(/[(),]/g, ' ');
-                        FXStates.loading(host, { title: 'Finding your friends', message: 'Searching your connections.' });
+                        append = reset === false && q === friendSearchQuery;
+                        if (!append) {
+                            friendSearchOffset = 0;
+                            friendSearchQuery = q;
+                        }
+                        request = ++friendSearchSequence;
+                        if (!append)
+                            FXStates.loading(host, { title: 'Finding your friends', message: 'Searching your connections.' });
                         _b.label = 1;
                     case 1:
                         _b.trys.push([1, 5, , 6]);
@@ -2547,7 +2567,7 @@ var __values = (this && this.__values) || function(o) {
                             FXStates.empty(host, { title: 'Add friends to start a chat', message: 'Your friends will appear here when you have connections.' });
                             return [2 /*return*/];
                         }
-                        query = FX.client.from('profiles').select('id,username,display_name,avatar_path').in('id', ids).order('display_name').limit(50);
+                        query = FX.client.from('profiles').select('id,username,display_name,avatar_path').in('id', ids).order('display_name').range(friendSearchOffset, friendSearchOffset + 49);
                         if (q)
                             query = query.or("username.ilike.%".concat(q, "%,display_name.ilike.%").concat(q, "%"));
                         return [4 /*yield*/, query];
@@ -2555,6 +2575,8 @@ var __values = (this && this.__values) || function(o) {
                         _a = _b.sent(), data = _a.data, error = _a.error;
                         if (error)
                             throw error;
+                        if (request !== friendSearchSequence)
+                            return [2 /*return*/];
                         return [4 /*yield*/, Promise.all((data || []).map(function (person) { return __awaiter(_this, void 0, void 0, function () {
                                 var _a, _b;
                                 var _c;
@@ -2577,13 +2599,16 @@ var __values = (this && this.__values) || function(o) {
                             }); }))];
                     case 4:
                         rows = _b.sent();
+                        if (request !== friendSearchSequence)
+                            return [2 /*return*/];
                         rows.forEach(function (person) { return selectedNames.set(person.id, person.display_name || person.username); });
+                        friendSearchOffset += rows.length;
                         renderSelected();
-                        renderFriendRows(rows);
+                        renderFriendRows(rows, append);
                         return [3 /*break*/, 6];
                     case 5:
                         error_17 = _b.sent();
-                        FXStates.fail(host, error_17, { retry: searchFriends });
+                        FXStates.fail(host, error_17, { retry: function () { return searchFriends(!append); } });
                         return [3 /*break*/, 6];
                     case 6: return [2 /*return*/];
                 }
@@ -2624,6 +2649,10 @@ var __values = (this && this.__values) || function(o) {
                         }
                         if (kind === 'room' && selectedFriends.length < 1) {
                             FX.toast('Choose at least one Frnxup friend for your Room.');
+                            return [2 /*return*/];
+                        }
+                        if (kind === 'room' && selectedFriends.length > 1999) {
+                            FX.toast('A Room can contain at most 2,000 members, including its creator.');
                             return [2 /*return*/];
                         }
                         title = kind === 'room' ? $('#group-name').value.trim() : null;
@@ -2917,6 +2946,7 @@ var __values = (this && this.__values) || function(o) {
                         chatCard === null || chatCard === void 0 ? void 0 : chatCard.classList.toggle('is-direct', conversation.kind !== 'group');
                         if (chatCard) {
                             chatCard.dataset.roomChat = isRoomChat ? 'true' : 'false';
+                            chatCard.classList.toggle('fx-room-chat-minimal-header', isRoomChat);
                             chatCard.dataset.conversationId = cid;
                             chatCard.dataset.roomName = conversation.title || 'Frnxup Room';
                             chatCard.dataset.roomOwner = conversation.created_by || '';
@@ -2977,12 +3007,15 @@ var __values = (this && this.__values) || function(o) {
                             chatCard.dataset.roomOwner = conversation.created_by || '';
                         }
                         if (!(conversation.kind === 'group')) return [3 /*break*/, 12];
-                        $('#group-tools').hidden = !isRoomChat;
-                        $('#group-add-member').hidden = !isRoomChat || !manager;
-                        $('#group-open-comments').hidden = !isRoomChat || !manager;
+                        if ($('#group-tools'))
+                            $('#group-tools').hidden = true;
+                        if ($('#group-add-member'))
+                            $('#group-add-member').hidden = true;
+                        if ($('#group-open-comments'))
+                            $('#group-open-comments').hidden = true;
                         roomPictureButton = $('#fx-room-picture-button');
                         if (roomPictureButton)
-                            roomPictureButton.hidden = !isRoomChat || !manager;
+                            roomPictureButton.hidden = true;
                         $('#fx-room-description-label').textContent = isRoomChat ? (conversation.room_description || '') : '';
                         _d = $('#group-members');
                         return [4 /*yield*/, Promise.all(members.map(function (member) { return __awaiter(_this, void 0, void 0, function () {
@@ -3003,7 +3036,7 @@ var __values = (this && this.__values) || function(o) {
                                             _b.label = 3;
                                         case 3:
                                             memberAvatar = _a;
-                                            actions = isRoomChat && member.user_id !== conversation.created_by ? "".concat(isRoomOwner ? "<button type=\"button\" data-room-member-action=\"".concat(member.role === 'admin' ? 'demote' : 'promote', "\" data-room-member-id=\"").concat(member.user_id, "\" aria-label=\"").concat(member.role === 'admin' ? 'Remove admin role from' : 'Appoint as admin', " ").concat(FX.esc(memberName), "\" title=\"").concat(member.role === 'admin' ? 'Remove admin role' : 'Make admin', "\">").concat(member.role === 'admin' ? '★' : '＋', "</button>") : '').concat(manager ? "<button type=\"button\" data-room-member-action=\"remove\" data-room-member-id=\"".concat(member.user_id, "\" aria-label=\"Remove ").concat(FX.esc(memberName), " from Room\" title=\"Remove member\">\u00D7</button>") : '') : '';
+                                            actions = isRoomChat && member.user_id !== conversation.created_by ? "".concat(manager && member.role !== 'admin' ? "<button type=\"button\" data-room-member-action=\"promote\" data-room-member-id=\"".concat(member.user_id, "\" aria-label=\"Appoint ").concat(FX.esc(memberName), " as admin\" title=\"Appoint as admin\">\uFF0B</button>") : '').concat(isRoomOwner && member.role === 'admin' ? "<button type=\"button\" data-room-member-action=\"demote\" data-room-member-id=\"".concat(member.user_id, "\" aria-label=\"Remove admin role from ").concat(FX.esc(memberName), "\" title=\"Remove admin role\">\u2605</button>") : '').concat(manager && (member.role !== 'admin' || isRoomOwner) ? "<button type=\"button\" data-room-member-action=\"remove\" data-room-member-id=\"".concat(member.user_id, "\" aria-label=\"Remove ").concat(FX.esc(memberName), " from Room\" title=\"Remove member\">\u00D7</button>") : '') : '';
                                             initials = memberName.trim().slice(0, 1).toUpperCase();
                                             return [2 /*return*/, "<span class=\"tag fx-room-member-tag\"><span class=\"fx-room-member-avatar\">".concat(memberAvatar ? "<img src=\"".concat(FX.esc(memberAvatar), "\" alt=\"\" loading=\"lazy\">") : FX.esc(initials), "</span><span class=\"fx-room-member-copy\"><b>").concat(FX.esc(memberName), "</b><small>").concat(roleText, "</small></span>").concat(actions, "</span>")];
                                     }
@@ -3015,8 +3048,10 @@ var __values = (this && this.__values) || function(o) {
                         $('#fx-room-delete-action').hidden = !isRoomOwner;
                         return [3 /*break*/, 13];
                     case 12:
-                        $('#group-tools').hidden = true;
-                        $('#group-open-comments').hidden = true;
+                        if ($('#group-tools'))
+                            $('#group-tools').hidden = true;
+                        if ($('#group-open-comments'))
+                            $('#group-open-comments').hidden = true;
                         if ($('#fx-room-picture-button'))
                             $('#fx-room-picture-button').hidden = true;
                         $('#fx-room-leave-action').hidden = true;
@@ -4543,6 +4578,10 @@ var __values = (this && this.__values) || function(o) {
                     $('#chat-friend-search').addEventListener('input', searchFriends);
                     $('#chat-friend-results').addEventListener('click', function (event) {
                         var _a;
+                        if (event.target.closest('[data-load-more-friends]')) {
+                            searchFriends(false);
+                            return;
+                        }
                         var button = event.target.closest('[data-person]');
                         if (!button)
                             return;
@@ -4552,8 +4591,10 @@ var __values = (this && this.__values) || function(o) {
                             selectedFriends = selectedFriends.filter(function (value) { return value !== id; });
                         else if (chatKind === 'dm')
                             selectedFriends = [id];
-                        else if (selectedFriends.length < 49)
+                        else if (selectedFriends.length < 1999)
                             selectedFriends.push(id);
+                        else
+                            FX.toast('A Room can contain at most 2,000 members, including its creator.');
                         selectedNames.set(id, name);
                         renderSelected();
                         $('#chat-friend-results').querySelectorAll('[data-person]').forEach(function (row) {
@@ -4762,6 +4803,10 @@ var __values = (this && this.__values) || function(o) {
                     document.addEventListener('pointerdown', unlockCallAudio, { once: true, passive: true });
                     document.addEventListener('keydown', unlockCallAudio, { once: true });
                     (_u = $('#chat-settings-trigger')) === null || _u === void 0 ? void 0 : _u.addEventListener('click', function () {
+                        if (isRoomChat) {
+                            window.location.href = "/Messages/room-settings.html?id=".concat(encodeURIComponent(cid));
+                            return;
+                        }
                         var menu = $('#chat-settings-menu');
                         var trigger = $('#chat-settings-trigger');
                         if (!menu || !trigger)

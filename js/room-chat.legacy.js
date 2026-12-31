@@ -246,9 +246,9 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                         existing = _a.sent();
                         if (existing.error)
                             throw existing.error;
-                        roomFriendSlots = Math.max(0, 50 - (existing.data || []).length);
+                        roomFriendSlots = Math.max(0, 2000 - (existing.data || []).length);
                         if (!roomFriendSlots)
-                            throw new Error('This Room has reached its 50-member limit.');
+                            throw new Error('This Room has reached its 2,000-member limit.');
                         roomFriendSelected = {};
                         search = document.getElementById('fx-room-add-search');
                         if (search)

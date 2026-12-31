@@ -81,12 +81,13 @@
     $('#room-settings-owner-tools').hidden = !isManager;
     $('#room-settings-room-details').hidden = !isManager;
     $('#room-settings-picture-button').hidden = !isManager;
-    $('#room-settings-add-members').hidden = !isManager || members.length >= 50;
-    $('#room-settings-capacity').textContent = members.length + ' / 50 members';
+    $('#room-settings-add-members').hidden = !isManager || members.length >= 2000;
+    $('#room-settings-capacity').textContent = members.length.toLocaleString() + ' / 2,000 members';
     $('#room-settings-delete').hidden = !isOwner;
     $('#room-settings-leave').hidden = isOwner;
     $('#room-settings-owner-note').hidden = !isOwner;
-    $('#room-settings-admin-note').hidden = !isManager;
+    $('#room-settings-admin-note').hidden = !isManager || isOwner;
+    $('#room-settings-admin-member-note').hidden = !isManager || isOwner;
     $('#room-settings-member-note').hidden = isManager;
     document.title = name + ' · Room Settings · Frnxup';
     renderMembers();
@@ -104,7 +105,7 @@
       var admin = owner || member.role === 'admin';
       var role = owner ? 'Owner · Admin' : (admin ? 'Admin' : 'Member');
       var actions = '';
-      if (isOwner && !owner) {
+      if (isManager && !owner && (!admin || isOwner)) {
         actions += '<button type="button" class="fx-room-settings-member-action" data-room-action="' + (admin ? 'demote' : 'promote') + '" data-user-id="' + esc(member.user_id) + '" aria-label="' + (admin ? 'Remove admin role from ' : 'Appoint ') + esc(name) + ' ' + (admin ? '' : 'as Room admin') + '" title="' + (admin ? 'Remove admin role' : 'Make admin') + '">' + (admin ? '★' : '＋') + '</button>';
       }
       if (isManager && !owner && (!admin || isOwner)) {
@@ -178,8 +179,8 @@
     friendSelected = {};
     friendOffset = 0;
     friendHasMore = false;
-    friendSlots = Math.max(0, 50 - members.length);
-    if (!friendSlots) { toast('This Room has reached its 50-member limit.'); return; }
+    friendSlots = Math.max(0, 2000 - members.length);
+    if (!friendSlots) { toast('This Room has reached its 2,000-member limit.'); return; }
     $('#room-friend-search').value = '';
     $('#room-friend-modal').hidden = false;
     loadFriendPage(true, '').catch(function (error) { setFriendStatus(error.message || 'Friends could not be loaded.', 'error'); });
