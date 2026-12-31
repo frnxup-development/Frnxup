@@ -92,6 +92,9 @@ var __values = (this && this.__values) || function(o) {
     var realtimeChannel = null;
     var peerReceiptUserIds = [];
     var isGroupChat = false;
+    var isRoomChat = false;
+    var isRoomOwner = false;
+    var isRoomManager = false;
     var currentPeerId = '';
     var currentPeerName = '';
     var currentPeerAvatarUrl = '';
@@ -2470,7 +2473,7 @@ var __values = (this && this.__values) || function(o) {
             return;
         host.innerHTML = selectedFriends.map(function (id) { return "<span class=\"selected-friend\">".concat(FX.esc(selectedNames.get(id) || 'Friend'), "<button type=\"button\" data-unselect-person=\"").concat(id, "\" aria-label=\"Remove ").concat(FX.esc(selectedNames.get(id) || 'friend'), "\">\u00D7</button></span>"); }).join('');
         if (!selectedFriends.length)
-            host.innerHTML = "<small class=\"muted\">".concat(chatKind === 'dm' ? 'Select one friend to start a private conversation.' : 'Select friends to add to your private group.', "</small>");
+            host.innerHTML = "<small class=\"muted\">".concat(chatKind === 'dm' ? 'Select one friend to start a private conversation.' : 'Select Frnxup friends to invite to your Room.', "</small>");
     }
     function renderFriendRows(rows) {
         var host = $('#chat-friend-results');
@@ -2552,52 +2555,67 @@ var __values = (this && this.__values) || function(o) {
         selectedFriends = [];
         selectedNames.clear();
         FX.qsa('[data-chat-kind]').forEach(function (button) { return button.classList.toggle('active', button.dataset.chatKind === kind); });
-        $('#group-name-wrap').hidden = kind !== 'group';
+        var modalTitle = $('#chat-modal-title');
+        if (modalTitle)
+            modalTitle.textContent = kind === 'room' ? 'Create a Room Chat' : 'Start a conversation';
+        var friendLabel = $('#chat-friend-search-label');
+        if (friendLabel)
+            friendLabel.textContent = kind === 'room' ? 'Add Frnxup friends to your Room' : 'Find people';
+        $('#group-name-wrap').hidden = kind !== 'room';
+        $('#room-description-wrap').hidden = kind !== 'room';
         $('#start-dm').hidden = kind !== 'dm';
-        $('#start-group').hidden = kind !== 'group';
+        $('#start-group').hidden = kind !== 'room';
         $('#group-name').value = '';
+        if ($('#room-description'))
+            $('#room-description').value = '';
         renderSelected();
         searchFriends();
     }
     function createChat(kind) {
         return __awaiter(this, void 0, void 0, function () {
-            var title, _a, data, error, error_18;
-            return __generator(this, function (_b) {
-                switch (_b.label) {
+            var title, roomCreate, _a, data, error, _b, error_18;
+            var _c;
+            return __generator(this, function (_d) {
+                switch (_d.label) {
                     case 0:
                         if (kind === 'dm' && selectedFriends.length !== 1) {
                             FX.toast('Choose exactly one friend for a private conversation.');
                             return [2 /*return*/];
                         }
-                        if (kind === 'group' && selectedFriends.length < 1) {
-                            FX.toast('Choose at least one friend for the group.');
+                        if (kind === 'room' && selectedFriends.length < 1) {
+                            FX.toast('Choose at least one Frnxup friend for your Room.');
                             return [2 /*return*/];
                         }
-                        title = kind === 'group' ? $('#group-name').value.trim() : null;
-                        if (kind === 'group' && !title) {
-                            FX.toast('Give your group a name.');
+                        title = kind === 'room' ? $('#group-name').value.trim() : null;
+                        if (kind === 'room' && (title.length < 3 || title.length > 60)) {
+                            FX.toast('Give your Room a name between 3 and 60 characters.');
                             $('#group-name').focus();
                             return [2 /*return*/];
                         }
-                        _b.label = 1;
+                        _d.label = 1;
                     case 1:
-                        _b.trys.push([1, 3, , 4]);
-                        return [4 /*yield*/, FX.client.rpc('create_conversation', {
-                                p_kind: kind,
-                                p_title: title,
-                                p_member_ids: selectedFriends
-                            })];
+                        _d.trys.push([1, 6, , 7]);
+                        roomCreate = kind === 'room';
+                        if (!roomCreate) return [3 /*break*/, 3];
+                        return [4 /*yield*/, FX.client.rpc('frnxup_create_message_room', { p_title: title, p_description: (((_c = $('#room-description')) === null || _c === void 0 ? void 0 : _c.value) || '').trim(), p_member_ids: selectedFriends })];
                     case 2:
-                        _a = _b.sent(), data = _a.data, error = _a.error;
+                        _b = _d.sent();
+                        return [3 /*break*/, 5];
+                    case 3: return [4 /*yield*/, FX.client.rpc('create_conversation', { p_kind: 'dm', p_title: null, p_member_ids: selectedFriends })];
+                    case 4:
+                        _b = _d.sent();
+                        _d.label = 5;
+                    case 5:
+                        _a = _b, data = _a.data, error = _a.error;
                         if (error)
                             throw error;
                         location.href = "chat.html?id=".concat(encodeURIComponent(data));
-                        return [3 /*break*/, 4];
-                    case 3:
-                        error_18 = _b.sent();
+                        return [3 /*break*/, 7];
+                    case 6:
+                        error_18 = _d.sent();
                         FX.toast(error_18.message);
-                        return [3 /*break*/, 4];
-                    case 4: return [2 /*return*/];
+                        return [3 /*break*/, 7];
+                    case 7: return [2 /*return*/];
                 }
             });
         });
@@ -2671,7 +2689,7 @@ var __values = (this && this.__values) || function(o) {
                         if (host.dataset.fxHasContent !== 'true')
                             FXStates.loading(host, { title: 'Loading your conversations', message: 'Checking your Frnxup inbox.' });
                         return [4 /*yield*/, FX.client.from('conversation_members')
-                                .select('conversation_id,joined_at,archived_at,conversations(id,kind,title,last_message_at,conversation_members(user_id,profiles(username,display_name,avatar_path)))')
+                                .select('conversation_id,joined_at,archived_at,conversations(id,kind,title,room_chat,room_description,room_avatar_path,last_message_at,conversation_members(user_id,profiles(username,display_name,avatar_path)))')
                                 .eq('user_id', FX.user.id)];
                     case 1:
                         _a = _d.sent(), data = _a.data, error = _a.error;
@@ -2683,7 +2701,7 @@ var __values = (this && this.__values) || function(o) {
                         (data || []).filter(function (row) { return showArchivedConversations ? !!row.archived_at : !row.archived_at; })
                             .forEach(function (row) { if (row.conversations)
                             byId.set(row.conversations.id, row.conversations); });
-                        rows = __spreadArray([], __read(byId.values()), false).filter(function (row) { return row.kind !== 'group' || FX.settings.groups_enabled !== false; }).sort(function (a, b) { return new Date(b.last_message_at) - new Date(a.last_message_at); });
+                        rows = __spreadArray([], __read(byId.values()), false).filter(function (row) { return row.kind !== 'group' || row.room_chat || FX.settings.groups_enabled !== false; }).sort(function (a, b) { return new Date(b.last_message_at) - new Date(a.last_message_at); });
                         ids = rows.map(function (row) { return row.id; });
                         latest = new Map();
                         if (!ids.length) return [3 /*break*/, 3];
@@ -2741,7 +2759,7 @@ var __values = (this && this.__values) || function(o) {
                                             preview = message ? (message.deleted_at ? 'Message deleted' : message.body || (message.media_type ? 'Shared a file' : 'New message')) : 'Start a conversation';
                                             stamp = (message === null || message === void 0 ? void 0 : message.created_at) || conversation.last_message_at;
                                             groupCount = (conversation.conversation_members || []).length;
-                                            link = "<a class=\"message-row\" data-conversation-row href=\"chat.html?id=".concat(encodeURIComponent(conversation.id), "\">\n        ").concat(avatar(conversation.kind === 'group' ? 'G' : name, avatarUrl, 'message-avatar'), "\n        <span class=\"message-row-copy\"><b>").concat(FX.esc(name), "</b><small>").concat(conversation.kind === 'group' ? "Group chat \u00B7 ".concat(groupCount, " members") : 'One-to-one message', "</small><span>").concat(FX.esc(preview), "</span></span>\n        <time>").concat(FX.esc(FX.relative(stamp)), "</time>\n      </a>");
+                                            link = "<a class=\"message-row\" data-conversation-row href=\"chat.html?id=".concat(encodeURIComponent(conversation.id), "\">\n        ").concat(avatar(conversation.room_chat ? 'R' : name, avatarUrl, 'message-avatar'), "\n        <span class=\"message-row-copy\"><b>").concat(FX.esc(name), "</b><small>").concat(conversation.room_chat ? "Room chat \u00B7 ".concat(groupCount, " members") : 'One-to-one message', "</small><span>").concat(FX.esc(preview), "</span></span>\n        <time>").concat(FX.esc(FX.relative(stamp)), "</time>\n      </a>");
                                             return [2 /*return*/, showArchivedConversations
                                                     ? "<div class=\"fx-archived-conversation-row\">".concat(link, "<button type=\"button\" class=\"fx-restore-conversation\" data-restore-conversation=\"").concat(conversation.id, "\">Restore</button></div>")
                                                     : link];
@@ -2757,7 +2775,7 @@ var __values = (this && this.__values) || function(o) {
                         else {
                             FXStates.empty(host, showArchivedConversations
                                 ? { title: 'No archived messages', message: 'Conversations you archive will appear here. You can restore them at any time.' }
-                                : { title: 'No conversations yet', message: 'Start a private message with a friend or create a group chat.' });
+                                : { title: 'No conversations yet', message: 'Start a private message or create a Room Chat with your friends.' });
                         }
                         setupSuggestionCarousel(host);
                         return [2 /*return*/];
@@ -2796,25 +2814,25 @@ var __values = (this && this.__values) || function(o) {
     }
     function loadChat() {
         return __awaiter(this, void 0, void 0, function () {
-            var chatHost, _a, conversation, error, members, peers, memberProfiles, profileFor, names, chatCard, primaryPeer, peerProfile, _b, chatAvatar, viewProfile, myMembership, archiveAction, manager, _7, channel;
+            var chatHost, _a, conversation, error, members, peers, memberProfiles, profileFor, names, chatCard, primaryPeer, peerProfile, _b, chatAvatar, roomAvatarUrl, _c, viewProfile, myMembership, archiveAction, manager, roomPictureButton, _d, _7, channel;
             var _this = this;
-            return __generator(this, function (_c) {
-                switch (_c.label) {
+            return __generator(this, function (_e) {
+                switch (_e.label) {
                     case 0:
                         chatHost = $('#chat-messages');
                         if ((chatHost === null || chatHost === void 0 ? void 0 : chatHost.dataset.fxHasContent) !== 'true')
                             FXStates.loading(chatHost, { title: 'Opening conversation', message: 'Checking this conversation and its members.' });
                         return [4 /*yield*/, FX.client.from('conversations')
-                                .select('id,kind,title,created_by,conversation_members(user_id,role,archived_at,profiles(username,display_name,avatar_path))')
+                                .select('id,kind,title,created_by,room_chat,room_description,room_avatar_path,conversation_members(user_id,role,archived_at,profiles(username,display_name,avatar_path))')
                                 .eq('id', cid).single()];
                     case 1:
-                        _a = _c.sent(), conversation = _a.data, error = _a.error;
+                        _a = _e.sent(), conversation = _a.data, error = _a.error;
                         if (error) {
                             FXStates.fail($('#chat-messages'), error, { retry: loadChat });
                             return [2 /*return*/];
                         }
-                        if (conversation.kind === 'group' && FX.settings.groups_enabled === false) {
-                            FXStates.render($('#chat-messages'), 'unavailable', { title: 'Group chats are temporarily disabled', message: 'Frnxup administrators have temporarily turned off group conversations.' });
+                        if (conversation.kind === 'group' && !conversation.room_chat && FX.settings.groups_enabled === false) {
+                            FXStates.render($('#chat-messages'), 'unavailable', { title: 'This conversation is unavailable', message: 'Frnxup administrators have temporarily turned off legacy group conversations.' });
                             $('#message-input').disabled = true;
                             $('#send-message').disabled = true;
                             $('#group-tools').hidden = true;
@@ -2825,7 +2843,7 @@ var __values = (this && this.__values) || function(o) {
                         peers = members.filter(function (member) { return member.user_id !== FX.user.id; });
                         return [4 /*yield*/, conversationProfileIndex([cid], peers.map(function (member) { return member.user_id; }))];
                     case 2:
-                        memberProfiles = _c.sent();
+                        memberProfiles = _e.sent();
                         profileFor = function (member) { return memberProfiles.get("".concat(cid, ":").concat(member.user_id)) || member.profiles || {}; };
                         return [4 /*yield*/, Promise.all(peers.map(function (member) { return __awaiter(_this, void 0, void 0, function () {
                                 var profile;
@@ -2847,15 +2865,22 @@ var __values = (this && this.__values) || function(o) {
                                 });
                             }); }))];
                     case 3:
-                        chatMembers = _c.sent();
+                        chatMembers = _e.sent();
                         chatMembers = chatMembers.filter(function (member) { return member.username; });
                         isGroupChat = conversation.kind === 'group';
+                        isRoomChat = Boolean(conversation.room_chat);
                         names = peers.map(function (member) { var profile = profileFor(member); return profile.display_name || profile.username; }).filter(Boolean);
                         $('#chat-title').textContent = conversation.title || names.join(', ') || 'Private chat';
-                        $('#chat-subtitle').textContent = conversation.kind === 'group' ? "Group conversation \u00B7 ".concat(members.length, " members") : 'One-to-one conversation';
+                        $('#chat-subtitle').textContent = isRoomChat ? "Room Chat \u00B7 ".concat(members.length, " members") : (conversation.kind === 'group' ? "Room Chat \u00B7 ".concat(members.length, " members") : 'One-to-one conversation');
                         chatCard = $('#chat-card');
                         chatCard === null || chatCard === void 0 ? void 0 : chatCard.classList.toggle('is-group', conversation.kind === 'group');
                         chatCard === null || chatCard === void 0 ? void 0 : chatCard.classList.toggle('is-direct', conversation.kind !== 'group');
+                        if (chatCard) {
+                            chatCard.dataset.roomChat = isRoomChat ? 'true' : 'false';
+                            chatCard.dataset.conversationId = cid;
+                            chatCard.dataset.roomName = conversation.title || 'Frnxup Room';
+                            chatCard.dataset.roomOwner = conversation.created_by || '';
+                        }
                         primaryPeer = peers[0];
                         currentPeerId = conversation.kind === 'dm' ? ((primaryPeer === null || primaryPeer === void 0 ? void 0 : primaryPeer.user_id) || '') : '';
                         peerProfile = primaryPeer ? profileFor(primaryPeer) : null;
@@ -2863,60 +2888,113 @@ var __values = (this && this.__values) || function(o) {
                         if (!peerProfile) return [3 /*break*/, 5];
                         return [4 /*yield*/, FX.profileAvatarUrl(peerProfile, primaryPeer === null || primaryPeer === void 0 ? void 0 : primaryPeer.user_id)];
                     case 4:
-                        _b = _c.sent();
+                        _b = _e.sent();
                         return [3 /*break*/, 6];
                     case 5:
                         _b = '';
-                        _c.label = 6;
+                        _e.label = 6;
                     case 6:
                         currentPeerAvatarUrl = _b;
                         chatAvatar = $('#chat-avatar');
-                        if (chatAvatar) {
-                            chatAvatar.src = currentPeerAvatarUrl || '/Asset/frnxup-default-avatar.jpg';
-                            chatAvatar.alt = "".concat((peerProfile === null || peerProfile === void 0 ? void 0 : peerProfile.display_name) || (peerProfile === null || peerProfile === void 0 ? void 0 : peerProfile.username) || 'Frnxup member', " profile picture");
-                            chatAvatar.onerror = function () { chatAvatar.onerror = null; chatAvatar.src = '/Asset/frnxup-default-avatar.jpg'; };
-                        }
+                        if (!chatAvatar) return [3 /*break*/, 10];
+                        if (!(isRoomChat && conversation.room_avatar_path)) return [3 /*break*/, 8];
+                        return [4 /*yield*/, FX.mediaUrl(conversation.room_avatar_path)];
+                    case 7:
+                        _c = _e.sent();
+                        return [3 /*break*/, 9];
+                    case 8:
+                        _c = '';
+                        _e.label = 9;
+                    case 9:
+                        roomAvatarUrl = _c;
+                        chatAvatar.src = roomAvatarUrl || (isRoomChat ? '/Asset/frnxup-mark.svg' : currentPeerAvatarUrl) || '/Asset/frnxup-default-avatar.jpg';
+                        chatAvatar.alt = isRoomChat ? "".concat(conversation.title || 'Room', " picture") : "".concat((peerProfile === null || peerProfile === void 0 ? void 0 : peerProfile.display_name) || (peerProfile === null || peerProfile === void 0 ? void 0 : peerProfile.username) || 'Frnxup member', " profile picture");
+                        chatAvatar.onerror = function () { chatAvatar.onerror = null; chatAvatar.src = '/Asset/frnxup-default-avatar.jpg'; };
+                        _e.label = 10;
+                    case 10:
                         viewProfile = $('#chat-view-profile');
                         if (viewProfile) {
                             viewProfile.hidden = !(primaryPeer === null || primaryPeer === void 0 ? void 0 : primaryPeer.user_id) || conversation.kind === 'group';
                             if (primaryPeer === null || primaryPeer === void 0 ? void 0 : primaryPeer.user_id)
                                 viewProfile.href = "/Dashboard/profile.html?id=".concat(encodeURIComponent(primaryPeer.user_id));
                         }
-                        $('#chat-call-actions').hidden = conversation.kind === 'group';
-                        $('#chat-settings-context').textContent = conversation.kind === 'group' ? "Private group \u00B7 ".concat(members.length, " members") : 'Private one-to-one conversation';
+                        $('#chat-call-actions').hidden = !isRoomChat && conversation.kind !== 'dm';
+                        $('#chat-settings-context').textContent = isRoomChat ? "Frnxup Room \u00B7 ".concat(members.length, " members") : 'Private one-to-one conversation';
                         myMembership = members.find(function (member) { return member.user_id === FX.user.id; });
                         archiveAction = $('#chat-archive-action');
                         if (archiveAction)
                             archiveAction.textContent = (myMembership === null || myMembership === void 0 ? void 0 : myMembership.archived_at) ? 'Restore from archive' : 'Archive';
                         manager = (myMembership === null || myMembership === void 0 ? void 0 : myMembership.role) === 'admin' || conversation.created_by === FX.user.id;
-                        if (conversation.kind === 'group') {
-                            $('#group-tools').hidden = false;
-                            $('#group-add-member').hidden = !manager;
-                            $('#group-open-comments').hidden = false;
-                            $('#group-members').innerHTML = members.map(function (member) { var _a, _b; return "<span class=\"tag\">".concat(FX.esc(((_a = member.profiles) === null || _a === void 0 ? void 0 : _a.display_name) || ((_b = member.profiles) === null || _b === void 0 ? void 0 : _b.username) || 'Member')).concat(manager && member.user_id !== conversation.created_by ? " <button data-group-remove=\"".concat(member.user_id, "\" aria-label=\"Remove member\">\u00D7</button>") : '', "</span>"); }).join('');
+                        isRoomOwner = isRoomChat && conversation.created_by === FX.user.id;
+                        isRoomManager = isRoomChat && manager;
+                        if (chatCard) {
+                            chatCard.dataset.roomManager = isRoomManager ? 'true' : 'false';
+                            chatCard.dataset.roomOwner = conversation.created_by || '';
                         }
-                        else {
-                            $('#group-tools').hidden = true;
-                            $('#group-open-comments').hidden = true;
-                        }
-                        return [4 /*yield*/, loadMessages()];
-                    case 7:
-                        _c.sent();
-                        if (!realtimeChannel) return [3 /*break*/, 12];
-                        _c.label = 8;
-                    case 8:
-                        _c.trys.push([8, 10, , 11]);
-                        return [4 /*yield*/, FX.client.removeChannel(realtimeChannel)];
-                    case 9:
-                        _c.sent();
-                        return [3 /*break*/, 11];
-                    case 10:
-                        _7 = _c.sent();
-                        return [3 /*break*/, 11];
+                        if (!(conversation.kind === 'group')) return [3 /*break*/, 12];
+                        $('#group-tools').hidden = !isRoomChat;
+                        $('#group-add-member').hidden = !isRoomChat || !manager;
+                        $('#group-open-comments').hidden = !isRoomChat || !manager;
+                        roomPictureButton = $('#fx-room-picture-button');
+                        if (roomPictureButton)
+                            roomPictureButton.hidden = !isRoomChat || !manager;
+                        $('#fx-room-description-label').textContent = isRoomChat ? (conversation.room_description || '') : '';
+                        _d = $('#group-members');
+                        return [4 /*yield*/, Promise.all(members.map(function (member) { return __awaiter(_this, void 0, void 0, function () {
+                                var profile, memberName, roleText, memberAvatar, _a, actions, initials;
+                                return __generator(this, function (_b) {
+                                    switch (_b.label) {
+                                        case 0:
+                                            profile = profileFor(member);
+                                            memberName = profile.display_name || profile.username || 'Member';
+                                            roleText = member.user_id === conversation.created_by ? 'Owner · Admin' : (member.role === 'admin' ? 'Admin' : 'Member');
+                                            if (!profile.avatar_path) return [3 /*break*/, 2];
+                                            return [4 /*yield*/, FX.profileAvatarUrl(profile, member.user_id)];
+                                        case 1:
+                                            _a = _b.sent();
+                                            return [3 /*break*/, 3];
+                                        case 2:
+                                            _a = '';
+                                            _b.label = 3;
+                                        case 3:
+                                            memberAvatar = _a;
+                                            actions = isRoomChat && member.user_id !== conversation.created_by ? "".concat(isRoomOwner ? "<button type=\"button\" data-room-member-action=\"".concat(member.role === 'admin' ? 'demote' : 'promote', "\" data-room-member-id=\"").concat(member.user_id, "\" aria-label=\"").concat(member.role === 'admin' ? 'Remove admin role from' : 'Appoint as admin', " ").concat(FX.esc(memberName), "\" title=\"").concat(member.role === 'admin' ? 'Remove admin role' : 'Make admin', "\">").concat(member.role === 'admin' ? '★' : '＋', "</button>") : '').concat(manager ? "<button type=\"button\" data-room-member-action=\"remove\" data-room-member-id=\"".concat(member.user_id, "\" aria-label=\"Remove ").concat(FX.esc(memberName), " from Room\" title=\"Remove member\">\u00D7</button>") : '') : '';
+                                            initials = memberName.trim().slice(0, 1).toUpperCase();
+                                            return [2 /*return*/, "<span class=\"tag fx-room-member-tag\"><span class=\"fx-room-member-avatar\">".concat(memberAvatar ? "<img src=\"".concat(FX.esc(memberAvatar), "\" alt=\"\" loading=\"lazy\">") : FX.esc(initials), "</span><span class=\"fx-room-member-copy\"><b>").concat(FX.esc(memberName), "</b><small>").concat(roleText, "</small></span>").concat(actions, "</span>")];
+                                    }
+                                });
+                            }); }))];
                     case 11:
-                        realtimeChannel = null;
-                        _c.label = 12;
+                        _d.innerHTML = (_e.sent()).join('');
+                        $('#fx-room-leave-action').hidden = !isRoomChat || isRoomOwner;
+                        $('#fx-room-delete-action').hidden = !isRoomOwner;
+                        return [3 /*break*/, 13];
                     case 12:
+                        $('#group-tools').hidden = true;
+                        $('#group-open-comments').hidden = true;
+                        if ($('#fx-room-picture-button'))
+                            $('#fx-room-picture-button').hidden = true;
+                        $('#fx-room-leave-action').hidden = true;
+                        $('#fx-room-delete-action').hidden = true;
+                        _e.label = 13;
+                    case 13: return [4 /*yield*/, loadMessages()];
+                    case 14:
+                        _e.sent();
+                        if (!realtimeChannel) return [3 /*break*/, 19];
+                        _e.label = 15;
+                    case 15:
+                        _e.trys.push([15, 17, , 18]);
+                        return [4 /*yield*/, FX.client.removeChannel(realtimeChannel)];
+                    case 16:
+                        _e.sent();
+                        return [3 /*break*/, 18];
+                    case 17:
+                        _7 = _e.sent();
+                        return [3 /*break*/, 18];
+                    case 18:
+                        realtimeChannel = null;
+                        _e.label = 19;
+                    case 19:
                         channel = FX.client.channel("frnxup-chat-".concat(cid))
                             .on('postgres_changes', {
                             event: 'INSERT', schema: 'public', table: 'messages', filter: "conversation_id=eq.".concat(cid)
@@ -4351,17 +4429,17 @@ var __values = (this && this.__values) || function(o) {
             });
         }
         var initError_1, host, next, host, host, title, newChatButton, archiveLink, inboxLink, requestLink, roomLink, updateChatViewportHeight, messageFile_1, attachmentPreview, attachActions_1, composeBox_1, toolsToggle_1, composeTools_1, setComposerToolsOpen_1, recorder_1, voiceChunks_1, voiceStream_1, voiceDraftFile_1, voiceDraftUrl_1, voiceRecordingTimer_1, voiceRecordingStartedAt_1, voiceRecordingPausedAt_1, voicePausedTotal_1, voiceDraftElapsedMs_1, voiceDiscardOnStop_1, voiceButton_1, voiceDraftPanel_1, voiceRecordingPanel_1, voicePreviewPanel_1, voiceDraftAudio_1, voicePauseButton_1, voiceStopButton, voicePlayButton_1, voiceDeleteButton, voiceSendButton_1, voiceRecordingTime_1, voiceDraftDuration_1;
-        var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x;
-        return __generator(this, function (_y) {
-            switch (_y.label) {
+        var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y;
+        return __generator(this, function (_z) {
+            switch (_z.label) {
                 case 0:
-                    _y.trys.push([0, 2, , 3]);
+                    _z.trys.push([0, 2, , 3]);
                     return [4 /*yield*/, FX.loadUser()];
                 case 1:
-                    _y.sent();
+                    _z.sent();
                     return [3 /*break*/, 3];
                 case 2:
-                    initError_1 = _y.sent();
+                    initError_1 = _z.sent();
                     host = $('#conversation-list') || $('#chat-messages');
                     if (host)
                         FXStates.fail(host, initError_1, { retry: function () { return location.reload(); }, title: 'Messaging could not be initialized' });
@@ -4403,7 +4481,7 @@ var __values = (this && this.__values) || function(o) {
                     }
                     return [4 /*yield*/, loadConversations()];
                 case 4:
-                    _y.sent();
+                    _z.sent();
                     $('#new-chat').addEventListener('click', function () {
                         $('#chat-modal').classList.add('open');
                         setChatKind('dm');
@@ -4412,9 +4490,9 @@ var __values = (this && this.__values) || function(o) {
                     $('#close-chat-modal').addEventListener('click', function () { return $('#chat-modal').classList.remove('open'); });
                     $('#chat-modal').addEventListener('click', function (event) { if (event.target.id === 'chat-modal')
                         $('#chat-modal').classList.remove('open'); });
-                    FX.qsa('[data-chat-kind]').forEach(function (button) { if (button.dataset.chatKind === 'group' && FX.settings.groups_enabled === false) {
+                    FX.qsa('[data-chat-kind]').forEach(function (button) { if (button.dataset.chatKind === 'room' && FX.settings.rooms_enabled === false) {
                         button.disabled = true;
-                        button.title = 'Group chats are temporarily disabled by administrators.';
+                        button.title = 'Room Chat is temporarily unavailable.';
                     } button.addEventListener('click', function () { if (!button.disabled)
                         setChatKind(button.dataset.chatKind); }); });
                     $('#chat-friend-search').addEventListener('input', searchFriends);
@@ -4452,7 +4530,8 @@ var __values = (this && this.__values) || function(o) {
                         });
                     });
                     $('#start-dm').addEventListener('click', function () { return createChat('dm'); });
-                    $('#start-group').addEventListener('click', function () { return createChat('group'); });
+                    $('#start-group').addEventListener('click', function () { return createChat('room'); });
+                    (_a = $('#open-room-chat-create')) === null || _a === void 0 ? void 0 : _a.addEventListener('click', function () { $('#chat-modal').classList.add('open'); setChatKind('room'); $('#chat-friend-search').focus(); });
                     $('#toggle-chat-search').addEventListener('click', function () {
                         var wrap = $('#chat-search-wrap');
                         wrap.hidden = !wrap.hidden;
@@ -4522,12 +4601,12 @@ var __values = (this && this.__values) || function(o) {
                     };
                     updateChatViewportHeight();
                     window.addEventListener('resize', updateChatViewportHeight, { passive: true });
-                    (_a = window.visualViewport) === null || _a === void 0 ? void 0 : _a.addEventListener('resize', updateChatViewportHeight, { passive: true });
+                    (_b = window.visualViewport) === null || _b === void 0 ? void 0 : _b.addEventListener('resize', updateChatViewportHeight, { passive: true });
                     if (!cid)
                         return [2 /*return*/, FX.toast('Conversation not specified.')];
                     return [4 /*yield*/, loadChat()];
                 case 6:
-                    _y.sent();
+                    _z.sent();
                     document.addEventListener('visibilitychange', function () {
                         if (document.visibilityState === 'visible')
                             loadMessages();
@@ -4557,7 +4636,7 @@ var __values = (this && this.__values) || function(o) {
                         if (composeBox_1 && !composeBox_1.contains(event.target))
                             setComposerToolsOpen_1(false);
                     });
-                    (_b = $('.fx-chat-compose-tools')) === null || _b === void 0 ? void 0 : _b.addEventListener('click', function (event) {
+                    (_c = $('.fx-chat-compose-tools')) === null || _c === void 0 ? void 0 : _c.addEventListener('click', function (event) {
                         var action = event.target.closest('[data-chat-attach]');
                         if (!action)
                             return;
@@ -4583,7 +4662,7 @@ var __values = (this && this.__values) || function(o) {
                         }
                         updateAttachmentPreview(file);
                     });
-                    (_c = $('#clear-message-attachment')) === null || _c === void 0 ? void 0 : _c.addEventListener('click', function () {
+                    (_d = $('#clear-message-attachment')) === null || _d === void 0 ? void 0 : _d.addEventListener('click', function () {
                         if (messageFile_1)
                             messageFile_1.value = '';
                         clearAttachmentPreview();
@@ -4601,16 +4680,16 @@ var __values = (this && this.__values) || function(o) {
                         if (!['ArrowDown', 'ArrowUp', 'Enter', 'Escape'].includes(event.key))
                             refreshMentionSuggestions();
                     });
-                    (_d = $('#fx-chat-mention-menu')) === null || _d === void 0 ? void 0 : _d.addEventListener('mousedown', function (event) {
+                    (_e = $('#fx-chat-mention-menu')) === null || _e === void 0 ? void 0 : _e.addEventListener('mousedown', function (event) {
                         if (event.target.closest('[data-mention-user]'))
                             event.preventDefault();
                     });
-                    (_e = $('#fx-chat-mention-menu')) === null || _e === void 0 ? void 0 : _e.addEventListener('click', function (event) {
+                    (_f = $('#fx-chat-mention-menu')) === null || _f === void 0 ? void 0 : _f.addEventListener('click', function (event) {
                         var option = event.target.closest('[data-mention-user]');
                         if (option)
                             chooseMention(option.dataset.mentionUser);
                     });
-                    (_f = $('#fx-chat-draft-link-previews')) === null || _f === void 0 ? void 0 : _f.addEventListener('click', function (event) {
+                    (_g = $('#fx-chat-draft-link-previews')) === null || _g === void 0 ? void 0 : _g.addEventListener('click', function (event) {
                         if (!event.target.closest('[data-dismiss-draft-previews]'))
                             return;
                         event.preventDefault();
@@ -4621,23 +4700,23 @@ var __values = (this && this.__values) || function(o) {
                             host.innerHTML = '';
                         }
                     });
-                    (_g = $('#chat-voice-call')) === null || _g === void 0 ? void 0 : _g.addEventListener('click', function () { return startCall('voice'); });
-                    (_h = $('#chat-video-call')) === null || _h === void 0 ? void 0 : _h.addEventListener('click', function () { return startCall('video'); });
-                    (_j = callElement('fx-call-accept')) === null || _j === void 0 ? void 0 : _j.addEventListener('click', acceptIncomingCall);
-                    (_k = callElement('fx-call-reject')) === null || _k === void 0 ? void 0 : _k.addEventListener('click', rejectIncomingCall);
-                    (_l = callElement('fx-call-end')) === null || _l === void 0 ? void 0 : _l.addEventListener('click', endActiveCall);
-                    (_m = callElement('fx-call-mute')) === null || _m === void 0 ? void 0 : _m.addEventListener('click', toggleCallMute);
-                    (_o = callElement('fx-call-camera')) === null || _o === void 0 ? void 0 : _o.addEventListener('click', toggleCallCamera);
-                    (_p = callElement('fx-call-speaker')) === null || _p === void 0 ? void 0 : _p.addEventListener('click', toggleCallSpeaker);
-                    (_q = callElement('fx-call-switch-camera')) === null || _q === void 0 ? void 0 : _q.addEventListener('click', switchCallCamera);
-                    (_r = callElement('fx-call-back')) === null || _r === void 0 ? void 0 : _r.addEventListener('click', function () { if (activeCall)
+                    (_h = $('#chat-voice-call')) === null || _h === void 0 ? void 0 : _h.addEventListener('click', function () { return startCall('voice'); });
+                    (_j = $('#chat-video-call')) === null || _j === void 0 ? void 0 : _j.addEventListener('click', function () { return startCall('video'); });
+                    (_k = callElement('fx-call-accept')) === null || _k === void 0 ? void 0 : _k.addEventListener('click', acceptIncomingCall);
+                    (_l = callElement('fx-call-reject')) === null || _l === void 0 ? void 0 : _l.addEventListener('click', rejectIncomingCall);
+                    (_m = callElement('fx-call-end')) === null || _m === void 0 ? void 0 : _m.addEventListener('click', endActiveCall);
+                    (_o = callElement('fx-call-mute')) === null || _o === void 0 ? void 0 : _o.addEventListener('click', toggleCallMute);
+                    (_p = callElement('fx-call-camera')) === null || _p === void 0 ? void 0 : _p.addEventListener('click', toggleCallCamera);
+                    (_q = callElement('fx-call-speaker')) === null || _q === void 0 ? void 0 : _q.addEventListener('click', toggleCallSpeaker);
+                    (_r = callElement('fx-call-switch-camera')) === null || _r === void 0 ? void 0 : _r.addEventListener('click', switchCallCamera);
+                    (_s = callElement('fx-call-back')) === null || _s === void 0 ? void 0 : _s.addEventListener('click', function () { if (activeCall)
                         minimizeCallWindow();
                     else if (incomingCall)
                         rejectIncomingCall(); });
-                    (_s = callElement('fx-call-return')) === null || _s === void 0 ? void 0 : _s.addEventListener('click', restoreCallWindow);
+                    (_t = callElement('fx-call-return')) === null || _t === void 0 ? void 0 : _t.addEventListener('click', restoreCallWindow);
                     document.addEventListener('pointerdown', unlockCallAudio, { once: true, passive: true });
                     document.addEventListener('keydown', unlockCallAudio, { once: true });
-                    (_t = $('#chat-settings-trigger')) === null || _t === void 0 ? void 0 : _t.addEventListener('click', function () {
+                    (_u = $('#chat-settings-trigger')) === null || _u === void 0 ? void 0 : _u.addEventListener('click', function () {
                         var menu = $('#chat-settings-menu');
                         var trigger = $('#chat-settings-trigger');
                         if (!menu || !trigger)
@@ -4645,7 +4724,7 @@ var __values = (this && this.__values) || function(o) {
                         menu.hidden = !menu.hidden;
                         trigger.setAttribute('aria-expanded', String(!menu.hidden));
                     });
-                    (_u = $('#chat-settings-menu')) === null || _u === void 0 ? void 0 : _u.addEventListener('click', function (event) { return __awaiter(void 0, void 0, void 0, function () {
+                    (_v = $('#chat-settings-menu')) === null || _v === void 0 ? void 0 : _v.addEventListener('click', function (event) { return __awaiter(void 0, void 0, void 0, function () {
                         var action, menu, _a, membership, lookupError, restoring, error, error_24, messages, firstReport;
                         var _b;
                         return __generator(this, function (_c) {
@@ -4707,14 +4786,14 @@ var __values = (this && this.__values) || function(o) {
                             $('#chat-settings-trigger').setAttribute('aria-expanded', 'false');
                         }
                     });
-                    (_v = $('#group-open-comments')) === null || _v === void 0 ? void 0 : _v.addEventListener('click', function () {
+                    (_w = $('#group-open-comments')) === null || _w === void 0 ? void 0 : _w.addEventListener('click', function () {
                         if (!isGroupChat)
                             return;
                         if (!window.FrnxupComments)
                             return FX.toast('Comments are unavailable. Refresh and try again.');
-                        window.FrnxupComments.openModal({ type: 'group', contextId: cid, title: 'Group chat comments' });
+                        window.FrnxupComments.openModal({ type: 'group', contextId: cid, title: 'Room discussion' });
                     });
-                    (_w = $('#group-add-member')) === null || _w === void 0 ? void 0 : _w.addEventListener('click', function () { return __awaiter(void 0, void 0, void 0, function () {
+                    (_x = $('#group-add-member')) === null || _x === void 0 ? void 0 : _x.addEventListener('click', function () { return __awaiter(void 0, void 0, void 0, function () {
                         var username, _a, profile, profileError, error, error_25;
                         return __generator(this, function (_b) {
                             switch (_b.label) {
@@ -4731,12 +4810,12 @@ var __values = (this && this.__values) || function(o) {
                                     _a = _b.sent(), profile = _a.data, profileError = _a.error;
                                     if (profileError || !profile)
                                         throw new Error('Friend not found or profile is not visible.');
-                                    return [4 /*yield*/, FX.client.rpc('manage_group_member', { p_conversation_id: cid, p_user_id: profile.id, p_action: 'add' })];
+                                    return [4 /*yield*/, FX.client.rpc(isRoomChat ? 'frnxup_message_room_manage_member' : 'manage_group_member', { p_conversation_id: cid, p_user_id: profile.id, p_action: 'add' })];
                                 case 4:
                                     error = (_b.sent()).error;
                                     if (error)
                                         throw error;
-                                    FX.toast('Friend added to the group.');
+                                    FX.toast('Friend added to the Room.');
                                     loadChat();
                                     return [3 /*break*/, 6];
                                 case 5:
@@ -4747,7 +4826,7 @@ var __values = (this && this.__values) || function(o) {
                             }
                         });
                     }); });
-                    (_x = $('#group-members')) === null || _x === void 0 ? void 0 : _x.addEventListener('click', function (event) { return __awaiter(void 0, void 0, void 0, function () {
+                    (_y = $('#group-members')) === null || _y === void 0 ? void 0 : _y.addEventListener('click', function (event) { return __awaiter(void 0, void 0, void 0, function () {
                         var button, _a, error;
                         return __generator(this, function (_b) {
                             switch (_b.label) {
@@ -4768,7 +4847,7 @@ var __values = (this && this.__values) || function(o) {
                                     if (error)
                                         FX.toast(error.message);
                                     else {
-                                        FX.toast('Group member removed.');
+                                        FX.toast('Room member removed.');
                                         loadChat();
                                     }
                                     return [2 /*return*/];
@@ -4973,7 +5052,7 @@ var __values = (this && this.__values) || function(o) {
                             sendMessage();
                         }
                     });
-                    _y.label = 7;
+                    _z.label = 7;
                 case 7: return [2 /*return*/];
             }
         });
