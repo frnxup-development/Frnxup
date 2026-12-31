@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="../Css/edu-afrika-challenge-dm.legacy.css?v=20261206-dm-card-v1">
   <link rel="stylesheet" href="../Css/chat-conversation.legacy.css?v=20261231-compact-voice-media-v2">
   <link rel="stylesheet" href="../Css/chat-appearance.legacy.css?v=20261230-font-options-v1">
-  <link rel="stylesheet" href="../Css/room-chat.legacy.css?v=20261231-room-chat-v2">
+  <link rel="stylesheet" href="../Css/room-chat.legacy.css?v=20261231-room-chat-compact-members-v3">
   <link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
   <link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
 </head>
@@ -63,12 +63,23 @@
         </nav>
       </header>
 
-      <div id="group-tools" class="fx-chat-group-tools fx-room-member-strip" hidden>
-        <div class="fx-room-members-heading"><small class="muted">Room members</small><small id="fx-room-description-label" class="fx-room-description-label"></small><div id="group-members" class="fx-chat-group-members fx-room-member-list"></div></div>
-        <div class="fx-chat-group-actions">
-          <button id="group-add-member" class="button secondary" type="button" hidden>＋ Add friend</button>
-          <button id="group-open-comments" class="button subtle" type="button" hidden>Room info</button>
-          <button id="fx-room-picture-button" class="button subtle" type="button" hidden>Change picture</button><input id="fx-room-picture-file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+      <div id="group-tools" class="fx-chat-group-tools fx-room-member-strip" hidden aria-label="Room members and actions">
+        <div class="fx-room-members-heading">
+          <small class="muted">Room members</small>
+          <small id="fx-room-description-label" class="fx-room-description-label"></small>
+          <div id="group-members" class="fx-chat-group-members fx-room-member-list" aria-label="Room members"></div>
+        </div>
+        <div class="fx-chat-group-actions" aria-label="Room actions">
+          <button id="group-add-member" class="button secondary fx-room-icon-action fx-room-add-member" type="button" hidden aria-label="Add members" title="Add members">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+          <button id="group-open-comments" class="button subtle fx-room-icon-action" type="button" hidden aria-label="Room information" title="Room information">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 10.5v6M12 7.5h.01"/></svg>
+          </button>
+          <button id="fx-room-picture-button" class="button subtle fx-room-icon-action" type="button" hidden aria-label="Change Room picture" title="Change Room picture">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 17 5-5 3 3 3-4 5 6"/></svg>
+          </button>
+          <input id="fx-room-picture-file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
         </div>
       </div>
       <div id="fx-room-call-banner" class="fx-room-call-banner" hidden></div>
