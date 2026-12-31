@@ -42,34 +42,120 @@ async function loadRooms(){
  if(!data?.length){FXStates.empty(host,{title:'No public rooms to show',message:'Explore Frnxup again later to discover active communities.'});return;}
  host.innerHTML=data.map(r=>`<a href="/Rooms/view.html?id=${r.id}" class="row-card" style="text-decoration:none;padding:9px;border:0"><div class="avatar sm">#</div><div class="grow"><b>${FX.esc(r.name)}</b><small>${r.member_count||0} members · ${FX.esc(r.category||'Community')}</small></div></a>`).join('');FXStates.loaded(host);
 }
+let activeStoryViewer = null;
+function closeStoryViewer(modal) {
+ const viewer=modal||document.querySelector('.fx-story-viewer');if(!viewer)return;
+ const state=activeStoryViewer;
+ if(state&&state.modal===viewer){if(state.timer)clearInterval(state.timer);if(state.video){state.video.pause();state.video.onended=null;}if(state.keyHandler)document.removeEventListener('keydown',state.keyHandler);if(state.visibilityHandler)document.removeEventListener('visibilitychange',state.visibilityHandler);activeStoryViewer=null;}
+ viewer.classList.remove('open');viewer.setAttribute('aria-hidden','true');viewer.innerHTML='';viewer.remove();
+ document.body.classList.remove('fx-story-viewer-open');document.body.style.overflow='';
+}
+function storyTimeLabel(value){return value?FX.relative(value):'Just now';}
+async function storyConversationId(peerId){
+ if(!FX.client||!FX.user||!peerId)throw new Error('Sign in to reply to this story.');if(peerId===FX.user.id)throw new Error('You cannot reply to your own story.');
+ const {data:mine,error:mineError}=await FX.client.from('conversation_members').select('conversation_id').eq('user_id',FX.user.id);
+ if(mineError)throw mineError;
+ const mineIds=(mine||[]).map(row=>row.conversation_id);let target=null;
+ if(mineIds.length){
+  const {data:theirs,error:theirsError}=await FX.client.from('conversation_members').select('conversation_id').eq('user_id',peerId).in('conversation_id',mineIds);
+  if(theirsError)throw theirsError;
+  const common=(theirs||[]).map(row=>row.conversation_id);
+  if(common.length){const {data:conversations,error}=await FX.client.from('conversations').select('id,kind').in('id',common).eq('kind','dm').limit(1);if(error)throw error;target=conversations?.[0]?.id||null;}
+ }
+ if(!target){const {data,error}=await FX.client.rpc('create_conversation',{p_kind:'dm',p_title:null,p_member_ids:[peerId]});if(error)throw error;target=data;}
+ return target;
+}
+async function sendStoryReply(row,text,openChat){
+ const body=String(text||'').trim();if(!body)return;
+ const conversationId=await storyConversationId(row.user_id);
+ const {error}=await FX.client.from('messages').insert({conversation_id:conversationId,sender_id:FX.user.id,body:'Replied to your story: '+body,media_path:null,media_type:null,reply_to:null});
+ if(error)throw error;
+ if(openChat!==false){FX.toast('Story reply sent.');location.href='/Messages/chat.html?id='+encodeURIComponent(conversationId);}else FX.toast('Reaction sent.');
+}
+function openStoryViewer(rows,startIndex){
+ const sorted=(rows||[]).slice(); // Preserve the story sequence grouped by creator: each creator's stories are chronological, and navigation continues into the next creator.
+ if(!sorted.length)return;
+ let modal=document.querySelector('.fx-story-viewer');if(!modal||!modal.isConnected){modal=document.createElement('div');modal.className='fx-story-viewer';modal.setAttribute('aria-hidden','true');document.body.append(modal);}
+ if(activeStoryViewer?.timer)clearInterval(activeStoryViewer.timer);
+ if(activeStoryViewer?.video)activeStoryViewer.video.pause();
+ const state={modal:modal,rows:sorted,index:Math.max(0,Math.min(Number(startIndex)||0,sorted.length-1)),timer:null,video:null,duration:6000,elapsed:0,startedAt:0,paused:false,loadingToken:0,replyBusy:false,keyHandler:null,visibilityHandler:null};activeStoryViewer=state;
+ const stopTimer=()=>{if(state.timer){clearInterval(state.timer);state.timer=null;}};
+ const close=()=>closeStoryViewer(modal);
+ const renderProgress=()=>{
+  const localIndex=Math.max(0,state.index-(state.userStartIndex||0));
+  modal.querySelectorAll('[data-story-progress-fill]').forEach((fill,i)=>{fill.style.width=i<localIndex?'100%':i===localIndex?Math.min(100,(state.elapsed/state.duration)*100)+'%':'0%';});
+ };
+ const pause=()=>{if(state.paused)return;state.paused=true;state.elapsed=Math.min(state.duration,state.elapsed+Math.max(0,Date.now()-state.startedAt));stopTimer();if(state.video)state.video.pause();renderProgress();};
+ const resume=()=>{if(!state.paused)return;state.paused=false;state.startedAt=Date.now();const hint=modal.querySelector('.fx-story-play-hint');if(state.video)state.video.play().then(()=>hint?.remove()).catch(()=>{});else hint?.remove();state.timer=window.setInterval(tick,80);};
+ const tick=()=>{if(state.paused||document.hidden)return;state.elapsed+=Math.max(0,Date.now()-state.startedAt);state.startedAt=Date.now();if(state.elapsed>=state.duration){renderProgress();go(1);return;}renderProgress();};
+ const go=delta=>{const next=state.index+delta;if(next<0){state.index=0;show();return;}if(next>=state.rows.length){close();return;}state.index=next;show();};
+ const share=async url=>{try{if(navigator.share)await navigator.share({title:'Frnxup story',url:url||location.href});else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url||location.href);FX.toast('Story link copied.');}else FX.toast('Sharing is not available on this device.');}catch(error){if(error?.name!=='AbortError')FX.toast('Story could not be shared.');}};
+ const show=async()=>{
+  stopTimer();if(state.video){state.video.pause();state.video.onended=null;}
+  state.video=null;state.paused=false;state.elapsed=0;state.duration=state.rows[state.index].media_type==='video'?15000:6000;state.startedAt=Date.now();
+  const row=state.rows[state.index],token=++state.loadingToken;
+  state.userStartIndex=state.rows.findIndex(item=>item.user_id===row.user_id);if(state.userStartIndex<0)state.userStartIndex=state.index;
+  state.userRows=state.rows.filter(item=>item.user_id===row.user_id);
+  let url='',avatarUrl='';
+  try{if(row.media_path)url=await FX.mediaUrl(row.media_path)||'';}catch(_){url='';}
+  try{if(row.profiles?.avatar_path)avatarUrl=await FX.mediaUrl(row.profiles.avatar_path)||'';}catch(_){avatarUrl='';}
+  if(token!==state.loadingToken||activeStoryViewer!==state)return;
+  const owner=row.profiles?.display_name||row.profiles?.username||'Frnxup member';
+  const avatar=avatarUrl?`<img src="${FX.esc(avatarUrl)}" alt="">`:`<span>${FX.esc(owner.slice(0,1).toUpperCase())}</span>`;
+  const media=url?(row.media_type==='video'?`<video class="fx-story-media" src="${FX.esc(url)}" playsinline autoplay muted preload="auto" aria-label="Story video"></video>`:`<img class="fx-story-media" src="${FX.esc(url)}" alt="Story shared by ${FX.esc(owner)}">`):'';
+  const text=row.text?`<div class="fx-story-caption${url?' has-media':''}">${FX.esc(row.text)}</div>`:'';
+  modal.innerHTML=`<section class="fx-story-stage" role="dialog" aria-modal="true" aria-label="${FX.esc(owner)}'s story">
+   <div class="fx-story-progress" aria-label="Story progress">${state.userRows.map((_,i)=>`<span><i data-story-progress-fill="${i}"></i></span>`).join('')}</div>
+   <header class="fx-story-top"><div class="fx-story-owner-avatar">${avatar}</div><div class="fx-story-owner-copy"><b>${FX.esc(owner)}</b><small>${FX.esc(storyTimeLabel(row.created_at))}</small></div><button type="button" class="fx-story-tool" data-story-action="sound" aria-label="Toggle story sound" title="Toggle sound" ${row.media_type==='video'?'':'hidden'}>♫</button><button type="button" class="fx-story-tool" data-story-action="menu" aria-label="Story options" title="Story options">⋮</button><button type="button" class="fx-story-tool" data-story-action="close" aria-label="Close story" title="Close">×</button></header>
+   <div class="fx-story-media-area" data-story-tap-area>${media}${text}${!url&&!row.text?'<p class="fx-story-unavailable">This story is unavailable.</p>':''}</div>
+   <button type="button" class="fx-story-nav fx-story-nav-prev" data-story-action="prev" aria-label="Previous story" title="Previous story" ${state.index===0?'disabled':''}>‹</button><button type="button" class="fx-story-nav fx-story-nav-next" data-story-action="next" aria-label="Next story" title="Next story" ${state.index>=state.rows.length-1?'disabled':''}>›</button>
+   <footer class="fx-story-bottom"><div class="fx-story-control-row" role="group" aria-label="Story media controls"><span class="fx-story-control-count">${state.index-state.userStartIndex+1} / ${state.userRows.length}</span><div class="fx-story-control-actions">${row.media_path?`<button type="button" class="fx-story-control-button" data-story-action="save" aria-label="Save to device" title="Save to device"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 17v3h14v-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`:''}<button type="button" class="fx-story-control-button" data-story-action="prev" aria-label="Previous story" title="Previous story" ${state.index===0?'disabled':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="fx-story-control-button" data-story-action="next" aria-label="Next story" title="Next story" ${state.index>=state.rows.length-1?'disabled':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div><div class="fx-story-reactions" aria-label="Quick reactions">${['❤️','😂','🔥','🙌'].map(emoji=>`<button type="button" data-story-reaction="${emoji}" aria-label="React ${emoji}">${emoji}</button>`).join('')}</div><form class="fx-story-reply-form" data-story-reply-form><input type="text" name="reply" maxlength="1000" placeholder="Reply to ${FX.esc(owner)}…" autocomplete="off" aria-label="Reply to story"><button type="submit" aria-label="Send story reply">➤</button></form></footer>
+   <div class="fx-story-menu" data-story-menu hidden><button type="button" data-story-action="share">↗ Share story</button><button type="button" data-story-action="report">⚑ Report story</button></div>
+  </section>`;
+  modal.classList.add('open');modal.setAttribute('aria-hidden','false');document.body.classList.add('fx-story-viewer-open');document.body.style.overflow='hidden';state.startedAt=Date.now();renderProgress();
+  const video=modal.querySelector('video');if(video){state.video=video;video.onloadedmetadata=()=>{if(Number.isFinite(video.duration)&&video.duration>0)state.duration=Math.max(5000,Math.min(60000,video.duration*1000));};video.onended=()=>go(1);video.play().catch(()=>{pause();const hint=document.createElement('span');hint.className='fx-story-play-hint';hint.textContent='Tap to play';modal.querySelector('.fx-story-media-area')?.append(hint);});}
+  state.timer=window.setInterval(tick,80);
+ };
+ const tapAt=x=>{if(Date.now()-(state.lastSwipeAt||0)<350)return;const width=modal.clientWidth||window.innerWidth;if(x<width*.34)go(-1);else if(x>width*.66)go(1);else if(state.paused)resume();else pause();};
+ if(modal.dataset.storyEvents!=='1'){
+  modal.dataset.storyEvents='1';let pointer=null,holdTimer=null,held=false;
+  modal.addEventListener('click',async event=>{
+   const action=event.target.closest('[data-story-action]');if(action){const kind=action.dataset.storyAction;event.stopPropagation();if(kind==='close')close();else if(kind==='prev')go(-1);else if(kind==='next')go(1);else if(kind==='save'){const row=activeStoryViewer?.rows[activeStoryViewer.index];if(row?.media_path){const media=await FX.mediaUrl(row.media_path).catch(()=>null);if(media)window.FXMediaTools?.save(media,`frnxup-story-${row.id}.${(row.media_path.split('.').pop()||'jpg').toLowerCase()}`);}else FX.toast('This story has no media to save.');}else if(kind==='share'){const row=activeStoryViewer?.rows[activeStoryViewer.index];const media=row?.media_path?await FX.mediaUrl(row.media_path).catch(()=>null):null;await share(media);}else if(kind==='menu'){const panel=modal.querySelector('[data-story-menu]');if(panel)panel.hidden=!panel.hidden;}else if(kind==='sound'){const video=activeStoryViewer?.video;if(video){video.muted=!video.muted;action.textContent=video.muted?'♫':'🔊';}}else if(kind==='report'){const row=activeStoryViewer?.rows[activeStoryViewer.index];if(!row||!FX.user){FX.toast('Sign in to report this story.');return;}const reason=await window.FrnxupPrompts?.prompt('Tell Frnxup why you are reporting this story.');if(reason?.trim()){const {error}=await FX.client.from('reports').insert({reporter_id:FX.user.id,target_type:'status',target_id:row.id,reason:reason.trim()});if(error)FX.toast(error.message);else FX.toast('Story report submitted.');}}return;}
+   const reaction=event.target.closest('[data-story-reaction]');if(reaction){const row=activeStoryViewer?.rows[activeStoryViewer.index];if(!row)return;try{await sendStoryReply(row,reaction.dataset.storyReaction,false);}catch(error){FX.toast(error.message||'Reaction could not be sent.');}return;}
+   if(event.target.closest('[data-story-reply-form]')||event.target.closest('[data-story-menu]'))return;
+   if(event.target.closest('input,form,button'))return;
+   const stage=event.target.closest('[data-story-tap-area]');if(stage){if(Date.now()-(activeStoryViewer?.lastPointerHandledAt||0)>400)tapAt(event.clientX);}
+  });
+  modal.addEventListener('submit',async event=>{const form=event.target.closest('[data-story-reply-form]');if(!form)return;event.preventDefault();const input=form.querySelector('input[name="reply"]'),value=input?.value||'',row=activeStoryViewer?.rows[activeStoryViewer.index];if(!row||!value.trim())return;const submit=form.querySelector('button[type="submit"]');if(submit)submit.disabled=true;try{await sendStoryReply(row,value);input.value='';}catch(error){FX.toast(error.message||'Story reply could not be sent.');if(submit)submit.disabled=false;}});
+  modal.addEventListener('pointerdown',event=>{if(event.target.closest('button,input,form,[data-story-menu]'))return;pointer={x:event.clientX,y:event.clientY,id:event.pointerId};held=false;holdTimer=window.setTimeout(()=>{held=true;pause();},260);});
+  modal.addEventListener('pointerup',event=>{if(!pointer)return;if(holdTimer)clearTimeout(holdTimer);const dx=event.clientX-pointer.x,dy=event.clientY-pointer.y;if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)){state.lastSwipeAt=Date.now();state.lastPointerHandledAt=Date.now();go(dx<0?1:-1);}else if(dy>85&&Math.abs(dy)>Math.abs(dx)){state.lastPointerHandledAt=Date.now();close();}else if(held){resume();state.lastSwipeAt=Date.now();state.lastPointerHandledAt=Date.now();}else if(Math.abs(dx)<18&&Math.abs(dy)<18&&event.target.closest('[data-story-tap-area]')){state.lastPointerHandledAt=Date.now();tapAt(event.clientX);}pointer=null;});
+  modal.addEventListener('pointercancel',()=>{if(holdTimer)clearTimeout(holdTimer);pointer=null;resume();});
+  state.keyHandler=event=>{if(!activeStoryViewer||activeStoryViewer.modal!==modal)return;if(event.key==='Escape'){close();}else if(event.key==='ArrowRight'){go(1);}else if(event.key==='ArrowLeft'){go(-1);}else if(event.key===' '&&document.activeElement?.tagName!=='INPUT'){event.preventDefault();state.paused?resume():pause();}};document.addEventListener('keydown',state.keyHandler);
+  state.visibilityHandler=()=>{if(activeStoryViewer?.modal===modal){if(document.hidden)pause();else if(state.paused)resume();}};document.addEventListener('visibilitychange',state.visibilityHandler);
+ }
+ show();
+}
+
 async function loadStatuses(){
  const host=$('#status-list');if(!host)return;if(!FX.client){FXStates.render(host,'configuration');return;}if(!FX.user){FXStates.empty(host,{title:'Sign in to see status updates',message:'Stories shared by your community will appear here.'});return;}
  if(!host.querySelector('.fx-story-row'))FXStates.loading(host,{title:'Loading stories and status',message:'Checking for new updates from your community.'});
  const {data,error}=await FX.client.from('statuses').select('id,user_id,text,media_path,media_type,created_at,expires_at,profiles!statuses_user_id_fkey(username,display_name,avatar_path)').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(60);
  if(error){FXStates.fail(host,error,{retry:loadStatuses});return;}
  const groups=new Map();(data||[]).forEach(row=>{if(!groups.has(row.user_id))groups.set(row.user_id,[]);groups.get(row.user_id).push(row)});
+ const storySequence=[];groups.forEach(rows=>{rows.sort((a,b)=>(Date.parse(a.created_at)||0)-(Date.parse(b.created_at)||0));storySequence.push(...rows);});
  const cards=['<button type="button" class="fx-story-card fx-story-create" data-add-story><span class="fx-story-create-icon">＋</span><span class="fx-story-name">Add to story</span></button>'];
  for(const [userId,rows] of groups){
-   const latest=rows[0],media=latest.media_path?await FX.mediaUrl(latest.media_path):'';
-   const name=latest.profiles?.display_name||latest.profiles?.username||'Frnxup member';
-   const avatar=latest.profiles?.avatar_path?await FX.mediaUrl(latest.profiles.avatar_path):'';
-   const background=media&&latest.media_type==='image'?` style="background-image:linear-gradient(0deg,#170F20CC,transparent 65%),url('${FX.esc(media)}')"`:'';
-   cards.push(`<button type="button" class="fx-story-card" data-story-user="${FX.esc(userId)}"${background}>${latest.media_type==='video'&&media?'<span class="fx-story-play">▶</span>':''}<span class="fx-story-count">${rows.length}</span>${avatar?`<img class="fx-story-avatar" src="${FX.esc(avatar)}" alt="">`:`<span class="fx-story-avatar fx-story-initial">${FX.esc(name.slice(0,1).toUpperCase())}</span>`}<span class="fx-story-name">${FX.esc(name)}</span></button>`);
+  const latest=rows[rows.length-1],media=latest.media_path?await FX.mediaUrl(latest.media_path):'';
+  const name=latest.profiles?.display_name||latest.profiles?.username||'Frnxup member';
+  const avatar=latest.profiles?.avatar_path?await FX.mediaUrl(latest.profiles.avatar_path):'';
+  const background=media&&latest.media_type==='image'?` style="background-image:linear-gradient(0deg,#170F20CC,transparent 65%),url('${FX.esc(media)}')"`:'';
+  cards.push(`<button type="button" class="fx-story-card" data-story-user="${FX.esc(userId)}"${background}>${latest.media_type==='video'&&media?'<span class="fx-story-play">▶</span>':''}<span class="fx-story-count">${rows.length}</span>${avatar?`<img class="fx-story-avatar" src="${FX.esc(avatar)}" alt="">`:`<span class="fx-story-avatar fx-story-initial">${FX.esc(name.slice(0,1).toUpperCase())}</span>`}<span class="fx-story-name">${FX.esc(name)}</span></button>`);
  }
  host.innerHTML=`<div class="fx-story-row">${cards.join('')}</div>`;FXStates.loaded(host);
  host.onclick=event=>{
-   if(event.target.closest('[data-add-story]')){ openPersonalStoryCreator(); return; }
-   const card=event.target.closest('[data-story-user]');if(!card)return;
-   const rows=groups.get(card.dataset.storyUser)||[];let index=0;
-   const show=async()=>{
-     const row=rows[index];const url=row.media_path?await FX.mediaUrl(row.media_path):'';
-     let modal=document.querySelector('.fx-story-viewer');if(!modal){modal=document.createElement('div');modal.className='fx-story-viewer';document.body.append(modal);}
-     const owner=row.profiles?.display_name||row.profiles?.username||'Frnxup member';
-     modal.innerHTML=`<section class="fx-story-panel"><header><b>${FX.esc(owner)}</b><small>${FX.esc(FX.relative(row.created_at))}</small><button class="fx-story-close" type="button">×</button></header><div class="fx-story-content">${row.text?`<p>${FX.esc(row.text)}</p>`:''}${url?(row.media_type==='video'?`<video src="${FX.esc(url)}" controls autoplay playsinline></video>`:`<img src="${FX.esc(url)}" alt="Status photo">`):''}</div><footer><span>${index+1} / ${rows.length}</span>${url?'<button type="button" class="fx-story-save">↓ Save to device</button>':''}<button type="button" class="fx-story-prev" ${index===0?'disabled':''}>Previous</button><button type="button" class="fx-story-next" ${index>=rows.length-1?'disabled':''}>Next</button></footer><small class="fx-story-expiry">Expires ${FX.time(row.expires_at)}</small></section>`;
-     modal.classList.add('open');modal.querySelector('.fx-story-close').onclick=()=>modal.classList.remove('open');
-     modal.querySelector('.fx-story-prev').onclick=()=>{if(index>0){index--;show();}};modal.querySelector('.fx-story-next').onclick=()=>{if(index<rows.length-1){index++;show();}};
-     modal.querySelector('.fx-story-save')?.addEventListener('click',()=>window.FXMediaTools?.save(url,`frnxup-status-${row.id}.${(row.media_path?.split('.').pop()|| (row.media_type==='video'?'mp4':'jpg')).toLowerCase()}`));
-   };show();
+  if(event.target.closest('[data-add-story]')){openPersonalStoryCreator();return;}
+  const card=event.target.closest('[data-story-user]');if(!card)return;
+  const startIndex=storySequence.findIndex(row=>row.user_id===card.dataset.storyUser);openStoryViewer(storySequence,startIndex<0?0:startIndex);
  };
 }
 function observeFeedVideos(host){
