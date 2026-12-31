@@ -2854,7 +2854,7 @@ var __values = (this && this.__values) || function(o) {
     }
     function loadChat() {
         return __awaiter(this, void 0, void 0, function () {
-            var chatHost, _a, conversation, error, members, peers, memberProfiles, profileFor, names, chatCard, primaryPeer, peerProfile, _b, chatAvatar, roomAvatarUrl, _c, viewProfile, myMembership, archiveAction, manager, roomPictureButton, _d, _7, channel;
+            var chatHost, _a, conversation, error, members, peers, memberProfiles, profileFor, names, chatCard, primaryPeer, peerProfile, _b, chatAvatar, roomAvatarUrl, _c, viewProfile, settingsTrigger, myMembership, archiveAction, manager, roomPictureButton, _d, _7, channel;
             var _this = this;
             return __generator(this, function (_e) {
                 switch (_e.label) {
@@ -2959,6 +2959,11 @@ var __values = (this && this.__values) || function(o) {
                                 viewProfile.href = "/Dashboard/profile.html?id=".concat(encodeURIComponent(primaryPeer.user_id));
                         }
                         $('#chat-call-actions').hidden = !isRoomChat && conversation.kind !== 'dm';
+                        settingsTrigger = $('#chat-settings-trigger');
+                        if (settingsTrigger) {
+                            settingsTrigger.setAttribute('aria-label', isRoomChat ? 'Room settings' : 'Conversation settings');
+                            settingsTrigger.title = isRoomChat ? 'Room settings' : 'Conversation settings';
+                        }
                         $('#chat-settings-context').textContent = isRoomChat ? "Frnxup Room \u00B7 ".concat(members.length, " members") : 'Private one-to-one conversation';
                         myMembership = members.find(function (member) { return member.user_id === FX.user.id; });
                         archiveAction = $('#chat-archive-action');

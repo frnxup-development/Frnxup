@@ -530,6 +530,13 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
     document.addEventListener('click', function (event) {
         if (!isRoom())
             return;
+        var roomSettings = event.target.closest('#chat-settings-trigger');
+        if (roomSettings) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            window.location.href = '/Messages/room-settings.html?id=' + encodeURIComponent(roomId());
+            return;
+        }
         var add = event.target.closest('#group-add-member');
         var info = event.target.closest('#group-open-comments');
         var member = event.target.closest('[data-room-member-action]');

@@ -1782,6 +1782,11 @@
       if (primaryPeer?.user_id) viewProfile.href = `/Dashboard/profile.html?id=${encodeURIComponent(primaryPeer.user_id)}`;
     }
     $('#chat-call-actions').hidden = !isRoomChat && conversation.kind !== 'dm';
+    const settingsTrigger = $('#chat-settings-trigger');
+    if (settingsTrigger) {
+      settingsTrigger.setAttribute('aria-label', isRoomChat ? 'Room settings' : 'Conversation settings');
+      settingsTrigger.title = isRoomChat ? 'Room settings' : 'Conversation settings';
+    }
     $('#chat-settings-context').textContent = isRoomChat ? `Frnxup Room · ${members.length} members` : 'Private one-to-one conversation';
     const myMembership = members.find(member => member.user_id === FX.user.id);
     const archiveAction = $('#chat-archive-action');
