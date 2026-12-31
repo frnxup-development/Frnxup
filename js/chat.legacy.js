@@ -450,11 +450,15 @@ var __values = (this && this.__values) || function(o) {
     var callRingtoneTimer = null;
     var callToneNodes = [];
     var callCameraSwitching = false;
+    // Free direct WebRTC is the default for Frnxup calls. A TURN relay is not
+    // requested and is never a prerequisite for starting or accepting a call.
     var DEFAULT_CALL_STUN_SERVERS = [
         { urls: 'stun:stun.l.google.com:19302' },
-        { urls: 'stun:stun1.l.google.com:19302' }
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun2.l.google.com:19302' },
+        { urls: 'stun:stun3.l.google.com:19302' }
     ];
-    var rtcIceServerState = { iceServers: DEFAULT_CALL_STUN_SERVERS, hasTurn: false, source: 'public STUN only', loadedAt: 0 };
+    var rtcIceServerState = { iceServers: DEFAULT_CALL_STUN_SERVERS, source: 'free direct STUN', loadedAt: 0 };
     var rtcIceServerPromise = null;
     function callElement(id) { return document.getElementById(id); }
     function syncCallLocalPreviewFacing(call) {
@@ -473,93 +477,42 @@ var __values = (this && this.__values) || function(o) {
             (_d = manager === null || manager === void 0 ? void 0 : manager.clearLocalPreviewFacing) === null || _d === void 0 ? void 0 : _d.call(manager, localVideo);
         }
     }
-    function isTurnIceServer(server) {
-        var urls = Array.isArray(server === null || server === void 0 ? void 0 : server.urls) ? server.urls : [server === null || server === void 0 ? void 0 : server.urls];
-        return urls.some(function (url) { return /^turns?:/i.test(String(url || '')); });
-    }
     function normalizeIceServers(servers) {
         if (!Array.isArray(servers))
             return [];
-        return servers.filter(function (server) { return server && (typeof server.urls === 'string' || Array.isArray(server.urls)); });
+        return servers.filter(function (server) {
+            if (!server || !(typeof server.urls === 'string' || Array.isArray(server.urls)))
+                return false;
+            var urls = Array.isArray(server.urls) ? server.urls : [server.urls];
+            // Use only no-cost STUN entries from public config; no TURN credential
+            // endpoint, paid key, or external relay service is needed for this path.
+            return urls.some(function (url) { return /^stun:/i.test(String(url || '')); });
+        });
     }
     function prepareRtcConfiguration() {
         return __awaiter(this, arguments, void 0, function (force) {
-            var _this = this;
             if (force === void 0) { force = false; }
             return __generator(this, function (_a) {
                 if (!force && rtcIceServerState.loadedAt && Date.now() - rtcIceServerState.loadedAt < 240000)
                     return [2 /*return*/, rtcIceServerState];
                 if (rtcIceServerPromise)
                     return [2 /*return*/, rtcIceServerPromise];
-                rtcIceServerPromise = (function () { return __awaiter(_this, void 0, void 0, function () {
-                    var staticServers, temporaryTurnServers, timeoutId_1, invoke, timeout, response, error_2, combined, seen, iceServers, hasTurn;
-                    var _a, _b, _c, _d, _e, _f, _g, _h;
-                    return __generator(this, function (_j) {
-                        switch (_j.label) {
-                            case 0:
-                                staticServers = normalizeIceServers((_a = window.FRNXUP_CONFIG) === null || _a === void 0 ? void 0 : _a.RTC_ICE_SERVERS);
-                                temporaryTurnServers = [];
-                                _j.label = 1;
-                            case 1:
-                                _j.trys.push([1, 7, , 8]);
-                                if (!((_c = (_b = FX.client) === null || _b === void 0 ? void 0 : _b.functions) === null || _c === void 0 ? void 0 : _c.invoke)) return [3 /*break*/, 6];
-                                timeoutId_1 = null;
-                                invoke = FX.client.functions.invoke('frnxup-turn-credentials');
-                                timeout = new Promise(function (_, reject) {
-                                    timeoutId_1 = setTimeout(function () { return reject(new Error('TURN credential request timed out')); }, 4500);
-                                });
-                                response = void 0;
-                                _j.label = 2;
-                            case 2:
-                                _j.trys.push([2, , 4, 5]);
-                                return [4 /*yield*/, Promise.race([invoke, timeout])];
-                            case 3:
-                                response = _j.sent();
-                                return [3 /*break*/, 5];
-                            case 4:
-                                if (timeoutId_1)
-                                    clearTimeout(timeoutId_1);
-                                return [7 /*endfinally*/];
-                            case 5:
-                                if (response === null || response === void 0 ? void 0 : response.error) {
-                                    console.warn('[Frnxup call] TURN credential endpoint returned an error:', response.error.message || response.error);
-                                    throw response.error;
-                                }
-                                temporaryTurnServers = normalizeIceServers((_d = response === null || response === void 0 ? void 0 : response.data) === null || _d === void 0 ? void 0 : _d.iceServers);
-                                if (((_e = response === null || response === void 0 ? void 0 : response.data) === null || _e === void 0 ? void 0 : _e.configured) === false) {
-                                    console.warn('[Frnxup call] TURN relay is not configured:', ((_f = response === null || response === void 0 ? void 0 : response.data) === null || _f === void 0 ? void 0 : _f.error) || ((_g = response === null || response === void 0 ? void 0 : response.data) === null || _g === void 0 ? void 0 : _g.message) || 'Missing server secrets.');
-                                }
-                                if (((_h = response === null || response === void 0 ? void 0 : response.data) === null || _h === void 0 ? void 0 : _h.configured) === true && !temporaryTurnServers.some(isTurnIceServer)) {
-                                    console.warn('[Frnxup call] Credential endpoint said configured but returned no TURN URLs.');
-                                }
-                                _j.label = 6;
-                            case 6: return [3 /*break*/, 8];
-                            case 7:
-                                error_2 = _j.sent();
-                                console.warn('[Frnxup call] Temporary TURN credentials are unavailable; using configured STUN/ICE servers:', (error_2 === null || error_2 === void 0 ? void 0 : error_2.message) || error_2);
-                                return [3 /*break*/, 8];
-                            case 8:
-                                combined = __spreadArray(__spreadArray(__spreadArray([], __read(DEFAULT_CALL_STUN_SERVERS), false), __read(staticServers), false), __read(temporaryTurnServers), false);
-                                seen = new Set();
-                                iceServers = combined.filter(function (server) {
-                                    var key = JSON.stringify([server.urls, server.username || '', server.credential || '']);
-                                    if (seen.has(key))
-                                        return false;
-                                    seen.add(key);
-                                    return true;
-                                });
-                                hasTurn = iceServers.some(isTurnIceServer);
-                                rtcIceServerState = {
-                                    iceServers: iceServers,
-                                    hasTurn: hasTurn,
-                                    source: hasTurn ? 'TURN relay available' : 'public STUN only',
-                                    loadedAt: Date.now()
-                                };
-                                console.info("[Frnxup call] ICE configuration ready: ".concat(rtcIceServerState.source, "."));
-                                return [2 /*return*/, rtcIceServerState];
-                        }
+                rtcIceServerPromise = Promise.resolve().then(function () {
+                    var _a;
+                    var configuredStunServers = normalizeIceServers((_a = window.FRNXUP_CONFIG) === null || _a === void 0 ? void 0 : _a.RTC_ICE_SERVERS);
+                    var combined = __spreadArray(__spreadArray([], __read(DEFAULT_CALL_STUN_SERVERS), false), __read(configuredStunServers), false);
+                    var seen = new Set();
+                    var iceServers = combined.filter(function (server) {
+                        var key = JSON.stringify(server.urls);
+                        if (seen.has(key))
+                            return false;
+                        seen.add(key);
+                        return true;
                     });
-                }); })().finally(function () { rtcIceServerPromise = null; });
+                    rtcIceServerState = { iceServers: iceServers, source: 'free direct STUN', loadedAt: Date.now() };
+                    console.info('[Frnxup call] Free direct ICE configuration ready. No paid TURN key is required.');
+                    return rtcIceServerState;
+                }).finally(function () { rtcIceServerPromise = null; });
                 return [2 /*return*/, rtcIceServerPromise];
             });
         });
@@ -568,16 +521,12 @@ var __values = (this && this.__values) || function(o) {
         var state = rtcIceServerState || {};
         return {
             iceServers: Array.isArray(state.iceServers) && state.iceServers.length ? state.iceServers : DEFAULT_CALL_STUN_SERVERS,
-            iceCandidatePoolSize: 8,
-            bundlePolicy: 'max-bundle',
-            rtcpMuxPolicy: 'require'
+            iceTransportPolicy: 'all',
+            iceCandidatePoolSize: 4
         };
     }
-    function callIceFailureMessage(call) {
-        if (!(call === null || call === void 0 ? void 0 : call.iceServersHaveTurn)) {
-            return 'Frnxup has not received TURN relay credentials. Configure a Cloudflare Realtime TURN key as Supabase secrets (TURN_KEY_ID and TURN_KEY_API_TOKEN), deploy frnxup-turn-credentials, and retry.';
-        }
-        return 'Frnxup received TURN credentials, but the relay could not be reached. Check the Cloudflare TURN key, Supabase Edge Function logs, and mobile-network UDP/TCP/TLS access.';
+    function callIceFailureMessage() {
+        return 'A direct connection could not be established on this network. Frnxup tried its free connection path. Please retry on both devices or try another network. No paid TURN key is required.';
     }
     function getCallAudioContext() {
         var AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -856,6 +805,10 @@ var __values = (this && this.__values) || function(o) {
             clearTimeout(call.disconnectTimer);
         if (call.qualityTimer)
             clearInterval(call.qualityTimer);
+        if (call.iceRestartWaitTimer)
+            clearTimeout(call.iceRestartWaitTimer);
+        if (call.iceRestartTimer)
+            clearTimeout(call.iceRestartTimer);
     }
     function cleanupActiveCall(call, message) {
         if (call && activeCall && activeCall.id !== call.id)
@@ -1024,7 +977,8 @@ var __values = (this && this.__values) || function(o) {
                             return [2 /*return*/];
                         payload = signal.payload || {};
                         if (!(signal.signal_type === 'offer' && call.role === 'callee')) return [3 /*break*/, 6];
-                        if (pc.remoteDescription)
+                        // Reuse the existing offer/answer signal types for a no-cost ICE restart.
+                        if (pc.signalingState !== 'stable')
                             return [2 /*return*/];
                         return [4 /*yield*/, pc.setRemoteDescription(payload)];
                     case 1:
@@ -1045,7 +999,7 @@ var __values = (this && this.__values) || function(o) {
                         return [3 /*break*/, 15];
                     case 6:
                         if (!(signal.signal_type === 'answer' && call.role === 'caller')) return [3 /*break*/, 9];
-                        if (pc.remoteDescription)
+                        if (pc.signalingState !== 'have-local-offer')
                             return [2 /*return*/];
                         return [4 /*yield*/, pc.setRemoteDescription(payload)];
                     case 7:
@@ -1087,7 +1041,7 @@ var __values = (this && this.__values) || function(o) {
         call.qualityGoodCount = 0;
         call.qualitySnapshot = { at: 0, bytesSent: 0 };
         call.qualityTimer = setInterval(function () { return __awaiter(_this, void 0, void 0, function () {
-            var stats, available_1, sentBytes_1, received_1, lost_1, now, elapsed, bitrate, lossRate, poor, nextLevel, track, _a, error_3;
+            var stats, available_1, sentBytes_1, received_1, lost_1, now, elapsed, bitrate, lossRate, poor, nextLevel, track, _a, error_2;
             var _b, _c, _d;
             return __generator(this, function (_e) {
                 switch (_e.label) {
@@ -1149,17 +1103,81 @@ var __values = (this && this.__values) || function(o) {
                         _e.label = 5;
                     case 5: return [3 /*break*/, 7];
                     case 6:
-                        error_3 = _e.sent();
-                        console.debug('[Frnxup call] Adaptive video quality check skipped:', error_3);
+                        error_2 = _e.sent();
+                        console.debug('[Frnxup call] Adaptive video quality check skipped:', error_2);
                         return [3 /*break*/, 7];
                     case 7: return [2 /*return*/];
                 }
             });
         }); }, 10000);
     }
+    function restartFreeCallConnection(call) {
+        return __awaiter(this, void 0, void 0, function () {
+            var offer, error_3;
+            var _a, _b;
+            return __generator(this, function (_c) {
+                switch (_c.label) {
+                    case 0:
+                        if (!call || (activeCall === null || activeCall === void 0 ? void 0 : activeCall.id) !== call.id || !call.pc)
+                            return [2 /*return*/];
+                        if (call.pc.connectionState === 'connected' || ['connected', 'completed'].includes(call.pc.iceConnectionState))
+                            return [2 /*return*/];
+                        if (call.role !== 'caller') {
+                            setCallStatus('Reconnecting directly… waiting for the other device.');
+                            return [2 /*return*/];
+                        }
+                        if (call.iceRestartInFlight || call.iceRestartAttempts >= 2) {
+                            if (call.iceRestartAttempts >= 2 && !call.iceRestartInFlight)
+                                setCallStatus(callIceFailureMessage());
+                            return [2 /*return*/];
+                        }
+                        if (call.pc.signalingState !== 'stable') {
+                            if ((call.iceRestartWaits || 0) >= 5) {
+                                setCallStatus(callIceFailureMessage());
+                                return [2 /*return*/];
+                            }
+                            call.iceRestartWaits = (call.iceRestartWaits || 0) + 1;
+                            if (call.iceRestartWaitTimer)
+                                clearTimeout(call.iceRestartWaitTimer);
+                            call.iceRestartWaitTimer = setTimeout(function () {
+                                call.iceRestartWaitTimer = null;
+                                restartFreeCallConnection(call).catch(function (error) { return console.warn('[Frnxup call] ICE restart retry failed:', error); });
+                            }, 1200);
+                            return [2 /*return*/];
+                        }
+                        call.iceRestartInFlight = true;
+                        call.iceRestartAttempts = (call.iceRestartAttempts || 0) + 1;
+                        setCallStatus("Trying free direct reconnection (".concat(call.iceRestartAttempts, "/2)\u2026"));
+                        _c.label = 1;
+                    case 1:
+                        _c.trys.push([1, 5, 6, 7]);
+                        (_b = (_a = call.pc).restartIce) === null || _b === void 0 ? void 0 : _b.call(_a);
+                        return [4 /*yield*/, call.pc.createOffer({ iceRestart: true })];
+                    case 2:
+                        offer = _c.sent();
+                        return [4 /*yield*/, call.pc.setLocalDescription(offer)];
+                    case 3:
+                        _c.sent();
+                        return [4 /*yield*/, writeCallSignal(call, 'offer', call.pc.localDescription)];
+                    case 4:
+                        _c.sent();
+                        return [3 /*break*/, 7];
+                    case 5:
+                        error_3 = _c.sent();
+                        console.warn('[Frnxup call] Free ICE restart failed:', (error_3 === null || error_3 === void 0 ? void 0 : error_3.message) || error_3);
+                        if (call.iceRestartAttempts >= 2)
+                            setCallStatus(callIceFailureMessage());
+                        return [3 /*break*/, 7];
+                    case 6:
+                        call.iceRestartInFlight = false;
+                        return [7 /*endfinally*/];
+                    case 7: return [2 /*return*/];
+                }
+            });
+        });
+    }
     function setupCallPeerConnection(call) {
         var _this = this;
-        call.iceServersHaveTurn = Boolean(rtcIceServerState === null || rtcIceServerState === void 0 ? void 0 : rtcIceServerState.hasTurn);
         var pc = new RTCPeerConnection(rtcConfiguration());
         call.pc = pc;
         call.pendingCandidates = [];
@@ -1244,18 +1262,36 @@ var __values = (this && this.__values) || function(o) {
             if ((activeCall === null || activeCall === void 0 ? void 0 : activeCall.id) !== call.id)
                 return;
             if (pc.iceConnectionState === 'checking')
-                setCallStatus(call.iceServersHaveTurn ? 'Finding the best secure connection…' : 'Connecting directly…');
-            else if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed')
+                setCallStatus('Connecting directly…');
+            else if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
+                call.iceRestartAttempts = 0;
+                call.iceRestartWaits = 0;
+                if (call.iceRestartTimer)
+                    clearTimeout(call.iceRestartTimer);
+                call.iceRestartTimer = null;
                 setCallStatus('Connected');
-            else if (pc.iceConnectionState === 'failed')
-                setCallStatus(callIceFailureMessage(call));
-            else if (pc.iceConnectionState === 'disconnected')
+            }
+            else if (pc.iceConnectionState === 'failed') {
+                setCallStatus('Direct connection interrupted. Trying again…');
+                restartFreeCallConnection(call).catch(function (error) { return console.warn('[Frnxup call] Direct reconnection failed:', error); });
+            }
+            else if (pc.iceConnectionState === 'disconnected') {
                 setCallStatus('Connection interrupted. Trying to reconnect…');
+                if (!call.iceRestartTimer)
+                    call.iceRestartTimer = setTimeout(function () {
+                        call.iceRestartTimer = null;
+                        if ((activeCall === null || activeCall === void 0 ? void 0 : activeCall.id) === call.id && pc.iceConnectionState === 'disconnected') {
+                            restartFreeCallConnection(call).catch(function (error) { return console.warn('[Frnxup call] Direct reconnection failed:', error); });
+                        }
+                    }, 2500);
+            }
         };
         pc.onconnectionstatechange = function () {
             if ((activeCall === null || activeCall === void 0 ? void 0 : activeCall.id) !== call.id)
                 return;
             if (pc.connectionState === 'connected') {
+                call.iceRestartAttempts = 0;
+                call.iceRestartWaits = 0;
                 stopCallRingtone();
                 if (!call.connectedTonePlayed) {
                     call.connectedTonePlayed = true;
@@ -1267,6 +1303,9 @@ var __values = (this && this.__values) || function(o) {
             else if (pc.connectionState === 'connecting') {
                 if (call.disconnectTimer)
                     clearTimeout(call.disconnectTimer);
+                if (call.iceRestartTimer)
+                    clearTimeout(call.iceRestartTimer);
+                call.iceRestartTimer = null;
                 if (call.qualityTimer)
                     clearInterval(call.qualityTimer);
                 call.qualityTimer = null;
@@ -1299,7 +1338,7 @@ var __values = (this && this.__values) || function(o) {
                                     return [2 /*return*/];
                             }
                         });
-                    }); }, 10000);
+                    }); }, 25000);
             }
             else if (pc.connectionState === 'failed') {
                 if (call.disconnectTimer)
@@ -1308,7 +1347,8 @@ var __values = (this && this.__values) || function(o) {
                     clearInterval(call.qualityTimer);
                 call.qualityTimer = null;
                 call.disconnectTimer = null;
-                setCallStatus(callIceFailureMessage(call));
+                setCallStatus('Direct connection interrupted. Trying again…');
+                restartFreeCallConnection(call).catch(function (error) { return console.warn('[Frnxup call] Direct reconnection failed:', error); });
                 if (!call.disconnectedTonePlayed) {
                     call.disconnectedTonePlayed = true;
                     playCallCue('disconnected');
@@ -1564,7 +1604,7 @@ var __values = (this && this.__values) || function(o) {
                             id: data.id, conversationId: data.conversation_id,
                             type: type,
                             status: 'ringing', role: 'caller',
-                            peerId: currentPeerId, peerName: currentPeerName, peerAvatar: currentPeerAvatarUrl, localStream: stream, facingMode: ((_b = window.FXCameraManager) === null || _b === void 0 ? void 0 : _b.getFacing(stream.getVideoTracks()[0], 'user')) || 'user', speakerEnabled: true, pendingCandidates: [], processedSignals: new Set()
+                            peerId: currentPeerId, peerName: currentPeerName, peerAvatar: currentPeerAvatarUrl, localStream: stream, facingMode: ((_b = window.FXCameraManager) === null || _b === void 0 ? void 0 : _b.getFacing(stream.getVideoTracks()[0], 'user')) || 'user', speakerEnabled: true, pendingCandidates: [], processedSignals: new Set(), iceRestartAttempts: 0, iceRestartWaits: 0
                         };
                         startCallHeartbeat(activeCall);
                         showCallWindow(activeCall, 'outgoing');
@@ -1715,7 +1755,7 @@ var __values = (this && this.__values) || function(o) {
                         activeCall = {
                             id: row.id, conversationId: row.conversation_id, type: row.call_type, status: 'accepted', role: 'callee',
                             peerId: row.caller_id, peerName: row.peerName || 'Frnxup member', peerAvatar: row.peerAvatar || '', localStream: stream,
-                            facingMode: ((_a = window.FXCameraManager) === null || _a === void 0 ? void 0 : _a.getFacing(stream.getVideoTracks()[0], 'user')) || 'user', speakerEnabled: true, pendingCandidates: [], processedSignals: new Set()
+                            facingMode: ((_a = window.FXCameraManager) === null || _a === void 0 ? void 0 : _a.getFacing(stream.getVideoTracks()[0], 'user')) || 'user', speakerEnabled: true, pendingCandidates: [], processedSignals: new Set(), iceRestartAttempts: 0, iceRestartWaits: 0
                         };
                         incomingCall = null;
                         startCallHeartbeat(activeCall);
