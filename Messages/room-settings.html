@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script src="/js/frnxup-legacy-compat.js?v=20261207-legacy-compat-v1"></script>
+  <script src="/js/frnxup-legacy-compat.legacy.js?v=20261207-legacy-compat-v1"></script>
+  <script src="../js/theme.legacy.js?v=20261204-support-purple-v1"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#5A10CF">
+  <title>Room Settings · Frnxup</title>
+  <link rel="stylesheet" href="../Css/app.legacy.css?v=20261231-room-settings-v1">
+  <link rel="stylesheet" href="../Css/room-settings.legacy.css?v=20261231-room-settings-v1">
+  <link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
+  <link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
+</head>
+<body class="messages-page fx-room-settings-page">
+  <div data-frnxup-shell></div>
+  <main class="fx-room-settings-main" id="room-settings-content">
+    <header class="fx-room-settings-header">
+      <a href="/Messages/index.html" id="room-settings-back" class="fx-room-settings-back" aria-label="Back to Room chat" title="Back to Room chat">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+      </a>
+      <div class="fx-room-settings-heading"><h1>Room Settings</h1><p>Manage your Frnxup Room</p></div>
+      <span class="fx-room-settings-heading-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1 1.4 1.1-1.5 2.6-1.7-.6a8 8 0 0 1-1.5.9l-.3 1.9h-3l-.3-1.9a8 8 0 0 1-1.5-.9l-1.7.6-1.5-2.6 1.4-1.1a8 8 0 0 1 0-1.8l-1.4-1.1 1.5-2.6 1.7.6a8 8 0 0 1 1.5-.9l.3-1.9h3l.3 1.9a8 8 0 0 1 1.5.9l1.7-.6 1.5 2.6-1.4 1.1a8 8 0 0 1 0 1.8Z"/></svg>
+      </span>
+    </header>
+
+    <div id="room-settings-status" class="fx-room-settings-status" role="status" aria-live="polite" hidden></div>
+
+    <section class="fx-room-settings-hero" aria-labelledby="room-settings-name">
+      <div class="fx-room-settings-hero-picture" id="room-settings-avatar"><span aria-hidden="true">✦</span></div>
+      <div class="fx-room-settings-hero-copy">
+        <span class="fx-room-settings-kicker">FRNXUP ROOM</span>
+        <h2 id="room-settings-name">Loading Room…</h2>
+        <p id="room-settings-description">Room description</p>
+        <div class="fx-room-settings-hero-meta"><span id="room-settings-count">— members</span><span class="fx-room-settings-dot">•</span><span id="room-settings-role">Member</span></div>
+      </div>
+    </section>
+
+    <section class="fx-room-settings-owner-tools" id="room-settings-owner-tools" hidden aria-label="Room actions">
+      <button type="button" class="fx-room-settings-action-card" id="room-settings-add-members">
+        <span class="fx-room-settings-action-icon"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6m-3-3h6"/></svg></span>
+        <span><b>Add members</b><small>Invite accepted Frnxup friends</small></span>
+        <span class="fx-room-settings-chevron">›</span>
+      </button>
+      <button type="button" class="fx-room-settings-action-card" id="room-settings-picture-button">
+        <span class="fx-room-settings-action-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 17 5-5 3 3 3-4 5 6"/></svg></span>
+        <span><b>Change Room picture</b><small>Upload a new Room image</small></span>
+        <span class="fx-room-settings-chevron">›</span>
+      </button>
+      <input id="room-settings-picture-file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+    </section>
+
+    <section class="fx-room-settings-card" id="room-settings-room-details" hidden aria-labelledby="room-details-title">
+      <div class="fx-room-settings-section-title"><div><span class="fx-room-settings-kicker">ROOM INFORMATION</span><h2 id="room-details-title">Room details</h2></div><span class="fx-room-settings-section-icon">✎</span></div>
+      <form id="room-settings-details-form" class="fx-room-settings-form">
+        <label for="room-name-input">Room name</label>
+        <input id="room-name-input" name="title" type="text" minlength="3" maxlength="60" required autocomplete="off">
+        <label for="room-description-input">Room description</label>
+        <textarea id="room-description-input" name="description" rows="3" maxlength="300" placeholder="What is this Room about?"></textarea>
+        <div class="fx-room-settings-form-foot"><small>Room names: 3–60 characters. Description: up to 300 characters.</small><button type="submit" id="room-settings-save-details">Save changes</button></div>
+      </form>
+    </section>
+
+    <section class="fx-room-settings-card" aria-labelledby="room-members-title">
+      <div class="fx-room-settings-section-title"><div><span class="fx-room-settings-kicker">YOUR ROOM</span><h2 id="room-members-title">Members</h2></div><span class="fx-room-settings-count-pill" id="room-settings-capacity">— / 50</span></div>
+      <p class="fx-room-settings-help" id="room-settings-admin-note" hidden>As a Room admin, you can add friends and manage regular members. Only the Room owner can appoint or remove admins.</p>
+      <p class="fx-room-settings-help" id="room-settings-member-note" hidden>Room members can view the member list and leave the Room at any time.</p>
+      <div id="room-settings-member-list" class="fx-room-settings-member-list"><div class="fx-room-settings-empty">Loading members…</div></div>
+    </section>
+
+    <section class="fx-room-settings-card fx-room-admin-card" aria-labelledby="room-admin-title">
+      <div class="fx-room-settings-section-title"><div><span class="fx-room-settings-kicker">PERMISSIONS</span><h2 id="room-admin-title">Admin control</h2></div><span class="fx-room-settings-role-icon">♛</span></div>
+      <div class="fx-room-admin-summary"><span class="fx-room-admin-shield">✓</span><div><b id="room-settings-admin-count">— administrators</b><small>Admins can manage Room members and update Room information.</small></div></div>
+      <p class="fx-room-settings-help" id="room-settings-owner-note" hidden>You created this Room. You are the permanent owner and can appoint or remove additional administrators from the Members list above.</p>
+      <p class="fx-room-settings-help" id="room-settings-admin-member-note">The Room owner controls who can become an administrator. Admin roles are shown beside each member.</p>
+    </section>
+
+    <section class="fx-room-settings-danger" aria-labelledby="room-danger-title">
+      <span class="fx-room-settings-kicker">ROOM ACCESS</span>
+      <h2 id="room-danger-title">Room actions</h2>
+      <button type="button" id="room-settings-leave" class="fx-room-settings-danger-action"><span>↩</span><span><b>Leave Room</b><small>You will stop receiving Room messages and calls.</small></span><i>›</i></button>
+      <button type="button" id="room-settings-delete" class="fx-room-settings-danger-action is-delete" hidden><span>⌫</span><span><b>Delete Room</b><small>Delete this Room and its messages for everyone.</small></span><i>›</i></button>
+    </section>
+  </main>
+
+  <div class="fx-room-settings-modal" id="room-friend-modal" hidden>
+    <section class="fx-room-settings-modal-card" role="dialog" aria-modal="true" aria-labelledby="room-friend-title">
+      <header><div><span class="fx-room-settings-kicker">INVITE FRIENDS</span><h2 id="room-friend-title">Add members to this Room</h2></div><button type="button" id="room-friend-close" aria-label="Close">×</button></header>
+      <p id="room-friend-selected">Choose accepted Frnxup friends to invite.</p>
+      <input id="room-friend-search" type="search" placeholder="Search your friends…" autocomplete="off" aria-label="Search accepted friends">
+      <div id="room-friend-status" class="fx-room-settings-status" role="status" hidden></div>
+      <div id="room-friend-results" class="fx-room-settings-friend-results"><div class="fx-room-settings-empty">Finding your friends…</div></div>
+      <footer><button type="button" id="room-friend-submit" disabled>Add selected friends</button></footer>
+    </section>
+  </div>
+
+  <div id="fx-toast" class="toast"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+  <script src="../js/config.legacy.js?v=20261231-room-settings-v1"></script>
+  <script src="../js/core.legacy.js?v=20261231-room-settings-v1"></script>
+  <script src="../js/layout.legacy.js?v=20261224-facebook-style-menu-v1"></script>
+  <script src="../js/room-settings.legacy.js?v=20261231-room-settings-v1"></script>
+</body>
+</html>
