@@ -257,6 +257,12 @@
   let callRingtoneTimer = null;
   let callToneNodes = [];
   let callCameraSwitching = false;
+  const DEFAULT_CALL_STUN_SERVERS = [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' }
+  ];
+  let rtcIceServerState = { iceServers: DEFAULT_CALL_STUN_SERVERS, hasTurn: false, source: 'public STUN only', loadedAt: 0 };
+  let rtcIceServerPromise = null;
 
   function callElement(id) { return document.getElementById(id); }
   function syncCallLocalPreviewFacing(call) {
@@ -272,13 +278,81 @@
       manager?.clearLocalPreviewFacing?.(localVideo);
     }
   }
+  function isTurnIceServer(server) {
+    const urls = Array.isArray(server?.urls) ? server.urls : [server?.urls];
+    return urls.some(url => /^turns?:/i.test(String(url || '')));
+  }
+  function normalizeIceServers(servers) {
+    if (!Array.isArray(servers)) return [];
+    return servers.filter(server => server && (typeof server.urls === 'string' || Array.isArray(server.urls)));
+  }
+  async function prepareRtcConfiguration(force = false) {
+    if (!force && rtcIceServerState.loadedAt && Date.now() - rtcIceServerState.loadedAt < 240000) return rtcIceServerState;
+    if (rtcIceServerPromise) return rtcIceServerPromise;
+    rtcIceServerPromise = (async () => {
+      const staticServers = normalizeIceServers(window.FRNXUP_CONFIG?.RTC_ICE_SERVERS);
+      let temporaryTurnServers = [];
+      try {
+        // The Edge Function signs short-lived TURN credentials on the server.
+        // Permanent TURN shared secrets must never be exposed in browser code.
+        if (FX.client?.functions?.invoke) {
+          let timeoutId = null;
+          const invoke = FX.client.functions.invoke('frnxup-turn-credentials');
+          const timeout = new Promise((_, reject) => {
+            timeoutId = setTimeout(() => reject(new Error('TURN credential request timed out')), 4500);
+          });
+          let response;
+          try { response = await Promise.race([invoke, timeout]); }
+          finally { if (timeoutId) clearTimeout(timeoutId); }
+          if (response?.error) {
+            console.warn('[Frnxup call] TURN credential endpoint returned an error:', response.error.message || response.error);
+            throw response.error;
+          }
+          temporaryTurnServers = normalizeIceServers(response?.data?.iceServers);
+          if (response?.data?.configured === false) {
+            console.warn('[Frnxup call] TURN relay is not configured:', response?.data?.error || response?.data?.message || 'Missing server secrets.');
+          }
+          if (response?.data?.configured === true && !temporaryTurnServers.some(isTurnIceServer)) {
+            console.warn('[Frnxup call] Credential endpoint said configured but returned no TURN URLs.');
+          }
+        }
+      } catch (error) {
+        console.warn('[Frnxup call] Temporary TURN credentials are unavailable; using configured STUN/ICE servers:', error?.message || error);
+      }
+      const combined = [...DEFAULT_CALL_STUN_SERVERS, ...staticServers, ...temporaryTurnServers];
+      const seen = new Set();
+      const iceServers = combined.filter(server => {
+        const key = JSON.stringify([server.urls, server.username || '', server.credential || '']);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      const hasTurn = iceServers.some(isTurnIceServer);
+      rtcIceServerState = {
+        iceServers,
+        hasTurn,
+        source: hasTurn ? 'TURN relay available' : 'public STUN only',
+        loadedAt: Date.now()
+      };
+      console.info(`[Frnxup call] ICE configuration ready: ${rtcIceServerState.source}.`);
+      return rtcIceServerState;
+    })().finally(() => { rtcIceServerPromise = null; });
+    return rtcIceServerPromise;
+  }
   function rtcConfiguration() {
-    const configured = window.FRNXUP_CONFIG?.RTC_ICE_SERVERS;
-    const iceServers = Array.isArray(configured) && configured.length ? configured : [
-      { urls: 'stun:stun.l.google.com:19302' },
-      { urls: 'stun:stun1.l.google.com:19302' }
-    ];
-    return { iceServers, iceCandidatePoolSize: 8 };
+    const state = rtcIceServerState || {};
+    return {
+      iceServers: Array.isArray(state.iceServers) && state.iceServers.length ? state.iceServers : DEFAULT_CALL_STUN_SERVERS,
+      iceCandidatePoolSize: 8,
+      bundlePolicy: 'max-bundle',
+      rtcpMuxPolicy: 'require'
+    };
+  }
+  function callIceFailureMessage(call) {
+    if (!call?.iceServersHaveTurn) {
+      return 'Frnxup has not received TURN relay credentials. Configure a Cloudflare Realtime TURN key as Supabase secrets (TURN_KEY_ID and TURN_KEY_API_TOKEN), deploy frnxup-turn-credentials, and retry.';
+    }
+    return 'Frnxup received TURN credentials, but the relay could not be reached. Check the Cloudflare TURN key, Supabase Edge Function logs, and mobile-network UDP/TCP/TLS access.';
   }
   function getCallAudioContext() {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -627,6 +701,7 @@
   }
 
   function setupCallPeerConnection(call) {
+    call.iceServersHaveTurn = Boolean(rtcIceServerState?.hasTurn);
     const pc = new RTCPeerConnection(rtcConfiguration());
     call.pc = pc;
     call.pendingCandidates = [];
@@ -640,12 +715,19 @@
     pc.onicecandidate = event => {
       if (!event.candidate || activeCall?.id !== call.id) return;
       writeCallSignal(call, 'ice_candidate', event.candidate.toJSON ? event.candidate.toJSON() : event.candidate)
-        .catch(error => console.warn('[Frnxup call] ICE signal could not be sent:', error));
+        .catch(error => {
+          call.signalWriteFailed = true;
+          console.warn('[Frnxup call] ICE signal could not be sent:', error);
+          setCallStatus('Secure call setup is delayed. Retrying connection…');
+        });
     };
     pc.onicecandidateerror = event => {
-      console.warn('[Frnxup call] Free STUN candidate lookup failed:', {
-        url: event.url || '', code: event.errorCode || 0, text: event.errorText || ''
-      });
+      call.lastIceCandidateError = {
+        url: event.url || '',
+        code: event.errorCode || 0,
+        text: event.errorText || ''
+      };
+      console.warn('[Frnxup call] ICE server candidate error:', call.lastIceCandidateError);
     };
     pc.ontrack = event => {
       const track = event.track;
@@ -694,9 +776,10 @@
     };
     pc.oniceconnectionstatechange = () => {
       if (activeCall?.id !== call.id) return;
-      if (pc.iceConnectionState === 'checking') setCallStatus('Finding a secure connection…');
-      else if (pc.iceConnectionState === 'failed') setCallStatus('Could not establish a direct connection. Check your network and try again.');
-      else if (pc.iceConnectionState === 'disconnected') setCallStatus('Connection interrupted. Reconnecting…');
+      if (pc.iceConnectionState === 'checking') setCallStatus(call.iceServersHaveTurn ? 'Finding the best secure connection…' : 'Connecting directly…');
+      else if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') setCallStatus('Connected');
+      else if (pc.iceConnectionState === 'failed') setCallStatus(callIceFailureMessage(call));
+      else if (pc.iceConnectionState === 'disconnected') setCallStatus('Connection interrupted. Trying to reconnect…');
     };
     pc.onconnectionstatechange = () => {
       if (activeCall?.id !== call.id) return;
@@ -723,7 +806,7 @@
         if (call.qualityTimer) clearInterval(call.qualityTimer);
         call.qualityTimer = null;
         call.disconnectTimer = null;
-        setCallStatus('Could not connect directly. Check that both people are online, then try switching between Wi-Fi and mobile data.');
+        setCallStatus(callIceFailureMessage(call));
         if (!call.disconnectedTonePlayed) { call.disconnectedTonePlayed = true; playCallCue('disconnected'); }
       }
     };
@@ -741,6 +824,11 @@
     let pollInFlight = false;
     const poll = async () => {
       if (activeCall?.id !== call.id) {
+        if (call.signalPollTimer) clearInterval(call.signalPollTimer);
+        call.signalPollTimer = null;
+        return;
+      }
+      if (call.realtimeReady && call.pc?.connectionState === 'connected') {
         if (call.signalPollTimer) clearInterval(call.signalPollTimer);
         call.signalPollTimer = null;
         return;
@@ -802,7 +890,8 @@
       .select('id,status').eq('id', call.id).maybeSingle();
     if (callError) throw callError;
     if (currentRow) handleCallStatusUpdate(call, currentRow);
-    if (!realtimeReady && activeCall?.id === call.id) startCallSignalPolling(call);
+    call.realtimeReady = realtimeReady;
+    if (activeCall?.id === call.id) startCallSignalPolling(call);
   }
   function handleCallStatusUpdate(call, row) {
     if (!row || activeCall?.id !== call.id) return;
@@ -828,6 +917,8 @@
     isStartingCall = true;
     let stream;
     try {
+      setCallStatus('Preparing secure connection…');
+      await prepareRtcConfiguration();
       stream = await getCallMedia(type);
       if (activeCall || incomingCall) { stream.getTracks().forEach(track => track.stop()); return; }
       const { data, error } = await FX.client.rpc('frnxup_start_call', {
@@ -895,6 +986,8 @@
     let stream;
     let didAccept = false;
     try {
+      setCallStatus('Preparing secure connection…');
+      await prepareRtcConfiguration();
       stream = await getCallMedia(row.call_type);
       await setCallStatusOnServer(row.id, 'accepted');
       didAccept = true;
@@ -2298,6 +2391,76 @@
     });
   }
 
+  function formatVoiceClock(value) {
+    const seconds = Math.max(0, Math.floor(Number(value) || 0));
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  }
+
+  function voiceWaveBarsMarkup() {
+    const heights = [8, 13, 19, 11, 24, 15, 30, 18, 25, 12, 21, 15, 28, 10, 18, 8];
+    return heights.map(height => `<i style="--bar-height:${height}px"></i>`).join('');
+  }
+
+  function renderVoiceMessageMarkup(url) {
+    return `<div class="fx-chat-voice-message" data-fx-voice-message>
+      <button type="button" class="fx-chat-voice-message-play" data-voice-play aria-label="Play voice message" title="Play voice message">▶</button>
+      <div class="fx-chat-voice-message-track">
+        <div class="fx-chat-voice-message-wave" data-voice-wave aria-hidden="true">${voiceWaveBarsMarkup()}</div>
+        <div class="fx-chat-voice-message-meta"><span data-voice-current>0:00</span><span>/</span><span data-voice-duration>--:--</span></div>
+      </div>
+      <audio class="fx-chat-voice-message-audio" src="${FX.esc(url)}" preload="metadata"></audio>
+    </div>`;
+  }
+
+  function updateVoiceMessagePlayer(audio) {
+    const card = audio && audio.closest('[data-fx-voice-message]');
+    if (!card) return;
+    const current = card.querySelector('[data-voice-current]');
+    const duration = card.querySelector('[data-voice-duration]');
+    const wave = card.querySelector('[data-voice-wave]');
+    const play = card.querySelector('[data-voice-play]');
+    const total = Number.isFinite(audio.duration) ? audio.duration : 0;
+    const position = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
+    if (current) current.textContent = formatVoiceClock(position);
+    if (duration) duration.textContent = total ? formatVoiceClock(total) : '--:--';
+    if (wave) wave.style.setProperty('--fx-voice-progress', `${total ? Math.min(100, position / total * 100) : 0}%`);
+    if (play) {
+      play.textContent = audio.paused ? '▶' : 'Ⅱ';
+      play.setAttribute('aria-label', audio.paused ? 'Play voice message' : 'Pause voice message');
+      play.title = audio.paused ? 'Play voice message' : 'Pause voice message';
+    }
+    card.classList.toggle('is-playing', !audio.paused);
+  }
+
+  function setupVoiceMessagePlayers(host) {
+    if (!host) return;
+    host.querySelectorAll('.fx-chat-voice-message-audio').forEach(audio => {
+      if (audio.dataset.fxVoiceReady === 'true') return;
+      audio.dataset.fxVoiceReady = 'true';
+      ['loadedmetadata', 'durationchange', 'timeupdate', 'play', 'pause', 'ended'].forEach(name => {
+        audio.addEventListener(name, () => updateVoiceMessagePlayer(audio));
+      });
+      audio.addEventListener('ended', () => { audio.currentTime = 0; updateVoiceMessagePlayer(audio); });
+      updateVoiceMessagePlayer(audio);
+    });
+    if (host.dataset.fxVoiceClickReady === 'true') return;
+    host.dataset.fxVoiceClickReady = 'true';
+    host.addEventListener('click', async event => {
+      const button = event.target.closest('[data-voice-play]');
+      if (!button || !host.contains(button)) return;
+      const card = button.closest('[data-fx-voice-message]');
+      const audio = card && card.querySelector('.fx-chat-voice-message-audio');
+      if (!audio) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (audio.paused) {
+        host.querySelectorAll('.fx-chat-voice-message-audio').forEach(other => { if (other !== audio) other.pause(); });
+        try { await audio.play(); } catch (_) { FX.toast('This voice message could not be played on this device.'); }
+      } else audio.pause();
+      updateVoiceMessagePlayer(audio);
+    });
+  }
+
   async function loadMessages(preserveScroll = false, prefetchedCallRows = null) {
     const host = $('#chat-messages');
     const previousScrollTop = host.scrollTop;
@@ -2358,7 +2521,7 @@
       const cardHtml=rawCard?`<div class="fx-system-card" style="--card-accent:${FX.esc(/^#[0-9A-Fa-f]{6}$/.test(rawCard.accent||'')?rawCard.accent:'#76519B')}"><div class="fx-system-label">${FX.esc(message.system_label||'Frnxup Celebration')}</div>${cardMedia?`<img src="${cardMedia}" alt="${FX.esc(rawCard.title||'Celebration greeting')}" loading="lazy">`:''}<h4>${FX.esc(rawCard.emoji||'🎉')} ${FX.esc(rawCard.title||'A special greeting')}</h4><p>${FX.esc(rawCard.body||text||'')}</p></div>`:'';
       const linkPreviews = !rawCard && !message.deleted_at && !message.link_previews_disabled ? extractMessageUrls(text).map(makeLinkPreviewMarkup).join('') : '';
       const messageMediaUrl = mediaUrlById.get(message.id) || '';
-      const mediaMarkup = messageMediaUrl ? (message.media_type === 'video' ? `<video src="${FX.esc(messageMediaUrl)}" controls playsinline></video>` : message.media_type === 'audio' ? `<audio src="${FX.esc(messageMediaUrl)}" controls></audio>` : message.media_type === 'document' ? `<a class="fx-chat-document" href="${FX.esc(messageMediaUrl)}" target="_blank" rel="noopener" download><span class="fx-chat-document-icon" aria-hidden="true">↧</span><span><b>${FX.esc(messageFileName(message.media_path))}</b><small>Open document</small></span></a>` : `<img src="${FX.esc(messageMediaUrl)}" alt="Message attachment" loading="lazy">`) : '';
+      const mediaMarkup = messageMediaUrl && !message.deleted_at ? (message.media_type === 'video' ? `<video class="fx-chat-message-video" src="${FX.esc(messageMediaUrl)}" controls playsinline preload="metadata"></video>` : message.media_type === 'audio' ? renderVoiceMessageMarkup(messageMediaUrl) : message.media_type === 'document' ? `<a class="fx-chat-document" href="${FX.esc(messageMediaUrl)}" target="_blank" rel="noopener" download><span class="fx-chat-document-icon" aria-hidden="true">↧</span><span><b>${FX.esc(messageFileName(message.media_path))}</b><small>Open document</small></span></a>` : `<img src="${FX.esc(messageMediaUrl)}" alt="Message attachment" loading="lazy">`) : '';
       const bodyMarkup = cardHtml || (text ? renderMessageBodyMarkup(text) : '');
       const imageWithText = message.media_type === 'image' && Boolean(messageMediaUrl) && Boolean(text) && !cardHtml;
       const shareableMedia = Boolean(message.media_path && message.media_type && messageMediaUrl && !message.deleted_at && !rawCard);
@@ -2376,6 +2539,7 @@
     hydrateLinkPreviewCards(host);
     setupMessageGestures(host);
     setupMediaShareInteractions(host);
+    setupVoiceMessagePlayers(host);
     if (preserveScroll && !wasNearBottom) host.scrollTop = previousScrollTop;
     else host.scrollTop = host.scrollHeight;
     const unread = (data || []).filter(message => message.sender_id !== FX.user.id && !(message.message_receipts || []).some(receipt => receipt.user_id === FX.user.id && receipt.read_at));
@@ -2384,6 +2548,8 @@
       await FX.client.from('message_receipts').upsert(unread.map(message => ({ message_id: message.id, user_id: FX.user.id, read_at: new Date().toISOString() })), { onConflict: 'message_id,user_id' });
     }
   }
+
+  window.FrnxupRefreshChatMessages = () => loadMessages(true);
 
   function messageMediaType(file) {
     const type = String(file?.type || '').toLowerCase();
@@ -2444,11 +2610,11 @@
     const fileInput = $('#message-file');
     if (!input) {
       FX.toast('The message composer is unavailable. Refresh the conversation and try again.');
-      return;
+      return false;
     }
     const body = input.value.trim();
     const file = overrideFile || fileInput?.files?.[0] || null;
-    if (!body && !file) return;
+    if (!body && !file) return false;
     try {
       let path = null;
       let type = null;
@@ -2486,8 +2652,10 @@
       }
       replyTo = null;
       await loadMessages();
+      return true;
     } catch (error) {
       FX.toast(error.message || 'Your message could not be sent. Please try again.');
+      return false;
     }
   }
 
@@ -2766,37 +2934,245 @@
       setupMessageGestures($('#chat-messages'));
       let recorder = null;
       let voiceChunks = [];
-      $('#record-voice')?.addEventListener('click', async () => {
-        const voiceButton = $('#record-voice');
-        try {
-          if (recorder?.state === 'recording') {
-            recorder.stop();
-            voiceButton.classList.remove('is-recording');
-            voiceButton.setAttribute('aria-label', 'Record voice message');
-            voiceButton.title = 'Record voice message';
-            return;
-          }
-          if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
-            FX.toast('Voice recording requires microphone access in a secure browser.');
-            return;
-          }
-          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          recorder = new MediaRecorder(stream);
-          voiceChunks = [];
-          recorder.ondataavailable = event => { if (event.data.size) voiceChunks.push(event.data); };
-          recorder.onstop = () => {
-            const blob = new Blob(voiceChunks, { type: recorder.mimeType || 'audio/webm' });
-            const file = new File([blob], `voice-${Date.now()}.webm`, { type: blob.type });
-            stream.getTracks().forEach(track => track.stop());
-            sendMessage(file);
-          };
-          recorder.start();
-          voiceButton.classList.add('is-recording');
-          voiceButton.setAttribute('aria-label', 'Stop recording and send voice message');
-          voiceButton.title = 'Stop recording and send';
-        } catch (_) {
-          FX.toast('Microphone permission is unavailable on this device or browser.');
+      let voiceStream = null;
+      let voiceDraftFile = null;
+      let voiceDraftUrl = null;
+      let voiceRecordingTimer = null;
+      let voiceRecordingStartedAt = 0;
+      let voiceRecordingPausedAt = 0;
+      let voicePausedTotal = 0;
+      let voiceDraftElapsedMs = 0;
+      let voiceDiscardOnStop = false;
+      const voiceButton = $('#record-voice');
+      const voiceDraftPanel = $('#fx-chat-voice-draft');
+      const voiceRecordingPanel = $('#fx-chat-voice-recording');
+      const voicePreviewPanel = $('#fx-chat-voice-preview');
+      const voiceDraftAudio = $('#fx-chat-voice-draft-audio');
+      const voicePauseButton = $('#fx-chat-voice-pause');
+      const voiceStopButton = $('#fx-chat-voice-stop');
+      const voicePlayButton = $('#fx-chat-voice-play');
+      const voiceDeleteButton = $('#fx-chat-voice-delete');
+      const voiceSendButton = $('#fx-chat-voice-send');
+      const voiceRecordingTime = $('#fx-chat-voice-recording-time');
+      const voiceDraftDuration = $('#fx-chat-voice-duration');
+
+      function voiceElapsedMs() {
+        if (!voiceRecordingStartedAt) return 0;
+        const now = voiceRecordingPausedAt || Date.now();
+        return Math.max(0, now - voiceRecordingStartedAt - voicePausedTotal);
+      }
+      function formatVoiceDuration(ms) {
+        const seconds = Math.max(0, Math.floor(ms / 1000));
+        return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+      }
+      function updateRecordingClock() {
+        if (voiceRecordingTime) voiceRecordingTime.textContent = formatVoiceDuration(voiceElapsedMs());
+      }
+      function releaseVoiceStream() {
+        if (voiceStream) voiceStream.getTracks().forEach(track => { try { track.stop(); } catch (_) {} });
+        voiceStream = null;
+      }
+      function stopVoiceTimer() {
+        if (voiceRecordingTimer) clearInterval(voiceRecordingTimer);
+        voiceRecordingTimer = null;
+      }
+      function resetVoiceRecordButton() {
+        voiceButton?.classList.remove('is-recording');
+        voiceButton?.setAttribute('aria-label', 'Record voice message');
+        if (voiceButton) voiceButton.title = 'Record voice message';
+      }
+      function hideVoiceDraftPanels() {
+        if (voiceDraftPanel) voiceDraftPanel.hidden = true;
+        if (voiceRecordingPanel) voiceRecordingPanel.hidden = true;
+        if (voicePreviewPanel) voicePreviewPanel.hidden = true;
+      }
+      function clearVoiceDraft() {
+        const activeRecorder = recorder;
+        if (activeRecorder) {
+          activeRecorder.__frnxupDiscard = true;
+          voiceDiscardOnStop = true;
+          if (activeRecorder.state !== 'inactive') { try { activeRecorder.stop(); } catch (_) {} }
         }
+        stopVoiceTimer();
+        releaseVoiceStream();
+        if (voiceDraftAudio) { voiceDraftAudio.pause(); voiceDraftAudio.removeAttribute('src'); voiceDraftAudio.load(); }
+        if (voiceDraftUrl) URL.revokeObjectURL(voiceDraftUrl);
+        voiceDraftUrl = null;
+        voiceDraftFile = null;
+        voiceChunks = [];
+        if (!activeRecorder || activeRecorder.state === 'inactive') recorder = null;
+        voiceRecordingStartedAt = 0;
+        voiceRecordingPausedAt = 0;
+        voicePausedTotal = 0;
+        voiceDraftElapsedMs = 0;
+        hideVoiceDraftPanels();
+        resetVoiceRecordButton();
+      }
+      function showVoiceRecording() {
+        if (voiceDraftPanel) voiceDraftPanel.hidden = false;
+        if (voiceRecordingPanel) voiceRecordingPanel.hidden = false;
+        if (voicePreviewPanel) voicePreviewPanel.hidden = true;
+        if (voicePauseButton) { voicePauseButton.textContent = 'Pause'; voicePauseButton.setAttribute('aria-label', 'Pause recording'); }
+      }
+      function showVoiceDraft(file, blob) {
+        voiceDraftFile = file;
+        if (voiceDraftUrl) URL.revokeObjectURL(voiceDraftUrl);
+        voiceDraftUrl = URL.createObjectURL(blob);
+        if (voiceDraftAudio) { voiceDraftAudio.src = voiceDraftUrl; voiceDraftAudio.load(); }
+        if (voiceDraftPanel) voiceDraftPanel.hidden = false;
+        if (voiceRecordingPanel) voiceRecordingPanel.hidden = true;
+        if (voicePreviewPanel) voicePreviewPanel.hidden = false;
+        if (voiceDraftDuration) voiceDraftDuration.textContent = formatVoiceDuration(voiceDraftElapsedMs);
+        if (voicePlayButton) { voicePlayButton.textContent = '▶'; voicePlayButton.setAttribute('aria-label', 'Play voice recording'); }
+      }
+      function finishVoiceRecording(discard) {
+        if (!recorder || recorder.state === 'inactive') return;
+        voiceDiscardOnStop = Boolean(discard);
+        recorder.__frnxupDiscard = Boolean(discard);
+        stopVoiceTimer();
+        try { recorder.stop(); } catch (_) { releaseVoiceStream(); resetVoiceRecordButton(); }
+      }
+      async function startVoiceRecording() {
+        if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+          FX.toast('Voice recording requires microphone access in a secure browser.');
+          return;
+        }
+        if (voiceDraftFile) {
+          FX.toast('Send or delete your current voice draft before recording another.');
+          return;
+        }
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+        voiceStream = stream;
+        const mimeCandidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+        const mimeType = typeof MediaRecorder.isTypeSupported === 'function' ? mimeCandidates.find(type => MediaRecorder.isTypeSupported(type)) : '';
+        recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+        voiceChunks = [];
+        voiceDiscardOnStop = false;
+        voiceRecordingStartedAt = Date.now();
+        voiceRecordingPausedAt = 0;
+        voicePausedTotal = 0;
+        const currentRecorder = recorder;
+        currentRecorder.__frnxupDiscard = false;
+        currentRecorder.ondataavailable = event => { if (event.data && event.data.size) voiceChunks.push(event.data); };
+        currentRecorder.onerror = () => {
+          voiceDiscardOnStop = true;
+          currentRecorder.__frnxupDiscard = true;
+          stopVoiceTimer();
+          releaseVoiceStream();
+          resetVoiceRecordButton();
+          FX.toast('The voice recording stopped unexpectedly. Please try again.');
+          clearVoiceDraft();
+        };
+        currentRecorder.onstop = () => {
+          const discard = currentRecorder.__frnxupDiscard === true || voiceDiscardOnStop;
+          const elapsed = voiceElapsedMs();
+          voiceDraftElapsedMs = elapsed;
+          stopVoiceTimer();
+          releaseVoiceStream();
+          resetVoiceRecordButton();
+          if (discard) {
+            voiceChunks = [];
+            recorder = null;
+            voiceRecordingStartedAt = 0;
+            voiceRecordingPausedAt = 0;
+            voicePausedTotal = 0;
+            voiceDraftElapsedMs = 0;
+            hideVoiceDraftPanels();
+            return;
+          }
+          const type = currentRecorder.mimeType || (voiceChunks[0] && voiceChunks[0].type) || 'audio/webm';
+          const blob = new Blob(voiceChunks, { type });
+          voiceChunks = [];
+          recorder = null;
+          voiceRecordingStartedAt = 0;
+          voiceRecordingPausedAt = 0;
+          voicePausedTotal = 0;
+          if (!blob.size) { hideVoiceDraftPanels(); FX.toast('No audio was captured. Please try again.'); return; }
+          const extension = /mp4/i.test(type) ? 'm4a' : /ogg/i.test(type) ? 'ogg' : 'webm';
+          const file = new File([blob], `voice-${Date.now()}.${extension}`, { type: blob.type || type });
+          showVoiceDraft(file, blob);
+          FX.toast('Voice recording ready. Review it, then tap Send.');
+        };
+        currentRecorder.start(250);
+        if (voiceButton) {
+          voiceButton.classList.add('is-recording');
+          voiceButton.setAttribute('aria-label', 'Stop recording and preview voice message');
+          voiceButton.title = 'Stop recording and preview';
+        }
+        showVoiceRecording();
+        updateRecordingClock();
+        stopVoiceTimer();
+        voiceRecordingTimer = setInterval(updateRecordingClock, 250);
+        const tools = $('#fx-chat-tools');
+        if (tools) tools.setAttribute('aria-hidden', 'true');
+        composeBox?.classList.remove('is-tools-open');
+        const toolsToggle = $('#chat-tools-toggle');
+        if (toolsToggle) toolsToggle.setAttribute('aria-expanded', 'false');
+      }
+      voiceButton?.addEventListener('click', async () => {
+        try {
+          if (recorder && recorder.state !== 'inactive') { finishVoiceRecording(false); return; }
+          await startVoiceRecording();
+        } catch (error) {
+          releaseVoiceStream();
+          resetVoiceRecordButton();
+          FX.toast(error && error.message ? error.message : 'Microphone permission is unavailable on this device or browser.');
+        }
+      });
+      voicePauseButton?.addEventListener('click', () => {
+        if (!recorder) return;
+        try {
+          if (recorder.state === 'recording') {
+            recorder.pause();
+            voiceRecordingPausedAt = Date.now();
+            stopVoiceTimer();
+            voicePauseButton.textContent = 'Resume';
+            voicePauseButton.setAttribute('aria-label', 'Resume recording');
+            voiceRecordingPanel?.classList.add('is-paused');
+          } else if (recorder.state === 'paused') {
+            voicePausedTotal += Date.now() - voiceRecordingPausedAt;
+            voiceRecordingPausedAt = 0;
+            recorder.resume();
+            voicePauseButton.textContent = 'Pause';
+            voicePauseButton.setAttribute('aria-label', 'Pause recording');
+            voiceRecordingPanel?.classList.remove('is-paused');
+            voiceRecordingTimer = setInterval(updateRecordingClock, 250);
+          }
+        } catch (_) { FX.toast('The recording could not be paused on this browser.'); }
+      });
+      voiceStopButton?.addEventListener('click', () => finishVoiceRecording(false));
+      voiceDeleteButton?.addEventListener('click', () => {
+        if (voiceDraftAudio) voiceDraftAudio.pause();
+        clearVoiceDraft();
+        FX.toast('Voice recording discarded.');
+      });
+      voicePlayButton?.addEventListener('click', async () => {
+        if (!voiceDraftAudio || !voiceDraftUrl) return;
+        try { if (voiceDraftAudio.paused) await voiceDraftAudio.play(); else voiceDraftAudio.pause(); }
+        catch (_) { FX.toast('This recording could not be previewed.'); }
+      });
+      voiceDraftAudio?.addEventListener('play', () => {
+        if (voicePlayButton) { voicePlayButton.textContent = 'Ⅱ'; voicePlayButton.setAttribute('aria-label', 'Pause voice recording'); }
+      });
+      voiceDraftAudio?.addEventListener('pause', () => {
+        if (voicePlayButton) { voicePlayButton.textContent = '▶'; voicePlayButton.setAttribute('aria-label', 'Play voice recording'); }
+      });
+      voiceDraftAudio?.addEventListener('ended', () => {
+        if (voicePlayButton) { voicePlayButton.textContent = '▶'; voicePlayButton.setAttribute('aria-label', 'Play voice recording'); }
+      });
+      voiceSendButton?.addEventListener('click', async () => {
+        if (!voiceDraftFile || !voiceSendButton) return;
+        voiceSendButton.disabled = true;
+        try {
+          if (voiceDraftAudio) voiceDraftAudio.pause();
+          const sent = await sendMessage(voiceDraftFile);
+          if (sent) clearVoiceDraft();
+        } finally { voiceSendButton.disabled = false; }
+      });
+      window.addEventListener('pagehide', () => {
+        stopVoiceTimer();
+        if (recorder) { recorder.__frnxupDiscard = true; voiceDiscardOnStop = true; if (recorder.state !== 'inactive') { try { recorder.stop(); } catch (_) {} } }
+        releaseVoiceStream();
       });
       $('#message-input').addEventListener('keydown', event => {
         const menu = $('#fx-chat-mention-menu');

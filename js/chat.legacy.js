@@ -447,6 +447,12 @@ var __values = (this && this.__values) || function(o) {
     var callRingtoneTimer = null;
     var callToneNodes = [];
     var callCameraSwitching = false;
+    var DEFAULT_CALL_STUN_SERVERS = [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' }
+    ];
+    var rtcIceServerState = { iceServers: DEFAULT_CALL_STUN_SERVERS, hasTurn: false, source: 'public STUN only', loadedAt: 0 };
+    var rtcIceServerPromise = null;
     function callElement(id) { return document.getElementById(id); }
     function syncCallLocalPreviewFacing(call) {
         var _a, _b, _c, _d;
@@ -464,14 +470,111 @@ var __values = (this && this.__values) || function(o) {
             (_d = manager === null || manager === void 0 ? void 0 : manager.clearLocalPreviewFacing) === null || _d === void 0 ? void 0 : _d.call(manager, localVideo);
         }
     }
+    function isTurnIceServer(server) {
+        var urls = Array.isArray(server === null || server === void 0 ? void 0 : server.urls) ? server.urls : [server === null || server === void 0 ? void 0 : server.urls];
+        return urls.some(function (url) { return /^turns?:/i.test(String(url || '')); });
+    }
+    function normalizeIceServers(servers) {
+        if (!Array.isArray(servers))
+            return [];
+        return servers.filter(function (server) { return server && (typeof server.urls === 'string' || Array.isArray(server.urls)); });
+    }
+    function prepareRtcConfiguration() {
+        return __awaiter(this, arguments, void 0, function (force) {
+            var _this = this;
+            if (force === void 0) { force = false; }
+            return __generator(this, function (_a) {
+                if (!force && rtcIceServerState.loadedAt && Date.now() - rtcIceServerState.loadedAt < 240000)
+                    return [2 /*return*/, rtcIceServerState];
+                if (rtcIceServerPromise)
+                    return [2 /*return*/, rtcIceServerPromise];
+                rtcIceServerPromise = (function () { return __awaiter(_this, void 0, void 0, function () {
+                    var staticServers, temporaryTurnServers, timeoutId_1, invoke, timeout, response, error_2, combined, seen, iceServers, hasTurn;
+                    var _a, _b, _c, _d, _e, _f, _g, _h;
+                    return __generator(this, function (_j) {
+                        switch (_j.label) {
+                            case 0:
+                                staticServers = normalizeIceServers((_a = window.FRNXUP_CONFIG) === null || _a === void 0 ? void 0 : _a.RTC_ICE_SERVERS);
+                                temporaryTurnServers = [];
+                                _j.label = 1;
+                            case 1:
+                                _j.trys.push([1, 7, , 8]);
+                                if (!((_c = (_b = FX.client) === null || _b === void 0 ? void 0 : _b.functions) === null || _c === void 0 ? void 0 : _c.invoke)) return [3 /*break*/, 6];
+                                timeoutId_1 = null;
+                                invoke = FX.client.functions.invoke('frnxup-turn-credentials');
+                                timeout = new Promise(function (_, reject) {
+                                    timeoutId_1 = setTimeout(function () { return reject(new Error('TURN credential request timed out')); }, 4500);
+                                });
+                                response = void 0;
+                                _j.label = 2;
+                            case 2:
+                                _j.trys.push([2, , 4, 5]);
+                                return [4 /*yield*/, Promise.race([invoke, timeout])];
+                            case 3:
+                                response = _j.sent();
+                                return [3 /*break*/, 5];
+                            case 4:
+                                if (timeoutId_1)
+                                    clearTimeout(timeoutId_1);
+                                return [7 /*endfinally*/];
+                            case 5:
+                                if (response === null || response === void 0 ? void 0 : response.error) {
+                                    console.warn('[Frnxup call] TURN credential endpoint returned an error:', response.error.message || response.error);
+                                    throw response.error;
+                                }
+                                temporaryTurnServers = normalizeIceServers((_d = response === null || response === void 0 ? void 0 : response.data) === null || _d === void 0 ? void 0 : _d.iceServers);
+                                if (((_e = response === null || response === void 0 ? void 0 : response.data) === null || _e === void 0 ? void 0 : _e.configured) === false) {
+                                    console.warn('[Frnxup call] TURN relay is not configured:', ((_f = response === null || response === void 0 ? void 0 : response.data) === null || _f === void 0 ? void 0 : _f.error) || ((_g = response === null || response === void 0 ? void 0 : response.data) === null || _g === void 0 ? void 0 : _g.message) || 'Missing server secrets.');
+                                }
+                                if (((_h = response === null || response === void 0 ? void 0 : response.data) === null || _h === void 0 ? void 0 : _h.configured) === true && !temporaryTurnServers.some(isTurnIceServer)) {
+                                    console.warn('[Frnxup call] Credential endpoint said configured but returned no TURN URLs.');
+                                }
+                                _j.label = 6;
+                            case 6: return [3 /*break*/, 8];
+                            case 7:
+                                error_2 = _j.sent();
+                                console.warn('[Frnxup call] Temporary TURN credentials are unavailable; using configured STUN/ICE servers:', (error_2 === null || error_2 === void 0 ? void 0 : error_2.message) || error_2);
+                                return [3 /*break*/, 8];
+                            case 8:
+                                combined = __spreadArray(__spreadArray(__spreadArray([], __read(DEFAULT_CALL_STUN_SERVERS), false), __read(staticServers), false), __read(temporaryTurnServers), false);
+                                seen = new Set();
+                                iceServers = combined.filter(function (server) {
+                                    var key = JSON.stringify([server.urls, server.username || '', server.credential || '']);
+                                    if (seen.has(key))
+                                        return false;
+                                    seen.add(key);
+                                    return true;
+                                });
+                                hasTurn = iceServers.some(isTurnIceServer);
+                                rtcIceServerState = {
+                                    iceServers: iceServers,
+                                    hasTurn: hasTurn,
+                                    source: hasTurn ? 'TURN relay available' : 'public STUN only',
+                                    loadedAt: Date.now()
+                                };
+                                console.info("[Frnxup call] ICE configuration ready: ".concat(rtcIceServerState.source, "."));
+                                return [2 /*return*/, rtcIceServerState];
+                        }
+                    });
+                }); })().finally(function () { rtcIceServerPromise = null; });
+                return [2 /*return*/, rtcIceServerPromise];
+            });
+        });
+    }
     function rtcConfiguration() {
-        var _a;
-        var configured = (_a = window.FRNXUP_CONFIG) === null || _a === void 0 ? void 0 : _a.RTC_ICE_SERVERS;
-        var iceServers = Array.isArray(configured) && configured.length ? configured : [
-            { urls: 'stun:stun.l.google.com:19302' },
-            { urls: 'stun:stun1.l.google.com:19302' }
-        ];
-        return { iceServers: iceServers, iceCandidatePoolSize: 8 };
+        var state = rtcIceServerState || {};
+        return {
+            iceServers: Array.isArray(state.iceServers) && state.iceServers.length ? state.iceServers : DEFAULT_CALL_STUN_SERVERS,
+            iceCandidatePoolSize: 8,
+            bundlePolicy: 'max-bundle',
+            rtcpMuxPolicy: 'require'
+        };
+    }
+    function callIceFailureMessage(call) {
+        if (!(call === null || call === void 0 ? void 0 : call.iceServersHaveTurn)) {
+            return 'Frnxup has not received TURN relay credentials. Configure a Cloudflare Realtime TURN key as Supabase secrets (TURN_KEY_ID and TURN_KEY_API_TOKEN), deploy frnxup-turn-credentials, and retry.';
+        }
+        return 'Frnxup received TURN credentials, but the relay could not be reached. Check the Cloudflare TURN key, Supabase Edge Function logs, and mobile-network UDP/TCP/TLS access.';
     }
     function getCallAudioContext() {
         var AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -981,7 +1084,7 @@ var __values = (this && this.__values) || function(o) {
         call.qualityGoodCount = 0;
         call.qualitySnapshot = { at: 0, bytesSent: 0 };
         call.qualityTimer = setInterval(function () { return __awaiter(_this, void 0, void 0, function () {
-            var stats, available_1, sentBytes_1, received_1, lost_1, now, elapsed, bitrate, lossRate, poor, nextLevel, track, _a, error_2;
+            var stats, available_1, sentBytes_1, received_1, lost_1, now, elapsed, bitrate, lossRate, poor, nextLevel, track, _a, error_3;
             var _b, _c, _d;
             return __generator(this, function (_e) {
                 switch (_e.label) {
@@ -1043,8 +1146,8 @@ var __values = (this && this.__values) || function(o) {
                         _e.label = 5;
                     case 5: return [3 /*break*/, 7];
                     case 6:
-                        error_2 = _e.sent();
-                        console.debug('[Frnxup call] Adaptive video quality check skipped:', error_2);
+                        error_3 = _e.sent();
+                        console.debug('[Frnxup call] Adaptive video quality check skipped:', error_3);
                         return [3 /*break*/, 7];
                     case 7: return [2 /*return*/];
                 }
@@ -1053,6 +1156,7 @@ var __values = (this && this.__values) || function(o) {
     }
     function setupCallPeerConnection(call) {
         var _this = this;
+        call.iceServersHaveTurn = Boolean(rtcIceServerState === null || rtcIceServerState === void 0 ? void 0 : rtcIceServerState.hasTurn);
         var pc = new RTCPeerConnection(rtcConfiguration());
         call.pc = pc;
         call.pendingCandidates = [];
@@ -1068,12 +1172,19 @@ var __values = (this && this.__values) || function(o) {
             if (!event.candidate || (activeCall === null || activeCall === void 0 ? void 0 : activeCall.id) !== call.id)
                 return;
             writeCallSignal(call, 'ice_candidate', event.candidate.toJSON ? event.candidate.toJSON() : event.candidate)
-                .catch(function (error) { return console.warn('[Frnxup call] ICE signal could not be sent:', error); });
+                .catch(function (error) {
+                call.signalWriteFailed = true;
+                console.warn('[Frnxup call] ICE signal could not be sent:', error);
+                setCallStatus('Secure call setup is delayed. Retrying connection…');
+            });
         };
         pc.onicecandidateerror = function (event) {
-            console.warn('[Frnxup call] Free STUN candidate lookup failed:', {
-                url: event.url || '', code: event.errorCode || 0, text: event.errorText || ''
-            });
+            call.lastIceCandidateError = {
+                url: event.url || '',
+                code: event.errorCode || 0,
+                text: event.errorText || ''
+            };
+            console.warn('[Frnxup call] ICE server candidate error:', call.lastIceCandidateError);
         };
         pc.ontrack = function (event) {
             var _a;
@@ -1130,11 +1241,13 @@ var __values = (this && this.__values) || function(o) {
             if ((activeCall === null || activeCall === void 0 ? void 0 : activeCall.id) !== call.id)
                 return;
             if (pc.iceConnectionState === 'checking')
-                setCallStatus('Finding a secure connection…');
+                setCallStatus(call.iceServersHaveTurn ? 'Finding the best secure connection…' : 'Connecting directly…');
+            else if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed')
+                setCallStatus('Connected');
             else if (pc.iceConnectionState === 'failed')
-                setCallStatus('Could not establish a direct connection. Check your network and try again.');
+                setCallStatus(callIceFailureMessage(call));
             else if (pc.iceConnectionState === 'disconnected')
-                setCallStatus('Connection interrupted. Reconnecting…');
+                setCallStatus('Connection interrupted. Trying to reconnect…');
         };
         pc.onconnectionstatechange = function () {
             if ((activeCall === null || activeCall === void 0 ? void 0 : activeCall.id) !== call.id)
@@ -1192,7 +1305,7 @@ var __values = (this && this.__values) || function(o) {
                     clearInterval(call.qualityTimer);
                 call.qualityTimer = null;
                 call.disconnectTimer = null;
-                setCallStatus('Could not connect directly. Check that both people are online, then try switching between Wi-Fi and mobile data.');
+                setCallStatus(callIceFailureMessage(call));
                 if (!call.disconnectedTonePlayed) {
                     call.disconnectedTonePlayed = true;
                     playCallCue('disconnected');
@@ -1214,13 +1327,19 @@ var __values = (this && this.__values) || function(o) {
             return;
         var pollInFlight = false;
         var poll = function () { return __awaiter(_this, void 0, void 0, function () {
-            var _a, signals, signalError, _b, _c, signal, e_2_1, _d, currentRow, callError, error_3;
+            var _a, signals, signalError, _b, _c, signal, e_2_1, _d, currentRow, callError, error_4;
             var e_2, _e;
-            var _f;
-            return __generator(this, function (_g) {
-                switch (_g.label) {
+            var _f, _g;
+            return __generator(this, function (_h) {
+                switch (_h.label) {
                     case 0:
                         if ((activeCall === null || activeCall === void 0 ? void 0 : activeCall.id) !== call.id) {
+                            if (call.signalPollTimer)
+                                clearInterval(call.signalPollTimer);
+                            call.signalPollTimer = null;
+                            return [2 /*return*/];
+                        }
+                        if (call.realtimeReady && ((_f = call.pc) === null || _f === void 0 ? void 0 : _f.connectionState) === 'connected') {
                             if (call.signalPollTimer)
                                 clearInterval(call.signalPollTimer);
                             call.signalPollTimer = null;
@@ -1229,21 +1348,21 @@ var __values = (this && this.__values) || function(o) {
                         if (pollInFlight)
                             return [2 /*return*/];
                         pollInFlight = true;
-                        _g.label = 1;
+                        _h.label = 1;
                     case 1:
-                        _g.trys.push([1, 12, 13, 14]);
+                        _h.trys.push([1, 12, 13, 14]);
                         return [4 /*yield*/, FX.client.from('frnxup_call_signals')
                                 .select('id,call_id,sender_id,signal_type,payload,created_at')
                                 .eq('call_id', call.id).order('created_at', { ascending: true }).limit(100)];
                     case 2:
-                        _a = _g.sent(), signals = _a.data, signalError = _a.error;
+                        _a = _h.sent(), signals = _a.data, signalError = _a.error;
                         if (signalError)
                             throw signalError;
-                        _g.label = 3;
+                        _h.label = 3;
                     case 3:
-                        _g.trys.push([3, 8, 9, 10]);
+                        _h.trys.push([3, 8, 9, 10]);
                         _b = __values(signals || []), _c = _b.next();
-                        _g.label = 4;
+                        _h.label = 4;
                     case 4:
                         if (!!_c.done) return [3 /*break*/, 7];
                         signal = _c.value;
@@ -1251,14 +1370,14 @@ var __values = (this && this.__values) || function(o) {
                             return [3 /*break*/, 7];
                         return [4 /*yield*/, processCallSignal(call, signal)];
                     case 5:
-                        _g.sent();
-                        _g.label = 6;
+                        _h.sent();
+                        _h.label = 6;
                     case 6:
                         _c = _b.next();
                         return [3 /*break*/, 4];
                     case 7: return [3 /*break*/, 10];
                     case 8:
-                        e_2_1 = _g.sent();
+                        e_2_1 = _h.sent();
                         e_2 = { error: e_2_1 };
                         return [3 /*break*/, 10];
                     case 9:
@@ -1273,16 +1392,16 @@ var __values = (this && this.__values) || function(o) {
                         return [4 /*yield*/, FX.client.from('frnxup_calls')
                                 .select('id,status').eq('id', call.id).maybeSingle()];
                     case 11:
-                        _d = _g.sent(), currentRow = _d.data, callError = _d.error;
+                        _d = _h.sent(), currentRow = _d.data, callError = _d.error;
                         if (callError)
                             throw callError;
                         if (currentRow)
                             handleCallStatusUpdate(call, currentRow);
                         return [3 /*break*/, 14];
                     case 12:
-                        error_3 = _g.sent();
-                        console.warn('[Frnxup call] Signaling fallback poll failed; it will retry:', (error_3 === null || error_3 === void 0 ? void 0 : error_3.message) || error_3);
-                        if ((activeCall === null || activeCall === void 0 ? void 0 : activeCall.id) === call.id && ((_f = call.pc) === null || _f === void 0 ? void 0 : _f.connectionState) !== 'connected') {
+                        error_4 = _h.sent();
+                        console.warn('[Frnxup call] Signaling fallback poll failed; it will retry:', (error_4 === null || error_4 === void 0 ? void 0 : error_4.message) || error_4);
+                        if ((activeCall === null || activeCall === void 0 ? void 0 : activeCall.id) === call.id && ((_g = call.pc) === null || _g === void 0 ? void 0 : _g.connectionState) !== 'connected') {
                             setCallStatus('Connection setup is delayed. Retrying…');
                         }
                         return [3 /*break*/, 14];
@@ -1362,7 +1481,8 @@ var __values = (this && this.__values) || function(o) {
                             throw callError;
                         if (currentRow)
                             handleCallStatusUpdate(call, currentRow);
-                        if (!realtimeReady && (activeCall === null || activeCall === void 0 ? void 0 : activeCall.id) === call.id)
+                        call.realtimeReady = realtimeReady;
+                        if ((activeCall === null || activeCall === void 0 ? void 0 : activeCall.id) === call.id)
                             startCallSignalPolling(call);
                         return [2 /*return*/];
                 }
@@ -1403,7 +1523,7 @@ var __values = (this && this.__values) || function(o) {
     }
     function startCall(type) {
         return __awaiter(this, void 0, void 0, function () {
-            var stream, _a, data, error, offer, call_1, error_4, failedCall, _5;
+            var stream, _a, data, error, offer, call_1, error_5, failedCall, _5;
             var _this = this;
             var _b;
             return __generator(this, function (_c) {
@@ -1416,9 +1536,13 @@ var __values = (this && this.__values) || function(o) {
                         isStartingCall = true;
                         _c.label = 1;
                     case 1:
-                        _c.trys.push([1, 8, 15, 16]);
-                        return [4 /*yield*/, getCallMedia(type)];
+                        _c.trys.push([1, 9, 16, 17]);
+                        setCallStatus('Preparing secure connection…');
+                        return [4 /*yield*/, prepareRtcConfiguration()];
                     case 2:
+                        _c.sent();
+                        return [4 /*yield*/, getCallMedia(type)];
+                    case 3:
                         stream = _c.sent();
                         if (activeCall || incomingCall) {
                             stream.getTracks().forEach(function (track) { return track.stop(); });
@@ -1429,7 +1553,7 @@ var __values = (this && this.__values) || function(o) {
                                 p_callee_id: currentPeerId,
                                 p_call_type: type
                             })];
-                    case 3:
+                    case 4:
                         _a = _c.sent(), data = _a.data, error = _a.error;
                         if (error)
                             throw error;
@@ -1443,22 +1567,22 @@ var __values = (this && this.__values) || function(o) {
                         showCallWindow(activeCall, 'outgoing');
                         setupCallPeerConnection(activeCall);
                         return [4 /*yield*/, subscribeToCall(activeCall)];
-                    case 4:
+                    case 5:
                         _c.sent();
                         if (!activeCall || activeCall.id !== data.id)
                             return [2 /*return*/];
                         return [4 /*yield*/, activeCall.pc.createOffer()];
-                    case 5:
+                    case 6:
                         offer = _c.sent();
                         return [4 /*yield*/, activeCall.pc.setLocalDescription(offer)];
-                    case 6:
+                    case 7:
                         _c.sent();
                         return [4 /*yield*/, writeCallSignal(activeCall, 'offer', activeCall.pc.localDescription)];
-                    case 7:
+                    case 8:
                         _c.sent();
                         call_1 = activeCall;
                         call_1.ringTimer = setTimeout(function () { return __awaiter(_this, void 0, void 0, function () {
-                            var error_5;
+                            var error_6;
                             return __generator(this, function (_a) {
                                 switch (_a.label) {
                                     case 0:
@@ -1472,8 +1596,8 @@ var __values = (this && this.__values) || function(o) {
                                         _a.sent();
                                         return [3 /*break*/, 4];
                                     case 3:
-                                        error_5 = _a.sent();
-                                        console.warn('[Frnxup call] Could not mark unanswered:', error_5);
+                                        error_6 = _a.sent();
+                                        console.warn('[Frnxup call] Could not mark unanswered:', error_6);
                                         return [3 /*break*/, 4];
                                     case 4:
                                         if ((activeCall === null || activeCall === void 0 ? void 0 : activeCall.id) === call_1.id)
@@ -1482,42 +1606,42 @@ var __values = (this && this.__values) || function(o) {
                                 }
                             });
                         }); }, 45000);
-                        return [3 /*break*/, 16];
-                    case 8:
-                        error_4 = _c.sent();
+                        return [3 /*break*/, 17];
+                    case 9:
+                        error_5 = _c.sent();
                         if (stream)
                             stream.getTracks().forEach(function (track) { return track.stop(); });
-                        if (!activeCall) return [3 /*break*/, 14];
+                        if (!activeCall) return [3 /*break*/, 15];
                         failedCall = activeCall;
-                        _c.label = 9;
-                    case 9:
-                        _c.trys.push([9, 12, , 13]);
-                        if (!(failedCall.status === 'ringing')) return [3 /*break*/, 11];
-                        return [4 /*yield*/, setCallStatusOnServer(failedCall.id, 'cancelled')];
+                        _c.label = 10;
                     case 10:
+                        _c.trys.push([10, 13, , 14]);
+                        if (!(failedCall.status === 'ringing')) return [3 /*break*/, 12];
+                        return [4 /*yield*/, setCallStatusOnServer(failedCall.id, 'cancelled')];
+                    case 11:
                         _c.sent();
-                        _c.label = 11;
-                    case 11: return [3 /*break*/, 13];
-                    case 12:
-                        _5 = _c.sent();
-                        return [3 /*break*/, 13];
+                        _c.label = 12;
+                    case 12: return [3 /*break*/, 14];
                     case 13:
-                        cleanupActiveCall(failedCall);
-                        _c.label = 14;
+                        _5 = _c.sent();
+                        return [3 /*break*/, 14];
                     case 14:
-                        FX.toast(callFriendlyError(error_4));
-                        return [3 /*break*/, 16];
+                        cleanupActiveCall(failedCall);
+                        _c.label = 15;
                     case 15:
+                        FX.toast(callFriendlyError(error_5));
+                        return [3 /*break*/, 17];
+                    case 16:
                         isStartingCall = false;
                         return [7 /*endfinally*/];
-                    case 16: return [2 /*return*/];
+                    case 17: return [2 /*return*/];
                 }
             });
         });
     }
     function handleIncomingCall(row) {
         return __awaiter(this, void 0, void 0, function () {
-            var peerName, peerAvatar, cards, data, error_6;
+            var peerName, peerAvatar, cards, data, error_7;
             return __generator(this, function (_a) {
                 switch (_a.label) {
                     case 0:
@@ -1545,8 +1669,8 @@ var __values = (this && this.__values) || function(o) {
                         _a.label = 4;
                     case 4: return [3 /*break*/, 6];
                     case 5:
-                        error_6 = _a.sent();
-                        console.warn('[Frnxup call] Could not load caller profile photo:', (error_6 === null || error_6 === void 0 ? void 0 : error_6.message) || error_6);
+                        error_7 = _a.sent();
+                        console.warn('[Frnxup call] Could not load caller profile photo:', (error_7 === null || error_7 === void 0 ? void 0 : error_7.message) || error_7);
                         return [3 /*break*/, 6];
                     case 6:
                         if ((incomingCall === null || incomingCall === void 0 ? void 0 : incomingCall.id) !== row.id)
@@ -1561,7 +1685,7 @@ var __values = (this && this.__values) || function(o) {
     }
     function acceptIncomingCall() {
         return __awaiter(this, void 0, void 0, function () {
-            var row, stream, didAccept, error_7, _6;
+            var row, stream, didAccept, error_8, _6;
             var _a;
             return __generator(this, function (_b) {
                 switch (_b.label) {
@@ -1573,12 +1697,16 @@ var __values = (this && this.__values) || function(o) {
                         didAccept = false;
                         _b.label = 1;
                     case 1:
-                        _b.trys.push([1, 5, 10, 11]);
-                        return [4 /*yield*/, getCallMedia(row.call_type)];
+                        _b.trys.push([1, 6, 11, 12]);
+                        setCallStatus('Preparing secure connection…');
+                        return [4 /*yield*/, prepareRtcConfiguration()];
                     case 2:
+                        _b.sent();
+                        return [4 /*yield*/, getCallMedia(row.call_type)];
+                    case 3:
                         stream = _b.sent();
                         return [4 /*yield*/, setCallStatusOnServer(row.id, 'accepted')];
-                    case 3:
+                    case 4:
                         _b.sent();
                         didAccept = true;
                         activeCall = {
@@ -1591,43 +1719,43 @@ var __values = (this && this.__values) || function(o) {
                         showCallWindow(activeCall, 'active');
                         setupCallPeerConnection(activeCall);
                         return [4 /*yield*/, subscribeToCall(activeCall)];
-                    case 4:
-                        _b.sent();
-                        return [3 /*break*/, 11];
                     case 5:
-                        error_7 = _b.sent();
+                        _b.sent();
+                        return [3 /*break*/, 12];
+                    case 6:
+                        error_8 = _b.sent();
                         if (stream)
                             stream.getTracks().forEach(function (track) { return track.stop(); });
-                        _b.label = 6;
-                    case 6:
-                        _b.trys.push([6, 8, , 9]);
-                        return [4 /*yield*/, setCallStatusOnServer(row.id, didAccept ? 'ended' : 'rejected')];
+                        _b.label = 7;
                     case 7:
-                        _b.sent();
-                        return [3 /*break*/, 9];
+                        _b.trys.push([7, 9, , 10]);
+                        return [4 /*yield*/, setCallStatusOnServer(row.id, didAccept ? 'ended' : 'rejected')];
                     case 8:
-                        _6 = _b.sent();
-                        return [3 /*break*/, 9];
+                        _b.sent();
+                        return [3 /*break*/, 10];
                     case 9:
+                        _6 = _b.sent();
+                        return [3 /*break*/, 10];
+                    case 10:
                         if ((activeCall === null || activeCall === void 0 ? void 0 : activeCall.id) === row.id)
                             cleanupActiveCall(activeCall);
                         else {
                             incomingCall = null;
                             closeCallWindow();
                         }
-                        FX.toast(callFriendlyError(error_7));
-                        return [3 /*break*/, 11];
-                    case 10:
+                        FX.toast(callFriendlyError(error_8));
+                        return [3 /*break*/, 12];
+                    case 11:
                         isAcceptingCall = false;
                         return [7 /*endfinally*/];
-                    case 11: return [2 /*return*/];
+                    case 12: return [2 /*return*/];
                 }
             });
         });
     }
     function rejectIncomingCall() {
         return __awaiter(this, void 0, void 0, function () {
-            var row, error_8;
+            var row, error_9;
             return __generator(this, function (_a) {
                 switch (_a.label) {
                     case 0:
@@ -1643,8 +1771,8 @@ var __values = (this && this.__values) || function(o) {
                         _a.sent();
                         return [3 /*break*/, 4];
                     case 3:
-                        error_8 = _a.sent();
-                        FX.toast(callFriendlyError(error_8));
+                        error_9 = _a.sent();
+                        FX.toast(callFriendlyError(error_9));
                         return [3 /*break*/, 4];
                     case 4:
                         playCallCue('disconnected');
@@ -1656,7 +1784,7 @@ var __values = (this && this.__values) || function(o) {
     }
     function endActiveCall() {
         return __awaiter(this, void 0, void 0, function () {
-            var call, nextStatus, error_9;
+            var call, nextStatus, error_10;
             return __generator(this, function (_a) {
                 switch (_a.label) {
                     case 0:
@@ -1672,8 +1800,8 @@ var __values = (this && this.__values) || function(o) {
                         _a.sent();
                         return [3 /*break*/, 4];
                     case 3:
-                        error_9 = _a.sent();
-                        FX.toast(callFriendlyError(error_9));
+                        error_10 = _a.sent();
+                        FX.toast(callFriendlyError(error_10));
                         return [3 /*break*/, 4];
                     case 4:
                         cleanupActiveCall(call);
@@ -1699,7 +1827,7 @@ var __values = (this && this.__values) || function(o) {
     }
     function toggleCallCamera() {
         return __awaiter(this, void 0, void 0, function () {
-            var call, tracks, button, stream, newTrack_1, localVideo, error_10, disabled;
+            var call, tracks, button, stream, newTrack_1, localVideo, error_11, disabled;
             return __generator(this, function (_a) {
                 switch (_a.label) {
                     case 0:
@@ -1762,8 +1890,8 @@ var __values = (this && this.__values) || function(o) {
                         }
                         return [3 /*break*/, 7];
                     case 5:
-                        error_10 = _a.sent();
-                        FX.toast(callFriendlyError(error_10));
+                        error_11 = _a.sent();
+                        FX.toast(callFriendlyError(error_11));
                         return [3 /*break*/, 7];
                     case 6:
                         if (button)
@@ -1803,7 +1931,7 @@ var __values = (this && this.__values) || function(o) {
     }
     function switchCallCamera() {
         return __awaiter(this, void 0, void 0, function () {
-            var call, oldTrack, button, localVideo, sender, nextFacing, result, error_11;
+            var call, oldTrack, button, localVideo, sender, nextFacing, result, error_12;
             var _a, _b, _c, _d, _e, _f, _g;
             return __generator(this, function (_h) {
                 switch (_h.label) {
@@ -1871,11 +1999,11 @@ var __values = (this && this.__values) || function(o) {
                         setCallStatus(((_e = call.pc) === null || _e === void 0 ? void 0 : _e.connectionState) === 'connected' ? 'Connected' : 'Connecting…');
                         return [3 /*break*/, 5];
                     case 3:
-                        error_11 = _h.sent();
-                        if ((error_11 === null || error_11 === void 0 ? void 0 : error_11.name) === 'CameraSwitchRestoredError') {
+                        error_12 = _h.sent();
+                        if ((error_12 === null || error_12 === void 0 ? void 0 : error_12.name) === 'CameraSwitchRestoredError') {
                             call.facingMode = window.FXCameraManager.getPreferredFacing(call.facingMode);
                             syncCallLocalPreviewFacing(call);
-                            FX.toast(error_11.message || 'Your previous camera has been restored.');
+                            FX.toast(error_12.message || 'Your previous camera has been restored.');
                             if (button) {
                                 button.setAttribute('aria-label', call.facingMode === 'user' ? 'Switch to back camera' : 'Switch to front camera');
                                 button.title = call.facingMode === 'user' ? 'Switch to back camera' : 'Switch to front camera';
@@ -1883,7 +2011,7 @@ var __values = (this && this.__values) || function(o) {
                             setCallStatus(((_f = call.pc) === null || _f === void 0 ? void 0 : _f.connectionState) === 'connected' ? 'Connected' : 'Connecting…');
                         }
                         else {
-                            FX.toast(callFriendlyError(error_11));
+                            FX.toast(callFriendlyError(error_12));
                             setCallStatus(((_g = call.pc) === null || _g === void 0 ? void 0 : _g.connectionState) === 'connected' ? 'Connected' : 'Camera unavailable');
                         }
                         return [3 /*break*/, 5];
@@ -1943,7 +2071,7 @@ var __values = (this && this.__values) || function(o) {
     };
     function conversationProfileIndex(conversationIds, userIds) {
         return __awaiter(this, void 0, void 0, function () {
-            var index, profiles, error_12;
+            var index, profiles, error_13;
             return __generator(this, function (_a) {
                 switch (_a.label) {
                     case 0:
@@ -1957,9 +2085,9 @@ var __values = (this && this.__values) || function(o) {
                         (profiles || []).forEach(function (profile) { return index.set("".concat(profile.conversation_id, ":").concat(profile.user_id), profile); });
                         return [3 /*break*/, 4];
                     case 3:
-                        error_12 = _a.sent();
+                        error_13 = _a.sent();
                         // Older deployments can continue to render the profile data embedded in the conversation query.
-                        console.warn('[Frnxup avatar] Conversation profile lookup is unavailable; using embedded profile data.', (error_12 === null || error_12 === void 0 ? void 0 : error_12.message) || error_12);
+                        console.warn('[Frnxup avatar] Conversation profile lookup is unavailable; using embedded profile data.', (error_13 === null || error_13 === void 0 ? void 0 : error_13.message) || error_13);
                         return [3 /*break*/, 4];
                     case 4: return [2 /*return*/, index];
                 }
@@ -2065,7 +2193,7 @@ var __values = (this && this.__values) || function(o) {
     }
     function openMediaSharePicker(messageBubble) {
         return __awaiter(this, void 0, void 0, function () {
-            var mediaPath, mediaType, layer, ids, _a, data, error, profiles, avatarRows, error_13, list;
+            var mediaPath, mediaType, layer, ids, _a, data, error, profiles, avatarRows, error_14, list;
             var _this = this;
             return __generator(this, function (_b) {
                 switch (_b.label) {
@@ -2149,10 +2277,10 @@ var __values = (this && this.__values) || function(o) {
                         layer.querySelector('#fx-media-share-search').focus({ preventScroll: true });
                         return [3 /*break*/, 6];
                     case 5:
-                        error_13 = _b.sent();
+                        error_14 = _b.sent();
                         list = layer.querySelector('#fx-media-share-friend-list');
                         list.innerHTML = '<div class="fx-media-share-empty">Your friends could not be loaded. Close and try again.</div>';
-                        layer.querySelector('#fx-media-share-feedback').textContent = (error_13 === null || error_13 === void 0 ? void 0 : error_13.message) || 'Friend list unavailable.';
+                        layer.querySelector('#fx-media-share-feedback').textContent = (error_14 === null || error_14 === void 0 ? void 0 : error_14.message) || 'Friend list unavailable.';
                         return [3 /*break*/, 6];
                     case 6: return [2 /*return*/];
                 }
@@ -2203,7 +2331,7 @@ var __values = (this && this.__values) || function(o) {
     }
     function shareMediaToSelectedFriends() {
         return __awaiter(this, void 0, void 0, function () {
-            var context, selected, layer, feedback, sent, failures, _a, mine, mineError, myConversationIds_1, cursor_1, workers, failedNames, failureNote, error_14;
+            var context, selected, layer, feedback, sent, failures, _a, mine, mineError, myConversationIds_1, cursor_1, workers, failedNames, failureNote, error_15;
             var _this = this;
             var _b, _c;
             return __generator(this, function (_d) {
@@ -2237,7 +2365,7 @@ var __values = (this && this.__values) || function(o) {
                         myConversationIds_1 = (mine || []).map(function (row) { return row.conversation_id; });
                         cursor_1 = 0;
                         workers = Array.from({ length: Math.min(3, selected.length) }, function () { return __awaiter(_this, void 0, void 0, function () {
-                            var index, friend, conversationId, payload, error, error_15;
+                            var index, friend, conversationId, payload, error, error_16;
                             return __generator(this, function (_a) {
                                 switch (_a.label) {
                                     case 0:
@@ -2268,8 +2396,8 @@ var __values = (this && this.__values) || function(o) {
                                             feedback.textContent = "Shared with ".concat(sent, " of ").concat(selected.length, " friends\u2026");
                                         return [3 /*break*/, 5];
                                     case 4:
-                                        error_15 = _a.sent();
-                                        failures.push({ friend: friend, error: error_15 });
+                                        error_16 = _a.sent();
+                                        failures.push({ friend: friend, error: error_16 });
                                         return [3 /*break*/, 5];
                                     case 5: return [3 /*break*/, 0];
                                     case 6: return [2 /*return*/];
@@ -2293,12 +2421,12 @@ var __values = (this && this.__values) || function(o) {
                         }
                         return [3 /*break*/, 5];
                     case 4:
-                        error_14 = _d.sent();
+                        error_15 = _d.sent();
                         mediaShareBusy = false;
                         if (feedback)
-                            feedback.textContent = (error_14 === null || error_14 === void 0 ? void 0 : error_14.message) || 'The media could not be shared.';
+                            feedback.textContent = (error_15 === null || error_15 === void 0 ? void 0 : error_15.message) || 'The media could not be shared.';
                         renderMediaShareFriends();
-                        throw error_14;
+                        throw error_15;
                     case 5: return [2 /*return*/];
                 }
             });
@@ -2358,7 +2486,7 @@ var __values = (this && this.__values) || function(o) {
     }
     function searchFriends() {
         return __awaiter(this, void 0, void 0, function () {
-            var host, q, ids, query, _a, data, error, rows, error_16;
+            var host, q, ids, query, _a, data, error, rows, error_17;
             var _this = this;
             return __generator(this, function (_b) {
                 switch (_b.label) {
@@ -2411,8 +2539,8 @@ var __values = (this && this.__values) || function(o) {
                         renderFriendRows(rows);
                         return [3 /*break*/, 6];
                     case 5:
-                        error_16 = _b.sent();
-                        FXStates.fail(host, error_16, { retry: searchFriends });
+                        error_17 = _b.sent();
+                        FXStates.fail(host, error_17, { retry: searchFriends });
                         return [3 /*break*/, 6];
                     case 6: return [2 /*return*/];
                 }
@@ -2433,7 +2561,7 @@ var __values = (this && this.__values) || function(o) {
     }
     function createChat(kind) {
         return __awaiter(this, void 0, void 0, function () {
-            var title, _a, data, error, error_17;
+            var title, _a, data, error, error_18;
             return __generator(this, function (_b) {
                 switch (_b.label) {
                     case 0:
@@ -2466,8 +2594,8 @@ var __values = (this && this.__values) || function(o) {
                         location.href = "chat.html?id=".concat(encodeURIComponent(data));
                         return [3 /*break*/, 4];
                     case 3:
-                        error_17 = _b.sent();
-                        FX.toast(error_17.message);
+                        error_18 = _b.sent();
+                        FX.toast(error_18.message);
                         return [3 /*break*/, 4];
                     case 4: return [2 /*return*/];
                 }
@@ -2639,7 +2767,7 @@ var __values = (this && this.__values) || function(o) {
     }
     function addFriend(id, button) {
         return __awaiter(this, void 0, void 0, function () {
-            var error, error_18;
+            var error, error_19;
             return __generator(this, function (_a) {
                 switch (_a.label) {
                     case 0:
@@ -2657,9 +2785,9 @@ var __values = (this && this.__values) || function(o) {
                         FX.toast('Friend request sent.');
                         return [3 /*break*/, 4];
                     case 3:
-                        error_18 = _a.sent();
+                        error_19 = _a.sent();
                         button.disabled = false;
-                        FX.toast(error_18.message);
+                        FX.toast(error_19.message);
                         return [3 /*break*/, 4];
                     case 4: return [2 /*return*/];
                 }
@@ -3378,7 +3506,7 @@ var __values = (this && this.__values) || function(o) {
     }
     function fetchCallRecords() {
         return __awaiter(this, void 0, void 0, function () {
-            var _a, data, error, error_19;
+            var _a, data, error, error_20;
             var _b;
             return __generator(this, function (_c) {
                 switch (_c.label) {
@@ -3399,8 +3527,8 @@ var __values = (this && this.__values) || function(o) {
                             throw error;
                         return [2 /*return*/, data || []];
                     case 3:
-                        error_19 = _c.sent();
-                        console.warn('[Frnxup call history] Call records could not be loaded:', (error_19 === null || error_19 === void 0 ? void 0 : error_19.message) || error_19);
+                        error_20 = _c.sent();
+                        console.warn('[Frnxup call history] Call records could not be loaded:', (error_20 === null || error_20 === void 0 ? void 0 : error_20.message) || error_20);
                         return [2 /*return*/, callHistoryRows || []];
                     case 4: return [2 /*return*/];
                 }
@@ -3412,7 +3540,7 @@ var __values = (this && this.__values) || function(o) {
     }
     function pollCallRecords() {
         return __awaiter(this, void 0, void 0, function () {
-            var rows, signature, error_20;
+            var rows, signature, error_21;
             return __generator(this, function (_a) {
                 switch (_a.label) {
                     case 0:
@@ -3434,8 +3562,8 @@ var __values = (this && this.__values) || function(o) {
                         _a.label = 4;
                     case 4: return [3 /*break*/, 6];
                     case 5:
-                        error_20 = _a.sent();
-                        console.warn('[Frnxup call history] Refresh failed:', (error_20 === null || error_20 === void 0 ? void 0 : error_20.message) || error_20);
+                        error_21 = _a.sent();
+                        console.warn('[Frnxup call history] Refresh failed:', (error_21 === null || error_21 === void 0 ? void 0 : error_21.message) || error_21);
                         return [3 /*break*/, 6];
                     case 6: return [2 /*return*/];
                 }
@@ -3617,9 +3745,99 @@ var __values = (this && this.__values) || function(o) {
             node.textContent = formatCallDuration(value, new Date().toISOString());
         });
     }
+    function formatVoiceClock(value) {
+        var seconds = Math.max(0, Math.floor(Number(value) || 0));
+        return "".concat(Math.floor(seconds / 60), ":").concat(String(seconds % 60).padStart(2, '0'));
+    }
+    function voiceWaveBarsMarkup() {
+        var heights = [8, 13, 19, 11, 24, 15, 30, 18, 25, 12, 21, 15, 28, 10, 18, 8];
+        return heights.map(function (height) { return "<i style=\"--bar-height:".concat(height, "px\"></i>"); }).join('');
+    }
+    function renderVoiceMessageMarkup(url) {
+        return "<div class=\"fx-chat-voice-message\" data-fx-voice-message>\n      <button type=\"button\" class=\"fx-chat-voice-message-play\" data-voice-play aria-label=\"Play voice message\" title=\"Play voice message\">\u25B6</button>\n      <div class=\"fx-chat-voice-message-track\">\n        <div class=\"fx-chat-voice-message-wave\" data-voice-wave aria-hidden=\"true\">".concat(voiceWaveBarsMarkup(), "</div>\n        <div class=\"fx-chat-voice-message-meta\"><span data-voice-current>0:00</span><span>/</span><span data-voice-duration>--:--</span></div>\n      </div>\n      <audio class=\"fx-chat-voice-message-audio\" src=\"").concat(FX.esc(url), "\" preload=\"metadata\"></audio>\n    </div>");
+    }
+    function updateVoiceMessagePlayer(audio) {
+        var card = audio && audio.closest('[data-fx-voice-message]');
+        if (!card)
+            return;
+        var current = card.querySelector('[data-voice-current]');
+        var duration = card.querySelector('[data-voice-duration]');
+        var wave = card.querySelector('[data-voice-wave]');
+        var play = card.querySelector('[data-voice-play]');
+        var total = Number.isFinite(audio.duration) ? audio.duration : 0;
+        var position = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
+        if (current)
+            current.textContent = formatVoiceClock(position);
+        if (duration)
+            duration.textContent = total ? formatVoiceClock(total) : '--:--';
+        if (wave)
+            wave.style.setProperty('--fx-voice-progress', "".concat(total ? Math.min(100, position / total * 100) : 0, "%"));
+        if (play) {
+            play.textContent = audio.paused ? '▶' : 'Ⅱ';
+            play.setAttribute('aria-label', audio.paused ? 'Play voice message' : 'Pause voice message');
+            play.title = audio.paused ? 'Play voice message' : 'Pause voice message';
+        }
+        card.classList.toggle('is-playing', !audio.paused);
+    }
+    function setupVoiceMessagePlayers(host) {
+        var _this = this;
+        if (!host)
+            return;
+        host.querySelectorAll('.fx-chat-voice-message-audio').forEach(function (audio) {
+            if (audio.dataset.fxVoiceReady === 'true')
+                return;
+            audio.dataset.fxVoiceReady = 'true';
+            ['loadedmetadata', 'durationchange', 'timeupdate', 'play', 'pause', 'ended'].forEach(function (name) {
+                audio.addEventListener(name, function () { return updateVoiceMessagePlayer(audio); });
+            });
+            audio.addEventListener('ended', function () { audio.currentTime = 0; updateVoiceMessagePlayer(audio); });
+            updateVoiceMessagePlayer(audio);
+        });
+        if (host.dataset.fxVoiceClickReady === 'true')
+            return;
+        host.dataset.fxVoiceClickReady = 'true';
+        host.addEventListener('click', function (event) { return __awaiter(_this, void 0, void 0, function () {
+            var button, card, audio, _11;
+            return __generator(this, function (_a) {
+                switch (_a.label) {
+                    case 0:
+                        button = event.target.closest('[data-voice-play]');
+                        if (!button || !host.contains(button))
+                            return [2 /*return*/];
+                        card = button.closest('[data-fx-voice-message]');
+                        audio = card && card.querySelector('.fx-chat-voice-message-audio');
+                        if (!audio)
+                            return [2 /*return*/];
+                        event.preventDefault();
+                        event.stopPropagation();
+                        if (!audio.paused) return [3 /*break*/, 5];
+                        host.querySelectorAll('.fx-chat-voice-message-audio').forEach(function (other) { if (other !== audio)
+                            other.pause(); });
+                        _a.label = 1;
+                    case 1:
+                        _a.trys.push([1, 3, , 4]);
+                        return [4 /*yield*/, audio.play()];
+                    case 2:
+                        _a.sent();
+                        return [3 /*break*/, 4];
+                    case 3:
+                        _11 = _a.sent();
+                        FX.toast('This voice message could not be played on this device.');
+                        return [3 /*break*/, 4];
+                    case 4: return [3 /*break*/, 6];
+                    case 5:
+                        audio.pause();
+                        _a.label = 6;
+                    case 6:
+                        updateVoiceMessagePlayer(audio);
+                        return [2 /*return*/];
+                }
+            });
+        }); });
+    }
     function loadMessages() {
         return __awaiter(this, arguments, void 0, function (preserveScroll, prefetchedCallRows) {
-            var host, previousScrollTop, wasNearBottom, baseSelect, result, data, error, hiddenKey, hiddenIds, _a, hiddenRows, hiddenError, _11, visibleData, callRows, _b, _c, urls, messageMap, mediaUrlById, timelineItems, unread;
+            var host, previousScrollTop, wasNearBottom, baseSelect, result, data, error, hiddenKey, hiddenIds, _a, hiddenRows, hiddenError, _12, visibleData, callRows, _b, _c, urls, messageMap, mediaUrlById, timelineItems, unread;
             if (preserveScroll === void 0) { preserveScroll = false; }
             if (prefetchedCallRows === void 0) { prefetchedCallRows = null; }
             return __generator(this, function (_d) {
@@ -3667,7 +3885,7 @@ var __values = (this && this.__values) || function(o) {
                             hiddenIds = Array.from(new Set(hiddenIds.concat((hiddenRows || []).map(function (row) { return row.message_id; }))));
                         return [3 /*break*/, 7];
                     case 6:
-                        _11 = _d.sent();
+                        _12 = _d.sent();
                         return [3 /*break*/, 7];
                     case 7:
                         visibleData = (data || []).filter(function (message) { return !hiddenIds.includes(message.id); });
@@ -3726,7 +3944,7 @@ var __values = (this && this.__values) || function(o) {
                             var cardHtml = rawCard ? "<div class=\"fx-system-card\" style=\"--card-accent:".concat(FX.esc(/^#[0-9A-Fa-f]{6}$/.test(rawCard.accent || '') ? rawCard.accent : '#76519B'), "\"><div class=\"fx-system-label\">").concat(FX.esc(message.system_label || 'Frnxup Celebration'), "</div>").concat(cardMedia ? "<img src=\"".concat(cardMedia, "\" alt=\"").concat(FX.esc(rawCard.title || 'Celebration greeting'), "\" loading=\"lazy\">") : '', "<h4>").concat(FX.esc(rawCard.emoji || '🎉'), " ").concat(FX.esc(rawCard.title || 'A special greeting'), "</h4><p>").concat(FX.esc(rawCard.body || text || ''), "</p></div>") : '';
                             var linkPreviews = !rawCard && !message.deleted_at && !message.link_previews_disabled ? extractMessageUrls(text).map(makeLinkPreviewMarkup).join('') : '';
                             var messageMediaUrl = mediaUrlById.get(message.id) || '';
-                            var mediaMarkup = messageMediaUrl ? (message.media_type === 'video' ? "<video src=\"".concat(FX.esc(messageMediaUrl), "\" controls playsinline></video>") : message.media_type === 'audio' ? "<audio src=\"".concat(FX.esc(messageMediaUrl), "\" controls></audio>") : message.media_type === 'document' ? "<a class=\"fx-chat-document\" href=\"".concat(FX.esc(messageMediaUrl), "\" target=\"_blank\" rel=\"noopener\" download><span class=\"fx-chat-document-icon\" aria-hidden=\"true\">\u21A7</span><span><b>").concat(FX.esc(messageFileName(message.media_path)), "</b><small>Open document</small></span></a>") : "<img src=\"".concat(FX.esc(messageMediaUrl), "\" alt=\"Message attachment\" loading=\"lazy\">")) : '';
+                            var mediaMarkup = messageMediaUrl && !message.deleted_at ? (message.media_type === 'video' ? "<video class=\"fx-chat-message-video\" src=\"".concat(FX.esc(messageMediaUrl), "\" controls playsinline preload=\"metadata\"></video>") : message.media_type === 'audio' ? renderVoiceMessageMarkup(messageMediaUrl) : message.media_type === 'document' ? "<a class=\"fx-chat-document\" href=\"".concat(FX.esc(messageMediaUrl), "\" target=\"_blank\" rel=\"noopener\" download><span class=\"fx-chat-document-icon\" aria-hidden=\"true\">\u21A7</span><span><b>").concat(FX.esc(messageFileName(message.media_path)), "</b><small>Open document</small></span></a>") : "<img src=\"".concat(FX.esc(messageMediaUrl), "\" alt=\"Message attachment\" loading=\"lazy\">")) : '';
                             var bodyMarkup = cardHtml || (text ? renderMessageBodyMarkup(text) : '');
                             var imageWithText = message.media_type === 'image' && Boolean(messageMediaUrl) && Boolean(text) && !cardHtml;
                             var shareableMedia = Boolean(message.media_path && message.media_type && messageMediaUrl && !message.deleted_at && !rawCard);
@@ -3739,6 +3957,7 @@ var __values = (this && this.__values) || function(o) {
                         hydrateLinkPreviewCards(host);
                         setupMessageGestures(host);
                         setupMediaShareInteractions(host);
+                        setupVoiceMessagePlayers(host);
                         if (preserveScroll && !wasNearBottom)
                             host.scrollTop = previousScrollTop;
                         else
@@ -3754,6 +3973,7 @@ var __values = (this && this.__values) || function(o) {
             });
         });
     }
+    window.FrnxupRefreshChatMessages = function () { return loadMessages(true); };
     function messageMediaType(file) {
         var type = String((file === null || file === void 0 ? void 0 : file.type) || '').toLowerCase();
         var name = String((file === null || file === void 0 ? void 0 : file.name) || '').toLowerCase();
@@ -3829,7 +4049,7 @@ var __values = (this && this.__values) || function(o) {
     }
     function sendMessage() {
         return __awaiter(this, arguments, void 0, function (overrideFile) {
-            var input, fileInput, body, file, path, type, mentionIds, messagePayload, insertResult, mentionMenu, replyContext, error_21;
+            var input, fileInput, body, file, path, type, mentionIds, messagePayload, insertResult, mentionMenu, replyContext, error_22;
             var _a;
             if (overrideFile === void 0) { overrideFile = null; }
             return __generator(this, function (_b) {
@@ -3839,12 +4059,12 @@ var __values = (this && this.__values) || function(o) {
                         fileInput = $('#message-file');
                         if (!input) {
                             FX.toast('The message composer is unavailable. Refresh the conversation and try again.');
-                            return [2 /*return*/];
+                            return [2 /*return*/, false];
                         }
                         body = input.value.trim();
                         file = overrideFile || ((_a = fileInput === null || fileInput === void 0 ? void 0 : fileInput.files) === null || _a === void 0 ? void 0 : _a[0]) || null;
                         if (!body && !file)
-                            return [2 /*return*/];
+                            return [2 /*return*/, false];
                         _b.label = 1;
                     case 1:
                         _b.trys.push([1, 11, , 12]);
@@ -3901,29 +4121,247 @@ var __values = (this && this.__values) || function(o) {
                         return [4 /*yield*/, loadMessages()];
                     case 10:
                         _b.sent();
-                        return [3 /*break*/, 12];
+                        return [2 /*return*/, true];
                     case 11:
-                        error_21 = _b.sent();
-                        FX.toast(error_21.message || 'Your message could not be sent. Please try again.');
-                        return [3 /*break*/, 12];
+                        error_22 = _b.sent();
+                        FX.toast(error_22.message || 'Your message could not be sent. Please try again.');
+                        return [2 /*return*/, false];
                     case 12: return [2 /*return*/];
                 }
             });
         });
     }
     document.addEventListener('DOMContentLoaded', function () { return __awaiter(void 0, void 0, void 0, function () {
-        var initError_1, host, next, host, host, title, newChatButton, archiveLink, inboxLink, requestLink, roomLink, updateChatViewportHeight, messageFile_1, attachmentPreview, attachActions_1, composeBox_1, toolsToggle_1, composeTools_1, setComposerToolsOpen_1, recorder_1, voiceChunks_1;
-        var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y;
-        return __generator(this, function (_z) {
-            switch (_z.label) {
+        function voiceElapsedMs() {
+            if (!voiceRecordingStartedAt_1)
+                return 0;
+            var now = voiceRecordingPausedAt_1 || Date.now();
+            return Math.max(0, now - voiceRecordingStartedAt_1 - voicePausedTotal_1);
+        }
+        function formatVoiceDuration(ms) {
+            var seconds = Math.max(0, Math.floor(ms / 1000));
+            return "".concat(String(Math.floor(seconds / 60)).padStart(2, '0'), ":").concat(String(seconds % 60).padStart(2, '0'));
+        }
+        function updateRecordingClock() {
+            if (voiceRecordingTime_1)
+                voiceRecordingTime_1.textContent = formatVoiceDuration(voiceElapsedMs());
+        }
+        function releaseVoiceStream() {
+            if (voiceStream_1)
+                voiceStream_1.getTracks().forEach(function (track) { try {
+                    track.stop();
+                }
+                catch (_) { } });
+            voiceStream_1 = null;
+        }
+        function stopVoiceTimer() {
+            if (voiceRecordingTimer_1)
+                clearInterval(voiceRecordingTimer_1);
+            voiceRecordingTimer_1 = null;
+        }
+        function resetVoiceRecordButton() {
+            voiceButton_1 === null || voiceButton_1 === void 0 ? void 0 : voiceButton_1.classList.remove('is-recording');
+            voiceButton_1 === null || voiceButton_1 === void 0 ? void 0 : voiceButton_1.setAttribute('aria-label', 'Record voice message');
+            if (voiceButton_1)
+                voiceButton_1.title = 'Record voice message';
+        }
+        function hideVoiceDraftPanels() {
+            if (voiceDraftPanel_1)
+                voiceDraftPanel_1.hidden = true;
+            if (voiceRecordingPanel_1)
+                voiceRecordingPanel_1.hidden = true;
+            if (voicePreviewPanel_1)
+                voicePreviewPanel_1.hidden = true;
+        }
+        function clearVoiceDraft() {
+            var activeRecorder = recorder_1;
+            if (activeRecorder) {
+                activeRecorder.__frnxupDiscard = true;
+                voiceDiscardOnStop_1 = true;
+                if (activeRecorder.state !== 'inactive') {
+                    try {
+                        activeRecorder.stop();
+                    }
+                    catch (_) { }
+                }
+            }
+            stopVoiceTimer();
+            releaseVoiceStream();
+            if (voiceDraftAudio_1) {
+                voiceDraftAudio_1.pause();
+                voiceDraftAudio_1.removeAttribute('src');
+                voiceDraftAudio_1.load();
+            }
+            if (voiceDraftUrl_1)
+                URL.revokeObjectURL(voiceDraftUrl_1);
+            voiceDraftUrl_1 = null;
+            voiceDraftFile_1 = null;
+            voiceChunks_1 = [];
+            if (!activeRecorder || activeRecorder.state === 'inactive')
+                recorder_1 = null;
+            voiceRecordingStartedAt_1 = 0;
+            voiceRecordingPausedAt_1 = 0;
+            voicePausedTotal_1 = 0;
+            voiceDraftElapsedMs_1 = 0;
+            hideVoiceDraftPanels();
+            resetVoiceRecordButton();
+        }
+        function showVoiceRecording() {
+            if (voiceDraftPanel_1)
+                voiceDraftPanel_1.hidden = false;
+            if (voiceRecordingPanel_1)
+                voiceRecordingPanel_1.hidden = false;
+            if (voicePreviewPanel_1)
+                voicePreviewPanel_1.hidden = true;
+            if (voicePauseButton_1) {
+                voicePauseButton_1.textContent = 'Pause';
+                voicePauseButton_1.setAttribute('aria-label', 'Pause recording');
+            }
+        }
+        function showVoiceDraft(file, blob) {
+            voiceDraftFile_1 = file;
+            if (voiceDraftUrl_1)
+                URL.revokeObjectURL(voiceDraftUrl_1);
+            voiceDraftUrl_1 = URL.createObjectURL(blob);
+            if (voiceDraftAudio_1) {
+                voiceDraftAudio_1.src = voiceDraftUrl_1;
+                voiceDraftAudio_1.load();
+            }
+            if (voiceDraftPanel_1)
+                voiceDraftPanel_1.hidden = false;
+            if (voiceRecordingPanel_1)
+                voiceRecordingPanel_1.hidden = true;
+            if (voicePreviewPanel_1)
+                voicePreviewPanel_1.hidden = false;
+            if (voiceDraftDuration_1)
+                voiceDraftDuration_1.textContent = formatVoiceDuration(voiceDraftElapsedMs_1);
+            if (voicePlayButton_1) {
+                voicePlayButton_1.textContent = '▶';
+                voicePlayButton_1.setAttribute('aria-label', 'Play voice recording');
+            }
+        }
+        function finishVoiceRecording(discard) {
+            if (!recorder_1 || recorder_1.state === 'inactive')
+                return;
+            voiceDiscardOnStop_1 = Boolean(discard);
+            recorder_1.__frnxupDiscard = Boolean(discard);
+            stopVoiceTimer();
+            try {
+                recorder_1.stop();
+            }
+            catch (_) {
+                releaseVoiceStream();
+                resetVoiceRecordButton();
+            }
+        }
+        function startVoiceRecording() {
+            return __awaiter(this, void 0, void 0, function () {
+                var stream, mimeCandidates, mimeType, currentRecorder, tools, toolsToggle;
+                var _a;
+                return __generator(this, function (_b) {
+                    switch (_b.label) {
+                        case 0:
+                            if (!window.isSecureContext || !((_a = navigator.mediaDevices) === null || _a === void 0 ? void 0 : _a.getUserMedia) || !window.MediaRecorder) {
+                                FX.toast('Voice recording requires microphone access in a secure browser.');
+                                return [2 /*return*/];
+                            }
+                            if (voiceDraftFile_1) {
+                                FX.toast('Send or delete your current voice draft before recording another.');
+                                return [2 /*return*/];
+                            }
+                            return [4 /*yield*/, navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })];
+                        case 1:
+                            stream = _b.sent();
+                            voiceStream_1 = stream;
+                            mimeCandidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+                            mimeType = typeof MediaRecorder.isTypeSupported === 'function' ? mimeCandidates.find(function (type) { return MediaRecorder.isTypeSupported(type); }) : '';
+                            recorder_1 = mimeType ? new MediaRecorder(stream, { mimeType: mimeType }) : new MediaRecorder(stream);
+                            voiceChunks_1 = [];
+                            voiceDiscardOnStop_1 = false;
+                            voiceRecordingStartedAt_1 = Date.now();
+                            voiceRecordingPausedAt_1 = 0;
+                            voicePausedTotal_1 = 0;
+                            currentRecorder = recorder_1;
+                            currentRecorder.__frnxupDiscard = false;
+                            currentRecorder.ondataavailable = function (event) { if (event.data && event.data.size)
+                                voiceChunks_1.push(event.data); };
+                            currentRecorder.onerror = function () {
+                                voiceDiscardOnStop_1 = true;
+                                currentRecorder.__frnxupDiscard = true;
+                                stopVoiceTimer();
+                                releaseVoiceStream();
+                                resetVoiceRecordButton();
+                                FX.toast('The voice recording stopped unexpectedly. Please try again.');
+                                clearVoiceDraft();
+                            };
+                            currentRecorder.onstop = function () {
+                                var discard = currentRecorder.__frnxupDiscard === true || voiceDiscardOnStop_1;
+                                var elapsed = voiceElapsedMs();
+                                voiceDraftElapsedMs_1 = elapsed;
+                                stopVoiceTimer();
+                                releaseVoiceStream();
+                                resetVoiceRecordButton();
+                                if (discard) {
+                                    voiceChunks_1 = [];
+                                    recorder_1 = null;
+                                    voiceRecordingStartedAt_1 = 0;
+                                    voiceRecordingPausedAt_1 = 0;
+                                    voicePausedTotal_1 = 0;
+                                    voiceDraftElapsedMs_1 = 0;
+                                    hideVoiceDraftPanels();
+                                    return;
+                                }
+                                var type = currentRecorder.mimeType || (voiceChunks_1[0] && voiceChunks_1[0].type) || 'audio/webm';
+                                var blob = new Blob(voiceChunks_1, { type: type });
+                                voiceChunks_1 = [];
+                                recorder_1 = null;
+                                voiceRecordingStartedAt_1 = 0;
+                                voiceRecordingPausedAt_1 = 0;
+                                voicePausedTotal_1 = 0;
+                                if (!blob.size) {
+                                    hideVoiceDraftPanels();
+                                    FX.toast('No audio was captured. Please try again.');
+                                    return;
+                                }
+                                var extension = /mp4/i.test(type) ? 'm4a' : /ogg/i.test(type) ? 'ogg' : 'webm';
+                                var file = new File([blob], "voice-".concat(Date.now(), ".").concat(extension), { type: blob.type || type });
+                                showVoiceDraft(file, blob);
+                                FX.toast('Voice recording ready. Review it, then tap Send.');
+                            };
+                            currentRecorder.start(250);
+                            if (voiceButton_1) {
+                                voiceButton_1.classList.add('is-recording');
+                                voiceButton_1.setAttribute('aria-label', 'Stop recording and preview voice message');
+                                voiceButton_1.title = 'Stop recording and preview';
+                            }
+                            showVoiceRecording();
+                            updateRecordingClock();
+                            stopVoiceTimer();
+                            voiceRecordingTimer_1 = setInterval(updateRecordingClock, 250);
+                            tools = $('#fx-chat-tools');
+                            if (tools)
+                                tools.setAttribute('aria-hidden', 'true');
+                            composeBox_1 === null || composeBox_1 === void 0 ? void 0 : composeBox_1.classList.remove('is-tools-open');
+                            toolsToggle = $('#chat-tools-toggle');
+                            if (toolsToggle)
+                                toolsToggle.setAttribute('aria-expanded', 'false');
+                            return [2 /*return*/];
+                    }
+                });
+            });
+        }
+        var initError_1, host, next, host, host, title, newChatButton, archiveLink, inboxLink, requestLink, roomLink, updateChatViewportHeight, messageFile_1, attachmentPreview, attachActions_1, composeBox_1, toolsToggle_1, composeTools_1, setComposerToolsOpen_1, recorder_1, voiceChunks_1, voiceStream_1, voiceDraftFile_1, voiceDraftUrl_1, voiceRecordingTimer_1, voiceRecordingStartedAt_1, voiceRecordingPausedAt_1, voicePausedTotal_1, voiceDraftElapsedMs_1, voiceDiscardOnStop_1, voiceButton_1, voiceDraftPanel_1, voiceRecordingPanel_1, voicePreviewPanel_1, voiceDraftAudio_1, voicePauseButton_1, voiceStopButton, voicePlayButton_1, voiceDeleteButton, voiceSendButton_1, voiceRecordingTime_1, voiceDraftDuration_1;
+        var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x;
+        return __generator(this, function (_y) {
+            switch (_y.label) {
                 case 0:
-                    _z.trys.push([0, 2, , 3]);
+                    _y.trys.push([0, 2, , 3]);
                     return [4 /*yield*/, FX.loadUser()];
                 case 1:
-                    _z.sent();
+                    _y.sent();
                     return [3 /*break*/, 3];
                 case 2:
-                    initError_1 = _z.sent();
+                    initError_1 = _y.sent();
                     host = $('#conversation-list') || $('#chat-messages');
                     if (host)
                         FXStates.fail(host, initError_1, { retry: function () { return location.reload(); }, title: 'Messaging could not be initialized' });
@@ -3965,7 +4403,7 @@ var __values = (this && this.__values) || function(o) {
                     }
                     return [4 /*yield*/, loadConversations()];
                 case 4:
-                    _z.sent();
+                    _y.sent();
                     $('#new-chat').addEventListener('click', function () {
                         $('#chat-modal').classList.add('open');
                         setChatKind('dm');
@@ -4029,7 +4467,7 @@ var __values = (this && this.__values) || function(o) {
                         document.querySelectorAll('[data-conversation-row]').forEach(function (row) { return row.hidden = !row.textContent.toLowerCase().includes(q); });
                     });
                     $('#conversation-list').addEventListener('click', function (event) { return __awaiter(void 0, void 0, void 0, function () {
-                        var restore, error, error_22, add, dismiss, card;
+                        var restore, error, error_23, add, dismiss, card;
                         return __generator(this, function (_a) {
                             switch (_a.label) {
                                 case 0:
@@ -4050,9 +4488,9 @@ var __values = (this && this.__values) || function(o) {
                                     _a.sent();
                                     return [3 /*break*/, 5];
                                 case 4:
-                                    error_22 = _a.sent();
+                                    error_23 = _a.sent();
                                     restore.disabled = false;
-                                    FX.toast(error_22.message || 'Could not restore this conversation.');
+                                    FX.toast(error_23.message || 'Could not restore this conversation.');
                                     return [3 /*break*/, 5];
                                 case 5: return [2 /*return*/];
                                 case 6:
@@ -4089,7 +4527,7 @@ var __values = (this && this.__values) || function(o) {
                         return [2 /*return*/, FX.toast('Conversation not specified.')];
                     return [4 /*yield*/, loadChat()];
                 case 6:
-                    _z.sent();
+                    _y.sent();
                     document.addEventListener('visibilitychange', function () {
                         if (document.visibilityState === 'visible')
                             loadMessages();
@@ -4208,7 +4646,7 @@ var __values = (this && this.__values) || function(o) {
                         trigger.setAttribute('aria-expanded', String(!menu.hidden));
                     });
                     (_u = $('#chat-settings-menu')) === null || _u === void 0 ? void 0 : _u.addEventListener('click', function (event) { return __awaiter(void 0, void 0, void 0, function () {
-                        var action, menu, _a, membership, lookupError, restoring, error, error_23, messages, firstReport;
+                        var action, menu, _a, membership, lookupError, restoring, error, error_24, messages, firstReport;
                         var _b;
                         return __generator(this, function (_c) {
                             switch (_c.label) {
@@ -4240,9 +4678,9 @@ var __values = (this && this.__values) || function(o) {
                                     location.href = restoring ? '/Messages/index.html' : '/Messages/index.html?view=archive';
                                     return [3 /*break*/, 5];
                                 case 4:
-                                    error_23 = _c.sent();
+                                    error_24 = _c.sent();
                                     action.disabled = false;
-                                    FX.toast(error_23.message || 'Could not update the conversation archive.');
+                                    FX.toast(error_24.message || 'Could not update the conversation archive.');
                                     return [3 /*break*/, 5];
                                 case 5: return [2 /*return*/];
                                 case 6:
@@ -4277,7 +4715,7 @@ var __values = (this && this.__values) || function(o) {
                         window.FrnxupComments.openModal({ type: 'group', contextId: cid, title: 'Group chat comments' });
                     });
                     (_w = $('#group-add-member')) === null || _w === void 0 ? void 0 : _w.addEventListener('click', function () { return __awaiter(void 0, void 0, void 0, function () {
-                        var username, _a, profile, profileError, error, error_24;
+                        var username, _a, profile, profileError, error, error_25;
                         return __generator(this, function (_b) {
                             switch (_b.label) {
                                 case 0: return [4 /*yield*/, window.FrnxupPrompts.prompt('Enter the exact username of your Frnxup friend to add')];
@@ -4302,8 +4740,8 @@ var __values = (this && this.__values) || function(o) {
                                     loadChat();
                                     return [3 /*break*/, 6];
                                 case 5:
-                                    error_24 = _b.sent();
-                                    FX.toast(error_24.message);
+                                    error_25 = _b.sent();
+                                    FX.toast(error_25.message);
                                     return [3 /*break*/, 6];
                                 case 6: return [2 /*return*/];
                             }
@@ -4340,53 +4778,169 @@ var __values = (this && this.__values) || function(o) {
                     setupMessageGestures($('#chat-messages'));
                     recorder_1 = null;
                     voiceChunks_1 = [];
-                    (_y = $('#record-voice')) === null || _y === void 0 ? void 0 : _y.addEventListener('click', function () { return __awaiter(void 0, void 0, void 0, function () {
-                        var voiceButton, stream_1, _12;
-                        var _a;
-                        return __generator(this, function (_b) {
-                            switch (_b.label) {
+                    voiceStream_1 = null;
+                    voiceDraftFile_1 = null;
+                    voiceDraftUrl_1 = null;
+                    voiceRecordingTimer_1 = null;
+                    voiceRecordingStartedAt_1 = 0;
+                    voiceRecordingPausedAt_1 = 0;
+                    voicePausedTotal_1 = 0;
+                    voiceDraftElapsedMs_1 = 0;
+                    voiceDiscardOnStop_1 = false;
+                    voiceButton_1 = $('#record-voice');
+                    voiceDraftPanel_1 = $('#fx-chat-voice-draft');
+                    voiceRecordingPanel_1 = $('#fx-chat-voice-recording');
+                    voicePreviewPanel_1 = $('#fx-chat-voice-preview');
+                    voiceDraftAudio_1 = $('#fx-chat-voice-draft-audio');
+                    voicePauseButton_1 = $('#fx-chat-voice-pause');
+                    voiceStopButton = $('#fx-chat-voice-stop');
+                    voicePlayButton_1 = $('#fx-chat-voice-play');
+                    voiceDeleteButton = $('#fx-chat-voice-delete');
+                    voiceSendButton_1 = $('#fx-chat-voice-send');
+                    voiceRecordingTime_1 = $('#fx-chat-voice-recording-time');
+                    voiceDraftDuration_1 = $('#fx-chat-voice-duration');
+                    voiceButton_1 === null || voiceButton_1 === void 0 ? void 0 : voiceButton_1.addEventListener('click', function () { return __awaiter(void 0, void 0, void 0, function () {
+                        var error_26;
+                        return __generator(this, function (_a) {
+                            switch (_a.label) {
                                 case 0:
-                                    voiceButton = $('#record-voice');
-                                    _b.label = 1;
+                                    _a.trys.push([0, 2, , 3]);
+                                    if (recorder_1 && recorder_1.state !== 'inactive') {
+                                        finishVoiceRecording(false);
+                                        return [2 /*return*/];
+                                    }
+                                    return [4 /*yield*/, startVoiceRecording()];
                                 case 1:
-                                    _b.trys.push([1, 3, , 4]);
-                                    if ((recorder_1 === null || recorder_1 === void 0 ? void 0 : recorder_1.state) === 'recording') {
-                                        recorder_1.stop();
-                                        voiceButton.classList.remove('is-recording');
-                                        voiceButton.setAttribute('aria-label', 'Record voice message');
-                                        voiceButton.title = 'Record voice message';
-                                        return [2 /*return*/];
-                                    }
-                                    if (!window.isSecureContext || !((_a = navigator.mediaDevices) === null || _a === void 0 ? void 0 : _a.getUserMedia) || !window.MediaRecorder) {
-                                        FX.toast('Voice recording requires microphone access in a secure browser.');
-                                        return [2 /*return*/];
-                                    }
-                                    return [4 /*yield*/, navigator.mediaDevices.getUserMedia({ audio: true })];
+                                    _a.sent();
+                                    return [3 /*break*/, 3];
                                 case 2:
-                                    stream_1 = _b.sent();
-                                    recorder_1 = new MediaRecorder(stream_1);
-                                    voiceChunks_1 = [];
-                                    recorder_1.ondataavailable = function (event) { if (event.data.size)
-                                        voiceChunks_1.push(event.data); };
-                                    recorder_1.onstop = function () {
-                                        var blob = new Blob(voiceChunks_1, { type: recorder_1.mimeType || 'audio/webm' });
-                                        var file = new File([blob], "voice-".concat(Date.now(), ".webm"), { type: blob.type });
-                                        stream_1.getTracks().forEach(function (track) { return track.stop(); });
-                                        sendMessage(file);
-                                    };
-                                    recorder_1.start();
-                                    voiceButton.classList.add('is-recording');
-                                    voiceButton.setAttribute('aria-label', 'Stop recording and send voice message');
-                                    voiceButton.title = 'Stop recording and send';
+                                    error_26 = _a.sent();
+                                    releaseVoiceStream();
+                                    resetVoiceRecordButton();
+                                    FX.toast(error_26 && error_26.message ? error_26.message : 'Microphone permission is unavailable on this device or browser.');
+                                    return [3 /*break*/, 3];
+                                case 3: return [2 /*return*/];
+                            }
+                        });
+                    }); });
+                    voicePauseButton_1 === null || voicePauseButton_1 === void 0 ? void 0 : voicePauseButton_1.addEventListener('click', function () {
+                        if (!recorder_1)
+                            return;
+                        try {
+                            if (recorder_1.state === 'recording') {
+                                recorder_1.pause();
+                                voiceRecordingPausedAt_1 = Date.now();
+                                stopVoiceTimer();
+                                voicePauseButton_1.textContent = 'Resume';
+                                voicePauseButton_1.setAttribute('aria-label', 'Resume recording');
+                                voiceRecordingPanel_1 === null || voiceRecordingPanel_1 === void 0 ? void 0 : voiceRecordingPanel_1.classList.add('is-paused');
+                            }
+                            else if (recorder_1.state === 'paused') {
+                                voicePausedTotal_1 += Date.now() - voiceRecordingPausedAt_1;
+                                voiceRecordingPausedAt_1 = 0;
+                                recorder_1.resume();
+                                voicePauseButton_1.textContent = 'Pause';
+                                voicePauseButton_1.setAttribute('aria-label', 'Pause recording');
+                                voiceRecordingPanel_1 === null || voiceRecordingPanel_1 === void 0 ? void 0 : voiceRecordingPanel_1.classList.remove('is-paused');
+                                voiceRecordingTimer_1 = setInterval(updateRecordingClock, 250);
+                            }
+                        }
+                        catch (_) {
+                            FX.toast('The recording could not be paused on this browser.');
+                        }
+                    });
+                    voiceStopButton === null || voiceStopButton === void 0 ? void 0 : voiceStopButton.addEventListener('click', function () { return finishVoiceRecording(false); });
+                    voiceDeleteButton === null || voiceDeleteButton === void 0 ? void 0 : voiceDeleteButton.addEventListener('click', function () {
+                        if (voiceDraftAudio_1)
+                            voiceDraftAudio_1.pause();
+                        clearVoiceDraft();
+                        FX.toast('Voice recording discarded.');
+                    });
+                    voicePlayButton_1 === null || voicePlayButton_1 === void 0 ? void 0 : voicePlayButton_1.addEventListener('click', function () { return __awaiter(void 0, void 0, void 0, function () {
+                        var _13;
+                        return __generator(this, function (_a) {
+                            switch (_a.label) {
+                                case 0:
+                                    if (!voiceDraftAudio_1 || !voiceDraftUrl_1)
+                                        return [2 /*return*/];
+                                    _a.label = 1;
+                                case 1:
+                                    _a.trys.push([1, 5, , 6]);
+                                    if (!voiceDraftAudio_1.paused) return [3 /*break*/, 3];
+                                    return [4 /*yield*/, voiceDraftAudio_1.play()];
+                                case 2:
+                                    _a.sent();
                                     return [3 /*break*/, 4];
                                 case 3:
-                                    _12 = _b.sent();
-                                    FX.toast('Microphone permission is unavailable on this device or browser.');
+                                    voiceDraftAudio_1.pause();
+                                    _a.label = 4;
+                                case 4: return [3 /*break*/, 6];
+                                case 5:
+                                    _13 = _a.sent();
+                                    FX.toast('This recording could not be previewed.');
+                                    return [3 /*break*/, 6];
+                                case 6: return [2 /*return*/];
+                            }
+                        });
+                    }); });
+                    voiceDraftAudio_1 === null || voiceDraftAudio_1 === void 0 ? void 0 : voiceDraftAudio_1.addEventListener('play', function () {
+                        if (voicePlayButton_1) {
+                            voicePlayButton_1.textContent = 'Ⅱ';
+                            voicePlayButton_1.setAttribute('aria-label', 'Pause voice recording');
+                        }
+                    });
+                    voiceDraftAudio_1 === null || voiceDraftAudio_1 === void 0 ? void 0 : voiceDraftAudio_1.addEventListener('pause', function () {
+                        if (voicePlayButton_1) {
+                            voicePlayButton_1.textContent = '▶';
+                            voicePlayButton_1.setAttribute('aria-label', 'Play voice recording');
+                        }
+                    });
+                    voiceDraftAudio_1 === null || voiceDraftAudio_1 === void 0 ? void 0 : voiceDraftAudio_1.addEventListener('ended', function () {
+                        if (voicePlayButton_1) {
+                            voicePlayButton_1.textContent = '▶';
+                            voicePlayButton_1.setAttribute('aria-label', 'Play voice recording');
+                        }
+                    });
+                    voiceSendButton_1 === null || voiceSendButton_1 === void 0 ? void 0 : voiceSendButton_1.addEventListener('click', function () { return __awaiter(void 0, void 0, void 0, function () {
+                        var sent;
+                        return __generator(this, function (_a) {
+                            switch (_a.label) {
+                                case 0:
+                                    if (!voiceDraftFile_1 || !voiceSendButton_1)
+                                        return [2 /*return*/];
+                                    voiceSendButton_1.disabled = true;
+                                    _a.label = 1;
+                                case 1:
+                                    _a.trys.push([1, , 3, 4]);
+                                    if (voiceDraftAudio_1)
+                                        voiceDraftAudio_1.pause();
+                                    return [4 /*yield*/, sendMessage(voiceDraftFile_1)];
+                                case 2:
+                                    sent = _a.sent();
+                                    if (sent)
+                                        clearVoiceDraft();
                                     return [3 /*break*/, 4];
+                                case 3:
+                                    voiceSendButton_1.disabled = false;
+                                    return [7 /*endfinally*/];
                                 case 4: return [2 /*return*/];
                             }
                         });
                     }); });
+                    window.addEventListener('pagehide', function () {
+                        stopVoiceTimer();
+                        if (recorder_1) {
+                            recorder_1.__frnxupDiscard = true;
+                            voiceDiscardOnStop_1 = true;
+                            if (recorder_1.state !== 'inactive') {
+                                try {
+                                    recorder_1.stop();
+                                }
+                                catch (_) { }
+                            }
+                        }
+                        releaseVoiceStream();
+                    });
                     $('#message-input').addEventListener('keydown', function (event) {
                         var _a;
                         var menu = $('#fx-chat-mention-menu');
@@ -4419,7 +4973,7 @@ var __values = (this && this.__values) || function(o) {
                             sendMessage();
                         }
                     });
-                    _z.label = 7;
+                    _y.label = 7;
                 case 7: return [2 /*return*/];
             }
         });
