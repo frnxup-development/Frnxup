@@ -7,19 +7,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#5A10CF">
-  <title>Chat · Frnxup</title>
+  <title>Room &amp; Private Chat · Frnxup</title>
   <link rel="stylesheet" href="../Css/app.legacy.css?v=20261205-instant-challenge-link-v1">
   <link rel="stylesheet" href="../Css/comments.legacy.css?v=20261211-comment-composer-motion-v1">
   <link rel="stylesheet" href="../Css/edu-afrika-challenge-dm.legacy.css?v=20261206-dm-card-v1">
   <link rel="stylesheet" href="../Css/chat-conversation.legacy.css?v=20261231-compact-voice-media-v2">
   <link rel="stylesheet" href="../Css/chat-appearance.legacy.css?v=20261230-font-options-v1">
+  <link rel="stylesheet" href="../Css/room-chat.legacy.css?v=20261231-room-chat-v2">
   <link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
   <link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
 </head>
 <body class="messages-page fx-one-to-one-chat">
   <div data-frnxup-shell></div>
   <main class="fx-chat-main">
-    <section class="card fx-chat-card" id="chat-card" aria-label="Private conversation">
+    <section class="card fx-chat-card" id="chat-card" aria-label="Frnxup conversation">
       <header class="fx-chat-header">
         <a class="fx-chat-back" href="index.html" aria-label="Back to messages" title="Back to messages">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
@@ -34,7 +35,7 @@
             <small id="chat-subtitle">Frnxup chat</small>
           </div>
         </div>
-        <div class="fx-chat-header-actions" id="chat-call-actions" aria-label="Call actions">
+        <div class="fx-chat-header-actions" id="chat-call-actions" aria-label="Voice and video call actions">
           <button class="fx-chat-header-action" id="chat-voice-call" type="button" aria-label="Voice call" title="Voice call">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16.5v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 10.2 18a19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.5 3.2 2 2 0 0 1 4.5 1h3a2 2 0 0 1 2 1.7l.5 3.1a2 2 0 0 1-.6 1.7L7.5 9.4a16 16 0 0 0 7.1 7.1l1.9-1.9a2 2 0 0 1 1.7-.6l3.1.5a2 2 0 0 1 1.7 2Z"/></svg>
           </button>
@@ -56,17 +57,21 @@
           <button id="chat-archive-action" class="fx-chat-settings-action" type="button" data-chat-action="archive">Archive</button>
           <a href="/Legal/privacy.html">Frnxup privacy &amp; safety</a>
           <button class="fx-chat-settings-action is-danger" type="button" data-chat-action="report">Report messages</button>
+          <button class="fx-chat-settings-action" id="fx-room-leave-action" type="button" hidden>Leave Room</button>
+          <button class="fx-chat-settings-action is-danger" id="fx-room-delete-action" type="button" hidden>Delete Room</button>
           <p id="chat-settings-context">Private one-to-one conversation</p>
         </nav>
       </header>
 
-      <div id="group-tools" class="fx-chat-group-tools" hidden>
-        <div><small class="muted">Group members</small><div id="group-members" class="fx-chat-group-members"></div></div>
+      <div id="group-tools" class="fx-chat-group-tools fx-room-member-strip" hidden>
+        <div class="fx-room-members-heading"><small class="muted">Room members</small><small id="fx-room-description-label" class="fx-room-description-label"></small><div id="group-members" class="fx-chat-group-members fx-room-member-list"></div></div>
         <div class="fx-chat-group-actions">
-          <button id="group-add-member" class="button secondary" type="button" hidden>Add member</button>
-          <button id="group-open-comments" class="button subtle" type="button" hidden>Group comments</button>
+          <button id="group-add-member" class="button secondary" type="button" hidden>＋ Add friend</button>
+          <button id="group-open-comments" class="button subtle" type="button" hidden>Room info</button>
+          <button id="fx-room-picture-button" class="button subtle" type="button" hidden>Change picture</button><input id="fx-room-picture-file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
         </div>
       </div>
+      <div id="fx-room-call-banner" class="fx-room-call-banner" hidden></div>
 
       <div id="chat-messages" class="fx-chat-messages" aria-live="polite" aria-label="Messages">
         <div class="empty">Loading conversation…</div>
@@ -205,6 +210,34 @@
       </section>
     </div>
   </main>
+  <div id="fx-room-add-modal" class="fx-room-modal" hidden>
+    <section class="fx-room-modal-card" role="dialog" aria-modal="true" aria-labelledby="fx-room-add-title">
+      <header><div><small>ROOM MEMBERS</small><h2 id="fx-room-add-title">Add friends to this Room</h2></div><button type="button" id="fx-room-add-close" aria-label="Close">×</button></header>
+      <p id="fx-room-add-count">Choose accepted Frnxup friends to invite.</p>
+      <input id="fx-room-add-search" type="search" placeholder="Search your friends…" autocomplete="off" aria-label="Search friends to add">
+      <div id="fx-room-add-results" class="fx-room-add-results"><div class="empty">Loading your friends…</div></div>
+      <footer><span id="fx-room-add-selected">0 selected</span><button type="button" id="fx-room-add-submit" disabled>Add selected friends</button></footer>
+    </section>
+  </div>
+  <div id="fx-room-call-layer" class="fx-room-call-layer" hidden>
+    <section class="fx-room-call-dialog" role="dialog" aria-modal="true" aria-labelledby="fx-room-call-title">
+      <header class="fx-room-call-header">
+        <button type="button" id="fx-room-call-minimize" class="fx-room-call-icon" aria-label="Return to Room chat" title="Return to Room">⌄</button>
+        <div class="fx-room-call-heading"><b id="fx-room-call-title">Frnxup Room</b><small id="fx-room-call-subtitle">Connecting Room call…</small></div>
+        <span class="fx-room-call-duration" id="fx-room-call-duration">00:00</span>
+        <button type="button" id="fx-room-call-people" class="fx-room-call-icon" aria-label="Show Room participants" title="Participants">♧</button>
+      </header>
+      <div id="fx-room-call-grid" class="fx-room-call-grid" aria-live="polite"></div>
+      <p id="fx-room-call-status" class="fx-room-call-status" role="status" aria-live="polite">Preparing your Room call…</p>
+      <footer class="fx-room-call-controls">
+        <button type="button" id="fx-room-call-mute" class="fx-room-call-control" aria-pressed="false" aria-label="Mute microphone" title="Mute microphone">🎙</button>
+        <button type="button" id="fx-room-call-camera" class="fx-room-call-control" aria-pressed="false" aria-label="Turn camera off" title="Turn camera off">▣</button>
+        <button type="button" id="fx-room-call-speaker" class="fx-room-call-control" aria-pressed="false" aria-label="Toggle speaker" title="Toggle speaker">◖))</button>
+        <button type="button" id="fx-room-call-leave" class="fx-room-call-control is-leave" aria-label="Leave Room call" title="Leave call">☎</button>
+        <button type="button" id="fx-room-call-end-all" class="fx-room-call-control is-end-all" aria-label="End Room call for everyone" title="End call for everyone" hidden>■</button>
+      </footer>
+    </section>
+  </div>
   <div id="fx-call-layer" class="fx-call-layer" hidden>
     <section class="fx-call-dialog" role="dialog" aria-modal="true" aria-labelledby="fx-call-title" aria-describedby="fx-call-status">
       <header class="fx-call-dialog-header">
@@ -267,7 +300,9 @@
   <script src="../js/comment-system.legacy.js?v=20261211-comment-emoji-library-v1"></script>
   <script src="../js/chat-emoji.legacy.js?v=20261229-chat-emoji-picker-v1"></script>
   <script src="../js/camera-manager.legacy.js?v=20261229-camera-preview-direction-v1"></script>
-  <script src="../js/chat.legacy.js?v=20261231-compact-voice-media-v2"></script>
+  <script src="../js/chat.legacy.js?v=20261231-room-chat-v2"></script>
+  <script src="../js/room-chat.legacy.js?v=20261231-room-chat-v2"></script>
+  <script src="../js/room-chat-calls.legacy.js?v=20261231-room-calls-v2"></script>
   <script src="../js/chat-appearance.legacy.js?v=20261230-font-options-v1"></script>
   <script src="/js/media-tools.legacy.js?v=20261204-support-purple-v1"></script>
   <script src="../js/chat-media-viewer.legacy.js?v=20261231-chat-media-viewer-v2"></script>
