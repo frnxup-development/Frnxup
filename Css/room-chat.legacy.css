@@ -95,23 +95,6 @@ body.fx-room-call-open{overflow:hidden}
 .dark .fx-room-add-row{color:#f6edff}
 .dark .fx-room-add-row:hover, .dark .fx-room-add-row.is-selected{background:#3a294b}
 .dark .fx-room-modal-card>footer{background:#261b31;border-color:#4a365e;color:#d4c0e7}
-html.fx-no-flex-gap .fx-room-member-strip > * + *{margin-left:12px !important;margin-top:12px !important}
-html.fx-no-flex-gap .fx-room-members-heading > * + *{margin-top:5px !important;margin-left:5px !important}
-html.fx-no-flex-gap .fx-room-member-list > * + *{margin-left:7px !important;margin-top:7px !important}
-html.fx-no-flex-gap .fx-room-member-tag > * + *{margin-left:7px !important;margin-top:7px !important}
-html.fx-no-flex-gap .fx-room-member-copy > * + *{margin-top:1px !important;margin-left:1px !important}
-html.fx-no-flex-gap .fx-room-call-banner > * + *{margin-left:10px !important;margin-top:10px !important}
-html.fx-no-flex-gap .fx-room-call-banner-copy > * + *{margin-top:2px !important;margin-left:2px !important}
-html.fx-no-flex-gap .fx-room-pinned-banner > * + *{margin-left:9px !important;margin-top:9px !important}
-html.fx-no-flex-gap .fx-room-pinned-copy > * + *{margin-top:4px !important;margin-left:4px !important}
-html.fx-no-flex-gap .fx-room-call-header > * + *{margin-left:10px !important;margin-top:10px !important}
-html.fx-no-flex-gap .fx-room-call-heading > * + *{margin-top:3px !important;margin-left:3px !important}
-html.fx-no-flex-gap .fx-room-call-tile-label > * + *{margin-left:8px !important;margin-top:8px !important}
-html.fx-no-flex-gap .fx-room-call-controls > * + *{margin-left:13px !important;margin-top:13px !important}
-html.fx-no-flex-gap .fx-room-modal-card>header > * + *{margin-left:12px !important;margin-top:12px !important}
-html.fx-no-flex-gap .fx-room-add-row > * + *{margin-left:10px !important;margin-top:10px !important}
-html.fx-no-flex-gap .fx-room-add-name > * + *{margin-top:2px !important;margin-left:2px !important}
-html.fx-no-flex-gap .fx-room-modal-card>footer > * + *{margin-left:10px !important;margin-top:10px !important}
 
 
 /* Frnxup Room Chat v3: compact member strip and full-height conversation. */
@@ -123,7 +106,7 @@ html.fx-no-flex-gap .fx-room-modal-card>footer > * + *{margin-left:10px !importa
 }
 .dark .fx-room-member-strip{background:linear-gradient(100deg,#1d1428,#17111f);border-color:#49325c}
 .fx-room-members-heading{display:block;flex:1 1 auto;min-width:0;overflow:hidden}
-.fx-room-members-heading>small:first-child,.fx-room-description-label{display:none!important}
+.fx-room-members-heading>small:first-child, .fx-room-description-label{display:none!important}
 .fx-room-member-list{
   display:flex;align-items:center;flex-wrap:nowrap;gap:7px;margin:0;padding:1px 1px 2px;
   max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;white-space:nowrap;
@@ -168,8 +151,7 @@ html.fx-no-flex-gap .fx-room-modal-card>footer > * + *{margin-left:10px !importa
     padding:10px 9px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
   }
   body.messages-page.fx-one-to-one-chat .fx-chat-footer{flex:0 0 auto}
-  body.messages-page.fx-one-to-one-chat .fx-chat-card .message-bubble img,
-  body.messages-page.fx-one-to-one-chat .fx-chat-card .message-bubble video{max-height:min(34vh,280px);object-fit:contain}
+  body.messages-page.fx-one-to-one-chat .fx-chat-card .message-bubble img, body.messages-page.fx-one-to-one-chat .fx-chat-card .message-bubble video{max-height:34vh;max-height:min(34vh,280px);object-fit:contain}
 }
 @media(max-width:380px){
   body.messages-page.fx-one-to-one-chat .fx-room-member-strip{padding-inline:6px;gap:5px}
@@ -178,3 +160,32 @@ html.fx-no-flex-gap .fx-room-modal-card>footer > * + *{margin-left:10px !importa
   body.messages-page.fx-one-to-one-chat .fx-room-member-copy{max-width:72px}
   body.messages-page.fx-one-to-one-chat .fx-chat-group-actions .fx-room-icon-action{width:35px;height:35px;min-width:35px;flex-basis:35px}
 }
+
+
+/* Room conversations use a minimal action-only header; all room management lives on Room Settings. */
+.fx-chat-card[data-room-chat="true"] .fx-chat-identity{display:none!important}
+.fx-chat-card[data-room-chat="true"] .fx-chat-header{justify-content:space-between;min-height:66px;padding-top:7px;padding-bottom:7px}
+.fx-chat-card[data-room-chat="true"] #group-tools{display:none!important}
+.fx-chat-card[data-room-chat="true"] .fx-chat-settings-menu{display:none!important}
+@media(max-width:700px){.fx-chat-card[data-room-chat="true"] .fx-chat-header{min-height:58px}.fx-chat-card[data-room-chat="true"] .fx-chat-back{flex:0 0 34px}}
+html.fx-no-flex-gap .fx-room-member-strip > * + *{margin-left:12px !important;margin-top:12px !important}
+html.fx-no-flex-gap .fx-room-members-heading > * + *{margin-top:5px !important;margin-left:5px !important}
+html.fx-no-flex-gap .fx-room-member-list > * + *{margin-left:7px !important;margin-top:7px !important}
+html.fx-no-flex-gap .fx-room-member-tag > * + *{margin-left:7px !important;margin-top:7px !important}
+html.fx-no-flex-gap .fx-room-member-copy > * + *{margin-top:1px !important;margin-left:1px !important}
+html.fx-no-flex-gap .fx-room-call-banner > * + *{margin-left:10px !important;margin-top:10px !important}
+html.fx-no-flex-gap .fx-room-call-banner-copy > * + *{margin-top:2px !important;margin-left:2px !important}
+html.fx-no-flex-gap .fx-room-pinned-banner > * + *{margin-left:9px !important;margin-top:9px !important}
+html.fx-no-flex-gap .fx-room-pinned-copy > * + *{margin-top:4px !important;margin-left:4px !important}
+html.fx-no-flex-gap .fx-room-call-header > * + *{margin-left:10px !important;margin-top:10px !important}
+html.fx-no-flex-gap .fx-room-call-heading > * + *{margin-top:3px !important;margin-left:3px !important}
+html.fx-no-flex-gap .fx-room-call-tile-label > * + *{margin-left:8px !important;margin-top:8px !important}
+html.fx-no-flex-gap .fx-room-call-controls > * + *{margin-left:13px !important;margin-top:13px !important}
+html.fx-no-flex-gap .fx-room-modal-card>header > * + *{margin-left:12px !important;margin-top:12px !important}
+html.fx-no-flex-gap .fx-room-add-row > * + *{margin-left:10px !important;margin-top:10px !important}
+html.fx-no-flex-gap .fx-room-add-name > * + *{margin-top:2px !important;margin-left:2px !important}
+html.fx-no-flex-gap .fx-room-modal-card>footer > * + *{margin-left:10px !important;margin-top:10px !important}
+html.fx-no-flex-gap .fx-room-member-strip > * + *{margin-left:10px !important;margin-top:10px !important}
+html.fx-no-flex-gap .fx-room-member-list > * + *{margin-left:7px !important;margin-top:7px !important}
+html.fx-no-flex-gap .fx-room-member-tag > * + *{margin-left:6px !important;margin-top:6px !important}
+html.fx-no-flex-gap .fx-chat-group-actions > * + *{margin-left:6px !important;margin-top:6px !important}
