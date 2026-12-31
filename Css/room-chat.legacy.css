@@ -168,6 +168,14 @@ body.fx-room-call-open{overflow:hidden}
 .fx-chat-card[data-room-chat="true"] #group-tools{display:none!important}
 .fx-chat-card[data-room-chat="true"] .fx-chat-settings-menu{display:none!important}
 @media(max-width:700px){.fx-chat-card[data-room-chat="true"] .fx-chat-header{min-height:58px}.fx-chat-card[data-room-chat="true"] .fx-chat-back{flex:0 0 34px}}
+
+
+/* Frnxup Room Chat — final minimal header: no duplicate Room identity or inline member tools. */
+.fx-chat-card.fx-room-chat-minimal-header .fx-chat-identity, .fx-chat-card[data-room-chat="true"] .fx-chat-identity{display:none!important}
+.fx-chat-card.fx-room-chat-minimal-header #group-tools, .fx-chat-card[data-room-chat="true"] #group-tools{display:none!important;visibility:hidden!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important}
+.fx-chat-card.fx-room-chat-minimal-header .fx-chat-settings-menu, .fx-chat-card[data-room-chat="true"] .fx-chat-settings-menu{display:none!important}
+.fx-chat-card.fx-room-chat-minimal-header .fx-chat-header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.fx-chat-card.fx-room-chat-minimal-header .fx-chat-header-actions{margin-left:auto}
 html.fx-no-flex-gap .fx-room-member-strip > * + *{margin-left:12px !important;margin-top:12px !important}
 html.fx-no-flex-gap .fx-room-members-heading > * + *{margin-top:5px !important;margin-left:5px !important}
 html.fx-no-flex-gap .fx-room-member-list > * + *{margin-left:7px !important;margin-top:7px !important}
@@ -189,3 +197,4 @@ html.fx-no-flex-gap .fx-room-member-strip > * + *{margin-left:10px !important;ma
 html.fx-no-flex-gap .fx-room-member-list > * + *{margin-left:7px !important;margin-top:7px !important}
 html.fx-no-flex-gap .fx-room-member-tag > * + *{margin-left:6px !important;margin-top:6px !important}
 html.fx-no-flex-gap .fx-chat-group-actions > * + *{margin-left:6px !important;margin-top:6px !important}
+html.fx-no-flex-gap .fx-chat-card.fx-room-chat-minimal-header .fx-chat-header > * + *{margin-left:10px !important;margin-top:10px !important}
