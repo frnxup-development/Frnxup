@@ -2,6 +2,7 @@
   'use strict';
   var $ = function (selector) { return document.querySelector(selector); };
   var context = new URLSearchParams(location.search).get('context') || '';
+  var isStoryContext = context.indexOf('story-') === 0;
   var contextKey = 'frnxup-post-tag-context-' + context;
   var selection = [], friends = [], roomMemberIds = null, friendIds = Object.create(null), searchTimer = null;
   function esc(value) { return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
@@ -36,7 +37,7 @@
       var id = String(person.id), name = person.display_name || person.username || 'Frnxup member', username = person.username || 'member';
       var isFriend = !!friendIds[id], inRoom = !roomMemberIds || !!roomMemberIds[id], canTag = isFriend && inRoom, selected = !!chosen[id];
       var avatar = person._avatar ? '<img src="' + esc(person._avatar) + '" alt="">' : esc(String(name).charAt(0).toUpperCase());
-      var note = !isFriend ? 'Add this person as a friend to tag them' : (!inRoom ? 'This person is not a member of this Room' : (selected ? 'Selected for this post' : 'Frnxup friend'));
+      var note = !isFriend ? 'Add this person as a friend to tag them' : (!inRoom ? 'This person is not a member of this Room' : (selected ? (isStoryContext ? 'Selected for this story' : 'Selected for this post') : 'Frnxup friend'));
       return '<label class="fx-tag-person-row ' + (selected ? 'is-selected ' : '') + (!canTag ? 'is-disabled' : '') + '"><span class="fx-tag-avatar">' + avatar + '</span><span class="fx-tag-person-copy"><b>' + esc(name) + '</b><small>@' + esc(username) + '</small><span class="fx-tag-person-state">' + esc(note) + '</span></span><input class="fx-tag-check" type="checkbox" data-tag-person="' + esc(id) + '" ' + (selected ? 'checked' : '') + (canTag ? '' : 'disabled') + ' aria-label="Tag ' + esc(name) + '"></label>';
     }).join('');
   }
@@ -64,7 +65,7 @@
     }
     if (!id || !person) return;
     if (input.checked) {
-      if (selection.length >= 20) { input.checked = false; toast('You can tag up to 20 people in one post.'); return; }
+      if (selection.length >= 20) { input.checked = false; toast(isStoryContext ? 'You can tag up to 20 people in one story.' : 'You can tag up to 20 people in one post.'); return; }
       if (!current[id]) selection.push({ id: id, username: person.username || '', display_name: person.display_name || person.username || 'Frnxup friend' });
     } else selection = selection.filter(function (item) { return String(item.id) !== id; });
     renderSelected();
@@ -77,15 +78,21 @@
     try {
       window.opener.postMessage({ type: 'frnxup-tag-people-result', context: context, selected: selection }, location.origin);
       try { localStorage.removeItem(contextKey); } catch (_) { }
-      status('Your friend tags have been added to the post.');
+      status(isStoryContext ? 'Your friend tags have been added to your story.' : 'Your friend tags have been added to the post.');
       setTimeout(function () { window.close(); }, 160);
     } catch (error) { status('The selected friends could not be returned to your post. Keep this page open and try Done again.'); }
   }
   function initialize() {
     var stored = getContext();
-    if (!context || !stored) { status('This Tag People page was not opened from a post. Close it and try again.'); $('#fx-tag-friends-list').innerHTML = '<div class="fx-tag-empty"><b>Post context not found</b><small>Open Tag people from a post composer to continue.</small></div>'; return; }
+    if (!context || !stored) { status('This Tag People page was not opened from a story or post. Close it and try again.'); $('#fx-tag-friends-list').innerHTML = '<div class="fx-tag-empty"><b>Selection context not found</b><small>Open Tag people from a story or post composer to continue.</small></div>';  return; }
     selection = Array.isArray(stored.selected) ? stored.selected.slice(0, 20) : [];
-    $('#fx-tag-list-title').textContent = stored.roomId ? 'Room friend suggestions' : 'Suggestions';
+    $('#fx-tag-list-title').textContent = stored.roomId ? 'Room friend suggestions' : (isStoryContext ? 'Friends for your story' : 'Suggestions');
+    if (isStoryContext) {
+      var introTitle = document.querySelector('.fx-tag-intro b'), introCopy = document.querySelector('.fx-tag-intro p'), footerNote = document.querySelector('.fx-tag-footer small');
+      if (introTitle) introTitle.textContent = 'Tag friends in your story';
+      if (introCopy) introCopy.textContent = 'Choose friends to mention in this story. You can select up to 20 people.';
+      if (footerNote) footerNote.textContent = 'Your selected friends will be attached to this story.';
+    }
     return FX.loadUser().then(function (user) {
       if (!user) throw new Error('Please sign in to tag people.');
       return FX.loadProfile().then(function () {

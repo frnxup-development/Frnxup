@@ -45,21 +45,16 @@
   ];
   var fileUrlCache = []; // Reuse one preview URL per selected File to avoid leaking object URLs while editing.
   var backgrounds = [
-    {name:'Soft lavender',value:'linear-gradient(135deg,#F1EAF8,#D8C7EA)'}, {name:'Lilac',value:'linear-gradient(145deg,#EADCF8,#B78DDA)'},
-    {name:'Violet glow',value:'linear-gradient(135deg,#5D2A91,#B46BE5)'}, {name:'Rose',value:'linear-gradient(135deg,#F7C9DE,#A95E9E)'},
-    {name:'Peach',value:'linear-gradient(135deg,#FFD8C2,#E99D9C)'}, {name:'Sunset',value:'linear-gradient(135deg,#FFB36B,#D86AA7,#6956B8)'},
-    {name:'Ocean',value:'linear-gradient(135deg,#A7DCEB,#7185C5)'}, {name:'Mint',value:'linear-gradient(135deg,#C4E8D7,#72B9AA)'},
-    {name:'Sky',value:'linear-gradient(135deg,#D7E8FF,#829DD8)'}, {name:'Berry',value:'linear-gradient(135deg,#4F285F,#B65D9D)'},
-    {name:'Plum',value:'linear-gradient(135deg,#321B4F,#7950A5)'}, {name:'Golden hour',value:'linear-gradient(135deg,#FFE4A8,#E9A16D)'},
-    {name:'Blush',value:'#F3D5E4'}, {name:'Cloud',value:'#F1ECF7'}, {name:'Pearl',value:'#FFFFFF'},
-    {name:'Charcoal',value:'#282331'}, {name:'Coral',value:'linear-gradient(135deg,#FFC0B3,#E67A8E)'},
-    {name:'Forest',value:'linear-gradient(135deg,#244B46,#86B69A)'}, {name:'Night sky',value:'linear-gradient(135deg,#101C3A,#60468C)'},
-    {name:'Aurora',value:'linear-gradient(135deg,#8CC9D5,#A88DD9,#E7A7CC)'},
-    {name:'Misty lilac',value:'linear-gradient(135deg,#F2EAFB,#D9C9EE)'}, {name:'Soft orchid',value:'linear-gradient(135deg,#F4DDF2,#C6A2D9)'},
-    {name:'Lavender mist',value:'linear-gradient(135deg,#E8E4F8,#C7C1EA)'}, {name:'Powder purple',value:'linear-gradient(135deg,#E9DFF4,#BFA8D8)'},
-    {name:'Rosewater',value:'linear-gradient(135deg,#FFF0F4,#EAC7DD)'}, {name:'Iris',value:'linear-gradient(135deg,#DCD4FA,#A99BE0)'},
-    {name:'Amethyst',value:'linear-gradient(135deg,#E4D2F6,#A77ACB)'}, {name:'Moonlight',value:'linear-gradient(135deg,#EEF0FA,#BFC7E7)'},
-    {name:'Vanilla lavender',value:'linear-gradient(135deg,#FFF8F0,#E5D6F2)'}, {name:'Berry cream',value:'linear-gradient(135deg,#F8E4F0,#D4B5E3)'}
+    {name:'Soft lavender',value:'#DCC8EF'}, {name:'Lilac',value:'#BFA0DF'}, {name:'Violet',value:'#7541A5'},
+    {name:'Deep purple',value:'#4E247A'}, {name:'Orchid',value:'#A64BC7'}, {name:'Magenta',value:'#D946EF'},
+    {name:'Rose',value:'#EC4899'}, {name:'Blush',value:'#F4A7C7'}, {name:'Berry',value:'#BE185D'},
+    {name:'Crimson',value:'#B91C1C'}, {name:'Coral',value:'#F06B62'}, {name:'Orange',value:'#F97316'},
+    {name:'Amber',value:'#D97706'}, {name:'Golden',value:'#EAB308'}, {name:'Lime',value:'#84CC16'},
+    {name:'Emerald',value:'#16A34A'}, {name:'Mint',value:'#34B8A0'}, {name:'Teal',value:'#0F9488'},
+    {name:'Aqua',value:'#06B6D4'}, {name:'Sky',value:'#38BDF8'}, {name:'Blue',value:'#3B82F6'},
+    {name:'Royal blue',value:'#1D4ED8'}, {name:'Navy',value:'#243B67'}, {name:'Slate',value:'#475569'},
+    {name:'Charcoal',value:'#282331'}, {name:'Black',value:'#111111'}, {name:'White',value:'#FFFFFF'},
+    {name:'Cloud',value:'#F4F0F8'}, {name:'Pearl pink',value:'#FCE7F3'}, {name:'Vanilla',value:'#FFF4E6'}
   ];
 
   function esc(value) { return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -77,18 +72,17 @@
     layer.setAttribute('aria-label','Create a Frnxup story');
     layer.innerHTML = '' +
       '<section class="fx-story-creator-shell">' +
-        '<header class="fx-story-creator-header"><button type="button" data-story-close aria-label="Close story creator">×</button><strong><span class="fx-story-brand-wordmark">Frnxup</span><small>New story</small></strong><div class="fx-story-header-actions"><button type="button" data-story-undo disabled aria-label="Undo">↶</button><button type="button" data-story-redo disabled aria-label="Redo">↷</button><button type="button" class="fx-story-settings-button" data-story-audience aria-label="Story audience settings">⚙</button></div></header>' +
+        '<header class="fx-story-creator-header"><button type="button" data-story-close aria-label="Close story creator">×</button><strong><small class="fx-story-page-title">New story</small></strong><div class="fx-story-header-actions"><button type="button" class="fx-story-settings-button" data-story-audience aria-label="Story settings">⚙</button></div></header>' +
         '<nav class="fx-story-creator-tools" aria-label="Story creation tools">' +
           '<button type="button" data-story-action="text"><span class="fx-story-tool-symbol">Aa</span><b>Text</b></button>' +
           '<button type="button" data-story-action="music"><span class="fx-story-tool-symbol">♫</span><b>Music</b></button>' +
           '<button type="button" data-story-action="camera"><span class="fx-story-tool-symbol">▣</span><b>Camera</b></button>' +
-          '<button type="button" data-story-action="mention"><span class="fx-story-tool-symbol">@</span><b>Tag people</b></button>' +
         '</nav>' +
-        '<div class="fx-story-creator-gallerybar"><div><b>Gallery</b><small data-story-gallery-count>Choose up to 20 photos or one video</small></div><div class="fx-story-gallery-actions"><button type="button" class="fx-story-drafts-open" data-story-open-drafts>Saved drafts</button><button type="button" data-story-gallery>▧ Select multiple</button></div></div>' +
-        '<div class="fx-story-creator-stage" data-story-stage><div class="fx-story-stage-empty"><span>＋</span><b>Your story starts here</b><small>Select a photo or video, write a story, or open the camera.</small><button type="button" data-story-gallery-empty>Open device gallery</button></div></div>' +
+        '<div class="fx-story-creator-gallerybar"><div class="fx-story-source-wrap"><button type="button" class="fx-story-source-button" data-story-source-toggle aria-expanded="false">Camera <span>⌄</span></button><small data-story-gallery-count>Choose up to 20 photos or one video</small><div class="fx-story-source-menu" data-story-source-menu hidden><button type="button" data-story-source-pick="photos">▧ Photos</button><button type="button" data-story-source-pick="videos">▣ Videos</button><button type="button" data-story-source-pick="camera">◎ Open camera</button></div></div><div class="fx-story-gallery-actions"><button type="button" class="fx-story-gallery-select" data-story-gallery>▧ Select multiple</button></div></div>' +
+        '<div class="fx-story-creator-stage" data-story-stage><div class="fx-story-stage-empty fx-story-gallery-empty"><span>▧</span><b>Select photos or videos</b><small>Your device gallery opens when you tap Select multiple. Choose up to 20 photos or one video.</small><button type="button" data-story-gallery-empty>Open gallery</button></div></div>' +
         '<div class="fx-story-selected-strip" data-story-selected-strip hidden></div>' +
-        '<div class="fx-story-caption-row"><textarea data-story-caption maxlength="700" rows="2" placeholder="Add a caption…"></textarea><div class="fx-story-music-attached" data-story-music-attached hidden></div></div>' +
-        '<footer class="fx-story-creator-footer"><span class="fx-story-audience-summary" data-story-audience-summary>Friends can view</span><div class="fx-story-footer-actions"><button type="button" class="fx-story-secondary-button" data-story-save-draft>Save draft</button><button type="button" class="fx-story-secondary-button" data-story-preview>Preview</button><button type="button" class="fx-story-share-button" data-story-share disabled>Share now <span>➜</span></button></div></footer>' +
+        '<div class="fx-story-caption-row"><textarea data-story-caption maxlength="700" rows="2" placeholder="Add a caption to your story…"></textarea><div class="fx-story-music-attached" data-story-music-attached hidden></div></div>' +
+        '<footer class="fx-story-creator-footer"><div class="fx-story-footer-tag"><button type="button" data-story-action="mention"><span>♧</span><b>Tag people</b><small data-story-mention-count>0 selected</small></button><span class="fx-story-audience-summary" data-story-audience-summary>Friends can view</span></div><div class="fx-story-footer-actions"><button type="button" class="fx-story-share-button" data-story-preview disabled>Next <span>➜</span></button></div></footer>' +
         '<input type="file" accept="image/*,video/*" multiple data-story-gallery-input hidden>' +
         '<input type="file" accept="image/*" data-story-bg-photo-input hidden>' +
       '</section>' +
@@ -96,7 +90,7 @@
         '<header><button type="button" data-story-text-back aria-label="Back">‹</button><b>Create text story</b><button type="button" data-story-text-done>Done</button></header>' +
         '<div class="fx-story-text-canvas" data-story-text-canvas><textarea data-story-text maxlength="700" placeholder="Share your thoughts…"></textarea></div>' +
         '<div class="fx-story-text-controls"><button type="button" data-story-text-align="left" aria-label="Align left">☰</button><button type="button" data-story-text-align="center" aria-label="Align center" class="is-active">≡</button><button type="button" data-story-text-align="right" aria-label="Align right">☷</button><select data-story-text-font aria-label="Text style"><option value="bold">Bold</option><option value="script">Script</option><option value="serif">Serif</option><option value="clean">Clean</option></select><button type="button" data-story-bg-photo>Use a photo</button></div>' +
-        '<div class="fx-story-background-heading"><b>Choose a background</b><small>30 soft colours and gradients</small></div>' +
+        '<div class="fx-story-background-heading"><b>Choose a background</b><small>30 solid backgrounds</small></div>' +
         '<div class="fx-story-background-palette" data-story-background-palette></div>' +
         '<footer class="fx-story-text-footer"><button type="button" class="fx-story-secondary-button" data-story-save-draft>Save draft</button><button type="button" class="fx-story-secondary-button" data-story-preview>Preview</button><button type="button" class="fx-story-share-button" data-story-text-share disabled>Share now ➜</button></footer>' +
       '</section>' +
@@ -104,7 +98,6 @@
       '<section class="fx-story-effects-sheet" data-story-effects-sheet hidden><div class="fx-story-tool-sheet fx-story-library-sheet"><header><div><b>Photo effects</b><small>40 looks to style your picture</small></div><button type="button" data-story-sheet-close="effects" aria-label="Close effects">×</button></header><div class="fx-story-effects-grid">' + photoEffects.map(function (item, index) { return '<button type="button" data-story-effect-index="' + index + '" class="' + (index === 0 ? 'is-active' : '') + '"><span style="filter:' + item.filter + '">Frnxup</span><b>' + esc(item.name) + '</b></button>'; }).join('') + '</div></div></section>' +
       '<section class="fx-story-emotions-sheet" data-story-emotions-sheet hidden><div class="fx-story-tool-sheet fx-story-library-sheet"><header><div><b>Emotions</b><small>Share how this moment feels</small></div><button type="button" data-story-sheet-close="emotions" aria-label="Close emotions">×</button></header><div class="fx-story-emotion-grid">' + emotionOptions.map(function (item, index) { return '<button type="button" data-story-emotion-index="' + index + '"><span>' + item.symbol + '</span><b>' + esc(item.name) + '</b></button>'; }).join('') + '</div></div></section>' +
       '<section class="fx-story-photo-text-sheet" data-story-photo-text-sheet hidden><div class="fx-story-tool-sheet fx-story-library-sheet"><header><div><b>Add text to photo</b><small>Style and position your words</small></div><button type="button" data-story-sheet-close="photo-text" aria-label="Close text editor">×</button></header><textarea data-story-photo-text maxlength="140" placeholder="Type something beautiful…"></textarea><div class="fx-story-photo-text-colors"><button type="button" data-story-photo-text-color="#FFFFFF" class="is-active" aria-label="White text"></button><button type="button" data-story-photo-text-color="#F4D7FF" aria-label="Lavender text"></button><button type="button" data-story-photo-text-color="#FFD6E8" aria-label="Pink text"></button><button type="button" data-story-photo-text-color="#FFE8A3" aria-label="Gold text"></button><button type="button" data-story-photo-text-color="#2E1940" aria-label="Deep purple text"></button><button type="button" data-story-photo-text-color="#9BE3D2" aria-label="Mint text"></button></div><div class="fx-story-photo-text-actions"><button type="button" data-story-photo-text-style="serif">Serif</button><button type="button" data-story-photo-text-style="script">Script</button><button type="button" data-story-photo-text-style="bold" class="is-active">Bold</button><button type="button" data-story-photo-text-style="clean">Clean</button></div><button type="button" class="fx-story-sheet-primary" data-story-add-photo-text>Add text to photo</button></div></section>' +
-      '<section class="fx-story-mention-sheet" data-story-mention-sheet hidden><div class="fx-story-tool-sheet"><header><b>Tag people</b><button type="button" data-story-sheet-close="mention" aria-label="Close people">×</button></header><label class="fx-story-mention-search"><span>@</span><input type="search" maxlength=40 placeholder="Search by username" data-story-mention-search></label><div class="fx-story-mention-results" data-story-mention-results><small>Search for a Frnxup username to mention.</small></div></div></section>' +
       '<section class="fx-story-preview-sheet" data-story-preview-sheet hidden><header><button type="button" data-story-preview-close aria-label="Close preview">×</button><div><b>Preview your story</b><small>Review each slide before sharing</small></div><span data-story-preview-count></span></header><div class="fx-story-preview-slides" data-story-preview-slides></div><footer><button type="button" class="fx-story-secondary-button" data-story-preview-edit>Back to edit</button><button type="button" class="fx-story-share-button" data-story-preview-share>Share now ➜</button></footer></section>' +
       '<section class="fx-story-drafts-sheet" data-story-drafts-sheet hidden><div class="fx-story-tool-sheet fx-story-drafts-panel"><header><div><b>Saved story drafts</b><small>Continue a story you saved earlier</small></div><button type="button" data-story-drafts-close aria-label="Close drafts">×</button></header><div class="fx-story-draft-list" data-story-draft-list><small>Loading your drafts…</small></div></div></section>' +
       '<section class="fx-story-audience-sheet" data-story-audience-sheet hidden>' +
@@ -112,11 +105,18 @@
           '<label class="fx-story-audience-option"><span class="fx-story-audience-icon">◎</span><span><b>Public</b><small>Anyone on Frnxup can view</small></span><input type="radio" name="fx-story-audience" value="public"></label>' +
           '<label class="fx-story-audience-option"><span class="fx-story-audience-icon">♧</span><span><b>Friends</b><small>Only your friends can view</small></span><input type="radio" name="fx-story-audience" value="friends"></label>' +
           '<label class="fx-story-audience-option"><span class="fx-story-audience-icon">▣</span><span><b>Private</b><small>Only you can view</small></span><input type="radio" name="fx-story-audience" value="private"></label>' +
-          '<button type="button" class="fx-story-audience-save" data-story-audience-save>Save audience</button>' +
+          '<div class="fx-story-audience-actions"><button type="button" class="fx-story-secondary-button" data-story-open-drafts>Saved drafts</button><button type="button" class="fx-story-secondary-button" data-story-save-draft>Save draft</button><button type="button" class="fx-story-audience-save" data-story-audience-save>Save audience</button></div>' +
         '</div>' +
       '</section>';
     document.body.appendChild(layer);
     bindLayer();
+    window.addEventListener('message', function (event) {
+      if (event.origin !== location.origin || !event.data || event.data.type !== 'frnxup-tag-people-result') return;
+      if (!state || !state.tagContext || event.data.context !== state.tagContext || !Array.isArray(event.data.selected)) return;
+      state.mentions = event.data.selected.slice(0,20);
+      updateMentionSummary();
+      toast(state.mentions.length ? state.mentions.length + ' friend' + (state.mentions.length === 1 ? '' : 's') + ' tagged in your story.' : 'Story tags cleared.');
+    });
     renderBackgroundPalette();
     renderStickerGrid('');
     return layer;
@@ -132,7 +132,7 @@
       if (event.target.closest('[data-story-preview]')) { openPreview(); return; }
       if (event.target.closest('[data-story-text-share], [data-story-preview-share]')) { publish(); return; }
       if (event.target.closest('[data-story-preview-close], [data-story-preview-edit]')) { closePreview(); return; }
-      if (event.target.closest('[data-story-open-drafts]')) { openDrafts(); return; }
+      if (event.target.closest('[data-story-open-drafts]')) { layer.querySelector('[data-story-audience-sheet]').hidden = true; openDrafts(); return; }
       if (event.target.closest('[data-story-drafts-close]')) { layer.querySelector('[data-story-drafts-sheet]').hidden = true; return; }
       var draftLoad = event.target.closest('[data-story-draft-load]'); if (draftLoad) { loadDraft(draftLoad.getAttribute('data-story-draft-load')); return; }
       var draftDelete = event.target.closest('[data-story-draft-delete]'); if (draftDelete) { deleteDraft(draftDelete.getAttribute('data-story-draft-delete')); return; }
@@ -170,7 +170,10 @@
       var doodleColor = event.target.closest('[data-story-doodle-color]');
       if (doodleColor) { state.doodleColor = doodleColor.getAttribute('data-story-doodle-color'); layer.querySelectorAll('[data-story-doodle-color]').forEach(function (button) { button.classList.toggle('is-active', button === doodleColor); }); return; }
       if (event.target.closest('[data-story-doodle-clear]')) { pushHistory(); var edit = currentEdit(); edit.strokes = []; redrawDoodleCanvas(); return; }
-      if (event.target.closest('[data-story-gallery], [data-story-gallery-empty]')) { layer.querySelector('[data-story-gallery-input]').click(); return; }
+      if (event.target.closest('[data-story-source-toggle]')) { var sourceMenu = layer.querySelector('[data-story-source-menu]'); sourceMenu.hidden = !sourceMenu.hidden; event.target.closest('[data-story-source-toggle]').setAttribute('aria-expanded', String(!sourceMenu.hidden)); return; }
+      var sourcePick = event.target.closest('[data-story-source-pick]');
+      if (sourcePick) { var sourceKind = sourcePick.getAttribute('data-story-source-pick'); layer.querySelector('[data-story-source-menu]').hidden = true; layer.querySelector('[data-story-source-toggle]').setAttribute('aria-expanded','false'); if (sourceKind === 'camera') { runAction('camera'); return; } var galleryInput = layer.querySelector('[data-story-gallery-input]'); galleryInput.accept = sourceKind === 'videos' ? 'video/*' : 'image/*'; galleryInput.multiple = sourceKind !== 'videos'; galleryInput.click(); return; }
+      if (event.target.closest('[data-story-gallery], [data-story-gallery-empty]')) { var allMediaInput = layer.querySelector('[data-story-gallery-input]'); allMediaInput.accept = 'image/*,video/*'; allMediaInput.multiple = true; allMediaInput.click(); return; }
       if (event.target.closest('[data-story-bg-photo]')) { layer.querySelector('[data-story-bg-photo-input]').click(); return; }
       if (event.target.closest('[data-story-audience]')) { openAudience(); return; }
       if (event.target.closest('[data-story-audience-close]')) { layer.querySelector('[data-story-audience-sheet]').hidden = true; return; }
@@ -196,7 +199,6 @@
     layer.querySelector('[data-story-caption]').addEventListener('input', function () { state.text = this.value; updateShareButton(); });
     layer.querySelector('[data-story-text]').addEventListener('input', function () { state.text = this.value; updateTextCanvas(); updateShareButton(); });
     layer.querySelector('[data-story-text-font]').addEventListener('change', function () { if (state) { pushHistory(); state.textFont = this.value; updateTextCanvas(); } });
-    layer.querySelector('[data-story-mention-search]').addEventListener('input', function () { searchMentionPeople(this.value); });
     layer.querySelector('[data-story-sticker-search]').addEventListener('input', function () { renderStickerGrid(this.value); });
     layer.querySelector('[data-story-photo-text]').addEventListener('input', function () { state.photoTextDraft = this.value; });
     layer.querySelectorAll('input[name="fx-story-audience"]').forEach(function (input) { input.addEventListener('change', function () { if (state) state.audience = this.value; }); });
@@ -217,18 +219,18 @@
     layer.querySelector('[data-story-text]').value = '';
     layer.querySelector('[data-story-music-attached]').hidden = true;
     layer.querySelector('[data-story-audience-sheet]').hidden = true;
+    layer.querySelector('[data-story-source-menu]').hidden = true;
     layer.querySelector('[data-story-sticker-sheet]').hidden = true;
     layer.querySelector('[data-story-effects-sheet]').hidden = true;
     layer.querySelector('[data-story-emotions-sheet]').hidden = true;
     layer.querySelector('[data-story-photo-text-sheet]').hidden = true;
-    layer.querySelector('[data-story-mention-sheet]').hidden = true;
     layer.querySelector('[data-story-preview-sheet]').hidden = true;
     layer.querySelector('[data-story-drafts-sheet]').hidden = true;
     layer.querySelector('[data-story-text-editor]').hidden = true;
     layer.querySelector('.fx-story-creator-shell').hidden = false;
     layer.classList.add('is-open'); document.body.classList.add('fx-story-creator-open');
-    renderStage(); updateAudienceSummary();
-    // Keep the four story actions visible first; the Select multiple control opens the device gallery.
+    renderStage(); updateAudienceSummary(); updateMentionSummary();
+    // The single Story Studio composer is used for all personal story creation.
   }
   function close() {
     if (window.FXCamera && document.querySelector('.fx-camera-layer.open')) window.FXCamera.close();
@@ -236,15 +238,16 @@
     if (!layer) return;
     layer.classList.remove('is-open'); document.body.classList.remove('fx-story-creator-open');
     layer.querySelector('[data-story-audience-sheet]').hidden = true;
+    layer.querySelector('[data-story-source-menu]').hidden = true;
     layer.querySelector('[data-story-sticker-sheet]').hidden = true;
     layer.querySelector('[data-story-effects-sheet]').hidden = true;
     layer.querySelector('[data-story-emotions-sheet]').hidden = true;
     layer.querySelector('[data-story-photo-text-sheet]').hidden = true;
-    layer.querySelector('[data-story-mention-sheet]').hidden = true;
     layer.querySelector('[data-story-preview-sheet]').hidden = true;
     layer.querySelector('[data-story-drafts-sheet]').hidden = true;
     layer.querySelector('[data-story-text-editor]').hidden = true;
     layer.querySelector('.fx-story-creator-shell').hidden = false;
+    if (state && state.tagContext) { try { localStorage.removeItem('frnxup-post-tag-context-' + state.tagContext); } catch (_) {} }
     revokeUrls(); state = null;
   }
   function runAction(action) {
@@ -293,7 +296,7 @@
     }
   }
   function closeToolSheet(name) {
-    var map = {sticker:'[data-story-sticker-sheet]',effects:'[data-story-effects-sheet]',emotions:'[data-story-emotions-sheet]','photo-text':'[data-story-photo-text-sheet]',mention:'[data-story-mention-sheet]'};
+    var map = {sticker:'[data-story-sticker-sheet]',effects:'[data-story-effects-sheet]',emotions:'[data-story-emotions-sheet]','photo-text':'[data-story-photo-text-sheet]'};
     if (map[name]) layer.querySelector(map[name]).hidden = true;
   }
   function renderStickerGrid(query) {
@@ -397,39 +400,23 @@
     renderStage();
   }
   function openMentions() {
-    if (!state) return;
-    layer.querySelector('[data-story-mention-sheet]').hidden = false;
-    var input = layer.querySelector('[data-story-mention-search]'); input.value = '';
-    searchMentionPeople('');
-    input.focus();
+    if (!state || !window.FX || !FX.user) { toast('Sign in to tag your Frnxup friends.'); return; }
+    var context = 'story-' + Date.now() + '-' + Math.random().toString(36).slice(2,8);
+    state.tagContext = context;
+    try { localStorage.setItem('frnxup-post-tag-context-' + context, JSON.stringify({ selected: state.mentions || [], roomId: null, source: 'story' })); }
+    catch (_) { toast('Your friend list could not be opened. Check browser storage and try again.'); return; }
+    var tagWindow = window.open('/tag-people.html?context=' + encodeURIComponent(context), '_blank');
+    if (!tagWindow) { try { localStorage.removeItem('frnxup-post-tag-context-' + context); } catch (_) {} toast('Allow pop-ups for Frnxup to open the Tag People page.'); return; }
+    updateMentionSummary();
   }
-  function searchMentionPeople(query) {
-    var host = layer.querySelector('[data-story-mention-results]');
-    if (!window.FX || !FX.client) { host.innerHTML = '<small>Sign in to search members.</small>'; return; }
-    var q = String(query || '').trim();
-    if (!q) { host.innerHTML = '<small>Enter at least 2 characters of a username.</small>'; return; }
-    if (q.length < 2) { host.innerHTML = '<small>Enter at least 2 characters.</small>'; return; }
-    host.innerHTML = '<small>Searching Frnxup members…</small>';
-    FX.client.from('profiles').select('id,username,display_name').ilike('username', '%' + q.replace(/[%_]/g, '') + '%').limit(15).then(function (result) {
-      if (!state || layer.querySelector('[data-story-mention-search]').value.trim() !== q) return;
-      if (result.error) { host.innerHTML = '<small>Members could not be searched right now.</small>'; return; }
-      var rows = result.data || [];
-      host.innerHTML = rows.length ? rows.map(function (person) { return '<button type="button" data-story-mention-user="' + esc(person.username) + '" data-story-mention-id="' + esc(person.id) + '"><span>@' + esc(person.username) + '</span><small>' + esc(person.display_name || person.username) + '</small></button>'; }).join('') : '<small>No matching Frnxup members found.</small>';
-      host.querySelectorAll('[data-story-mention-user]').forEach(function (button) { button.addEventListener('click', function () { addMention(button.getAttribute('data-story-mention-user'), button.getAttribute('data-story-mention-id')); }); });
-    }).catch(function () { if (state) host.innerHTML = '<small>Member search is temporarily unavailable.</small>'; });
+  function updateMentionSummary() {
+    if (!layer || !state) return;
+    var count = (state.mentions || []).length;
+    var label = layer.querySelector('[data-story-mention-count]');
+    if (label) label.textContent = count ? count + ' selected' : '0 selected';
   }
-  function addMention(username, id) {
-    if (!username || !state) return;
-    var token = '@' + username;
-    pushHistory();
-    var current = String(layer.querySelector('[data-story-caption]').value || state.text || '');
-    if (current.indexOf(token) === -1) current = (current.trim() ? current.trim() + ' ' : '') + token + ' ';
-    state.text = current.trim(); state.mentions.push({id:id,username:username});
-    layer.querySelector('[data-story-caption]').value = state.text;
-    if (state.textMode) layer.querySelector('[data-story-text]').value = state.text;
-    layer.querySelector('[data-story-mention-sheet]').hidden = true;
-    updateShareButton(); renderStage();
-  }
+
+
   function bindDoodleCanvas() {
     var canvas = layer.querySelector('[data-story-doodle-canvas]');
     if (!canvas || !state || !state.files.length || (state.files[state.previewIndex].type || '').indexOf('image/') !== 0) return;
@@ -502,9 +489,12 @@
     if (!state) return;
     var canvas = layer.querySelector('[data-story-text-canvas]');
     if (state.textBackgroundUrl) { canvas.style.backgroundImage = 'linear-gradient(180deg,rgba(20,10,30,.10),rgba(20,10,30,.25)),url("' + state.textBackgroundUrl.replace(/"/g,'%22') + '")'; canvas.style.backgroundSize = 'cover'; }
-    else { canvas.style.backgroundImage = state.background; canvas.style.backgroundColor = state.background; }
+    else { canvas.style.backgroundImage = 'none'; canvas.style.backgroundColor = state.background || '#DCC8EF'; }
     var textarea = layer.querySelector('[data-story-text]');
-    textarea.style.color = (state.textBackgroundUrl || [9,10,15,18,19].indexOf(state.backgroundIndex) !== -1) ? '#fff' : '#352342';
+    var solid = String(state.background || '#DCC8EF').replace('#','');
+    var rgb = solid.length === 6 ? [parseInt(solid.slice(0,2),16),parseInt(solid.slice(2,4),16),parseInt(solid.slice(4,6),16)] : [220,200,239];
+    var luminance = (0.2126*rgb[0] + 0.7152*rgb[1] + 0.0722*rgb[2]) / 255;
+    textarea.style.color = (state.textBackgroundUrl || luminance < 0.56) ? '#FFFFFF' : '#352342';
     textarea.style.textAlign = state.textAlign || 'center';
     textarea.style.fontFamily = state.textFont === 'script' ? 'cursive' : state.textFont === 'serif' ? 'Georgia,serif' : 'system-ui,sans-serif';
     textarea.style.fontWeight = state.textFont === 'clean' ? '500' : '800';
@@ -534,14 +524,14 @@
   function renderStage() {
     if (!state || !layer) return;
     layer.querySelector('.fx-story-creator-shell').classList.toggle('is-editing-media',!!state.files.length);
-    var storyTitle = layer.querySelector('.fx-story-creator-header>strong'); if (storyTitle) storyTitle.innerHTML = '<span class="fx-story-brand-wordmark">Frnxup</span><small>' + (state.files.length ? 'Your story' : 'New story') + '</small>';
+    var storyTitle = layer.querySelector('.fx-story-creator-header>strong'); if (storyTitle) storyTitle.innerHTML = '<small class="fx-story-page-title">New story</small>'; 
     var stage = layer.querySelector('[data-story-stage]'), strip = layer.querySelector('[data-story-selected-strip]'), count = layer.querySelector('[data-story-gallery-count]');
     if (!state.files.length) {
       if (state.text) {
         var previewBg = state.textBackgroundUrl ? 'background-image:linear-gradient(180deg,rgba(20,10,30,.08),rgba(20,10,30,.18)),url("' + state.textBackgroundUrl + '")' : 'background:' + state.background;
         stage.innerHTML = '<div class="fx-story-text-main-preview" style="' + previewBg + '"><b>' + esc(state.text) + '</b></div>';
       } else {
-        stage.innerHTML = '<div class="fx-story-stage-empty"><span>＋</span><b>Your story starts here</b><small>Select photos or a video, write a story, or open the camera.</small><button type="button" data-story-gallery-empty>Open device gallery</button></div>';
+        stage.innerHTML = '<div class="fx-story-stage-empty fx-story-gallery-empty"><span>▧</span><b>Select photos or videos</b><small>Use Select multiple to choose up to 20 photos or one video from your device.</small><button type="button" data-story-gallery-empty>Select media</button></div>'; 
       }
       strip.hidden = true; strip.innerHTML = ''; count.textContent = state.text ? 'Text story' : 'Choose photos or a video';
     } else {
@@ -571,8 +561,8 @@
     if (!layer || !state) return;
     var button = layer.querySelector('[data-story-share]');
     var ready = !!(state.files.length || (state.text || '').trim());
-    button.disabled = !ready || state.busy;
-    button.textContent = state.busy ? 'Publishing…' : 'Share now ➜';
+    if (button) { button.disabled = !ready || state.busy; button.textContent = state.busy ? 'Publishing…' : 'Share now ➜'; }
+    var nextButton = layer.querySelector('[data-story-preview]'); if (nextButton) nextButton.disabled = !ready || state.busy;
     var textShare = layer.querySelector('[data-story-text-share]'); if (textShare) textShare.disabled = !ready || state.busy;
     var previewShare = layer.querySelector('[data-story-preview-share]'); if (previewShare) previewShare.disabled = !ready || state.busy;
     syncHistoryButtons();
@@ -587,11 +577,11 @@
   function saveAudience() { var chosen = layer.querySelector('input[name="fx-story-audience"]:checked'); if (chosen) state.audience = chosen.value; layer.querySelector('[data-story-audience-sheet]').hidden = true; updateAudienceSummary(); }
 
   function snapshotState() {
-    return {files:state.files.slice(),previewIndex:state.previewIndex,edits:JSON.parse(JSON.stringify(state.edits||[])),text:state.text,background:state.background,backgroundIndex:state.backgroundIndex,track:state.track,audience:state.audience,textFont:state.textFont,textAlign:state.textAlign,photoBackgroundFile:state.photoBackgroundFile||null};
+    return {files:state.files.slice(),previewIndex:state.previewIndex,edits:JSON.parse(JSON.stringify(state.edits||[])),mentions:(state.mentions||[]).slice(),text:state.text,background:state.background,backgroundIndex:state.backgroundIndex,track:state.track,audience:state.audience,textFont:state.textFont,textAlign:state.textAlign,photoBackgroundFile:state.photoBackgroundFile||null};
   }
   function restoreSnapshot(snapshot) {
-    revokeUrls(); state.files=snapshot.files.slice(); state.previewIndex=snapshot.previewIndex; state.edits=snapshot.edits||[]; state.text=snapshot.text||''; state.background=snapshot.background||backgrounds[0].value; state.backgroundIndex=snapshot.backgroundIndex||0; state.track=snapshot.track||null; state.audience=snapshot.audience||'friends'; state.textFont=snapshot.textFont||'bold'; state.textAlign=snapshot.textAlign||'center'; state.photoBackgroundFile=snapshot.photoBackgroundFile||null; state.textBackgroundUrl=state.photoBackgroundFile?objectUrl(state.photoBackgroundFile):''; state.doodleMode=false; state.activeStroke=null;
-    layer.querySelector('[data-story-caption]').value=state.text; layer.querySelector('[data-story-text]').value=state.text; layer.querySelector('[data-story-text-font]').value=state.textFont; layer.querySelectorAll('[data-story-text-align]').forEach(function(b){b.classList.toggle('is-active',b.getAttribute('data-story-text-align')===state.textAlign);});
+    revokeUrls(); state.files=snapshot.files.slice(); state.previewIndex=snapshot.previewIndex; state.edits=snapshot.edits||[]; state.mentions=snapshot.mentions||[]; state.text=snapshot.text||''; state.background=snapshot.background||backgrounds[0].value; state.backgroundIndex=snapshot.backgroundIndex||0; state.track=snapshot.track||null; state.audience=snapshot.audience||'friends'; state.textFont=snapshot.textFont||'bold'; state.textAlign=snapshot.textAlign||'center'; state.photoBackgroundFile=snapshot.photoBackgroundFile||null; state.textBackgroundUrl=state.photoBackgroundFile?objectUrl(state.photoBackgroundFile):''; state.doodleMode=false; state.activeStroke=null;
+    layer.querySelector('[data-story-caption]').value=state.text; layer.querySelector('[data-story-text]').value=state.text; layer.querySelector('[data-story-text-font]').value=state.textFont; updateMentionSummary(); layer.querySelectorAll('[data-story-text-align]').forEach(function(b){b.classList.toggle('is-active',b.getAttribute('data-story-text-align')===state.textAlign);});
     layer.querySelector('.fx-story-creator-shell').hidden=false; layer.querySelector('[data-story-text-editor]').hidden=true; renderStage(); updateTextCanvas(); updateAudienceSummary();
   }
   function pushHistory() {
@@ -630,7 +620,7 @@
   function withDraftStore(mode,action) { return draftDb().then(function(db){return new Promise(function(resolve,reject){var tx=db.transaction('drafts',mode),store=tx.objectStore('drafts'),request=action(store);request.onsuccess=function(){resolve(request.result);};request.onerror=function(){reject(request.error||new Error('Draft storage failed.'));};tx.onabort=function(){reject(tx.error||new Error('Draft storage failed.'));};});}); }
   function saveDraft() {
     if(!state||state.busy)return;var text=(state.text||layer.querySelector('[data-story-caption]').value||'').trim();if(!state.files.length&&!text&&!state.track){toast('Add something to your story before saving a draft.');return;}
-    var id=state.draftId||('story-'+Date.now()+'-'+Math.random().toString(36).slice(2,8));var record={id:id,userId:FX.user.id,savedAt:Date.now(),mode:state.mode,pageId:state.pageId,pageName:state.pageName,text:text,audience:state.audience,background:state.background,backgroundIndex:state.backgroundIndex,track:state.track,photoBackgroundIndex:state.photoBackgroundFile?state.files.indexOf(state.photoBackgroundFile):-1,files:state.files.map(function(file){return {name:file.name||'story-media',type:file.type||'application/octet-stream',lastModified:file.lastModified||Date.now(),blob:file.slice(0,file.size,file.type)};}),edits:JSON.parse(JSON.stringify(state.edits||[]))};
+    var id=state.draftId||('story-'+Date.now()+'-'+Math.random().toString(36).slice(2,8));var record={id:id,userId:FX.user.id,savedAt:Date.now(),mode:state.mode,pageId:state.pageId,pageName:state.pageName,text:text,audience:state.audience,background:state.background,backgroundIndex:state.backgroundIndex,track:state.track,mentions:state.mentions||[],photoBackgroundIndex:state.photoBackgroundFile?state.files.indexOf(state.photoBackgroundFile):-1,files:state.files.map(function(file){return {name:file.name||'story-media',type:file.type||'application/octet-stream',lastModified:file.lastModified||Date.now(),blob:file.slice(0,file.size,file.type)};}),edits:JSON.parse(JSON.stringify(state.edits||[]))};
     toast('Saving your story draft…');withDraftStore('readwrite',function(store){return store.put(record);}).then(function(){if(state)state.draftId=id;toast('Story draft saved on this device.');}).catch(function(error){toast(error&&error.message?error.message:'Your draft could not be saved.');});
   }
   function readAllDrafts() {
@@ -665,7 +655,7 @@
       }).join('') : '<p class="fx-story-drafts-empty">No saved drafts yet. Save your story to continue later.</p>';
     }).catch(function (error) { host.innerHTML = '<p class="fx-story-drafts-empty">' + esc(error && error.message ? error.message : 'Saved drafts could not be loaded.') + '</p>'; });
   }
-  function loadDraft(id) { withDraftStore('readonly',function(store){return store.get(id);}).then(function(record){if(!record||!state||record.userId!==FX.user.id||(record.mode==='page'&&record.pageId!==state.pageId)){toast('This draft is not available for the current account or Page.');return;}revokeUrls();state.mode=record.mode||'personal';state.pageId=record.pageId||null;state.pageName=record.pageName||'';state.text=record.text||'';state.audience=record.audience||'friends';state.background=record.background||backgrounds[0].value;state.backgroundIndex=record.backgroundIndex||0;state.track=record.track||null;state.files=(record.files||[]).map(function(item){try{return new File([item.blob],item.name,{type:item.type,lastModified:item.lastModified});}catch(_){var blob=item.blob;blob.name=item.name;return blob;}});state.previewIndex=0;state.edits=record.edits||[];state.photoBackgroundFile=record.photoBackgroundIndex>=0?state.files[record.photoBackgroundIndex]||null:null;state.textBackgroundUrl=state.photoBackgroundFile?objectUrl(state.photoBackgroundFile):'';state.draftId=record.id;state.history=[];state.future=[];layer.querySelector('[data-story-drafts-sheet]').hidden=true;layer.querySelector('[data-story-text]').value=state.text;layer.querySelector('[data-story-caption]').value=state.text;layer.querySelector('.fx-story-creator-shell').hidden=false;layer.querySelector('[data-story-text-editor]').hidden=true;renderStage();updateTextCanvas();updateAudienceSummary();toast('Draft opened. Continue editing your story.');}).catch(function(error){toast(error&&error.message?error.message:'This draft could not be opened.');}); }
+  function loadDraft(id) { withDraftStore('readonly',function(store){return store.get(id);}).then(function(record){if(!record||!state||record.userId!==FX.user.id||(record.mode==='page'&&record.pageId!==state.pageId)){toast('This draft is not available for the current account or Page.');return;}revokeUrls();state.mode=record.mode||'personal';state.pageId=record.pageId||null;state.pageName=record.pageName||'';state.text=record.text||'';state.audience=record.audience||'friends';state.background=record.background||backgrounds[0].value;state.backgroundIndex=record.backgroundIndex||0;state.track=record.track||null;state.mentions=record.mentions||[];state.files=(record.files||[]).map(function(item){try{return new File([item.blob],item.name,{type:item.type,lastModified:item.lastModified});}catch(_){var blob=item.blob;blob.name=item.name;return blob;}});state.previewIndex=0;state.edits=record.edits||[];state.photoBackgroundFile=record.photoBackgroundIndex>=0?state.files[record.photoBackgroundIndex]||null:null;state.textBackgroundUrl=state.photoBackgroundFile?objectUrl(state.photoBackgroundFile):'';state.draftId=record.id;state.history=[];state.future=[];layer.querySelector('[data-story-drafts-sheet]').hidden=true;layer.querySelector('[data-story-text]').value=state.text;layer.querySelector('[data-story-caption]').value=state.text;layer.querySelector('.fx-story-creator-shell').hidden=false;layer.querySelector('[data-story-text-editor]').hidden=true;renderStage();updateTextCanvas();updateAudienceSummary();toast('Draft opened. Continue editing your story.');}).catch(function(error){toast(error&&error.message?error.message:'This draft could not be opened.');}); }
   function deleteDraft(id) { withDraftStore('readwrite',function(store){return store.delete(id);}).then(function(){openDrafts();toast('Draft deleted.');}).catch(function(){toast('This draft could not be deleted.');}); }
 
   function publish() {
@@ -673,7 +663,7 @@
     var text = (state.text || layer.querySelector('[data-story-caption]').value || '').trim();
     if (!text && !state.files.length) { toast('Add a photo, video or text before sharing.'); return; }
     if (state.mode === 'page' && !state.pageId) { toast('Choose your Frnxup Page before publishing a Page story.'); return; }
-    var publishMode = state.mode, publishPageId = state.pageId, publishAudience = state.audience, publishBackground = state.background, publishPhotoBackground = !!state.photoBackgroundFile, publishTrackId = state.track ? state.track.id : null;
+    var publishMode = state.mode, publishPageId = state.pageId, publishAudience = state.audience, publishBackground = state.background, publishPhotoBackground = !!state.photoBackgroundFile, publishTrackId = state.track ? state.track.id : null, publishMentionedUserIds = (state.mentions || []).map(function (person) { return person.id; }).filter(Boolean);
     var files = state.files.slice();
     state.busy = true; updateShareButton();
     var publishPage = publishMode === 'page' ? FX.client.from('frnxup_pages').select('id,owner_user_id,name').eq('id',publishPageId).eq('owner_user_id',FX.user.id).eq('status','active').maybeSingle().then(function (result) { if (result.error) throw result.error; if (!result.data) throw new Error('You no longer have permission to publish to this Page.'); return result.data; }) : Promise.resolve(null);
@@ -689,8 +679,8 @@
       }, Promise.resolve()).then(function () {
         var expires = new Date(Date.now() + 24*60*60*1000).toISOString();
         var rows = uploaded.map(function (item, index) {
-          if (publishMode === 'page') return { page_id:page.id, owner_user_id:FX.user.id, media_path:item ? item.path : null, media_type:item ? item.type : null, caption:index === 0 ? text : '', visibility:publishAudience, background_color:publishBackground, background_photo:publishPhotoBackground && index === 0, music_track_id:index === 0 ? publishTrackId : null, expires_at:expires };
-          return { user_id:FX.user.id, text:index === 0 ? text : '', media_path:item ? item.path : null, media_type:item ? item.type : null, visibility:publishAudience, background_color:publishBackground, background_photo:publishPhotoBackground && index === 0, music_track_id:index === 0 ? publishTrackId : null, expires_at:expires };
+          if (publishMode === 'page') return { page_id:page.id, owner_user_id:FX.user.id, media_path:item ? item.path : null, media_type:item ? item.type : null, caption:index === 0 ? text : '', visibility:publishAudience, background_color:publishBackground, background_photo:publishPhotoBackground && index === 0, music_track_id:index === 0 ? publishTrackId : null, mentioned_user_ids:index === 0 ? publishMentionedUserIds : [], expires_at:expires };
+          return { user_id:FX.user.id, text:index === 0 ? text : '', media_path:item ? item.path : null, media_type:item ? item.type : null, visibility:publishAudience, background_color:publishBackground, background_photo:publishPhotoBackground && index === 0, music_track_id:index === 0 ? publishTrackId : null, mentioned_user_ids:index === 0 ? publishMentionedUserIds : [], expires_at:expires };
         });
         var table = publishMode === 'page' ? 'frnxup_page_stories' : 'statuses';
         return FX.client.from(table).insert(rows).then(function (result) { if (result.error) throw result.error; return {page:page,count:rows.length}; });
