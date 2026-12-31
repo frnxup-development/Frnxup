@@ -245,7 +245,6 @@ body :is(h3){font-size:calc(20px * var(--fx-font-scale, 1))!important}
 .fx-story-create-icon{position:absolute;top:58px;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:#8448AF;color:#fff;font-size:calc(34px * var(--fx-font-scale, 1));box-shadow:0 0 0 5px #fff}
 .fx-story-create .fx-story-name{color:#331C43;text-shadow:none;text-align:center;align-self:flex-end}
 .fx-story-play{position:absolute;z-index:2;top:45%;left:50%;transform:translate(-50%,-50%);background:#0008;color:#fff;border:2px solid #fff;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:calc(20px * var(--fx-font-scale, 1))}
-
 /* Full-screen Frnxup Stories viewer. */
 .fx-story-viewer{position:fixed;inset:0;z-index:2147481000;display:none;width:100%;height:100vh;height:100dvh;padding:0;margin:0;overflow:hidden;background:#100817;color:#fff;align-items:stretch;justify-content:stretch;}
 .fx-story-viewer.open{display:block}
@@ -288,6 +287,17 @@ body.fx-story-viewer-open{overflow:hidden!important;overscroll-behavior:none;}
 @media(prefers-reduced-motion:reduce){.fx-story-progress>span>i{transition:none}}
 
 
+
+/* Compact icon-only story save and navigation controls. */
+.fx-story-control-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:6px 10px;border:1px solid #E8D6F4B8;border-radius:30px;background:#241331B8;box-shadow:0 5px 18px #0003;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.fx-story-control-count{min-width:42px;color:#fff;font:700 13px/1 Manrope,system-ui,sans-serif;text-align:center}
+.fx-story-control-actions{display:flex;align-items:center;gap:9px}
+.fx-story-control-button{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;padding:0;border:1px solid #D8B9EE80;border-radius:50%;background:#6B3C8B99;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.fx-story-control-button svg{width:22px;height:22px;display:block}
+.fx-story-control-button:active{background:#8A50B5;transform:scale(.96)}
+.fx-story-control-button:disabled{opacity:.28;cursor:default;transform:none;pointer-events:none}
+.fx-story-control-button:focus-visible{outline:3px solid #E8CCFF;outline-offset:3px}
+@media(max-width:420px){.fx-story-control-row{min-height:48px;padding:5px 8px}.fx-story-control-button{width:38px;height:38px;flex-basis:38px}.fx-story-control-actions{gap:7px}}
 /* Multi-photo post collages and save/preview controls. */
 .fx-collage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(130px,1fr));gap:4px;width:100%;height:clamp(230px,56vw,520px);max-height:520px;overflow:hidden;border-radius:14px;background:#111;margin:12px 0 0}
 .fx-collage.one{grid-template-columns:1fr;grid-template-rows:1fr}
@@ -323,6 +333,8 @@ body.fx-story-viewer-open{overflow:hidden!important;overscroll-behavior:none;}
 
 .fx-upload-preview-card>.fx-upload-file-icon{height:calc(110px * var(--fx-font-scale, 1));display:grid;place-items:center;background:var(--surface-2);color:var(--muted);font:900 calc(24px * var(--fx-font-scale, 1)) Manrope}
 body a:not(.brand):not(.fx-sidebar-brand){font-size:calc(15px * var(--fx-font-scale, 1))!important}
+
+.fx-active-page-banner{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;padding:9px 14px;background:#EFE7F4;color:#301A40;border-bottom:1px solid #CEB6DF;font-size:calc(14px * var(--fx-font-scale, 1));font-weight:700}.fx-active-page-banner a{color:#69398B;font-weight:900}.fx-active-page-banner button{border:0;background:transparent;color:#301A40;font-weight:900;cursor:pointer}.dark .fx-active-page-banner{background:#281635;color:#ECE3F3;border-color:#44255A}.dark .fx-active-page-banner button{color:#ECE3F3}
 
 
 /* Frnxup Page owner badge: #A98BCB identity indicator */
