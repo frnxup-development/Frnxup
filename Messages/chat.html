@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="../Css/app.legacy.css?v=20261205-instant-challenge-link-v1">
   <link rel="stylesheet" href="../Css/comments.legacy.css?v=20261211-comment-composer-motion-v1">
   <link rel="stylesheet" href="../Css/edu-afrika-challenge-dm.legacy.css?v=20261206-dm-card-v1">
-  <link rel="stylesheet" href="../Css/chat-conversation.legacy.css?v=20261230-media-share-30-v1">
+  <link rel="stylesheet" href="../Css/chat-conversation.legacy.css?v=20261231-compact-voice-media-v2">
   <link rel="stylesheet" href="../Css/chat-appearance.legacy.css?v=20261230-font-options-v1">
   <link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
   <link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
@@ -74,6 +74,25 @@
 
       <footer class="fx-chat-footer">
         <small id="reply-context" class="fx-chat-reply-context" aria-live="polite"></small>
+        <section class="fx-chat-voice-draft" id="fx-chat-voice-draft" aria-live="polite" hidden>
+          <div class="fx-chat-voice-recording" id="fx-chat-voice-recording" hidden>
+            <span class="fx-chat-voice-live-dot" aria-hidden="true"></span>
+            <div class="fx-chat-voice-wave is-live" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <time id="fx-chat-voice-recording-time">00:00</time>
+            <button type="button" class="fx-chat-voice-utility" id="fx-chat-voice-pause" aria-label="Pause recording">Pause</button>
+            <button type="button" class="fx-chat-voice-utility is-stop" id="fx-chat-voice-stop" aria-label="Stop recording">Stop</button>
+          </div>
+          <div class="fx-chat-voice-preview" id="fx-chat-voice-preview" hidden>
+            <button type="button" class="fx-chat-voice-play" id="fx-chat-voice-play" aria-label="Play voice recording" title="Play recording">▶</button>
+            <div class="fx-chat-voice-preview-track">
+              <div class="fx-chat-voice-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+              <div class="fx-chat-voice-preview-meta"><span>Voice message draft</span><time id="fx-chat-voice-duration">00:00</time></div>
+            </div>
+            <button type="button" class="fx-chat-voice-utility is-delete" id="fx-chat-voice-delete" aria-label="Delete recording" title="Delete recording">×</button>
+            <button type="button" class="fx-chat-voice-send" id="fx-chat-voice-send" aria-label="Send voice message" title="Send voice message"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>
+          </div>
+          <audio id="fx-chat-voice-draft-audio" preload="metadata" hidden></audio>
+        </section>
         <div id="fx-chat-mention-menu" class="fx-chat-mention-menu" role="listbox" aria-label="Mention a conversation member" hidden></div>
         <div id="fx-chat-draft-link-previews" class="fx-chat-draft-link-previews" aria-label="Link preview before sending" hidden></div>
         <div id="message-attachment-preview" class="fx-chat-attachment-preview" hidden>
@@ -243,15 +262,15 @@
   <div id="fx-toast" class="toast"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
   <script src="../js/config.legacy.js?v=20261229-call-ice-config-v1"></script>
-  <script src="../js/core.legacy.js?v=20261229-member-avatar-access-v1"></script>
+  <script src="../js/core.legacy.js?v=20261230-cloudflare-managed-turn-v2"></script>
   <script src="../js/layout.legacy.js?v=20261224-facebook-style-menu-v1"></script>
   <script src="../js/comment-system.legacy.js?v=20261211-comment-emoji-library-v1"></script>
   <script src="../js/chat-emoji.legacy.js?v=20261229-chat-emoji-picker-v1"></script>
   <script src="../js/camera-manager.legacy.js?v=20261229-camera-preview-direction-v1"></script>
-  <script src="../js/chat.legacy.js?v=20261230-free-direct-calls-restore-v1"></script>
+  <script src="../js/chat.legacy.js?v=20261231-compact-voice-media-v2"></script>
   <script src="../js/chat-appearance.legacy.js?v=20261230-font-options-v1"></script>
   <script src="/js/media-tools.legacy.js?v=20261204-support-purple-v1"></script>
-  <script src="../js/chat-media-viewer.legacy.js?v=20261230-chat-photo-viewer-v1"></script>
+  <script src="../js/chat-media-viewer.legacy.js?v=20261231-chat-media-viewer-v2"></script>
   <script src="/js/frnxup-prompts.legacy.js?v=20261209-branded-prompts-v1"></script>
 </body>
 </html>
