@@ -197,17 +197,34 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         });
     }
     function loadPayments() {
-        return __awaiter(this, void 0, void 0, function () { var _a, data, error; return __generator(this, function (_b) {
-            switch (_b.label) {
-                case 0: return [4 /*yield*/, FX.client.from('ad_campaign_payments').select('id,campaign_id,business_id,amount_kobo,currency_code,payment_method,payment_reference,payer_note,status,created_at,ad_business_accounts(business_name),ad_campaigns(campaign_name)').order('created_at', { ascending: false }).limit(100)];
-                case 1:
-                    _a = _b.sent(), data = _a.data, error = _a.error;
-                    if (error)
-                        throw error;
-                    $('#ad-admin-payments').innerHTML = table(['Payment', 'Business / campaign', 'Reference', 'Status', 'Actions'], (data || []).map(function (p) { var _a, _b; return "<tr><td>".concat(money(p.amount_kobo, p.currency_code || 'NGN'), "<br><small>").concat(esc(p.currency_code || 'NGN'), " \u00B7 ").concat(esc(p.payment_method || 'legacy transfer'), "<br>").concat(new Date(p.created_at).toLocaleString(), "</small></td><td>").concat(esc(((_a = p.ad_business_accounts) === null || _a === void 0 ? void 0 : _a.business_name) || '—'), "<br>").concat(esc(((_b = p.ad_campaigns) === null || _b === void 0 ? void 0 : _b.campaign_name) || '—'), "</td><td>").concat(esc(p.payment_reference || 'Not supplied')).concat(p.payer_note ? "<br><small>".concat(esc(p.payer_note), "</small>") : '', "</td><td>").concat(esc(p.status), "</td><td>").concat((p.status === 'submitted' || p.status === 'under_review') && !['paystack', 'flutterwave', 'monnify', 'opay', 'palmpay', 'payment_hub'].includes(p.payment_method) ? "<button class=\"admin-action action-green\" data-ad-action=\"payment:confirm\" data-id=\"".concat(p.id, "\">Confirm legacy payment</button> <button class=\"admin-action action-yellow\" data-ad-action=\"payment:reject\" data-id=\"").concat(p.id, "\">Reject</button>") : ['submitted', 'under_review'].includes(p.status) ? '<small>Awaiting provider verification — do not confirm manually</small>' : '—', "</td></tr>"); }).join(''));
-                    return [2 /*return*/];
-            }
-        }); });
+        return __awaiter(this, void 0, void 0, function () {
+            var _a, data, error, rows;
+            return __generator(this, function (_b) {
+                switch (_b.label) {
+                    case 0:
+                        return [4 /*yield*/, FX.client.from('ad_campaign_payments').select('id,campaign_id,business_id,amount_kobo,currency_code,payment_method,payment_reference,gateway_reference,payer_note,status,created_at,ad_business_accounts(business_name),ad_campaigns(campaign_name)').order('created_at', { ascending: false }).limit(100)];
+                    case 1:
+                        _a = _b.sent(), data = _a.data, error = _a.error;
+                        if (error) throw error;
+                        rows = (data || []).map(function (p) {
+                            var businessName = p.ad_business_accounts && p.ad_business_accounts.business_name || '—';
+                            var campaignName = p.ad_campaigns && p.ad_campaigns.campaign_name || '—';
+                            var gateway = ['paystack', 'flutterwave', 'monnify', 'opay', 'palmpay', 'payment_hub'].includes(p.payment_method);
+                            var openStatus = ['submitted', 'under_review', 'expired', 'failed'].includes(p.status);
+                            var action = '—';
+                            if (gateway && openStatus) {
+                                action = '<button class="admin-action action-green" data-ads-verify-payment data-id="' + esc(p.id) + '">Verify with provider</button><br><small>Server-side verification; do not confirm manually.</small>';
+                            } else if (!gateway && ['submitted', 'under_review'].includes(p.status)) {
+                                action = '<button class="admin-action action-green" data-ad-action="payment:confirm" data-id="' + esc(p.id) + '">Confirm legacy payment</button> <button class="admin-action action-yellow" data-ad-action="payment:reject" data-id="' + esc(p.id) + '">Reject</button>';
+                            }
+                            var statusLabel = p.status === 'confirmed' ? 'Verified' : p.status === 'submitted' ? 'Awaiting verification' : p.status === 'under_review' ? 'Under review' : p.status;
+                            return '<tr><td>' + money(p.amount_kobo, p.currency_code || 'NGN') + '<br><small>' + esc(p.currency_code || 'NGN') + ' · ' + esc(p.payment_method || 'legacy transfer') + '<br>' + new Date(p.created_at).toLocaleString() + '</small></td><td>' + esc(businessName) + '<br>' + esc(campaignName) + '</td><td>' + esc(p.gateway_reference || p.payment_reference || 'Not supplied') + (p.payer_note ? '<br><small>' + esc(p.payer_note) + '</small>' : '') + '</td><td>' + esc(statusLabel) + '</td><td>' + action + '</td></tr>';
+                        }).join('');
+                        $('#ad-admin-payments').innerHTML = table(['Payment', 'Business / campaign', 'Reference', 'Status', 'Actions'], rows);
+                        return [2 /*return*/];
+                }
+            });
+        });
     }
     function loadPerformance() {
         return __awaiter(this, void 0, void 0, function () { var _a, im, cl, ca, error, counts; return __generator(this, function (_b) {
@@ -336,4 +353,25 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                 return [2 /*return*/];
         }
     }); }); };
+    document.addEventListener('click', function (event) {
+        var button = event.target.closest('[data-ads-verify-payment]');
+        if (!button) return;
+        event.preventDefault();
+        var originalText = button.textContent;
+        button.disabled = true;
+        button.textContent = 'Verifying…';
+        FX.client.functions.invoke('frnxup-ads-payment-verify', { body: { payment_id: button.dataset.id } })
+            .then(function (result) {
+                if (result.error) throw result.error;
+                if (result.data && result.data.error) throw new Error(result.data.error);
+                var data = result.data || {};
+                if (data.verified) toast(data.campaign_status === 'pending_review'
+                    ? 'Payment verified. The campaign is now awaiting campaign and creative approval.'
+                    : 'Payment verified and recorded.');
+                else toast(data.message || 'The provider has not confirmed this payment yet. Check again shortly.');
+                return refresh();
+            })
+            .catch(function (error) { toast(error.message || 'Provider verification could not complete.'); })
+            .then(function () { button.disabled = false; button.textContent = originalText; });
+    });
 })();
