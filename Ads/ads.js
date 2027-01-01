@@ -7,7 +7,7 @@
   const safeUrl = value => { if (!value) return null; try { const u = new URL(value); return u.protocol === 'https:' ? u.href : null; } catch (_) { return null; } };
   const allowedImageTypes = ['image/jpeg','image/png','image/webp','image/gif'];
   const allowedVideoTypes = ['video/mp4','video/webm','video/quicktime'];
-  let business = null, campaigns = [], promotedPost = null, previewObjectUrl = null, promotedMediaUrl = '';
+  let business = null, campaigns = [], promotedPost = null, previewObjectUrl = null, promotedMediaUrl = '', billingRates = { NGN: 50000, USD: 500 };
 
   function showAlert(message, kind = 'info') { const el = $('#ads-alert'); if (!el) return; el.textContent = message; el.className = 'fx-ads-alert ' + kind; }
   function setBusinessForm(row) {
@@ -20,9 +20,11 @@
     $('#business-save').textContent = 'Update business profile';
   }
   async function loadSettings() {
-    const {data,error} = await FX.client.from('ad_platform_settings').select('payment_instructions,minimum_campaign_kobo,minimum_campaign_usd_cents,ads_enabled').eq('id',true).maybeSingle();
+    const {data,error} = await FX.client.from('ad_platform_settings').select('payment_instructions,minimum_campaign_kobo,minimum_campaign_usd_cents,ads_enabled,cpm_rate_ngn_kobo_per_1000,cpm_rate_usd_cents_per_1000,ads_cpm_billing_enabled').eq('id',true).maybeSingle();
     if (error) { $('#payment-instructions').textContent = 'Payment instructions are currently unavailable.'; return; }
     $('#payment-instructions').textContent = data?.payment_instructions || 'Contact Frnxup support for current advertising payment instructions.';
+    billingRates = { NGN: Number(data?.cpm_rate_ngn_kobo_per_1000 || 50000), USD: Number(data?.cpm_rate_usd_cents_per_1000 || 500) };
+    if (data?.ads_cpm_billing_enabled === false) showAlert('Ad delivery is paused until Frnxup CPM billing is enabled by an administrator.','error');
     const input = $('#campaign-form [name=total_budget]');
     if (input && data?.minimum_campaign_kobo) input.min = Math.ceil(data.minimum_campaign_kobo / 100);
     if (input) input.dataset.minimumUsd = String(data?.minimum_campaign_usd_cents || 1000);
@@ -58,7 +60,7 @@
     const {data,error} = await FX.client.rpc('frnxup_ads_business_summary');
     if (error) throw error;
     const v = data || {};
-    $('#ads-stats').innerHTML = `<article><small>Campaigns</small><b>${Number(v.campaign_count || 0).toLocaleString()}</b></article><article><small>Viewable impressions</small><b>${Number(v.viewable_impressions || 0).toLocaleString()}</b></article><article><small>Recorded clicks</small><b>${Number(v.clicks || 0).toLocaleString()}</b></article><article><small>Recorded ad spend · NGN</small><b>${money(v.spend_ngn_minor ?? v.spend_kobo ?? 0,'NGN')}</b></article><article><small>Recorded ad spend · USD</small><b>${money(v.spend_usd_cents || 0,'USD')}</b></article><article><small>Ad likes</small><b>${Number(v.likes || 0).toLocaleString()}</b></article><article><small>Ad comments</small><b>${Number(v.comments || 0).toLocaleString()}</b></article><article><small>Ad saves</small><b>${Number(v.saves || 0).toLocaleString()}</b></article><article><small>Ad shares</small><b>${Number(v.shares || 0).toLocaleString()}</b></article>`;
+    $('#ads-stats').innerHTML = `<article><small>Campaigns</small><b>${Number(v.campaign_count || 0).toLocaleString()}</b></article><article><small>Billed impressions</small><b>${Number(v.billed_impressions || 0).toLocaleString()}</b></article><article><small>Unbilled viewable views</small><b>${Number(v.unbilled_viewable_impressions || 0).toLocaleString()}</b></article><article><small>Recorded clicks</small><b>${Number(v.clicks || 0).toLocaleString()}</b></article><article><small>Recorded ad spend · NGN</small><b>${money(v.spend_ngn_minor ?? v.spend_kobo ?? 0,'NGN')}</b></article><article><small>Recorded ad spend · USD</small><b>${money(v.spend_usd_cents || 0,'USD')}</b></article><article><small>Ad likes</small><b>${Number(v.likes || 0).toLocaleString()}</b></article><article><small>Ad comments</small><b>${Number(v.comments || 0).toLocaleString()}</b></article><article><small>Ad saves</small><b>${Number(v.saves || 0).toLocaleString()}</b></article><article><small>Ad shares</small><b>${Number(v.shares || 0).toLocaleString()}</b></article>`;
   }
   async function loadCampaigns() {
     const host = $('#campaign-list');
@@ -67,9 +69,12 @@
     const {error:syncError} = await FX.client.rpc('frnxup_ads_sync_my_campaign_payment_statuses');
     if (syncError) throw new Error(syncError.message || 'Payment status could not be refreshed. Apply the Frnxup Ads payment-status migration.');
     const {data,error} = await FX.client.from('ad_campaigns')
-      .select('id,campaign_name,total_budget_kobo,currency_code,status,objective,ad_format,created_at,admin_notes,source_post_id,ad_creatives(review_status,review_notes),ad_campaign_payments(id,status,amount_kobo,currency_code,payment_method,created_at,reviewed_at)')
+      .select('id,campaign_name,total_budget_kobo,daily_budget_kobo,cpm_rate_minor_per_1000,currency_code,status,objective,ad_format,created_at,admin_notes,source_post_id,ad_creatives(review_status,review_notes),ad_campaign_payments(id,status,amount_kobo,currency_code,payment_method,created_at,reviewed_at)')
       .order('created_at',{ascending:false});
     if (error) throw error;
+    const {data: billingData,error:billingError} = await FX.client.rpc('frnxup_ads_business_billing_summary');
+    if (billingError) throw billingError;
+    const billingByCampaign = new Map((billingData?.campaigns || []).map(x => [x.campaign_id,x]));
     campaigns = data || [];
     if (!campaigns.length) { host.innerHTML = '<p class="fx-ads-muted">You have not created any campaigns yet.</p>'; return; }
     host.innerHTML = campaigns.map(c => {
@@ -78,6 +83,16 @@
       const confirmed = payments.filter(p => p.status === 'confirmed' && (p.currency_code || currency) === currency)
         .reduce((sum,p) => sum + Number(p.amount_kobo || 0), 0);
       const remaining = Math.max(0, Number(c.total_budget_kobo || 0) - confirmed);
+      const billing = billingByCampaign.get(c.id) || {};
+      const ledger = billing.recent_entries || [];
+      const spent = Number(billing.spent_minor || 0), available = Number(billing.available_minor || 0);
+      const todaySpent = Number(billing.today_spent_minor || 0);
+      const dailyCap = Number(c.daily_budget_kobo ?? billing.daily_budget_minor ?? 0);
+      const cpmRate = Number(c.cpm_rate_minor_per_1000 || billing.cpm_rate_minor_per_1000 || billingRates[currency] || 0);
+      const billedViews = Number(billing.billed_impressions || 0);
+      const billingLine = `<small class="fx-ads-billing-progress">Spent: ${money(spent,currency)} · Available: ${money(available,currency)} · Billed views: ${billedViews.toLocaleString()} · Today: ${money(todaySpent,currency)}${dailyCap > 0 ? ` / daily cap ${money(dailyCap,currency)}` : ' · No daily cap'} · CPM: ${money(cpmRate,currency)} / 1,000 verified views</small>`;
+      const historyRows = ledger.map(x => `<small>${FX.esc(x.entry_type)} · ${new Date(x.created_at).toLocaleString()} · ${money(x.amount_minor,x.currency_code || currency)}${x.description ? ` · ${FX.esc(x.description)}` : ''}</small>`).join('');
+      const historyBlock = ledger.length ? `<details class="fx-ads-ledger-history"><summary>Recent financial history (last ${ledger.length})</summary>${historyRows}</details>` : '';
       const latest = payments[0];
       let paymentLabel = statusLabel(c.status);
       if (c.status === 'pending_payment') {
@@ -97,7 +112,7 @@
         ? `<button class="button fx-ads-danger-button fx-ads-cancel-payment" data-cancel-payment="${c.id}">Cancel payment process</button>` : '';
       const fundingLine = confirmed > 0 && c.status === 'pending_payment'
         ? `<small class="fx-ads-funding-progress">Verified funding: ${money(confirmed,currency)} · Remaining: ${money(remaining,currency)}</small>` : '';
-      return `<article class="fx-ads-campaign"><div><h3>${FX.esc(c.campaign_name)}</h3><p>${FX.esc(c.objective)} · ${FX.esc(String(c.ad_format || '').replaceAll('_',' '))} · ${new Date(c.created_at).toLocaleDateString()}</p>${c.source_post_id ? '<span class="fx-ads-source-tag">Promoted Page post</span>' : ''}${c.admin_notes ? `<small class="fx-ads-campaign-note">Frnxup review: ${FX.esc(c.admin_notes)}</small>` : ''}${(c.ad_creatives||[]).filter(x=>x.review_notes).map(x=>`<small class="fx-ads-campaign-note">Creative review: ${FX.esc(x.review_notes)}</small>`).join('')}${fundingLine}</div><div class="fx-ads-campaign-side"><b>${money(c.total_budget_kobo,currency)}</b><span class="fx-ads-pill ${FX.esc(c.status)}">${FX.esc(paymentLabel)}</span>${c.status === 'draft' || c.status === 'rejected' ? `<button class="button subtle" data-submit-campaign="${c.id}">Submit campaign</button>` : ''}${verifyAction}${paymentAction}${cancelAction}${['active','approved','pending_review'].includes(c.status) ? `<button class="button subtle" data-pause-campaign="${c.id}">Pause campaign</button>` : ''}</div></article>`;
+      return `<article class="fx-ads-campaign"><div><h3>${FX.esc(c.campaign_name)}</h3><p>${FX.esc(c.objective)} · ${FX.esc(String(c.ad_format || '').replaceAll('_',' '))} · ${new Date(c.created_at).toLocaleDateString()}</p>${c.source_post_id ? '<span class="fx-ads-source-tag">Promoted Page post</span>' : ''}${c.admin_notes ? `<small class="fx-ads-campaign-note">Frnxup review: ${FX.esc(c.admin_notes)}</small>` : ''}${(c.ad_creatives||[]).filter(x=>x.review_notes).map(x=>`<small class="fx-ads-campaign-note">Creative review: ${FX.esc(x.review_notes)}</small>`).join('')}${fundingLine}${billingLine}${historyBlock}</div><div class="fx-ads-campaign-side"><b>${money(c.total_budget_kobo,currency)}</b><span class="fx-ads-pill ${FX.esc(c.status)}">${FX.esc(paymentLabel)}</span>${c.status === 'draft' || c.status === 'rejected' ? `<button class="button subtle" data-submit-campaign="${c.id}">Submit campaign</button>` : ''}${verifyAction}${paymentAction}${cancelAction}${['active','approved','pending_review'].includes(c.status) ? `<button class="button subtle" data-pause-campaign="${c.id}">Pause campaign</button>` : ''}</div></article>`;
     }).join('');
   }
   async function saveBusiness(event) {
@@ -230,6 +245,8 @@
     const form = event.currentTarget, f = new FormData(form);
     const currency = String(f.get('currency_code') || 'NGN').toUpperCase();
     const amount = Math.round(Number(f.get('total_budget')) * 100);
+    const dailyBudget = Math.round(Number(f.get('daily_budget') || 0) * 100);
+    if (!Number.isFinite(dailyBudget) || dailyBudget < 0 || dailyBudget > amount) { toast('Daily spending cap must be zero or less than or equal to the total campaign budget.'); return; }
     const minNgn = 100000, minUsd = Number($('#campaign-form [name=total_budget]')?.dataset.minimumUsd || 1000);
     const minimum = currency === 'USD' ? minUsd : minNgn;
     if (!['NGN','USD'].includes(currency) || !Number.isFinite(amount) || amount < minimum) { toast(currency === 'USD' ? 'Minimum campaign budget is $' + (minUsd / 100).toFixed(2) + '.' : 'Minimum campaign budget is ₦1,000.'); return; }
@@ -267,7 +284,7 @@
         business_id:business.id,owner_user_id:FX.user.id,campaign_name:String(f.get('campaign_name')).trim(),
         objective:String(f.get('objective')),ad_format:format,destination_url:url,
         target_country:String(f.get('target_country') || 'Nigeria').trim(),target_state:String(f.get('target_state') || '').trim() || null,
-        target_category:String(f.get('target_category') || '').trim() || null,total_budget_kobo:amount,currency_code:currency,
+        target_category:String(f.get('target_category') || '').trim() || null,total_budget_kobo:amount,daily_budget_kobo:dailyBudget,currency_code:currency,
         starts_at:start,ends_at:end,status:'draft',source_post_id:promotedPost?.post?.id || null
       }).select().single();
       if (error) throw error;

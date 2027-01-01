@@ -154,3 +154,7 @@ body.fx-ads-page {
 .fx-ads-cancel-payment{font-size:11px!important;padding:7px 10px!important}
 .fx-ads-campaign-side .fx-ads-cancel-payment{background:#A52B2B!important;border-color:#A52B2B!important;color:#fff!important}
 .dark .fx-ads-campaign-side .fx-ads-cancel-payment{background:#8E2727!important;border-color:#8E2727!important;color:#fff!important}
+
+.fx-ads-billing-progress{display:block;margin-top:10px;padding:9px 11px;border-radius:10px;background:rgba(116,74,174,.08);color:var(--muted,#665d70);font-size:.82rem;line-height:1.55}.fx-ads-form small{display:block;color:var(--muted,#766d7d);font-size:.78rem;margin-top:4px}
+
+.fx-ads-ledger-history{margin-top:8px;font-size:.82rem}.fx-ads-ledger-history summary{cursor:pointer;color:var(--accent,#744aae);font-weight:600}.fx-ads-ledger-history small{display:block;padding:4px 0;border-bottom:1px solid rgba(120,100,140,.12)}.fx-ads-inline-check{display:flex;align-items:center;gap:9px}.fx-ads-inline-check input{width:auto}
