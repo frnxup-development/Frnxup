@@ -25,17 +25,25 @@ do $$ begin
   end if;
 end $$;
 
+-- The original ad_impressions table predates viewability measurement.
+-- Add these fields before any billing backfill or function references them.
+alter table public.ad_impressions
+  add column if not exists is_viewable boolean not null default false,
+  add column if not exists viewable_ms integer,
+  add column if not exists viewable_at timestamptz,
+  add column if not exists measurement_version integer;
+
 alter table public.ad_impressions
   add column if not exists billing_status text not null default 'unbilled',
   add column if not exists billed_amount_minor bigint not null default 0,
   add column if not exists billing_rate_minor_per_1000 bigint,
   add column if not exists billed_at timestamptz;
 
--- Preserve historical records without retroactively charging them. Only rows
--- linked to an actual spend ledger entry are marked billed below.
+-- Preserve historical records without retroactively charging them. Existing
+-- rows predate viewability measurement and therefore remain non-billable.
 update public.ad_impressions
 set billing_status='excluded'
-where coalesce(is_viewable,false)=false and billing_status='unbilled';
+where is_viewable=false and billing_status='unbilled';
 
 do $$ begin
   if not exists (select 1 from pg_constraint where conname='ad_impressions_billing_status_check') then
