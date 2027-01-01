@@ -11,8 +11,9 @@
   <link rel="stylesheet" href="../Css/app.legacy.css?v=20261205-instant-challenge-link-v1">
   <link rel="stylesheet" href="../Css/comments.legacy.css?v=20261211-comment-composer-motion-v1">
   <link rel="stylesheet" href="../Css/edu-afrika-challenge-dm.legacy.css?v=20261206-dm-card-v1">
-  <link rel="stylesheet" href="../Css/chat-conversation.legacy.css?v=20270101-single-chat-header-bottom-composer-v2">
+  <link rel="stylesheet" href="../Css/chat-conversation.legacy.css?v=20270101-fixed-bottom-composer-v1">
   <link rel="stylesheet" href="../Css/chat-appearance.legacy.css?v=20261230-font-options-v1">
+  <link rel="stylesheet" href="../Css/call-sounds.legacy.css?v=20270101-call-sounds-v1">
   <link rel="stylesheet" href="../Css/room-chat.legacy.css?v=20261231-room-settings-admins-2000-v2">
   <link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
   <link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
@@ -49,6 +50,7 @@
         <nav class="fx-chat-settings-menu" id="chat-settings-menu" aria-label="Message settings" hidden>
           <p class="fx-chat-settings-heading">Message settings</p>
           <button class="fx-chat-settings-action" id="chat-appearance-open" type="button" data-chat-appearance-open>Chat appearance, font &amp; color</button>
+          <button class="fx-chat-settings-action" id="chat-call-sounds-open" type="button" data-call-sounds-open>Frnxup sounds settings</button>
           <a id="chat-view-profile" href="/Dashboard/profile.html" hidden>View profile</a>
           <a href="/Dashboard/notification-settings.html#login-alerts-enabled">Security alert</a>
           <a href="/Dashboard/privacy.html#online-visibility">Active status</a>
@@ -220,6 +222,45 @@
         <div class="fx-appearance-status" id="fx-chat-appearance-status" role="status" aria-live="polite"></div>
       </section>
     </div>
+    <div class="fx-call-sounds-layer" id="fx-call-sounds-layer" hidden>
+      <section class="fx-call-sounds-dialog" role="dialog" aria-modal="true" aria-labelledby="fx-call-sounds-title">
+        <header class="fx-call-sounds-header">
+          <div><small>PERSONALIZE YOUR CALLS</small><h2 id="fx-call-sounds-title">Frnxup Sounds Settings</h2><p>Choose the ringtone you hear for incoming Frnxup calls.</p></div>
+          <button type="button" class="fx-call-sounds-close" data-call-sounds-close aria-label="Close sound settings">×</button>
+        </header>
+        <div class="fx-call-sounds-body">
+          <div class="fx-call-sounds-section-heading"><div><h3>Incoming call ringtone</h3><p>Each built-in Frnxup sound is exactly 10 seconds and repeats while your phone rings.</p></div><span class="fx-call-sounds-count">3 BUILT-IN</span></div>
+          <div class="fx-call-sound-options" id="fx-call-sound-options">
+            <article class="fx-call-sound-card">
+              <button type="button" class="fx-call-sound-choice" data-call-sound-select="royal" aria-pressed="false"><span class="fx-call-sound-radio" aria-hidden="true"></span><span class="fx-call-sound-copy"><b>Frnxup Royal Ring</b><small>A bright, confident Frnxup signature chime.</small><em>10 seconds · Built-in</em></span><span class="fx-call-sound-selected" aria-hidden="true">✓</span></button>
+              <button type="button" class="fx-call-sound-preview" data-call-sound-preview="royal"><span aria-hidden="true">▶</span> Preview</button>
+            </article>
+            <article class="fx-call-sound-card">
+              <button type="button" class="fx-call-sound-choice" data-call-sound-select="power" aria-pressed="false"><span class="fx-call-sound-radio" aria-hidden="true"></span><span class="fx-call-sound-copy"><b>Frnxup Power Call</b><small>A bold, energetic call melody.</small><em>10 seconds · Built-in</em></span><span class="fx-call-sound-selected" aria-hidden="true">✓</span></button>
+              <button type="button" class="fx-call-sound-preview" data-call-sound-preview="power"><span aria-hidden="true">▶</span> Preview</button>
+            </article>
+            <article class="fx-call-sound-card">
+              <button type="button" class="fx-call-sound-choice" data-call-sound-select="signature" aria-pressed="false"><span class="fx-call-sound-radio" aria-hidden="true"></span><span class="fx-call-sound-copy"><b>Frnxup Signature</b><small>A warm, recognizable three-note melody.</small><em>10 seconds · Built-in</em></span><span class="fx-call-sound-selected" aria-hidden="true">✓</span></button>
+              <button type="button" class="fx-call-sound-preview" data-call-sound-preview="signature"><span aria-hidden="true">▶</span> Preview</button>
+            </article>
+            <article class="fx-call-sound-card fx-call-sound-custom" id="fx-call-sounds-custom" hidden>
+              <button type="button" class="fx-call-sound-choice" data-call-sound-select="custom" aria-pressed="false"><span class="fx-call-sound-radio" aria-hidden="true"></span><span class="fx-call-sound-copy"><b>Your uploaded ringtone</b><small data-call-sounds-custom-name>No uploaded ringtone selected</small><em>Custom sound · Up to 30 seconds</em></span><span class="fx-call-sound-selected" aria-hidden="true">✓</span></button>
+              <div class="fx-call-sound-custom-actions"><button type="button" class="fx-call-sound-preview" data-call-sound-preview="custom"><span aria-hidden="true">▶</span> Preview</button><button type="button" class="fx-call-sound-remove" data-call-sounds-remove>Remove</button></div>
+            </article>
+          </div>
+          <button type="button" class="fx-call-sounds-upload" id="fx-call-sounds-upload"><span class="fx-call-sounds-upload-icon" aria-hidden="true">＋</span><span><b>Upload your favorite ringtone</b><small>Choose an MP3, M4A or WAV file from your phone · Max 5 MB · Up to 30 seconds</small></span><span class="fx-call-sounds-chevron" aria-hidden="true">›</span></button>
+          <input type="file" id="fx-call-sounds-file" accept=".mp3,.m4a,.wav,audio/mpeg,audio/mp4,audio/wav,audio/x-wav" hidden>
+          <section class="fx-call-sounds-apply">
+            <h3>Use this ringtone for</h3>
+            <label class="fx-call-sounds-toggle"><span><b>Incoming voice calls</b><small>Play your selected sound for voice calls.</small></span><input id="fx-call-sounds-voice" type="checkbox" checked><i aria-hidden="true"></i></label>
+            <label class="fx-call-sounds-toggle"><span><b>Incoming video calls</b><small>Play your selected sound for video calls.</small></span><input id="fx-call-sounds-video" type="checkbox" checked><i aria-hidden="true"></i></label>
+          </section>
+          <p class="fx-call-sounds-note">Ringtone volume follows your phone's media volume and silent-mode settings. Incoming call sounds stop as soon as a call is answered, declined or cancelled.</p>
+        </div>
+        <footer class="fx-call-sounds-footer"><button type="button" class="fx-call-sounds-save" id="fx-call-sounds-save" data-call-sounds-save>Save sound settings</button></footer>
+        <div class="fx-call-sounds-status" id="fx-call-sounds-status" role="status" aria-live="polite"></div>
+      </section>
+    </div>
   </main>
   <div id="fx-room-add-modal" class="fx-room-modal" hidden>
     <section class="fx-room-modal-card" role="dialog" aria-modal="true" aria-labelledby="fx-room-add-title">
@@ -311,7 +352,8 @@
   <script src="../js/comment-system.legacy.js?v=20261211-comment-emoji-library-v1"></script>
   <script src="../js/chat-emoji.legacy.js?v=20261229-chat-emoji-picker-v1"></script>
   <script src="../js/camera-manager.legacy.js?v=20261229-camera-preview-direction-v1"></script>
-  <script src="../js/chat.legacy.js?v=20261231-room-settings-admins-2000-v2"></script>
+  <script src="../js/call-sounds.legacy.js?v=20270101-call-sounds-v1"></script>
+  <script src="../js/chat.legacy.js?v=20270101-call-sounds-v1"></script>
   <script src="../js/room-chat.legacy.js?v=20261231-room-settings-admins-2000-v2"></script>
   <script src="../js/room-chat-calls.legacy.js?v=20261231-room-settings-admins-2000-v2"></script>
   <script src="../js/chat-appearance.legacy.js?v=20261230-font-options-v1"></script>
