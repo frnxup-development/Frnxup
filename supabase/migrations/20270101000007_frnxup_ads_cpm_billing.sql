@@ -2,6 +2,39 @@
 -- Every paid impression is billed in the same transaction that consumes its one-use delivery token.
 begin;
 
+-- Ensure the Phase 1/2 delivery-token dependency exists even when the earlier
+-- viewability migration was omitted during deployment. Safe to run repeatedly.
+create table if not exists public.ad_delivery_tokens (
+  id uuid primary key default gen_random_uuid(),
+  campaign_id uuid not null references public.ad_campaigns(id) on delete cascade,
+  creative_id uuid not null references public.ad_creatives(id) on delete cascade,
+  viewer_user_id uuid not null references public.profiles(id) on delete cascade,
+  feed_destination text not null check (feed_destination in ('general_live','creator_feeds')),
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null default (now() + interval '30 minutes'),
+  consumed_at timestamptz,
+  reported_visible_ms integer check (reported_visible_ms is null or reported_visible_ms between 0 and 120000),
+  check (expires_at > created_at)
+);
+create index if not exists ad_delivery_tokens_expiry_idx
+  on public.ad_delivery_tokens(expires_at) where consumed_at is null;
+create index if not exists ad_delivery_tokens_viewer_idx
+  on public.ad_delivery_tokens(viewer_user_id, created_at desc);
+alter table public.ad_delivery_tokens enable row level security;
+revoke all on public.ad_delivery_tokens from public, anon, authenticated;
+
+-- Ensure viewability columns used by Phase 3 exist before function compilation.
+alter table public.ad_impressions
+  add column if not exists delivery_token_id uuid references public.ad_delivery_tokens(id) on delete set null,
+  add column if not exists is_viewable boolean not null default false,
+  add column if not exists viewable_ms integer not null default 0,
+  add column if not exists viewable_at timestamptz,
+  add column if not exists measurement_version smallint not null default 0,
+  add column if not exists billing_status text not null default 'unbilled';
+create unique index if not exists ad_impressions_delivery_token_unique
+  on public.ad_impressions(delivery_token_id) where delivery_token_id is not null;
+
+
 alter table public.ad_platform_settings
   add column if not exists cpm_rate_ngn_kobo_per_1000 bigint not null default 50000,
   add column if not exists cpm_rate_usd_cents_per_1000 bigint not null default 500,
@@ -25,32 +58,10 @@ do $$ begin
   end if;
 end $$;
 
--- The original ad_impressions table predates viewability measurement.
--- Add these fields before any billing backfill or function references them.
 alter table public.ad_impressions
-  add column if not exists is_viewable boolean not null default false,
-  add column if not exists viewable_ms integer,
-  add column if not exists viewable_at timestamptz,
-  add column if not exists measurement_version integer;
-
-alter table public.ad_impressions
-  add column if not exists billing_status text not null default 'unbilled',
   add column if not exists billed_amount_minor bigint not null default 0,
   add column if not exists billing_rate_minor_per_1000 bigint,
   add column if not exists billed_at timestamptz;
-
--- Preserve historical records without retroactively charging them. Existing
--- rows predate viewability measurement and therefore remain non-billable.
-update public.ad_impressions
-set billing_status='excluded'
-where is_viewable=false and billing_status='unbilled';
-
-do $$ begin
-  if not exists (select 1 from pg_constraint where conname='ad_impressions_billing_status_check') then
-    alter table public.ad_impressions add constraint ad_impressions_billing_status_check
-      check (billing_status in ('unbilled','billed','excluded'));
-  end if;
-end $$;
 do $$ begin
   if not exists (select 1 from pg_constraint where conname='ad_impressions_billed_amount_check') then
     alter table public.ad_impressions add constraint ad_impressions_billed_amount_check
@@ -60,18 +71,6 @@ end $$;
 
 alter table public.ad_budget_ledger
   add column if not exists source_impression_id uuid references public.ad_impressions(id) on delete set null;
-
--- Reconcile only impressions with an explicit spend-ledger link. Older spend
--- entries without a source impression remain untouched and are not backfilled.
-update public.ad_impressions i
-set billing_status='billed',
-    billed_amount_minor=abs(l.amount_kobo),
-    billed_at=coalesce(i.billed_at,l.created_at)
-from public.ad_budget_ledger l
-where l.source_impression_id=i.id
-  and l.entry_type='spend'
-  and l.amount_kobo<0;
-
 create unique index if not exists ad_budget_ledger_source_impression_unique
   on public.ad_budget_ledger(source_impression_id)
   where source_impression_id is not null and entry_type='spend';
