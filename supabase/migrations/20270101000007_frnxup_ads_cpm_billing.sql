@@ -26,9 +26,23 @@ do $$ begin
 end $$;
 
 alter table public.ad_impressions
+  add column if not exists billing_status text not null default 'unbilled',
   add column if not exists billed_amount_minor bigint not null default 0,
   add column if not exists billing_rate_minor_per_1000 bigint,
   add column if not exists billed_at timestamptz;
+
+-- Preserve historical records without retroactively charging them. Only rows
+-- linked to an actual spend ledger entry are marked billed below.
+update public.ad_impressions
+set billing_status='excluded'
+where coalesce(is_viewable,false)=false and billing_status='unbilled';
+
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname='ad_impressions_billing_status_check') then
+    alter table public.ad_impressions add constraint ad_impressions_billing_status_check
+      check (billing_status in ('unbilled','billed','excluded'));
+  end if;
+end $$;
 do $$ begin
   if not exists (select 1 from pg_constraint where conname='ad_impressions_billed_amount_check') then
     alter table public.ad_impressions add constraint ad_impressions_billed_amount_check
@@ -38,6 +52,18 @@ end $$;
 
 alter table public.ad_budget_ledger
   add column if not exists source_impression_id uuid references public.ad_impressions(id) on delete set null;
+
+-- Reconcile only impressions with an explicit spend-ledger link. Older spend
+-- entries without a source impression remain untouched and are not backfilled.
+update public.ad_impressions i
+set billing_status='billed',
+    billed_amount_minor=abs(l.amount_kobo),
+    billed_at=coalesce(i.billed_at,l.created_at)
+from public.ad_budget_ledger l
+where l.source_impression_id=i.id
+  and l.entry_type='spend'
+  and l.amount_kobo<0;
+
 create unique index if not exists ad_budget_ledger_source_impression_unique
   on public.ad_budget_ledger(source_impression_id)
   where source_impression_id is not null and entry_type='spend';
