@@ -58,7 +58,7 @@
     const {data,error} = await FX.client.rpc('frnxup_ads_business_summary');
     if (error) throw error;
     const v = data || {};
-    $('#ads-stats').innerHTML = `<article><small>Campaigns</small><b>${Number(v.campaign_count || 0).toLocaleString()}</b></article><article><small>Paid impressions</small><b>${Number(v.impressions || 0).toLocaleString()}</b></article><article><small>Paid clicks</small><b>${Number(v.clicks || 0).toLocaleString()}</b></article><article><small>Recorded ad spend · NGN</small><b>${money(v.spend_ngn_minor ?? v.spend_kobo ?? 0,'NGN')}</b></article><article><small>Recorded ad spend · USD</small><b>${money(v.spend_usd_cents || 0,'USD')}</b></article><article><small>Ad likes</small><b>${Number(v.likes || 0).toLocaleString()}</b></article><article><small>Ad comments</small><b>${Number(v.comments || 0).toLocaleString()}</b></article><article><small>Ad saves</small><b>${Number(v.saves || 0).toLocaleString()}</b></article><article><small>Ad shares</small><b>${Number(v.shares || 0).toLocaleString()}</b></article>`;
+    $('#ads-stats').innerHTML = `<article><small>Campaigns</small><b>${Number(v.campaign_count || 0).toLocaleString()}</b></article><article><small>Viewable impressions</small><b>${Number(v.viewable_impressions || 0).toLocaleString()}</b></article><article><small>Recorded clicks</small><b>${Number(v.clicks || 0).toLocaleString()}</b></article><article><small>Recorded ad spend · NGN</small><b>${money(v.spend_ngn_minor ?? v.spend_kobo ?? 0,'NGN')}</b></article><article><small>Recorded ad spend · USD</small><b>${money(v.spend_usd_cents || 0,'USD')}</b></article><article><small>Ad likes</small><b>${Number(v.likes || 0).toLocaleString()}</b></article><article><small>Ad comments</small><b>${Number(v.comments || 0).toLocaleString()}</b></article><article><small>Ad saves</small><b>${Number(v.saves || 0).toLocaleString()}</b></article><article><small>Ad shares</small><b>${Number(v.shares || 0).toLocaleString()}</b></article>`;
   }
   async function loadCampaigns() {
     const host = $('#campaign-list');
@@ -310,7 +310,7 @@
     if (parts.length !== 2) { toast('The selected payment method is invalid.'); return; }
     button.disabled = true; button.textContent = 'Connecting securely…';
     try {
-      const {data,error} = await FX.client.functions.invoke('frnxup-payment-checkout',{body:{campaign_id:campaignId,provider:parts[0],method:parts[1]}});
+      const {data,error} = await FX.client.functions.invoke('frnxup-ads-checkout',{body:{campaign_id:campaignId,provider:parts[0],method:parts[1]}});
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       const checkoutUrl = safeUrl(data?.checkout_url);
