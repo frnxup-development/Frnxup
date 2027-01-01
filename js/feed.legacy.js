@@ -863,9 +863,8 @@ var __values = (this && this.__values) || function(o) {
                         _c.trys.push([0, 3, , 4]);
                         destinationKey_1 = isCreatorFeed ? 'creator_feeds' : 'general_live';
                         organicNodes_1 = __spreadArray([], __read(host.children), false).filter(function (node) { return !node.matches('[data-ad-card]'); });
-                        slots_1 = organicNodes_1.length >= 9 ? [4, 9] : organicNodes_1.length >= 2 ? [Math.min(4, organicNodes_1.length)] : [];
-                        if (!slots_1.length)
-                            return [2 /*return*/];
+                        // Serve up to two sponsored cards even when a personal feed is short or empty.
+                        slots_1 = organicNodes_1.length >= 8 ? [3, 7] : organicNodes_1.length >= 3 ? [1, organicNodes_1.length] : organicNodes_1.length === 2 ? [1, 2] : [0, 1];
                         return [4 /*yield*/, FX.client.rpc('frnxup_ads_get_feed', { p_limit: slots_1.length, p_destination: destinationKey_1 })];
                     case 1:
                         _a = _c.sent(), ads = _a.data, error = _a.error;
@@ -1920,6 +1919,12 @@ var __values = (this && this.__values) || function(o) {
                         FXStates.fail(host, initError_1, { retry: function () { return location.reload(); }, title: 'Frnxup feed could not be initialized' }); });
                     return [2 /*return*/];
                 case 6:
+                    var selectedPageId = FX.user && typeof FX.activePageId === 'function' ? FX.activePageId() : null;
+                    var homePath = String(location.pathname || '').replace(/\/+$/, '') || '/';
+                    if (!isCreatorFeed && selectedPageId && (homePath === '/' || homePath === '/index.html')) {
+                        location.replace('/Pages/creators-feed.html?page_id=' + encodeURIComponent(selectedPageId));
+                        return [2 /*return*/];
+                    }
                     if (!FX.client) {
                         ['#suggestions', '#status-list', '#popular-rooms', '#feed-list'].forEach(function (selector) { var host = $(selector); if (host)
                             FXStates.render(host, 'configuration'); });

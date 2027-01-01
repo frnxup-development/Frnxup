@@ -97,7 +97,8 @@
   // The home feed uses the compact six-destination shortcut row. The dashboard
   // has its own search/action bar, so its legacy header is not injected (this
   // also prevents duplicate hamburger IDs and duplicate menu buttons).
-  const creatorHeaderMode = document.body.dataset.fxCreatorsFeed === '1' || document.body.dataset.fxCreatorAnalytics === '1';
+  const savedCreatorPageId = window.FX?.activePageId?.() || null;
+  const creatorHeaderMode = document.body.dataset.fxCreatorsFeed === '1' || document.body.dataset.fxCreatorAnalytics === '1' || !!savedCreatorPageId;
   const homeDestination = creatorHeaderMode ? '/Pages/creators-feed.html' : '/index.html';
   const headerLinks = [
     ['Home', homeDestination, 'home'],
@@ -670,8 +671,11 @@
       // intentionally not rendered. Account switching remains available in menus.
       const activeId = FX.activePageId?.();
       if (!FX.user || !activeId || !shell || document.body.dataset.fxCreatorsFeed === '1' || document.body.dataset.fxCreatorAnalytics === '1') return;
-      const { data: activePage } = await FX.client.from('frnxup_pages').select('id').eq('id', activeId).eq('owner_user_id', FX.user.id).eq('status', 'active').maybeSingle();
-      if (!activePage) FX.setActivePage(null);
+      const { data: activePage, error: activePageError } = await FX.client.from('frnxup_pages').select('id').eq('id', activeId).eq('owner_user_id', FX.user.id).eq('status', 'active').maybeSingle();
+      if (activePageError || !activePage) {
+        // Keep the selected Page context through network errors or transient lookup gaps.
+        console.warn('Frnxup kept the selected Page context because its details could not be refreshed.');
+      }
     } catch (_) { /* A navigation helper must never block the page. */ }
   });
 })();

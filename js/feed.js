@@ -198,11 +198,11 @@ async function appendSponsoredAds(host){
  try{
   const destinationKey=isCreatorFeed?'creator_feeds':'general_live';
   const organicNodes=[...host.children].filter(node=>!node.matches('[data-ad-card]'));
-  // Avoid clustering sponsored posts: one after the first few organic posts,
-  // and a second only on a sufficiently long feed. Request only slots we can render
-  // so the database does not mint unused delivery tokens.
-  const slots=organicNodes.length>=9?[4,9]:organicNodes.length>=2?[Math.min(4,organicNodes.length)]:[];
-  if(!slots.length)return;
+  // Sponsored delivery must not depend on the member having a long friends feed.
+  // Use two safe insertion points on short feeds as well, including an empty feed;
+  // this lets normal users receive ads even when they have few personal posts.
+  const count=organicNodes.length;
+  const slots=count>=8?[3,7]:count>=3?[1,count]:count===2?[1,2]:[0,1];
   const {data:ads,error}=await FX.client.rpc('frnxup_ads_get_feed',{p_limit:slots.length,p_destination:destinationKey});
   if(error){console.warn(`Sponsored ${destinationKey} placement lookup failed.`,error.message||error);return;}
   if(!ads||!ads.length)return;
@@ -618,6 +618,9 @@ document.addEventListener('DOMContentLoaded',async()=>{
    if(isCreatorFeed&&window.FXCreatorFeedPromise) await window.FXCreatorFeedPromise;
    else await FX.loadUser();
  } catch(initError) { ['#suggestions','#status-list','#popular-rooms','#feed-list'].forEach(selector=>{const host=$(selector);if(host)FXStates.fail(host,initError,{retry:()=>location.reload(),title:'Frnxup feed could not be initialized'});}); return; }
+ const selectedPageId=FX.user&&typeof FX.activePageId==='function'?FX.activePageId():null;
+ const homePath=String(location.pathname||'').replace(/\/+$/,'')||'/';
+ if(!isCreatorFeed&&selectedPageId&&(homePath==='/'||homePath==='/index.html')){location.replace('/Pages/creators-feed.html?page_id='+encodeURIComponent(selectedPageId));return;}
  if(!FX.client){['#suggestions','#status-list','#popular-rooms','#feed-list'].forEach(selector=>{const host=$(selector);if(host)FXStates.render(host,'configuration');});return;}
  if(FX.user){if(FX.settings.posting_enabled===false){$('#open-post').disabled=true;$('#open-post').textContent='Posting is temporarily disabled';if($('#post-take-photo'))$('#post-take-photo').disabled=true;if($('#post-record-video'))$('#post-record-video').disabled=true;if($('#publish-post'))$('#publish-post').disabled=true;if($('#publish-post-top'))$('#publish-post-top').disabled=true}if(FX.settings.statuses_enabled===false){$('#add-story').disabled=true;$('#add-story').textContent='Stories disabled'}
  const creatorPage=isCreatorFeed?window.FXCreatorPage:null;

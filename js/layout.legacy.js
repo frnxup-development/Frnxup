@@ -187,7 +187,8 @@ var _this = this;
     // The home feed uses the compact six-destination shortcut row. The dashboard
     // has its own search/action bar, so its legacy header is not injected (this
     // also prevents duplicate hamburger IDs and duplicate menu buttons).
-    var creatorHeaderMode = document.body.dataset.fxCreatorsFeed === '1' || document.body.dataset.fxCreatorAnalytics === '1';
+    var savedCreatorPageId = window.FX && typeof FX.activePageId === 'function' ? FX.activePageId() : null;
+    var creatorHeaderMode = document.body.dataset.fxCreatorsFeed === '1' || document.body.dataset.fxCreatorAnalytics === '1' || !!savedCreatorPageId;
     var homeDestination = creatorHeaderMode ? '/Pages/creators-feed.html' : '/index.html';
     var headerLinks = [
         ['Home', homeDestination, 'home'],
@@ -638,12 +639,14 @@ var _this = this;
         }
         FX.client.from('frnxup_pages').select('id,name,avatar_path,owner_user_id,status').eq('id', activeId).eq('owner_user_id', FX.user.id).eq('status', 'active').maybeSingle().then(function (result) {
             if (result.error || !result.data) {
-                try { FX.setActivePage(null); } catch (_) {}
-                applyMenuMode(null, FX.profile || {});
+                console.warn('Frnxup kept the selected Page context because its details could not be refreshed.');
+                applyMenuMode({ id: activeId, name: 'Your Frnxup Page' }, FX.profile || {});
                 return;
             }
             applyMenuMode(result.data, FX.profile || {});
-        }).catch(function () { applyMenuMode(null, FX.profile || {}); });
+        }).catch(function () {
+            applyMenuMode({ id: activeId, name: 'Your Frnxup Page' }, FX.profile || {});
+        });
     }
     function updateSidebarAuthState(isSignedIn) {
         var login = document.getElementById('fx-sidebar-login');
@@ -1043,7 +1046,7 @@ var _this = this;
                 case 8:
                     activePage = (_b.sent()).data;
                     if (!activePage) {
-                        FX.setActivePage(null);
+                        console.warn('Frnxup kept the selected Page context because its details could not be refreshed.');
                         return [2 /*return*/];
                     }
                     return [3 /*break*/, 10];
