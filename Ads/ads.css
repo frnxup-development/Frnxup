@@ -148,3 +148,9 @@ body.fx-ads-page {
 .fx-ads-feed-preview-cta{display:inline-flex;justify-self:start;padding:8px 12px;border-radius:9px;background:var(--blue);color:#fff;font-size:12px;font-weight:800}
 .fx-ads-preview-caption{color:var(--muted);font-size:11px;line-height:1.5}
 .dark .fx-ads-feed-preview{background:var(--surface);color:var(--text);border-color:var(--line)}
+
+/* Campaign payment state, progress and advertiser cancellation. */
+.fx-ads-funding-progress{display:block;margin-top:8px;color:var(--muted);font-size:12px;line-height:1.45;font-weight:700}
+.fx-ads-cancel-payment{font-size:11px!important;padding:7px 10px!important}
+.fx-ads-campaign-side .fx-ads-cancel-payment{background:#A52B2B!important;border-color:#A52B2B!important;color:#fff!important}
+.dark .fx-ads-campaign-side .fx-ads-cancel-payment{background:#8E2727!important;border-color:#8E2727!important;color:#fff!important}

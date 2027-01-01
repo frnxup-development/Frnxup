@@ -45,6 +45,7 @@ var __values = (this && this.__values) || function(o) {
     };
     throw new TypeError(s ? "Object is not iterable." : "Symbol.iterator is not defined.");
 };
+var _this = this;
 (function () {
     'use strict';
     var $ = function (s, root) {
@@ -57,7 +58,7 @@ var __values = (this && this.__values) || function(o) {
     };
     var toast = function (msg) { var el = $('#ads-toast'); if (!el)
         return; el.textContent = msg; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(function () { return el.classList.remove('show'); }, 4000); };
-    var statusLabel = function (s) { return ({ draft: 'Draft', pending_payment: 'Awaiting payment', pending_review: 'Under review', approved: 'Approved', active: 'Active', paused: 'Paused', completed: 'Completed', rejected: 'Rejected', cancelled: 'Cancelled' }[s] || s || 'Unknown'); };
+    var statusLabel = function (s) { return ({ draft: 'Draft', pending_payment: 'Awaiting payment', pending_review: 'Payment confirmed · under review', approved: 'Approved', active: 'Active', paused: 'Paused', completed: 'Completed', rejected: 'Rejected', cancelled: 'Cancelled' }[s] || s || 'Unknown'); };
     var safeUrl = function (value) { if (!value)
         return null; try {
         var u = new URL(value);
@@ -186,13 +187,20 @@ var __values = (this && this.__values) || function(o) {
     }
     function loadCampaigns() {
         return __awaiter(this, void 0, void 0, function () {
-            var host, _a, data, error;
+            var host, syncError, _a, data, error;
             return __generator(this, function (_b) {
                 switch (_b.label) {
                     case 0:
                         host = $('#campaign-list');
-                        return [4 /*yield*/, FX.client.from('ad_campaigns').select('id,campaign_name,total_budget_kobo,currency_code,status,objective,ad_format,created_at,admin_notes,source_post_id,ad_creatives(review_status,review_notes)').order('created_at', { ascending: false })];
+                        return [4 /*yield*/, FX.client.rpc('frnxup_ads_sync_my_campaign_payment_statuses')];
                     case 1:
+                        syncError = (_b.sent()).error;
+                        if (syncError)
+                            throw new Error(syncError.message || 'Payment status could not be refreshed. Apply the Frnxup Ads payment-status migration.');
+                        return [4 /*yield*/, FX.client.from('ad_campaigns')
+                                .select('id,campaign_name,total_budget_kobo,currency_code,status,objective,ad_format,created_at,admin_notes,source_post_id,ad_creatives(review_status,review_notes),ad_campaign_payments(id,status,amount_kobo,currency_code,payment_method,created_at,reviewed_at)')
+                                .order('created_at', { ascending: false })];
+                    case 2:
                         _a = _b.sent(), data = _a.data, error = _a.error;
                         if (error)
                             throw error;
@@ -201,7 +209,37 @@ var __values = (this && this.__values) || function(o) {
                             host.innerHTML = '<p class="fx-ads-muted">You have not created any campaigns yet.</p>';
                             return [2 /*return*/];
                         }
-                        host.innerHTML = campaigns.map(function (c) { return "<article class=\"fx-ads-campaign\"><div><h3>".concat(FX.esc(c.campaign_name), "</h3><p>").concat(FX.esc(c.objective), " \u00B7 ").concat(FX.esc(String(c.ad_format || '').replaceAll('_', ' ')), " \u00B7 ").concat(new Date(c.created_at).toLocaleDateString(), "</p>").concat(c.source_post_id ? '<span class="fx-ads-source-tag">Promoted Page post</span>' : '').concat(c.admin_notes ? "<small class=\"fx-ads-campaign-note\">Frnxup review: ".concat(FX.esc(c.admin_notes), "</small>") : '').concat((c.ad_creatives || []).filter(function (x) { return x.review_notes; }).map(function (x) { return "<small class=\"fx-ads-campaign-note\">Creative review: ".concat(FX.esc(x.review_notes), "</small>"); }).join(''), "</div><div class=\"fx-ads-campaign-side\"><b>").concat(money(c.total_budget_kobo, c.currency_code || 'NGN'), "</b><span class=\"fx-ads-pill ").concat(FX.esc(c.status), "\">").concat(FX.esc(statusLabel(c.status)), "</span>").concat(c.status === 'draft' || c.status === 'rejected' ? "<button class=\"button subtle\" data-submit-campaign=\"".concat(c.id, "\">Submit campaign</button>") : '').concat(c.status === 'pending_payment' ? "<button class=\"button subtle\" data-pay-campaign=\"".concat(c.id, "\">Submit payment details</button>") : '').concat(['active', 'approved', 'pending_review'].includes(c.status) ? "<button class=\"button subtle\" data-pause-campaign=\"".concat(c.id, "\">Pause campaign</button>") : '', "</div></article>"); }).join('');
+                        host.innerHTML = campaigns.map(function (c) {
+                            var payments = (c.ad_campaign_payments || []).slice().sort(function (a, b) { return new Date(b.created_at || 0) - new Date(a.created_at || 0); });
+                            var currency = c.currency_code || 'NGN';
+                            var confirmed = payments.filter(function (p) { return p.status === 'confirmed' && (p.currency_code || currency) === currency; })
+                                .reduce(function (sum, p) { return sum + Number(p.amount_kobo || 0); }, 0);
+                            var remaining = Math.max(0, Number(c.total_budget_kobo || 0) - confirmed);
+                            var latest = payments[0];
+                            var paymentLabel = statusLabel(c.status);
+                            if (c.status === 'pending_payment') {
+                                if ((latest === null || latest === void 0 ? void 0 : latest.status) === 'under_review')
+                                    paymentLabel = 'Payment under review';
+                                else if (confirmed > 0)
+                                    paymentLabel = 'Partially funded · payment verified';
+                                else if ((latest === null || latest === void 0 ? void 0 : latest.status) === 'submitted')
+                                    paymentLabel = 'Payment submitted · awaiting confirmation';
+                                else if ((latest === null || latest === void 0 ? void 0 : latest.status) === 'expired')
+                                    paymentLabel = 'Payment attempt expired';
+                                else if ((latest === null || latest === void 0 ? void 0 : latest.status) === 'failed')
+                                    paymentLabel = 'Payment failed';
+                                else
+                                    paymentLabel = 'Awaiting payment';
+                            }
+                            var hasProtectedPayment = payments.some(function (p) { return ['under_review', 'confirmed', 'refunded'].includes(p.status); });
+                            var paymentAction = c.status === 'pending_payment' && (latest === null || latest === void 0 ? void 0 : latest.status) !== 'under_review'
+                                ? "<button class=\"button subtle\" data-pay-campaign=\"".concat(c.id, "\">").concat((latest === null || latest === void 0 ? void 0 : latest.status) === 'submitted' ? 'Continue payment' : 'Start payment', "</button>") : '';
+                            var cancelAction = c.status === 'pending_payment' && !hasProtectedPayment
+                                ? "<button class=\"button fx-ads-danger-button fx-ads-cancel-payment\" data-cancel-payment=\"".concat(c.id, "\">Cancel payment process</button>") : '';
+                            var fundingLine = confirmed > 0 && c.status === 'pending_payment'
+                                ? "<small class=\"fx-ads-funding-progress\">Verified funding: ".concat(money(confirmed, currency), " \u00B7 Remaining: ").concat(money(remaining, currency), "</small>") : '';
+                            return "<article class=\"fx-ads-campaign\"><div><h3>".concat(FX.esc(c.campaign_name), "</h3><p>").concat(FX.esc(c.objective), " \u00B7 ").concat(FX.esc(String(c.ad_format || '').replaceAll('_', ' ')), " \u00B7 ").concat(new Date(c.created_at).toLocaleDateString(), "</p>").concat(c.source_post_id ? '<span class="fx-ads-source-tag">Promoted Page post</span>' : '').concat(c.admin_notes ? "<small class=\"fx-ads-campaign-note\">Frnxup review: ".concat(FX.esc(c.admin_notes), "</small>") : '').concat((c.ad_creatives || []).filter(function (x) { return x.review_notes; }).map(function (x) { return "<small class=\"fx-ads-campaign-note\">Creative review: ".concat(FX.esc(x.review_notes), "</small>"); }).join('')).concat(fundingLine, "</div><div class=\"fx-ads-campaign-side\"><b>").concat(money(c.total_budget_kobo, currency), "</b><span class=\"fx-ads-pill ").concat(FX.esc(c.status), "\">").concat(FX.esc(paymentLabel), "</span>").concat(c.status === 'draft' || c.status === 'rejected' ? "<button class=\"button subtle\" data-submit-campaign=\"".concat(c.id, "\">Submit campaign</button>") : '').concat(paymentAction).concat(cancelAction).concat(['active', 'approved', 'pending_review'].includes(c.status) ? "<button class=\"button subtle\" data-pause-campaign=\"".concat(c.id, "\">Pause campaign</button>") : '', "</div></article>");
+                        }).join('');
                         return [2 /*return*/];
                 }
             });
@@ -362,9 +400,9 @@ var __values = (this && this.__values) || function(o) {
         foot.textContent = 'Preview only — the advert will not be published until payment and Frnxup review are complete.';
         host.append(card, foot);
         if (file && file.size) {
-            var name = document.createElement('small');
-            name.textContent = "".concat(file.name, " \u00B7 ").concat((file.size / 1024 / 1024).toFixed(1), " MB");
-            host.append(name);
+            var name_1 = document.createElement('small');
+            name_1.textContent = "".concat(file.name, " \u00B7 ").concat((file.size / 1024 / 1024).toFixed(1), " MB");
+            host.append(name_1);
         }
     }
     function previewCreativeFile() {
@@ -700,9 +738,42 @@ var __values = (this && this.__values) || function(o) {
             });
         });
     }
+    function cancelCampaignPayment(id) {
+        return __awaiter(this, void 0, void 0, function () {
+            var accepted, _a, data, error, e_7;
+            return __generator(this, function (_b) {
+                switch (_b.label) {
+                    case 0:
+                        accepted = confirm('Cancel this unpaid checkout and return the saved campaign to draft? Unpaid checkout attempts will be expired, and your campaign and payment history will be kept. You can submit the campaign again later. A provider checkout page may not be remotely voided; if the provider later verifies a completed charge, Frnxup will reconcile it and move the campaign into review.');
+                        if (!accepted)
+                            return [2 /*return*/];
+                        _b.label = 1;
+                    case 1:
+                        _b.trys.push([1, 4, , 5]);
+                        return [4 /*yield*/, FX.client.rpc('frnxup_ads_cancel_campaign_payment', { p_campaign_id: id })];
+                    case 2:
+                        _a = _b.sent(), data = _a.data, error = _a.error;
+                        if (error)
+                            throw error;
+                        if ((data === null || data === void 0 ? void 0 : data.ok) !== true)
+                            throw new Error((data === null || data === void 0 ? void 0 : data.message) || 'The payment process could not be cancelled.');
+                        return [4 /*yield*/, loadCampaigns()];
+                    case 3:
+                        _b.sent();
+                        toast('Payment process cancelled. Your campaign is saved as a draft.');
+                        return [3 /*break*/, 5];
+                    case 4:
+                        e_7 = _b.sent();
+                        toast(e_7.message || 'Payment process could not be cancelled.');
+                        return [3 /*break*/, 5];
+                    case 5: return [2 /*return*/];
+                }
+            });
+        });
+    }
     function startSecureCheckout(event) {
         return __awaiter(this, void 0, void 0, function () {
-            var form, campaignId, selected, button, campaign, parts, _a, data, error, checkoutUrl, e_7;
+            var form, campaignId, selected, button, campaign, parts, _a, data, error, checkoutUrl, e_8;
             return __generator(this, function (_b) {
                 switch (_b.label) {
                     case 0:
@@ -736,8 +807,8 @@ var __values = (this && this.__values) || function(o) {
                         location.href = checkoutUrl;
                         return [3 /*break*/, 4];
                     case 3:
-                        e_7 = _b.sent();
-                        toast(e_7.message || 'Secure payment could not be started.');
+                        e_8 = _b.sent();
+                        toast(e_8.message || 'Secure payment could not be started.');
                         button.disabled = false;
                         button.textContent = 'Continue to secure payment';
                         return [3 /*break*/, 4];
@@ -746,8 +817,9 @@ var __values = (this && this.__values) || function(o) {
             });
         });
     }
-    document.addEventListener('DOMContentLoaded', function () { return __awaiter(void 0, void 0, void 0, function () {
-        var e_8;
+    document.addEventListener('DOMContentLoaded', function () { return __awaiter(_this, void 0, void 0, function () {
+        var e_9;
+        var _this = this;
         return __generator(this, function (_a) {
             switch (_a.label) {
                 case 0:
@@ -783,7 +855,7 @@ var __values = (this && this.__values) || function(o) {
                     $('#payment-form').addEventListener('submit', startSecureCheckout);
                     $('#payment-method').addEventListener('change', function (e) { var _a; var o = e.target.options[e.target.selectedIndex]; $('#payment-method-description').textContent = ((_a = o === null || o === void 0 ? void 0 : o.dataset) === null || _a === void 0 ? void 0 : _a.description) || 'Payment method details will be provided by the selected payment provider.'; });
                     $('#campaign-currency').addEventListener('change', function (e) { var c = e.target.value; var input = $('#campaign-form [name=total_budget]'); $('#campaign-budget-label').textContent = 'Total campaign budget (' + c + ')'; input.min = c === 'USD' ? Number(input.dataset.minimumUsd || 1000) / 100 : 1000; input.placeholder = c === 'USD' ? 'e.g. 50.00' : 'e.g. 50000'; input.step = c === 'USD' ? '0.01' : '100'; });
-                    $('#ads-refresh').addEventListener('click', function () { return __awaiter(void 0, void 0, void 0, function () { return __generator(this, function (_a) {
+                    $('#ads-refresh').addEventListener('click', function () { return __awaiter(_this, void 0, void 0, function () { return __generator(this, function (_a) {
                         switch (_a.label) {
                             case 0: return [4 /*yield*/, loadBusiness()];
                             case 1:
@@ -796,13 +868,15 @@ var __values = (this && this.__values) || function(o) {
                         }
                     }); }); });
                     $('#campaign-list').addEventListener('click', function (e) {
-                        var submit = e.target.closest('[data-submit-campaign]'), pay = e.target.closest('[data-pay-campaign]'), pause = e.target.closest('[data-pause-campaign]');
+                        var submit = e.target.closest('[data-submit-campaign]'), pay = e.target.closest('[data-pay-campaign]'), pause = e.target.closest('[data-pause-campaign]'), cancel = e.target.closest('[data-cancel-payment]');
                         if (submit)
                             submitCampaign(submit.dataset.submitCampaign);
                         if (pay)
                             openPayment(pay.dataset.payCampaign);
                         if (pause)
                             pauseCampaign(pause.dataset.pauseCampaign);
+                        if (cancel)
+                            cancelCampaignPayment(cancel.dataset.cancelPayment);
                     });
                     renderCreativePreview();
                     $('#ads-modal-close').addEventListener('click', function () { return $('#ads-modal').hidden = true; });
@@ -810,8 +884,8 @@ var __values = (this && this.__values) || function(o) {
                         $('#ads-modal').hidden = true; });
                     return [3 /*break*/, 7];
                 case 6:
-                    e_8 = _a.sent();
-                    showAlert(e_8.message || 'Advertising workspace could not load.', 'error');
+                    e_9 = _a.sent();
+                    showAlert(e_9.message || 'Advertising workspace could not load.', 'error');
                     return [3 /*break*/, 7];
                 case 7: return [2 /*return*/];
             }

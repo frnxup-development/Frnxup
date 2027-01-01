@@ -156,3 +156,9 @@ html.fx-no-flex-gap .fx-ads-creative-preview{margin-right:calc(-1 * (10px)) !imp
 html.fx-no-flex-gap .fx-ads-upload-progress > * + *{margin-left:10px !important;margin-top:10px !important}
 html.fx-no-flex-gap .fx-ads-feed-preview-head > *{margin-right:10px !important;margin-bottom:10px !important}
 html.fx-no-flex-gap .fx-ads-feed-preview-head{margin-right:calc(-1 * (10px)) !important;margin-bottom:calc(-1 * (10px)) !important}
+
+/* Campaign payment state, progress and advertiser cancellation. */
+.fx-ads-funding-progress{display:block;margin-top:8px;color:var(--muted);font-size:12px;line-height:1.45;font-weight:700}
+.fx-ads-cancel-payment{font-size:11px!important;padding:7px 10px!important}
+.fx-ads-campaign-side .fx-ads-cancel-payment{background:#A52B2B!important;border-color:#A52B2B!important;color:#fff!important}
+.dark .fx-ads-campaign-side .fx-ads-cancel-payment{background:#8E2727!important;border-color:#8E2727!important;color:#fff!important}
