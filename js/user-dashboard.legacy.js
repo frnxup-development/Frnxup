@@ -134,7 +134,7 @@ var __values = (this && this.__values) || function(o) {
     }); };
     function loadStats() {
         return __awaiter(this, void 0, void 0, function () {
-            var id, _a, friends, posts, groups, alerts, messages, stateHost;
+            var id, _a, friends, posts, rooms, alerts, stateHost;
             var _b;
             return __generator(this, function (_c) {
                 switch (_c.label) {
@@ -145,17 +145,14 @@ var __values = (this && this.__values) || function(o) {
                                 countRows('friendships', function (q) { return q.or("user_a.eq.".concat(id, ",user_b.eq.").concat(id)); }),
                                 countRows('posts', function (q) { return q.eq('user_id', id).eq('status', 'published'); }),
                                 countRows('room_members', function (q) { return q.eq('user_id', id).eq('status', 'active'); }),
-                                countRows('notifications', function (q) { return q.eq('user_id', id).is('read_at', null); }),
-                                countRows('message_receipts', function (q) { return q.eq('user_id', id).is('read_at', null); })
+                                countRows('notifications', function (q) { return q.eq('user_id', id).is('read_at', null); })
                             ])];
                     case 1:
-                        _a = __read.apply(void 0, [_c.sent(), 5]), friends = _a[0], posts = _a[1], groups = _a[2], alerts = _a[3], messages = _a[4];
+                        _a = __read.apply(void 0, [_c.sent(), 4]), friends = _a[0], posts = _a[1], rooms = _a[2], alerts = _a[3];
                         $('#fx-stat-friends').textContent = friends === null ? '—' : countLabel(friends);
                         $('#fx-stat-posts').textContent = posts === null ? '—' : countLabel(posts);
-                        $('#fx-stat-groups').textContent = groups === null ? '—' : countLabel(groups);
+                        $('#fx-stat-groups').textContent = rooms === null ? '—' : countLabel(rooms);
                         $('#fx-stat-unread').textContent = alerts === null ? '—' : countLabel(alerts);
-                        $('#fx-top-notifications').textContent = alerts === null ? '—' : countLabel(alerts);
-                        $('#fx-top-messages').textContent = messages === null ? '—' : countLabel(messages);
                         stateHost = $('#fx-stats-state');
                         if (countQueryErrors.length) {
                             if (!stateHost) {

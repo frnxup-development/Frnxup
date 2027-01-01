@@ -30,19 +30,16 @@
   async function loadStats() {
     countQueryErrors.length = 0;
     const id = FX.user.id;
-    const [friends, posts, groups, alerts, messages] = await Promise.all([
+    const [friends, posts, rooms, alerts] = await Promise.all([
       countRows('friendships', q => q.or(`user_a.eq.${id},user_b.eq.${id}`)),
       countRows('posts', q => q.eq('user_id', id).eq('status', 'published')),
       countRows('room_members', q => q.eq('user_id', id).eq('status', 'active')),
-      countRows('notifications', q => q.eq('user_id', id).is('read_at', null)),
-      countRows('message_receipts', q => q.eq('user_id', id).is('read_at', null))
+      countRows('notifications', q => q.eq('user_id', id).is('read_at', null))
     ]);
     $('#fx-stat-friends').textContent = friends === null ? '—' : countLabel(friends);
     $('#fx-stat-posts').textContent = posts === null ? '—' : countLabel(posts);
-    $('#fx-stat-groups').textContent = groups === null ? '—' : countLabel(groups);
+    $('#fx-stat-groups').textContent = rooms === null ? '—' : countLabel(rooms);
     $('#fx-stat-unread').textContent = alerts === null ? '—' : countLabel(alerts);
-    $('#fx-top-notifications').textContent = alerts === null ? '—' : countLabel(alerts);
-    $('#fx-top-messages').textContent = messages === null ? '—' : countLabel(messages);
     let stateHost = $('#fx-stats-state');
     if (countQueryErrors.length) {
       if (!stateHost) { stateHost = document.createElement('div'); stateHost.id = 'fx-stats-state'; $('.fx-stats')?.insertAdjacentElement('afterend', stateHost); }
