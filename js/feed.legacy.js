@@ -854,7 +854,7 @@ var __values = (this && this.__values) || function(o) {
         return ''; var total = results.reduce(function (n, r) { return n + Number(r.vote_count || 0); }, 0), closed = new Date(poll.expires_at) <= new Date(), reveal = myVote !== undefined || closed; return "<div class=\"poll-widget\"><div class=\"poll-question\">".concat(FX.esc(poll.question), "</div>").concat((poll.options || []).map(function (label, index) { var r = results.find(function (x) { return Number(x.option_index) === index; }), count = Number((r === null || r === void 0 ? void 0 : r.vote_count) || 0), pct = total ? Math.round(count * 100 / total) : 0; return reveal ? "<div class=\"poll-result\"><span class=\"poll-result-bar\" style=\"width:".concat(pct, "%\"></span><div class=\"poll-result-label\"><b>").concat(FX.esc(label), " ").concat(myVote === index ? '✓' : '', "</b><span>").concat(pct, "% \u00B7 ").concat(count, "</span></div></div>") : "<button class=\"poll-choice\" data-poll-vote=\"".concat(postId, "\" data-option=\"").concat(index, "\">").concat(FX.esc(label), "</button>"); }).join(''), "<div class=\"poll-meta\">").concat(total, " vote").concat(total === 1 ? '' : 's', " \u00B7 ").concat(closed ? 'Poll closed' : "Closes ".concat(FX.time(poll.expires_at)), "</div></div>"); }
     function appendSponsoredAds(host) {
         return __awaiter(this, void 0, void 0, function () {
-            var destinationKey_1, _a, ads, error, existing_1, organicNodes_1, slots_1, renderableAds, cards, articles_1, recordAdImpression_1, adNodes, observer_1, target_1, error_4;
+            var destinationKey_1, organicNodes_1, slots_1, _a, ads, error, existing_1, renderableAds, cards, articles_1, adNodes_1, timers_1, visibleSince_1, attempts_1, clearViewTimer_1, recordViewable_1, observer_1, target_1, error_4;
             var _this = this;
             var _b;
             return __generator(this, function (_c) {
@@ -862,7 +862,11 @@ var __values = (this && this.__values) || function(o) {
                     case 0:
                         _c.trys.push([0, 3, , 4]);
                         destinationKey_1 = isCreatorFeed ? 'creator_feeds' : 'general_live';
-                        return [4 /*yield*/, FX.client.rpc('frnxup_ads_get_feed', { p_limit: 2, p_destination: destinationKey_1 })];
+                        organicNodes_1 = __spreadArray([], __read(host.children), false).filter(function (node) { return !node.matches('[data-ad-card]'); });
+                        slots_1 = organicNodes_1.length >= 9 ? [4, 9] : organicNodes_1.length >= 2 ? [Math.min(4, organicNodes_1.length)] : [];
+                        if (!slots_1.length)
+                            return [2 /*return*/];
+                        return [4 /*yield*/, FX.client.rpc('frnxup_ads_get_feed', { p_limit: slots_1.length, p_destination: destinationKey_1 })];
                     case 1:
                         _a = _c.sent(), ads = _a.data, error = _a.error;
                         if (error) {
@@ -872,10 +876,6 @@ var __values = (this && this.__values) || function(o) {
                         if (!ads || !ads.length)
                             return [2 /*return*/];
                         existing_1 = new Set(__spreadArray([], __read(host.querySelectorAll('[data-ad-card]')), false).map(function (node) { return node.dataset.adCard; }));
-                        organicNodes_1 = __spreadArray([], __read(host.children), false).filter(function (node) { return !node.matches('[data-ad-card]'); });
-                        slots_1 = organicNodes_1.length >= 9 ? [4, 9] : organicNodes_1.length >= 2 ? [Math.min(4, organicNodes_1.length)] : [];
-                        if (!slots_1.length)
-                            return [2 /*return*/];
                         renderableAds = ads.filter(function (ad) { return !existing_1.has(ad.campaign_id); }).slice(0, slots_1.length);
                         if (!renderableAds.length)
                             return [2 /*return*/];
@@ -941,7 +941,7 @@ var __values = (this && this.__values) || function(o) {
                                             mediaContents = media ? (ad.media_type === 'video' ? "<video class=\"fx-sponsored-video\" src=\"".concat(FX.esc(media), "\" controls playsinline preload=\"metadata\" aria-label=\"Sponsored video from ").concat(FX.esc(businessName), "\"></video>") : "<img src=\"".concat(FX.esc(media), "\" alt=\"").concat(FX.esc(ad.headline || 'Sponsored advertisement'), "\" loading=\"lazy\" decoding=\"async\">")) : '';
                                             mediaMarkup = media ? (ad.media_type === 'video' ? "<div class=\"fx-sponsored-media fx-sponsored-media-video\">".concat(mediaContents, "</div>") : (destination ? "<a class=\"fx-sponsored-media\" data-ad-click=\"".concat(id, "\" data-ad-creative=\"").concat(creative, "\" href=\"").concat(FX.esc(destination), "\" target=\"_blank\" rel=\"noopener noreferrer\">").concat(mediaContents, "</a>") : "<div class=\"fx-sponsored-media\">".concat(mediaContents, "</div>"))) : "<div class=\"fx-ad-no-media\"><span>Sponsored by ".concat(FX.esc(businessName), "</span></div>");
                                             websiteMarkup = destination ? "<div class=\"fx-ad-link-preview\"><div class=\"fx-ad-link-domain\"><span class=\"fx-ad-link-icon\" aria-hidden=\"true\">\u2197</span><span><small>VISIT WEBSITE</small><b>".concat(FX.esc(destinationHost || 'External website'), "</b></span></div><a class=\"fx-sponsored-cta\" data-ad-click=\"").concat(id, "\" data-ad-creative=\"").concat(creative, "\" href=\"").concat(FX.esc(destination), "\" target=\"_blank\" rel=\"noopener noreferrer\">").concat(FX.esc(ad.call_to_action || 'Learn more'), " <span aria-hidden=\"true\">\u2197</span></a></div>") : '';
-                                            return [2 /*return*/, "<article id=\"fx-ad-".concat(id, "\" class=\"post-card fx-sponsored-ad\" data-ad-card=\"").concat(id, "\" data-ad-creative=\"").concat(creative, "\" data-ad-destination=\"").concat(destinationKey_1, "\">\n    <header class=\"fx-ad-header\">\n     <div class=\"fx-ad-advertiser\">\n      <span class=\"fx-ad-avatar\">").concat(avatarMarkup, "</span>\n      <span class=\"fx-ad-identity\"><span class=\"fx-ad-name-row\"><b>").concat(FX.esc(businessName), "</b>").concat(verifiedMarkup, "</span><small>Sponsored <span aria-hidden=\"true\">\u00B7</span> <span class=\"fx-ad-public-label\"><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"6.5\"/><path d=\"M1.8 8h12.4M8 1.5c1.6 1.8 2.3 4 2.3 6.5S9.6 12.7 8 14.5C6.4 12.7 5.7 10.5 5.7 8S6.4 3.3 8 1.5Z\"/></svg> Public</span></small></span>\n     </div>\n     <div class=\"fx-ad-more-wrap\"><button type=\"button\" class=\"fx-ad-more-button\" data-fx-ad-more aria-label=\"Advertisement options\" aria-expanded=\"false\">\u2022\u2022\u2022</button><div class=\"fx-ad-menu\" data-fx-ad-menu hidden><button type=\"button\" data-fx-ad-why><span class=\"fx-ad-menu-icon\">\u24D8</span>Why am I seeing this ad?</button><button type=\"button\" data-fx-ad-save=\"").concat(id, "\" aria-pressed=\"false\"><span class=\"fx-ad-menu-icon\">\u2606</span>Save advertisement <span class=\"fx-ad-save-count\" data-fx-ad-count=\"saves\">0</span></button><button type=\"button\" data-fx-ad-hide><span class=\"fx-ad-menu-icon\">\u25CC</span>Hide advertisement</button><button type=\"button\" data-fx-ad-report><span class=\"fx-ad-menu-icon\">\u2691</span>Report advertisement</button></div></div>\n    </header>\n    <div class=\"fx-ad-copy\"><h3>").concat(FX.esc(ad.headline || 'Sponsored update'), "</h3>").concat(ad.body ? "<p>".concat(FX.esc(ad.body), "</p>") : '', "</div>\n    ").concat(mediaMarkup, "\n    ").concat(websiteMarkup, "\n    <div class=\"fx-ad-why\" data-fx-ad-why-detail hidden>This sponsored post was approved by Frnxup and selected for this feed. Advertisers may choose audience settings, while Frnxup applies campaign review and delivery rules. You can hide or report an advertisement at any time.</div>\n    <div class=\"fx-ad-social-proof\" aria-live=\"polite\"><span class=\"fx-ad-reaction-proof\"><i aria-hidden=\"true\">\uD83D\uDC4D</i> <b data-fx-ad-count=\"likes\">0</b></span><span><b data-fx-ad-count=\"comments\">0</b> comments <span aria-hidden=\"true\">\u00B7</span> <b data-fx-ad-count=\"shares\">0</b> shares</span></div>\n    <div class=\"fx-ad-actions\" role=\"group\" aria-label=\"Advertisement reactions\">\n     <button type=\"button\" class=\"fx-ad-action\" data-fx-ad-like=\"").concat(id, "\" aria-label=\"Like this advertisement\" aria-pressed=\"false\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M7 10v11H3V10h4Zm0 10h10.2a2 2 0 0 0 1.95-1.55l1.5-6.5A2 2 0 0 0 18.7 9H14l.7-3.2A2.3 2.3 0 0 0 12.45 3L7 10v10Z\"/></svg><span>Like</span></button>\n     <button type=\"button\" class=\"fx-ad-action\" data-comment=\"").concat(id, "\" data-comment-type=\"ad\" aria-label=\"Comment on this advertisement\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M20.5 11.5a8.5 8.5 0 0 1-8.5 8.5 8.8 8.8 0 0 1-4.1-1l-4.4 1 1.1-4.1a8.5 8.5 0 1 1 15.9-4.4Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/></svg><span>Comment</span></button>\n     <button type=\"button\" class=\"fx-ad-action\" data-fx-ad-share=\"").concat(id, "\" aria-label=\"Share this advertisement\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M14 4.5 21 11l-7 6.5v-4c-5.1 0-8.1 1.7-10 5.5.4-6.7 3.5-10 10-10V4.5Z\"/></svg><span>Share</span></button>\n    </div>\n   </article>")];
+                                            return [2 /*return*/, "<article id=\"fx-ad-".concat(id, "\" class=\"post-card fx-sponsored-ad\" data-ad-card=\"").concat(id, "\" data-ad-creative=\"").concat(creative, "\" data-ad-destination=\"").concat(destinationKey_1, "\" data-ad-delivery-token=\"").concat(FX.esc(ad.delivery_token || ''), "\">\n    <header class=\"fx-ad-header\">\n     <div class=\"fx-ad-advertiser\">\n      <span class=\"fx-ad-avatar\">").concat(avatarMarkup, "</span>\n      <span class=\"fx-ad-identity\"><span class=\"fx-ad-name-row\"><b>").concat(FX.esc(businessName), "</b>").concat(verifiedMarkup, "</span><small>Sponsored <span aria-hidden=\"true\">\u00B7</span> <span class=\"fx-ad-public-label\"><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"6.5\"/><path d=\"M1.8 8h12.4M8 1.5c1.6 1.8 2.3 4 2.3 6.5S9.6 12.7 8 14.5C6.4 12.7 5.7 10.5 5.7 8S6.4 3.3 8 1.5Z\"/></svg> Public</span></small></span>\n     </div>\n     <div class=\"fx-ad-more-wrap\"><button type=\"button\" class=\"fx-ad-more-button\" data-fx-ad-more aria-label=\"Advertisement options\" aria-expanded=\"false\">\u2022\u2022\u2022</button><div class=\"fx-ad-menu\" data-fx-ad-menu hidden><button type=\"button\" data-fx-ad-why><span class=\"fx-ad-menu-icon\">\u24D8</span>Why am I seeing this ad?</button><button type=\"button\" data-fx-ad-save=\"").concat(id, "\" aria-pressed=\"false\"><span class=\"fx-ad-menu-icon\">\u2606</span>Save advertisement <span class=\"fx-ad-save-count\" data-fx-ad-count=\"saves\">0</span></button><button type=\"button\" data-fx-ad-hide><span class=\"fx-ad-menu-icon\">\u25CC</span>Hide advertisement</button><button type=\"button\" data-fx-ad-report><span class=\"fx-ad-menu-icon\">\u2691</span>Report advertisement</button></div></div>\n    </header>\n    <div class=\"fx-ad-copy\"><h3>").concat(FX.esc(ad.headline || 'Sponsored update'), "</h3>").concat(ad.body ? "<p>".concat(FX.esc(ad.body), "</p>") : '', "</div>\n    ").concat(mediaMarkup, "\n    ").concat(websiteMarkup, "\n    <div class=\"fx-ad-why\" data-fx-ad-why-detail hidden>This sponsored post was approved by Frnxup and selected for this feed. Advertisers may choose audience settings, while Frnxup applies campaign review and delivery rules. You can hide or report an advertisement at any time.</div>\n    <div class=\"fx-ad-social-proof\" aria-live=\"polite\"><span class=\"fx-ad-reaction-proof\"><i aria-hidden=\"true\">\uD83D\uDC4D</i> <b data-fx-ad-count=\"likes\">0</b></span><span><b data-fx-ad-count=\"comments\">0</b> comments <span aria-hidden=\"true\">\u00B7</span> <b data-fx-ad-count=\"shares\">0</b> shares</span></div>\n    <div class=\"fx-ad-actions\" role=\"group\" aria-label=\"Advertisement reactions\">\n     <button type=\"button\" class=\"fx-ad-action\" data-fx-ad-like=\"").concat(id, "\" aria-label=\"Like this advertisement\" aria-pressed=\"false\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M7 10v11H3V10h4Zm0 10h10.2a2 2 0 0 0 1.95-1.55l1.5-6.5A2 2 0 0 0 18.7 9H14l.7-3.2A2.3 2.3 0 0 0 12.45 3L7 10v10Z\"/></svg><span>Like</span></button>\n     <button type=\"button\" class=\"fx-ad-action\" data-comment=\"").concat(id, "\" data-comment-type=\"ad\" aria-label=\"Comment on this advertisement\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M20.5 11.5a8.5 8.5 0 0 1-8.5 8.5 8.8 8.8 0 0 1-4.1-1l-4.4 1 1.1-4.1a8.5 8.5 0 1 1 15.9-4.4Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/></svg><span>Comment</span></button>\n     <button type=\"button\" class=\"fx-ad-action\" data-fx-ad-share=\"").concat(id, "\" aria-label=\"Share this advertisement\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M14 4.5 21 11l-7 6.5v-4c-5.1 0-8.1 1.7-10 5.5.4-6.7 3.5-10 10-10V4.5Z\"/></svg><span>Share</span></button>\n    </div>\n   </article>")];
                                     }
                                 });
                             }); }))];
@@ -967,22 +967,60 @@ var __values = (this && this.__values) || function(o) {
                             host.insertBefore(article, anchor);
                         });
                         (_b = window.FXAdInteractions) === null || _b === void 0 ? void 0 : _b.hydrate(host, destinationKey_1);
-                        recordAdImpression_1 = function (el) { return FX.client.rpc('frnxup_ads_record_impression', {
-                            p_campaign_id: el.dataset.adCard, p_creative_id: el.dataset.adCreative, p_destination: destinationKey_1,
-                            p_monetized_page_id: el.dataset.monetizationContextPage || null, p_monetized_post_id: el.dataset.monetizationContextPost || null
-                        }).catch(function () { }); };
-                        adNodes = articles_1.filter(function (n) { return n.dataset.adTracked !== '1'; });
+                        adNodes_1 = articles_1.filter(function (n) { return n.dataset.adTracked !== '1' && n.dataset.adDeliveryToken; });
                         if ('IntersectionObserver' in window) {
-                            observer_1 = new IntersectionObserver(function (entries) { return entries.forEach(function (entry) { if (entry.isIntersecting) {
-                                var el = entry.target;
-                                el.dataset.adTracked = '1';
-                                recordAdImpression_1(el);
-                                observer_1.unobserve(el);
-                            } }); }, { threshold: .5 });
-                            adNodes.forEach(function (n) { return observer_1.observe(n); });
+                            timers_1 = new WeakMap(), visibleSince_1 = new WeakMap(), attempts_1 = new WeakMap();
+                            clearViewTimer_1 = function (el) { var timer = timers_1.get(el); if (timer)
+                                clearTimeout(timer); timers_1.delete(el); visibleSince_1.delete(el); el.dataset.adVisible = '0'; };
+                            recordViewable_1 = function (el) {
+                                if (el.dataset.adTracked === '1' || el.dataset.adRequesting === '1' || el.dataset.adVisible !== '1' || document.visibilityState === 'hidden')
+                                    return;
+                                var started = visibleSince_1.get(el) || performance.now();
+                                var visibleMs = Math.max(1000, Math.min(120000, Math.round(performance.now() - started)));
+                                el.dataset.adRequesting = '1';
+                                FX.client.rpc('frnxup_ads_record_viewable_impression', {
+                                    p_delivery_token: el.dataset.adDeliveryToken, p_visible_ms: visibleMs,
+                                    p_monetized_page_id: el.dataset.monetizationContextPage || null, p_monetized_post_id: el.dataset.monetizationContextPost || null
+                                }).then(function (result) {
+                                    if (result.error)
+                                        throw result.error;
+                                    el.dataset.adTracked = '1';
+                                    el.dataset.adRequesting = '0';
+                                }).catch(function (error) {
+                                    el.dataset.adRequesting = '0';
+                                    var count = (attempts_1.get(el) || 0) + 1;
+                                    attempts_1.set(el, count);
+                                    if (count < 3 && el.dataset.adVisible === '1' && document.visibilityState !== 'hidden') {
+                                        timers_1.set(el, setTimeout(function () { return recordViewable_1(el); }, 1200));
+                                    }
+                                    else
+                                        console.warn('Sponsored viewability could not be recorded.', (error === null || error === void 0 ? void 0 : error.message) || error);
+                                });
+                            };
+                            observer_1 = new IntersectionObserver(function (entries) { return entries.forEach(function (entry) {
+                                var el = entry.target, qualified = entry.isIntersecting && entry.intersectionRatio >= .5 && document.visibilityState !== 'hidden';
+                                if (qualified) {
+                                    if (el.dataset.adVisible === '1' || el.dataset.adTracked === '1')
+                                        return;
+                                    el.dataset.adVisible = '1';
+                                    visibleSince_1.set(el, performance.now());
+                                    timers_1.set(el, setTimeout(function () { return recordViewable_1(el); }, 1000));
+                                }
+                                else
+                                    clearViewTimer_1(el);
+                            }); }, { threshold: [0, .5, 1] });
+                            adNodes_1.forEach(function (n) { return observer_1.observe(n); });
+                            document.addEventListener('visibilitychange', function () {
+                                adNodes_1.forEach(function (el) {
+                                    if (document.visibilityState === 'hidden')
+                                        clearViewTimer_1(el);
+                                    else if (el.isConnected && !el.dataset.adTracked) {
+                                        observer_1.unobserve(el);
+                                        observer_1.observe(el);
+                                    }
+                                });
+                            });
                         }
-                        else
-                            adNodes.forEach(function (n) { n.dataset.adTracked = '1'; recordAdImpression_1(n); });
                         host.querySelectorAll('[data-ad-click]').forEach(function (link) { if (link.dataset.adClickBound === '1')
                             return; link.dataset.adClickBound = '1'; link.addEventListener('click', function (event) { var href = link.href; if (!href || href.endsWith('#'))
                             return; event.preventDefault(); window.open(href, '_blank', 'noopener,noreferrer'); FX.client.rpc('frnxup_ads_record_click', { p_campaign_id: link.dataset.adClick, p_creative_id: link.dataset.adCreative, p_destination: destinationKey_1 }).catch(function () { }); }); });

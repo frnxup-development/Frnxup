@@ -197,15 +197,16 @@ function pollMarkup(postId,poll,myVote,results){if(!poll)return '';const total=r
 async function appendSponsoredAds(host){
  try{
   const destinationKey=isCreatorFeed?'creator_feeds':'general_live';
-  const {data:ads,error}=await FX.client.rpc('frnxup_ads_get_feed',{p_limit:2,p_destination:destinationKey});
+  const organicNodes=[...host.children].filter(node=>!node.matches('[data-ad-card]'));
+  // Avoid clustering sponsored posts: one after the first few organic posts,
+  // and a second only on a sufficiently long feed. Request only slots we can render
+  // so the database does not mint unused delivery tokens.
+  const slots=organicNodes.length>=9?[4,9]:organicNodes.length>=2?[Math.min(4,organicNodes.length)]:[];
+  if(!slots.length)return;
+  const {data:ads,error}=await FX.client.rpc('frnxup_ads_get_feed',{p_limit:slots.length,p_destination:destinationKey});
   if(error){console.warn(`Sponsored ${destinationKey} placement lookup failed.`,error.message||error);return;}
   if(!ads||!ads.length)return;
   const existing=new Set([...host.querySelectorAll('[data-ad-card]')].map(node=>node.dataset.adCard));
-  const organicNodes=[...host.children].filter(node=>!node.matches('[data-ad-card]'));
-  // Avoid clustering sponsored posts: one after the first few organic posts,
-  // and a second only on a sufficiently long feed.
-  const slots=organicNodes.length>=9?[4,9]:organicNodes.length>=2?[Math.min(4,organicNodes.length)]:[];
-  if(!slots.length)return;
   const renderableAds=ads.filter(ad=>!existing.has(ad.campaign_id)).slice(0,slots.length);
   if(!renderableAds.length)return;
   const cards=await Promise.all(renderableAds.map(async ad=>{
@@ -223,7 +224,7 @@ async function appendSponsoredAds(host){
    const mediaContents=media?(ad.media_type==='video'?`<video class="fx-sponsored-video" src="${FX.esc(media)}" controls playsinline preload="metadata" aria-label="Sponsored video from ${FX.esc(businessName)}"></video>`:`<img src="${FX.esc(media)}" alt="${FX.esc(ad.headline||'Sponsored advertisement')}" loading="lazy" decoding="async">`):'';
    const mediaMarkup=media?(ad.media_type==='video'?`<div class="fx-sponsored-media fx-sponsored-media-video">${mediaContents}</div>`:(destination?`<a class="fx-sponsored-media" data-ad-click="${id}" data-ad-creative="${creative}" href="${FX.esc(destination)}" target="_blank" rel="noopener noreferrer">${mediaContents}</a>`:`<div class="fx-sponsored-media">${mediaContents}</div>`)):`<div class="fx-ad-no-media"><span>Sponsored by ${FX.esc(businessName)}</span></div>`;
    const websiteMarkup=destination?`<div class="fx-ad-link-preview"><div class="fx-ad-link-domain"><span class="fx-ad-link-icon" aria-hidden="true">↗</span><span><small>VISIT WEBSITE</small><b>${FX.esc(destinationHost||'External website')}</b></span></div><a class="fx-sponsored-cta" data-ad-click="${id}" data-ad-creative="${creative}" href="${FX.esc(destination)}" target="_blank" rel="noopener noreferrer">${FX.esc(ad.call_to_action||'Learn more')} <span aria-hidden="true">↗</span></a></div>`:'';
-   return `<article id="fx-ad-${id}" class="post-card fx-sponsored-ad" data-ad-card="${id}" data-ad-creative="${creative}" data-ad-destination="${destinationKey}">
+   return `<article id="fx-ad-${id}" class="post-card fx-sponsored-ad" data-ad-card="${id}" data-ad-creative="${creative}" data-ad-destination="${destinationKey}" data-ad-delivery-token="${FX.esc(ad.delivery_token||'')}">
     <header class="fx-ad-header">
      <div class="fx-ad-advertiser">
       <span class="fx-ad-avatar">${avatarMarkup}</span>
@@ -261,15 +262,45 @@ async function appendSponsoredAds(host){
    host.insertBefore(article,anchor);
   });
   window.FXAdInteractions?.hydrate(host,destinationKey);
-  const recordAdImpression=el=>FX.client.rpc('frnxup_ads_record_impression',{
-   p_campaign_id:el.dataset.adCard,p_creative_id:el.dataset.adCreative,p_destination:destinationKey,
-   p_monetized_page_id:el.dataset.monetizationContextPage||null,p_monetized_post_id:el.dataset.monetizationContextPost||null
-  }).catch(()=>{});
-  const adNodes=articles.filter(n=>n.dataset.adTracked!=='1');
+  const adNodes=articles.filter(n=>n.dataset.adTracked!=='1'&&n.dataset.adDeliveryToken);
   if('IntersectionObserver'in window){
-   const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){const el=entry.target;el.dataset.adTracked='1';recordAdImpression(el);observer.unobserve(el);}}),{threshold:.5});
+   const timers=new WeakMap(),visibleSince=new WeakMap(),attempts=new WeakMap();
+   const clearViewTimer=el=>{const timer=timers.get(el);if(timer)clearTimeout(timer);timers.delete(el);visibleSince.delete(el);el.dataset.adVisible='0';};
+   const recordViewable=el=>{
+    if(el.dataset.adTracked==='1'||el.dataset.adRequesting==='1'||el.dataset.adVisible!=='1'||document.visibilityState==='hidden')return;
+    const started=visibleSince.get(el)||performance.now();
+    const visibleMs=Math.max(1000,Math.min(120000,Math.round(performance.now()-started)));
+    el.dataset.adRequesting='1';
+    FX.client.rpc('frnxup_ads_record_viewable_impression',{
+     p_delivery_token:el.dataset.adDeliveryToken,p_visible_ms:visibleMs,
+     p_monetized_page_id:el.dataset.monetizationContextPage||null,p_monetized_post_id:el.dataset.monetizationContextPost||null
+    }).then(result=>{
+     if(result.error)throw result.error;
+     el.dataset.adTracked='1';el.dataset.adRequesting='0';
+    }).catch(error=>{
+     el.dataset.adRequesting='0';
+     const count=(attempts.get(el)||0)+1;attempts.set(el,count);
+     if(count<3&&el.dataset.adVisible==='1'&&document.visibilityState!=='hidden'){
+      timers.set(el,setTimeout(()=>recordViewable(el),1200));
+     }else console.warn('Sponsored viewability could not be recorded.',error?.message||error);
+    });
+   };
+   const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{
+    const el=entry.target,qualified=entry.isIntersecting&&entry.intersectionRatio>=.5&&document.visibilityState!=='hidden';
+    if(qualified){
+     if(el.dataset.adVisible==='1'||el.dataset.adTracked==='1')return;
+     el.dataset.adVisible='1';visibleSince.set(el,performance.now());
+     timers.set(el,setTimeout(()=>recordViewable(el),1000));
+    }else clearViewTimer(el);
+   }),{threshold:[0,.5,1]});
    adNodes.forEach(n=>observer.observe(n));
-  }else adNodes.forEach(n=>{n.dataset.adTracked='1';recordAdImpression(n);});
+   document.addEventListener('visibilitychange',()=>{
+    adNodes.forEach(el=>{
+     if(document.visibilityState==='hidden')clearViewTimer(el);
+     else if(el.isConnected&&!el.dataset.adTracked){observer.unobserve(el);observer.observe(el);}
+    });
+   });
+  }
   host.querySelectorAll('[data-ad-click]').forEach(link=>{if(link.dataset.adClickBound==='1')return;link.dataset.adClickBound='1';link.addEventListener('click',event=>{const href=link.href;if(!href||href.endsWith('#'))return;event.preventDefault();window.open(href,'_blank','noopener,noreferrer');FX.client.rpc('frnxup_ads_record_click',{p_campaign_id:link.dataset.adClick,p_creative_id:link.dataset.adCreative,p_destination:destinationKey}).catch(()=>{});});});
   if(location.hash&&location.hash.indexOf('#fx-ad-')===0){const target=document.getElementById(location.hash.slice(1));if(target)setTimeout(()=>target.scrollIntoView({behavior:'smooth',block:'center'}),250);}
  }catch(error){console.warn('Sponsored placement could not be rendered; organic feed remains available.',error?.message||error);}
