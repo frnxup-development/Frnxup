@@ -106,6 +106,9 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     f.elements.payment_instructions.value = data.payment_instructions || '';
                     f.elements.minimum.value = Number(data.minimum_campaign_kobo || 100000) / 100;
                     f.elements.minimum_usd.value = Number(data.minimum_campaign_usd_cents || 1000) / 100;
+                    f.elements.cpm_ngn.value = Number(data.cpm_rate_ngn_kobo_per_1000 || 50000) / 100;
+                    f.elements.cpm_usd.value = Number(data.cpm_rate_usd_cents_per_1000 || 500) / 100;
+                    f.elements.billing_enabled.checked = data.ads_cpm_billing_enabled !== false;
                     return [2 /*return*/];
             }
         }); });
@@ -229,22 +232,49 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     function loadPerformance() {
         return __awaiter(this, void 0, void 0, function () { var _a, im, cl, ca, error, counts; return __generator(this, function (_b) {
             switch (_b.label) {
-                case 0: return [4 /*yield*/, Promise.all([FX.client.from('ad_impressions').select('campaign_id,created_at').limit(10000), FX.client.from('ad_clicks').select('campaign_id,created_at').limit(10000), FX.client.from('ad_campaigns').select('id,campaign_name')])];
+                case 0: return [4 /*yield*/, Promise.all([FX.client.from('ad_impressions').select('campaign_id,created_at,billing_status,is_viewable').limit(10000), FX.client.from('ad_clicks').select('campaign_id,created_at').limit(10000), FX.client.from('ad_campaigns').select('id,campaign_name')])];
                 case 1:
                     _a = __read.apply(void 0, [_b.sent(), 3]), im = _a[0], cl = _a[1], ca = _a[2];
                     error = im.error || cl.error || ca.error;
                     if (error)
                         throw error;
                     counts = new Map();
-                    (ca.data || []).forEach(function (c) { return counts.set(c.id, { name: c.campaign_name, impressions: 0, clicks: 0 }); });
-                    (im.data || []).forEach(function (x) { if (counts.has(x.campaign_id))
-                        counts.get(x.campaign_id).impressions++; });
+                    (ca.data || []).forEach(function (c) { return counts.set(c.id, { name: c.campaign_name, impressions: 0, excluded: 0, clicks: 0 }); });
+                    (im.data || []).forEach(function (x) { if (counts.has(x.campaign_id)) { if (x.billing_status === 'billed') counts.get(x.campaign_id).impressions++; else if (x.is_viewable && x.billing_status === 'excluded') counts.get(x.campaign_id).excluded++; } });
                     (cl.data || []).forEach(function (x) { if (counts.has(x.campaign_id))
                         counts.get(x.campaign_id).clicks++; });
-                    $('#ad-admin-performance').innerHTML = table(['Campaign', 'Impressions', 'Clicks', 'CTR'], __spreadArray([], __read(counts.values()), false).map(function (x) { return "<tr><td>".concat(esc(x.name), "</td><td>").concat(x.impressions.toLocaleString(), "</td><td>").concat(x.clicks.toLocaleString(), "</td><td>").concat(x.impressions ? ((x.clicks / x.impressions) * 100).toFixed(2) + '%' : '—', "</td></tr>"); }).join(''));
+                    $('#ad-admin-performance').innerHTML = table(['Campaign', 'Billed impressions', 'Excluded verified views', 'Clicks', 'CTR'], __spreadArray([], __read(counts.values()), false).map(function (x) { return "<tr><td>".concat(esc(x.name), "</td><td>").concat(x.impressions.toLocaleString(), "</td><td>").concat(x.excluded.toLocaleString(), "</td><td>").concat(x.clicks.toLocaleString(), "</td><td>").concat(x.impressions ? ((x.clicks / x.impressions) * 100).toFixed(2) + '%' : '—', "</td></tr>"); }).join('')); 
                     return [2 /*return*/];
             }
         }); });
+    }
+    function loadBillingReport() {
+        return __awaiter(this, void 0, void 0, function () {
+            var _a, data, error, campaigns, rows, ngn, usd, billed, historical, entries, ledgerRows;
+            return __generator(this, function (_b) {
+                switch (_b.label) {
+                    case 0: return [4 /*yield*/, FX.client.rpc('frnxup_ads_admin_billing_report')];
+                    case 1:
+                        _a = _b.sent(), data = _a.data, error = _a.error;
+                        if (error) throw error;
+                        campaigns = data && data.campaigns || [];
+                        ngn = Number(data && data.spend_ngn_minor || 0);
+                        usd = Number(data && data.spend_usd_cents || 0);
+                        billed = Number(data && data.billed_impressions || 0);
+                        historical = Number(data && data.historical_unbilled_viewable || 0);
+                        entries = data && data.recent_entries || [];
+                        rows = campaigns.map(function (c) {
+                            var currency = c.currency_code || 'NGN';
+                            var balance = Number(c.available_minor || 0);
+                            var actions = '<button class="admin-action action-yellow" data-ad-budget-adjust data-id="' + esc(c.campaign_id) + '" data-currency="' + esc(currency) + '">Record refund / credit</button>';
+                            return '<tr><td><b>' + esc(c.campaign_name) + '</b><br><small>' + esc(c.business_name || '') + '<br>' + esc(c.status) + '</small></td><td>' + money(c.total_budget_minor, currency) + '</td><td>' + money(c.cpm_rate_minor_per_1000, currency) + ' / 1,000</td><td>' + money(c.spent_minor, currency) + '<br><small>' + Number(c.billed_impressions || 0).toLocaleString() + ' billed views</small></td><td>' + money(balance, currency) + '</td><td>' + money(c.today_spent_minor, currency) + (Number(c.daily_budget_minor || 0) > 0 ? '<br><small>Daily cap ' + money(c.daily_budget_minor, currency) + '</small>' : '<br><small>No daily cap</small>') + '</td><td>' + actions + '</td></tr>';
+                        }).join('');
+                        ledgerRows = entries.map(function (x) { return '<tr><td>' + new Date(x.created_at).toLocaleString() + '</td><td>' + esc(x.campaign_name || 'Business wallet') + '<br><small>' + esc(x.business_name || '') + '</small></td><td>' + esc(x.entry_type) + '</td><td>' + money(x.amount_minor, x.currency_code || 'NGN') + '</td><td>' + (x.source_impression_id ? '<code>' + esc(x.source_impression_id) + '</code>' : '—') + '</td><td>' + esc(x.description || '') + '</td></tr>'; }).join('');
+                        $('#ad-admin-billing').innerHTML = '<div class="fx-ads-stats"><article><small>NGN CPM spend</small><b>' + money(ngn, 'NGN') + '</b></article><article><small>USD CPM spend</small><b>' + money(usd, 'USD') + '</b></article><article><small>Billed impressions</small><b>' + billed.toLocaleString() + '</b></article><article><small>Historical unbilled views</small><b>' + historical.toLocaleString() + '</b></article></div>' + table(['Campaign / advertiser', 'Budget', 'CPM rate', 'Spend / billed impressions', 'Available balance', "Today's spend", 'Finance actions'], rows) + '<h3>Latest financial ledger entries (up to 200)</h3>' + table(['Date', 'Campaign / advertiser', 'Entry', 'Amount', 'Source impression', 'Description'], ledgerRows);
+                        return [2 /*return*/];
+                }
+            });
+        });
     }
     function refresh() {
         return __awaiter(this, void 0, void 0, function () { var _a, data, error, v; return __generator(this, function (_b) {
@@ -256,7 +286,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         throw error;
                     v = data || {};
                     $('#ad-admin-stats').innerHTML = "<article><small>Open businesses</small><b>".concat(v.businesses || 0, " <small>(").concat(v.pending_businesses || 0, " pending)</small></b></article><article><small>Closed businesses</small><b>").concat(v.closed_businesses || 0, " <small>(").concat(v.businesses_needing_financial_review || 0, " financial reviews)</small></b></article><article><small>Campaigns / pending review</small><b>").concat(v.pending_campaigns || 0, "</b></article><article><small>Pending payments</small><b>").concat(v.payments_pending || 0, "</b></article><article><small>Confirmed funding \u00B7 NGN</small><b>").concat(money(v.confirmed_funding_ngn_minor || v.confirmed_funding_kobo, 'NGN'), "</b></article><article><small>Confirmed funding \u00B7 USD</small><b>").concat(money(v.confirmed_funding_usd_cents || 0, 'USD'), "</b></article><article><small>Media cleanup queued</small><b>").concat(v.media_cleanup_pending || 0, "</b></article>");
-                    return [4 /*yield*/, Promise.all([loadSettings(), loadBusinesses(), loadCampaigns(), loadCreatives(), loadPayments(), loadPerformance()])];
+                    return [4 /*yield*/, Promise.all([loadSettings(), loadBusinesses(), loadCampaigns(), loadCreatives(), loadPayments(), loadPerformance(), loadBillingReport()])];
                 case 2:
                     _b.sent();
                     return [2 /*return*/];
@@ -274,10 +304,12 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         case 0:
                             e.preventDefault();
                             f = new FormData(e.currentTarget);
+                            if (f.get('billing_enabled') === 'on' && !window.confirm('Enable CPM billing? Eligible active ads will begin deducting their configured CPM charge from advertiser balances for verified views. Confirm that the CPM rates and live campaigns have been reviewed.'))
+                                return [2 /*return*/];
                             _a.label = 1;
                         case 1:
                             _a.trys.push([1, 3, , 4]);
-                            return [4 /*yield*/, FX.client.from('ad_platform_settings').update({ payment_instructions: String(f.get('payment_instructions')).trim(), minimum_campaign_kobo: Math.round(Number(f.get('minimum')) * 100), minimum_campaign_usd_cents: Math.round(Number(f.get('minimum_usd')) * 100), updated_by: FX.user.id, updated_at: new Date().toISOString() }).eq('id', true)];
+                            return [4 /*yield*/, FX.client.from('ad_platform_settings').update({ payment_instructions: String(f.get('payment_instructions')).trim(), minimum_campaign_kobo: Math.round(Number(f.get('minimum')) * 100), minimum_campaign_usd_cents: Math.round(Number(f.get('minimum_usd')) * 100), cpm_rate_ngn_kobo_per_1000: Math.round(Number(f.get('cpm_ngn')) * 100), cpm_rate_usd_cents_per_1000: Math.round(Number(f.get('cpm_usd')) * 100), ads_cpm_billing_enabled: f.get('billing_enabled') === 'on', updated_by: FX.user.id, updated_at: new Date().toISOString() }).eq('id', true)];
                         case 2:
                             error = (_a.sent()).error;
                             if (error)
@@ -373,5 +405,26 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             })
             .catch(function (error) { toast(error.message || 'Provider verification could not complete.'); })
             .then(function () { button.disabled = false; button.textContent = originalText; });
+    });
+    document.addEventListener('click', function (event) {
+        var button = event.target.closest('[data-ad-budget-adjust]');
+        if (!button) return;
+        event.preventDefault();
+        var currency = button.dataset.currency || 'NGN';
+        var mode = prompt('Enter refund or adjustment. Refund records an external refund already processed; adjustment records a signed credit/debit.', 'adjustment');
+        if (!mode) return;
+        mode = mode.trim().toLowerCase();
+        if (mode !== 'refund' && mode !== 'adjustment') { toast('Choose refund or adjustment.'); return; }
+        var raw = prompt(mode === 'refund' ? 'Refund amount (' + currency + ', positive):' : 'Adjustment amount (' + currency + ', use a negative value for a debit):');
+        if (raw === null) return;
+        var amount = Math.round(Number(raw) * 100);
+        if (!Number.isSafeInteger(amount) || amount === 0 || (mode === 'refund' && amount < 0)) { toast('Enter a valid non-zero amount in the campaign currency.'); return; }
+        var reason = prompt('Enter the finance/audit reason (at least 8 characters):') || '';
+        if (reason.trim().length < 8) { toast('A clear audit reason is required.'); return; }
+        button.disabled = true;
+        FX.client.rpc('frnxup_ads_admin_budget_adjustment', { p_campaign_id: button.dataset.id, p_entry_type: mode, p_amount_minor: amount, p_reason: reason.trim() })
+            .then(function (result) { if (result.error) throw result.error; toast('Financial ledger entry recorded. Complete/retain the external refund evidence separately.'); return refresh(); })
+            .catch(function (error) { toast(error.message || 'The financial adjustment could not be recorded.'); })
+            .then(function () { button.disabled = false; });
     });
 })();
