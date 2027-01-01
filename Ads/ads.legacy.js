@@ -118,7 +118,7 @@ var _this = this;
                         }
                         $('#payment-instructions').textContent = (data === null || data === void 0 ? void 0 : data.payment_instructions) || 'Contact Frnxup support for current advertising payment instructions.';
                         billingRates = { NGN: Number((data === null || data === void 0 ? void 0 : data.cpm_rate_ngn_kobo_per_1000) || 50000), USD: Number((data === null || data === void 0 ? void 0 : data.cpm_rate_usd_cents_per_1000) || 500) };
-                        if ((data === null || data === void 0 ? void 0 : data.ads_cpm_billing_enabled) === false) showAlert('Ad delivery is paused until Frnxup CPM billing is enabled by an administrator.', 'error');
+                        if ((data === null || data === void 0 ? void 0 : data.ads_cpm_billing_enabled) === false) showAlert('Ads can be delivered and viewable impressions measured without charge. CPM billing remains disabled until Frnxup enables it.', 'info');
                         input = $('#campaign-form [name=total_budget]');
                         if (input && (data === null || data === void 0 ? void 0 : data.minimum_campaign_kobo))
                             input.min = Math.ceil(data.minimum_campaign_kobo / 100);
@@ -171,7 +171,7 @@ var _this = this;
     }
     function loadSummary() {
         return __awaiter(this, void 0, void 0, function () {
-            var _a, data, error, v;
+            var _a, data, error, v, feed, general, creator;
             var _b, _c;
             return __generator(this, function (_d) {
                 switch (_d.label) {
@@ -181,7 +181,10 @@ var _this = this;
                         if (error)
                             throw error;
                         v = data || {};
-                        $('#ads-stats').innerHTML = "<article><small>Campaigns</small><b>".concat(Number(v.campaign_count || 0).toLocaleString(), "</b></article><article><small>Billed impressions</small><b>").concat(Number(v.billed_impressions || 0).toLocaleString(), "</b></article><article><small>Unbilled viewable views</small><b>").concat(Number(v.unbilled_viewable_impressions || 0).toLocaleString(), "</b></article><article><small>Recorded clicks</small><b>").concat(Number(v.clicks || 0).toLocaleString(), "</b></article><article><small>Recorded ad spend \u00B7 NGN</small><b>").concat(money((_c = (_b = v.spend_ngn_minor) !== null && _b !== void 0 ? _b : v.spend_kobo) !== null && _c !== void 0 ? _c : 0, 'NGN'), "</b></article><article><small>Recorded ad spend \u00B7 USD</small><b>").concat(money(v.spend_usd_cents || 0, 'USD'), "</b></article><article><small>Ad likes</small><b>").concat(Number(v.likes || 0).toLocaleString(), "</b></article><article><small>Ad comments</small><b>").concat(Number(v.comments || 0).toLocaleString(), "</b></article><article><small>Ad saves</small><b>").concat(Number(v.saves || 0).toLocaleString(), "</b></article><article><small>Ad shares</small><b>").concat(Number(v.shares || 0).toLocaleString(), "</b></article>");
+                        feed = v.feed_performance || {};
+                        general = feed.general_live || {};
+                        creator = feed.creator_feeds || {};
+                        $('#ads-stats').innerHTML = "<article><small>Campaigns</small><b>".concat(Number(v.campaign_count || 0).toLocaleString(), "</b></article><article><small>Billed impressions</small><b>").concat(Number(v.billed_impressions || 0).toLocaleString(), "</b></article><article><small>Unbilled viewable views</small><b>").concat(Number(v.unbilled_viewable_impressions || 0).toLocaleString(), "</b></article><article><small>Recorded clicks</small><b>").concat(Number(v.clicks || 0).toLocaleString(), "</b></article><article><small>General-feed delivery tokens</small><b>").concat(Number(general.tokens_issued || 0).toLocaleString(), "</b></article><article><small>Creator-feed delivery tokens</small><b>").concat(Number(creator.tokens_issued || 0).toLocaleString(), "</b></article><article><small>General-feed verified views</small><b>").concat(Number(general.viewable_impressions || 0).toLocaleString(), "</b></article><article><small>Creator-feed verified views</small><b>").concat(Number(creator.viewable_impressions || 0).toLocaleString(), "</b></article><article><small>General-feed clicks</small><b>").concat(Number(general.clicks || 0).toLocaleString(), "</b></article><article><small>Creator-feed clicks</small><b>").concat(Number(creator.clicks || 0).toLocaleString(), "</b></article><article><small>Recorded ad spend · NGN</small><b>").concat(money((_c = (_b = v.spend_ngn_minor) !== null && _b !== void 0 ? _b : v.spend_kobo) !== null && _c !== void 0 ? _c : 0, 'NGN'), "</b></article><article><small>Recorded ad spend · USD</small><b>").concat(money(v.spend_usd_cents || 0, 'USD'), "</b></article><article><small>Ad likes</small><b>").concat(Number(v.likes || 0).toLocaleString(), "</b></article><article><small>Ad comments</small><b>").concat(Number(v.comments || 0).toLocaleString(), "</b></article><article><small>Ad saves</small><b>").concat(Number(v.saves || 0).toLocaleString(), "</b></article><article><small>Ad shares</small><b>").concat(Number(v.shares || 0).toLocaleString(), "</b></article>");
                         return [2 /*return*/];
                 }
             });
