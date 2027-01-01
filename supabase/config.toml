@@ -116,3 +116,6 @@ verify_jwt = true
 
 [functions.frnxup-turn-credentials]
 verify_jwt = true
+
+[functions.frnxup-ads-payment-verify]
+verify_jwt = true
