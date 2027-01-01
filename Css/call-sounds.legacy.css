@@ -1,0 +1,77 @@
+/* Frnxup branded incoming-call ringtone settings. */
+.fx-call-sounds-layer {
+  position:fixed; inset:0; z-index:10080; display:flex; align-items:center; justify-content:center;
+  padding:18px; background:rgba(20,8,36,.62); backdrop-filter:blur(9px); -webkit-backdrop-filter:blur(9px);
+}
+.fx-call-sounds-layer[hidden] { display:none !important; }
+.fx-call-sounds-dialog {
+  display:flex; flex-direction:column; width:min(560px,100%); max-height:min(92vh,900px); max-height:min(92dvh,900px);
+  overflow:hidden; border:1px solid rgba(255,255,255,.82); border-radius:25px; background:#fff;
+  box-shadow:0 25px 80px rgba(28,8,55,.32); color:#2f1946;
+}
+.fx-call-sounds-header { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:22px 24px 18px; color:#fff; background:linear-gradient(120deg,#8700dc 0%,#5b12c7 55%,#40108c 100%); }
+.fx-call-sounds-header small { display:block; margin-bottom:6px; color:rgba(255,255,255,.75); font-size:9px; font-weight:900; letter-spacing:.13em; }
+.fx-call-sounds-header h2 { margin:0; color:#fff; font-size:21px; line-height:1.2; }
+.fx-call-sounds-header p { margin:6px 0 0; color:rgba(255,255,255,.82); font-size:12px; line-height:1.45; }
+.fx-call-sounds-close { flex:0 0 36px; width:36px; height:36px; border:1px solid rgba(255,255,255,.32); border-radius:50%; color:#fff; background:rgba(255,255,255,.14); font-size:24px; line-height:1; cursor:pointer; }
+.fx-call-sounds-body { overflow:auto; padding:19px 22px 13px; overscroll-behavior:contain; }
+.fx-call-sounds-section-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+.fx-call-sounds-section-heading h3,.fx-call-sounds-apply h3 { margin:0; color:#321747; font-size:14px; font-weight:900; }
+.fx-call-sounds-section-heading p { margin:5px 0 0; color:#81718f; font-size:11px; line-height:1.45; }
+.fx-call-sounds-count { flex:0 0 auto; padding:6px 9px; border-radius:30px; color:#7024c8; background:#f1e6ff; font-size:9px; font-weight:900; letter-spacing:.06em; }
+.fx-call-sound-options { display:grid; gap:9px; }
+.fx-call-sound-card { display:flex; align-items:center; gap:9px; padding:10px; border:1px solid #eadff5; border-radius:16px; background:linear-gradient(145deg,#fff 0%,#fcf9ff 100%); transition:border-color .16s,background .16s,box-shadow .16s; }
+.fx-call-sound-card:has(.fx-call-sound-choice.is-selected) { border-color:#9c5be2; background:linear-gradient(145deg,#fff 0%,#f5ebff 100%); box-shadow:0 0 0 2px rgba(126,42,205,.08); }
+.fx-call-sound-choice { display:flex; align-items:center; gap:11px; flex:1 1 auto; min-width:0; padding:3px; border:0; color:inherit; background:transparent; text-align:left; cursor:pointer; }
+.fx-call-sound-choice.is-selected .fx-call-sound-copy b { color:#6b1db6; }
+.fx-call-sound-radio { display:grid; flex:0 0 21px; place-items:center; width:21px; height:21px; border:2px solid #c8b6da; border-radius:50%; }
+.fx-call-sound-choice.is-selected .fx-call-sound-radio { border-color:#7621c9; box-shadow:inset 0 0 0 4px #fff; background:#7621c9; }
+.fx-call-sound-copy { display:block; flex:1 1 auto; min-width:0; }
+.fx-call-sound-copy b,.fx-call-sound-copy small,.fx-call-sound-copy em { display:block; }
+.fx-call-sound-copy b { color:#321747; font-size:12px; font-weight:900; }
+.fx-call-sound-copy small { overflow:hidden; margin-top:3px; color:#776589; font-size:10px; line-height:1.35; text-overflow:ellipsis; white-space:nowrap; }
+.fx-call-sound-copy em { margin-top:4px; color:#966bb7; font-size:9px; font-style:normal; font-weight:800; }
+.fx-call-sound-selected { display:none; flex:0 0 20px; place-items:center; width:20px; height:20px; border-radius:50%; color:#fff; background:#7824ce; font-size:12px; font-weight:900; }
+.fx-call-sound-choice.is-selected .fx-call-sound-selected { display:grid; }
+.fx-call-sound-preview,.fx-call-sound-remove { flex:0 0 auto; min-height:35px; padding:0 11px; border:1px solid #e3d4f3; border-radius:11px; color:#6d25bd; background:#f7f0ff; font-size:10px; font-weight:900; cursor:pointer; }
+.fx-call-sound-preview span { margin-right:4px; font-size:9px; }
+.fx-call-sound-preview:active,.fx-call-sounds-upload:active { transform:scale(.98); }
+.fx-call-sound-custom { display:flex; flex-wrap:wrap; }
+.fx-call-sound-custom-actions { display:flex; gap:7px; margin-left:auto; }
+.fx-call-sound-remove { color:#9b355c; border-color:#f0d5e1; background:#fff4f8; }
+.fx-call-sounds-upload { display:flex; align-items:center; gap:12px; width:100%; margin-top:12px; padding:13px; border:1px dashed #bd91e8; border-radius:15px; color:#55217e; background:linear-gradient(120deg,#faf5ff,#f3e8ff); text-align:left; cursor:pointer; }
+.fx-call-sounds-upload-icon { display:grid; flex:0 0 38px; place-items:center; width:38px; height:38px; border-radius:12px; color:#fff; background:linear-gradient(140deg,#9b19e8,#5a17ba); font-size:26px; font-weight:500; }
+.fx-call-sounds-upload b,.fx-call-sounds-upload small { display:block; }
+.fx-call-sounds-upload b { font-size:12px; font-weight:900; }
+.fx-call-sounds-upload small { margin-top:4px; color:#856c99; font-size:9px; line-height:1.4; }
+.fx-call-sounds-chevron { margin-left:auto; color:#7b2cc5; font-size:25px; }
+.fx-call-sounds-apply { display:grid; gap:10px; margin-top:15px; padding:14px; border:1px solid #eee4f7; border-radius:15px; background:#fdfbff; }
+.fx-call-sounds-apply h3 { margin-bottom:1px; }
+.fx-call-sounds-toggle { display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:pointer; }
+.fx-call-sounds-toggle span { display:block; }
+.fx-call-sounds-toggle b,.fx-call-sounds-toggle small { display:block; }
+.fx-call-sounds-toggle b { color:#39224f; font-size:11px; font-weight:850; }
+.fx-call-sounds-toggle small { margin-top:3px; color:#8a7a98; font-size:9px; }
+.fx-call-sounds-toggle input { position:absolute; width:1px; height:1px; opacity:0; }
+.fx-call-sounds-toggle i { position:relative; flex:0 0 42px; width:42px; height:24px; border-radius:30px; background:#d8cddd; transition:background .18s; }
+.fx-call-sounds-toggle i:after { position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%; background:#fff; box-shadow:0 1px 4px rgba(30,15,40,.2); content:""; transition:transform .18s; }
+.fx-call-sounds-toggle input:checked + i { background:#7929ca; }
+.fx-call-sounds-toggle input:checked + i:after { transform:translateX(18px); }
+.fx-call-sounds-toggle input:focus-visible + i { outline:3px solid rgba(121,41,202,.25); outline-offset:3px; }
+.fx-call-sounds-note { margin:12px 2px 0; color:#8e8299; font-size:9px; line-height:1.5; }
+.fx-call-sounds-footer { padding:13px 22px 15px; border-top:1px solid #f0e8f6; background:#fff; }
+.fx-call-sounds-save { width:100%; min-height:46px; border:0; border-radius:13px; color:#fff; background:linear-gradient(120deg,#8b12de,#5411b9); box-shadow:0 6px 16px rgba(92,26,160,.2); font-size:12px; font-weight:900; cursor:pointer; }
+.fx-call-sounds-save:disabled { opacity:.6; cursor:wait; }
+.fx-call-sounds-status { min-height:0; padding:0 22px; color:#6c4787; background:#fff; font-size:10px; }
+.fx-call-sounds-status:not(:empty) { padding-bottom:12px; }
+.fx-call-sounds-status.is-error { color:#b4234a; }
+body.fx-call-sounds-open { overflow:hidden; }
+@media(max-width:560px) {
+  .fx-call-sounds-layer { align-items:flex-end; padding:0; }
+  .fx-call-sounds-dialog { width:100%; max-height:95vh; max-height:95dvh; border-radius:22px 22px 0 0; }
+  .fx-call-sounds-header { padding:18px 17px 15px; }
+  .fx-call-sounds-header h2 { font-size:19px; }
+  .fx-call-sounds-body { padding:15px 13px 10px; }
+  .fx-call-sounds-footer { padding:11px 13px max(13px,env(safe-area-inset-bottom)); }
+  .fx-call-sounds-status { padding-inline:13px; }
+}
