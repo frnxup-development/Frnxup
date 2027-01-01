@@ -8,8 +8,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#5A10CF">
   <title>Room Settings · Frnxup</title>
-  <link rel="stylesheet" href="../Css/app.legacy.css?v=20261231-room-settings-v1">
-  <link rel="stylesheet" href="../Css/room-settings.legacy.css?v=20261231-room-settings-v1">
+  <link rel="stylesheet" href="../Css/app.legacy.css?v=20261231-room-settings-admins-2000-v2">
+  <link rel="stylesheet" href="../Css/room-settings.legacy.css?v=20261231-room-settings-admins-2000-v2">
   <link rel="stylesheet" href="/Css/legacy-browser-compat.legacy.css?v=20261207-legacy-compat-v1">
   <link rel="stylesheet" href="/Css/legacy-browser-compat.css?v=20261207-legacy-compat-v1">
 </head>
@@ -64,17 +64,18 @@
     </section>
 
     <section class="fx-room-settings-card" aria-labelledby="room-members-title">
-      <div class="fx-room-settings-section-title"><div><span class="fx-room-settings-kicker">YOUR ROOM</span><h2 id="room-members-title">Members</h2></div><span class="fx-room-settings-count-pill" id="room-settings-capacity">— / 50</span></div>
-      <p class="fx-room-settings-help" id="room-settings-admin-note" hidden>As a Room admin, you can add friends and manage regular members. Only the Room owner can appoint or remove admins.</p>
+      <div class="fx-room-settings-section-title"><div><span class="fx-room-settings-kicker">YOUR ROOM</span><h2 id="room-members-title">Members</h2></div><span class="fx-room-settings-count-pill" id="room-settings-capacity">— / 2,000</span></div>
+      <p class="fx-room-settings-help" id="room-settings-admin-note" hidden>Room admins can add accepted friends, manage regular members and appoint additional Room admins. Only the Room owner can demote existing admins or delete the Room.</p>
       <p class="fx-room-settings-help" id="room-settings-member-note" hidden>Room members can view the member list and leave the Room at any time.</p>
+      <p class="fx-room-settings-help fx-room-cap-note">Maximum 2,000 members per Room, including the owner.</p>
       <div id="room-settings-member-list" class="fx-room-settings-member-list"><div class="fx-room-settings-empty">Loading members…</div></div>
     </section>
 
     <section class="fx-room-settings-card fx-room-admin-card" aria-labelledby="room-admin-title">
       <div class="fx-room-settings-section-title"><div><span class="fx-room-settings-kicker">PERMISSIONS</span><h2 id="room-admin-title">Admin control</h2></div><span class="fx-room-settings-role-icon">♛</span></div>
-      <div class="fx-room-admin-summary"><span class="fx-room-admin-shield">✓</span><div><b id="room-settings-admin-count">— administrators</b><small>Admins can manage Room members and update Room information.</small></div></div>
-      <p class="fx-room-settings-help" id="room-settings-owner-note" hidden>You created this Room. You are the permanent owner and can appoint or remove additional administrators from the Members list above.</p>
-      <p class="fx-room-settings-help" id="room-settings-admin-member-note">The Room owner controls who can become an administrator. Admin roles are shown beside each member.</p>
+      <div class="fx-room-admin-summary"><span class="fx-room-admin-shield">✓</span><div><b id="room-settings-admin-count">— administrators</b><small>Admins can manage members, update Room details and appoint additional admins. Only the owner can demote admins.</small></div></div>
+      <p class="fx-room-settings-help" id="room-settings-owner-note" hidden>You created this Room. You are the permanent owner and can appoint or demote administrators from the Members list above.</p>
+      <p class="fx-room-settings-help" id="room-settings-admin-member-note" hidden>Room admins can appoint regular members as additional admins. Only the Room owner can demote an administrator. Admin roles are shown beside each member.</p>
     </section>
 
     <section class="fx-room-settings-danger" aria-labelledby="room-danger-title">
@@ -98,9 +99,9 @@
 
   <div id="fx-toast" class="toast"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
-  <script src="../js/config.legacy.js?v=20261231-room-settings-v1"></script>
-  <script src="../js/core.legacy.js?v=20261231-room-settings-v1"></script>
+  <script src="../js/config.legacy.js?v=20261231-room-settings-admins-2000-v2"></script>
+  <script src="../js/core.legacy.js?v=20261231-room-settings-admins-2000-v2"></script>
   <script src="../js/layout.legacy.js?v=20261224-facebook-style-menu-v1"></script>
-  <script src="../js/room-settings.legacy.js?v=20261231-room-settings-v1"></script>
+  <script src="../js/room-settings.legacy.js?v=20261231-room-settings-admins-2000-v2"></script>
 </body>
 </html>
