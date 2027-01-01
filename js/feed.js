@@ -197,39 +197,69 @@ function pollMarkup(postId,poll,myVote,results){if(!poll)return '';const total=r
 async function appendSponsoredAds(host){
  try{
   const destinationKey=isCreatorFeed?'creator_feeds':'general_live';
-  const {data:ads,error}=await FX.client.rpc('frnxup_ads_get_feed',{p_limit:10,p_destination:destinationKey});
+  const {data:ads,error}=await FX.client.rpc('frnxup_ads_get_feed',{p_limit:2,p_destination:destinationKey});
   if(error){console.warn(`Sponsored ${destinationKey} placement lookup failed.`,error.message||error);return;}
   if(!ads||!ads.length)return;
   const existing=new Set([...host.querySelectorAll('[data-ad-card]')].map(node=>node.dataset.adCard));
-  const cards=await Promise.all(ads.filter(ad=>!existing.has(ad.campaign_id)).map(async ad=>{
-   let media='';
+  const organicNodes=[...host.children].filter(node=>!node.matches('[data-ad-card]'));
+  // Avoid clustering sponsored posts: one after the first few organic posts,
+  // and a second only on a sufficiently long feed.
+  const slots=organicNodes.length>=9?[4,9]:organicNodes.length>=2?[Math.min(4,organicNodes.length)]:[];
+  if(!slots.length)return;
+  const renderableAds=ads.filter(ad=>!existing.has(ad.campaign_id)).slice(0,slots.length);
+  if(!renderableAds.length)return;
+  const cards=await Promise.all(renderableAds.map(async ad=>{
+   let media='',avatarUrl='';
    if(ad.media_path){try{media=/^(https?:|data:|blob:)/i.test(ad.media_path)?ad.media_path:await FX.mediaUrl(ad.media_path);}catch(_){media='';}}
+   if(ad.business_avatar_path){try{avatarUrl=/^(https?:|data:|blob:)/i.test(ad.business_avatar_path)?ad.business_avatar_path:await FX.mediaUrl(ad.business_avatar_path);}catch(_){avatarUrl='';}}
    const destination=/^https:\/\//i.test(ad.destination_url||'')?ad.destination_url:'';
-   const mediaMarkup=media?(ad.media_type==='video'?`<video class="fx-sponsored-video" src="${FX.esc(media)}" controls playsinline preload="metadata"></video>`:(destination?`<a class="fx-sponsored-media" data-ad-click="${FX.esc(ad.campaign_id)}" data-ad-creative="${FX.esc(ad.creative_id)}" href="${FX.esc(destination)}" target="_blank" rel="noopener noreferrer"><img src="${FX.esc(media)}" alt="${FX.esc(ad.headline)}" loading="lazy"></a>`:`<div class="fx-sponsored-media"><img src="${FX.esc(media)}" alt="${FX.esc(ad.headline)}" loading="lazy"></div>`)) : '';
+   let destinationHost='';
+   if(destination){try{destinationHost=new URL(destination).hostname.replace(/^www\./i,'');}catch(_){destinationHost='';}}
    const id=FX.esc(ad.campaign_id),creative=FX.esc(ad.creative_id);
+   const businessName=String(ad.business_name||'Sponsored advertiser').trim();
+   const initials=(businessName.slice(0,2)||'AD').toUpperCase();
+   const avatarMarkup=avatarUrl?`<img src="${FX.esc(avatarUrl)}" alt="${FX.esc(businessName)}" loading="lazy" decoding="async" onerror="this.remove()">`:`<span>${FX.esc(initials)}</span>`;
+   const verifiedMarkup=ad.business_verified?'<span class="fx-ad-verified" title="Verified advertiser" aria-label="Verified advertiser"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.4 12.2 3l2.7-.1 1 2.5 2.2 1.6-.7 2.6.7 2.6-2.2 1.6-1 2.5-2.7-.1L10 18.4l-2.2-1.6-2.7.1-1-2.5-2.2-1.6.7-2.6-.7-2.6 2.2-1.6 1-2.5 2.7.1L10 1.4Z"/><path d="m6.2 10.1 2.4 2.3 5-5" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>':'';
+   const mediaContents=media?(ad.media_type==='video'?`<video class="fx-sponsored-video" src="${FX.esc(media)}" controls playsinline preload="metadata" aria-label="Sponsored video from ${FX.esc(businessName)}"></video>`:`<img src="${FX.esc(media)}" alt="${FX.esc(ad.headline||'Sponsored advertisement')}" loading="lazy" decoding="async">`):'';
+   const mediaMarkup=media?(ad.media_type==='video'?`<div class="fx-sponsored-media fx-sponsored-media-video">${mediaContents}</div>`:(destination?`<a class="fx-sponsored-media" data-ad-click="${id}" data-ad-creative="${creative}" href="${FX.esc(destination)}" target="_blank" rel="noopener noreferrer">${mediaContents}</a>`:`<div class="fx-sponsored-media">${mediaContents}</div>`)):`<div class="fx-ad-no-media"><span>Sponsored by ${FX.esc(businessName)}</span></div>`;
+   const websiteMarkup=destination?`<div class="fx-ad-link-preview"><div class="fx-ad-link-domain"><span class="fx-ad-link-icon" aria-hidden="true">↗</span><span><small>VISIT WEBSITE</small><b>${FX.esc(destinationHost||'External website')}</b></span></div><a class="fx-sponsored-cta" data-ad-click="${id}" data-ad-creative="${creative}" href="${FX.esc(destination)}" target="_blank" rel="noopener noreferrer">${FX.esc(ad.call_to_action||'Learn more')} <span aria-hidden="true">↗</span></a></div>`:'';
    return `<article id="fx-ad-${id}" class="post-card fx-sponsored-ad" data-ad-card="${id}" data-ad-creative="${creative}" data-ad-destination="${destinationKey}">
-    <div class="post-head"><div class="post-author"><div class="avatar">AD</div><div><b>${FX.esc(ad.business_name||'Sponsored advertiser')}</b><small>Sponsored · Advertisement</small></div></div><span class="fx-sponsored-label">Sponsored</span><div class="fx-ad-more-wrap"><button type="button" class="fx-ad-more-button" data-fx-ad-more aria-label="Advertisement options" aria-expanded="false">•••</button><div class="fx-ad-menu" data-fx-ad-menu hidden><button type="button" data-fx-ad-why><span class="fx-ad-menu-icon">ⓘ</span>Why am I seeing this ad?</button><button type="button" data-fx-ad-hide><span class="fx-ad-menu-icon">◌</span>Hide advertisement</button><button type="button" data-fx-ad-report><span class="fx-ad-menu-icon">⚑</span>Report advertisement</button></div></div></div>
-    ${mediaMarkup}<div class="post-text"><b>${FX.esc(ad.headline)}</b>${ad.body?`<p>${FX.esc(ad.body)}</p>`:''}</div>
-    ${destination?`<a class="button primary fx-sponsored-cta" data-ad-click="${id}" data-ad-creative="${creative}" href="${FX.esc(destination)}" target="_blank" rel="noopener noreferrer">${FX.esc(ad.call_to_action||'Learn more')} ↗</a>`:''}
-    <div class="fx-ad-why" data-fx-ad-why-detail hidden>This sponsored post is shown because its campaign was approved by Frnxup and selected for this feed. Advertisers may choose audience settings, while Frnxup applies campaign review and delivery rules.</div>
+    <header class="fx-ad-header">
+     <div class="fx-ad-advertiser">
+      <span class="fx-ad-avatar">${avatarMarkup}</span>
+      <span class="fx-ad-identity"><span class="fx-ad-name-row"><b>${FX.esc(businessName)}</b>${verifiedMarkup}</span><small>Sponsored <span aria-hidden="true">·</span> <span class="fx-ad-public-label"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M1.8 8h12.4M8 1.5c1.6 1.8 2.3 4 2.3 6.5S9.6 12.7 8 14.5C6.4 12.7 5.7 10.5 5.7 8S6.4 3.3 8 1.5Z"/></svg> Public</span></small></span>
+     </div>
+     <div class="fx-ad-more-wrap"><button type="button" class="fx-ad-more-button" data-fx-ad-more aria-label="Advertisement options" aria-expanded="false">•••</button><div class="fx-ad-menu" data-fx-ad-menu hidden><button type="button" data-fx-ad-why><span class="fx-ad-menu-icon">ⓘ</span>Why am I seeing this ad?</button><button type="button" data-fx-ad-save="${id}" aria-pressed="false"><span class="fx-ad-menu-icon">☆</span>Save advertisement <span class="fx-ad-save-count" data-fx-ad-count="saves">0</span></button><button type="button" data-fx-ad-hide><span class="fx-ad-menu-icon">◌</span>Hide advertisement</button><button type="button" data-fx-ad-report><span class="fx-ad-menu-icon">⚑</span>Report advertisement</button></div></div>
+    </header>
+    <div class="fx-ad-copy"><h3>${FX.esc(ad.headline||'Sponsored update')}</h3>${ad.body?`<p>${FX.esc(ad.body)}</p>`:''}</div>
+    ${mediaMarkup}
+    ${websiteMarkup}
+    <div class="fx-ad-why" data-fx-ad-why-detail hidden>This sponsored post was approved by Frnxup and selected for this feed. Advertisers may choose audience settings, while Frnxup applies campaign review and delivery rules. You can hide or report an advertisement at any time.</div>
+    <div class="fx-ad-social-proof" aria-live="polite"><span class="fx-ad-reaction-proof"><i aria-hidden="true">👍</i> <b data-fx-ad-count="likes">0</b></span><span><b data-fx-ad-count="comments">0</b> comments <span aria-hidden="true">·</span> <b data-fx-ad-count="shares">0</b> shares</span></div>
     <div class="fx-ad-actions" role="group" aria-label="Advertisement reactions">
-     <button type="button" class="fx-ad-action" data-fx-ad-like="${id}" aria-label="Like this ad" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v11H3V10h4Zm0 10h10.2a2 2 0 0 0 1.95-1.55l1.5-6.5A2 2 0 0 0 18.7 9H14l.7-3.2A2.3 2.3 0 0 0 12.45 3L7 10v10Z"/></svg><b data-fx-ad-count="likes">0</b></button>
-     <button type="button" class="fx-ad-action" data-comment="${id}" data-comment-type="ad" aria-label="Comment on this ad"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.5a8.5 8.5 0 0 1-8.5 8.5 8.8 8.8 0 0 1-4.1-1l-4.4 1 1.1-4.1a8.5 8.5 0 1 1 15.9-4.4Z" fill="none" stroke="currentColor" stroke-width="2"/></svg><b data-fx-ad-count="comments">0</b></button>
-     <button type="button" class="fx-ad-action" data-fx-ad-save="${id}" aria-label="Save this ad" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.75h12a1 1 0 0 1 1 1v16l-7-4.5-7 4.5v-16a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><b data-fx-ad-count="saves">0</b></button>
-     <button type="button" class="fx-ad-action" data-fx-ad-share="${id}" aria-label="Share this ad"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4.5 21 11l-7 6.5v-4c-5.1 0-8.1 1.7-10 5.5.4-6.7 3.5-10 10-10V4.5Z"/></svg><b data-fx-ad-count="shares">0</b></button>
+     <button type="button" class="fx-ad-action" data-fx-ad-like="${id}" aria-label="Like this advertisement" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v11H3V10h4Zm0 10h10.2a2 2 0 0 0 1.95-1.55l1.5-6.5A2 2 0 0 0 18.7 9H14l.7-3.2A2.3 2.3 0 0 0 12.45 3L7 10v10Z"/></svg><span>Like</span></button>
+     <button type="button" class="fx-ad-action" data-comment="${id}" data-comment-type="ad" aria-label="Comment on this advertisement"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.5a8.5 8.5 0 0 1-8.5 8.5 8.8 8.8 0 0 1-4.1-1l-4.4 1 1.1-4.1a8.5 8.5 0 1 1 15.9-4.4Z" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Comment</span></button>
+     <button type="button" class="fx-ad-action" data-fx-ad-share="${id}" aria-label="Share this advertisement"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4.5 21 11l-7 6.5v-4c-5.1 0-8.1 1.7-10 5.5.4-6.7 3.5-10 10-10V4.5Z"/></svg><span>Share</span></button>
     </div>
    </article>`;
   }));
   if(!cards.length)return;
   const articles=[];
   cards.forEach(html=>{const wrap=document.createElement('div');wrap.innerHTML=html.trim();const article=wrap.firstElementChild;if(article)articles.push(article);});
-  const children=Array.from(host.children),anchor=children[Math.min(3,children.length)]||null;
-  let monetizedContext=null;
-  if(destinationKey==='creator_feeds'){
-   const anchorIndex=anchor?children.indexOf(anchor):children.length;
-   for(let i=anchorIndex-1;i>=0;i--){const candidate=children[i];if(candidate.dataset.monetizationContentPage&&candidate.dataset.monetizationContentPost){monetizedContext={page:candidate.dataset.monetizationContentPage,post:candidate.dataset.monetizationContentPost};break;}}
-  }
-  articles.forEach(article=>{if(monetizedContext){article.dataset.monetizationContextPage=monetizedContext.page;article.dataset.monetizationContextPost=monetizedContext.post;}host.insertBefore(article,anchor);});
+  articles.forEach((article,index)=>{
+   const slot=slots[index],anchor=organicNodes[slot]||null;
+   if(destinationKey==='creator_feeds'){
+    for(let i=Math.min(slot-1,organicNodes.length-1);i>=0;i--){
+     const candidate=organicNodes[i];
+     if(candidate.dataset.monetizationContentPage&&candidate.dataset.monetizationContentPost){
+      article.dataset.monetizationContextPage=candidate.dataset.monetizationContentPage;
+      article.dataset.monetizationContextPost=candidate.dataset.monetizationContentPost;
+      break;
+     }
+    }
+   }
+   host.insertBefore(article,anchor);
+  });
   window.FXAdInteractions?.hydrate(host,destinationKey);
   const recordAdImpression=el=>FX.client.rpc('frnxup_ads_record_impression',{
    p_campaign_id:el.dataset.adCard,p_creative_id:el.dataset.adCreative,p_destination:destinationKey,

@@ -854,7 +854,7 @@ var __values = (this && this.__values) || function(o) {
         return ''; var total = results.reduce(function (n, r) { return n + Number(r.vote_count || 0); }, 0), closed = new Date(poll.expires_at) <= new Date(), reveal = myVote !== undefined || closed; return "<div class=\"poll-widget\"><div class=\"poll-question\">".concat(FX.esc(poll.question), "</div>").concat((poll.options || []).map(function (label, index) { var r = results.find(function (x) { return Number(x.option_index) === index; }), count = Number((r === null || r === void 0 ? void 0 : r.vote_count) || 0), pct = total ? Math.round(count * 100 / total) : 0; return reveal ? "<div class=\"poll-result\"><span class=\"poll-result-bar\" style=\"width:".concat(pct, "%\"></span><div class=\"poll-result-label\"><b>").concat(FX.esc(label), " ").concat(myVote === index ? '✓' : '', "</b><span>").concat(pct, "% \u00B7 ").concat(count, "</span></div></div>") : "<button class=\"poll-choice\" data-poll-vote=\"".concat(postId, "\" data-option=\"").concat(index, "\">").concat(FX.esc(label), "</button>"); }).join(''), "<div class=\"poll-meta\">").concat(total, " vote").concat(total === 1 ? '' : 's', " \u00B7 ").concat(closed ? 'Poll closed' : "Closes ".concat(FX.time(poll.expires_at)), "</div></div>"); }
     function appendSponsoredAds(host) {
         return __awaiter(this, void 0, void 0, function () {
-            var destinationKey_1, _a, ads, error, existing_1, cards, articles_1, children, anchor_1, monetizedContext_1, anchorIndex, i, candidate, recordAdImpression_1, adNodes, observer_1, target_1, error_4;
+            var destinationKey_1, _a, ads, error, existing_1, organicNodes_1, slots_1, renderableAds, cards, articles_1, recordAdImpression_1, adNodes, observer_1, target_1, error_4;
             var _this = this;
             var _b;
             return __generator(this, function (_c) {
@@ -862,7 +862,7 @@ var __values = (this && this.__values) || function(o) {
                     case 0:
                         _c.trys.push([0, 3, , 4]);
                         destinationKey_1 = isCreatorFeed ? 'creator_feeds' : 'general_live';
-                        return [4 /*yield*/, FX.client.rpc('frnxup_ads_get_feed', { p_limit: 10, p_destination: destinationKey_1 })];
+                        return [4 /*yield*/, FX.client.rpc('frnxup_ads_get_feed', { p_limit: 2, p_destination: destinationKey_1 })];
                     case 1:
                         _a = _c.sent(), ads = _a.data, error = _a.error;
                         if (error) {
@@ -872,35 +872,76 @@ var __values = (this && this.__values) || function(o) {
                         if (!ads || !ads.length)
                             return [2 /*return*/];
                         existing_1 = new Set(__spreadArray([], __read(host.querySelectorAll('[data-ad-card]')), false).map(function (node) { return node.dataset.adCard; }));
-                        return [4 /*yield*/, Promise.all(ads.filter(function (ad) { return !existing_1.has(ad.campaign_id); }).map(function (ad) { return __awaiter(_this, void 0, void 0, function () {
-                                var media, _a, _4, destination, mediaMarkup, id, creative;
-                                return __generator(this, function (_b) {
-                                    switch (_b.label) {
+                        organicNodes_1 = __spreadArray([], __read(host.children), false).filter(function (node) { return !node.matches('[data-ad-card]'); });
+                        slots_1 = organicNodes_1.length >= 9 ? [4, 9] : organicNodes_1.length >= 2 ? [Math.min(4, organicNodes_1.length)] : [];
+                        if (!slots_1.length)
+                            return [2 /*return*/];
+                        renderableAds = ads.filter(function (ad) { return !existing_1.has(ad.campaign_id); }).slice(0, slots_1.length);
+                        if (!renderableAds.length)
+                            return [2 /*return*/];
+                        return [4 /*yield*/, Promise.all(renderableAds.map(function (ad) { return __awaiter(_this, void 0, void 0, function () {
+                                var media, avatarUrl, _a, _4, _b, _5, destination, destinationHost, id, creative, businessName, initials, avatarMarkup, verifiedMarkup, mediaContents, mediaMarkup, websiteMarkup;
+                                return __generator(this, function (_c) {
+                                    switch (_c.label) {
                                         case 0:
-                                            media = '';
+                                            media = '', avatarUrl = '';
                                             if (!ad.media_path) return [3 /*break*/, 6];
-                                            _b.label = 1;
+                                            _c.label = 1;
                                         case 1:
-                                            _b.trys.push([1, 5, , 6]);
+                                            _c.trys.push([1, 5, , 6]);
                                             if (!/^(https?:|data:|blob:)/i.test(ad.media_path)) return [3 /*break*/, 2];
                                             _a = ad.media_path;
                                             return [3 /*break*/, 4];
                                         case 2: return [4 /*yield*/, FX.mediaUrl(ad.media_path)];
                                         case 3:
-                                            _a = _b.sent();
-                                            _b.label = 4;
+                                            _a = _c.sent();
+                                            _c.label = 4;
                                         case 4:
                                             media = _a;
                                             return [3 /*break*/, 6];
                                         case 5:
-                                            _4 = _b.sent();
+                                            _4 = _c.sent();
                                             media = '';
                                             return [3 /*break*/, 6];
                                         case 6:
+                                            if (!ad.business_avatar_path) return [3 /*break*/, 12];
+                                            _c.label = 7;
+                                        case 7:
+                                            _c.trys.push([7, 11, , 12]);
+                                            if (!/^(https?:|data:|blob:)/i.test(ad.business_avatar_path)) return [3 /*break*/, 8];
+                                            _b = ad.business_avatar_path;
+                                            return [3 /*break*/, 10];
+                                        case 8: return [4 /*yield*/, FX.mediaUrl(ad.business_avatar_path)];
+                                        case 9:
+                                            _b = _c.sent();
+                                            _c.label = 10;
+                                        case 10:
+                                            avatarUrl = _b;
+                                            return [3 /*break*/, 12];
+                                        case 11:
+                                            _5 = _c.sent();
+                                            avatarUrl = '';
+                                            return [3 /*break*/, 12];
+                                        case 12:
                                             destination = /^https:\/\//i.test(ad.destination_url || '') ? ad.destination_url : '';
-                                            mediaMarkup = media ? (ad.media_type === 'video' ? "<video class=\"fx-sponsored-video\" src=\"".concat(FX.esc(media), "\" controls playsinline preload=\"metadata\"></video>") : (destination ? "<a class=\"fx-sponsored-media\" data-ad-click=\"".concat(FX.esc(ad.campaign_id), "\" data-ad-creative=\"").concat(FX.esc(ad.creative_id), "\" href=\"").concat(FX.esc(destination), "\" target=\"_blank\" rel=\"noopener noreferrer\"><img src=\"").concat(FX.esc(media), "\" alt=\"").concat(FX.esc(ad.headline), "\" loading=\"lazy\"></a>") : "<div class=\"fx-sponsored-media\"><img src=\"".concat(FX.esc(media), "\" alt=\"").concat(FX.esc(ad.headline), "\" loading=\"lazy\"></div>"))) : '';
+                                            destinationHost = '';
+                                            if (destination) {
+                                                try {
+                                                    destinationHost = new URL(destination).hostname.replace(/^www\./i, '');
+                                                }
+                                                catch (_) {
+                                                    destinationHost = '';
+                                                }
+                                            }
                                             id = FX.esc(ad.campaign_id), creative = FX.esc(ad.creative_id);
-                                            return [2 /*return*/, "<article id=\"fx-ad-".concat(id, "\" class=\"post-card fx-sponsored-ad\" data-ad-card=\"").concat(id, "\" data-ad-creative=\"").concat(creative, "\" data-ad-destination=\"").concat(destinationKey_1, "\">\n    <div class=\"post-head\"><div class=\"post-author\"><div class=\"avatar\">AD</div><div><b>").concat(FX.esc(ad.business_name || 'Sponsored advertiser'), "</b><small>Sponsored \u00B7 Advertisement</small></div></div><span class=\"fx-sponsored-label\">Sponsored</span><div class=\"fx-ad-more-wrap\"><button type=\"button\" class=\"fx-ad-more-button\" data-fx-ad-more aria-label=\"Advertisement options\" aria-expanded=\"false\">\u2022\u2022\u2022</button><div class=\"fx-ad-menu\" data-fx-ad-menu hidden><button type=\"button\" data-fx-ad-why><span class=\"fx-ad-menu-icon\">\u24D8</span>Why am I seeing this ad?</button><button type=\"button\" data-fx-ad-hide><span class=\"fx-ad-menu-icon\">\u25CC</span>Hide advertisement</button><button type=\"button\" data-fx-ad-report><span class=\"fx-ad-menu-icon\">\u2691</span>Report advertisement</button></div></div></div>\n    ").concat(mediaMarkup, "<div class=\"post-text\"><b>").concat(FX.esc(ad.headline), "</b>").concat(ad.body ? "<p>".concat(FX.esc(ad.body), "</p>") : '', "</div>\n    ").concat(destination ? "<a class=\"button primary fx-sponsored-cta\" data-ad-click=\"".concat(id, "\" data-ad-creative=\"").concat(creative, "\" href=\"").concat(FX.esc(destination), "\" target=\"_blank\" rel=\"noopener noreferrer\">").concat(FX.esc(ad.call_to_action || 'Learn more'), " \u2197</a>") : '', "\n    <div class=\"fx-ad-why\" data-fx-ad-why-detail hidden>This sponsored post is shown because its campaign was approved by Frnxup and selected for this feed. Advertisers may choose audience settings, while Frnxup applies campaign review and delivery rules.</div>\n    <div class=\"fx-ad-actions\" role=\"group\" aria-label=\"Advertisement reactions\">\n     <button type=\"button\" class=\"fx-ad-action\" data-fx-ad-like=\"").concat(id, "\" aria-label=\"Like this ad\" aria-pressed=\"false\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M7 10v11H3V10h4Zm0 10h10.2a2 2 0 0 0 1.95-1.55l1.5-6.5A2 2 0 0 0 18.7 9H14l.7-3.2A2.3 2.3 0 0 0 12.45 3L7 10v10Z\"/></svg><b data-fx-ad-count=\"likes\">0</b></button>\n     <button type=\"button\" class=\"fx-ad-action\" data-comment=\"").concat(id, "\" data-comment-type=\"ad\" aria-label=\"Comment on this ad\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M20.5 11.5a8.5 8.5 0 0 1-8.5 8.5 8.8 8.8 0 0 1-4.1-1l-4.4 1 1.1-4.1a8.5 8.5 0 1 1 15.9-4.4Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/></svg><b data-fx-ad-count=\"comments\">0</b></button>\n     <button type=\"button\" class=\"fx-ad-action\" data-fx-ad-save=\"").concat(id, "\" aria-label=\"Save this ad\" aria-pressed=\"false\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M6 3.75h12a1 1 0 0 1 1 1v16l-7-4.5-7 4.5v-16a1 1 0 0 1 1-1Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\"/></svg><b data-fx-ad-count=\"saves\">0</b></button>\n     <button type=\"button\" class=\"fx-ad-action\" data-fx-ad-share=\"").concat(id, "\" aria-label=\"Share this ad\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M14 4.5 21 11l-7 6.5v-4c-5.1 0-8.1 1.7-10 5.5.4-6.7 3.5-10 10-10V4.5Z\"/></svg><b data-fx-ad-count=\"shares\">0</b></button>\n    </div>\n   </article>")];
+                                            businessName = String(ad.business_name || 'Sponsored advertiser').trim();
+                                            initials = (businessName.slice(0, 2) || 'AD').toUpperCase();
+                                            avatarMarkup = avatarUrl ? "<img src=\"".concat(FX.esc(avatarUrl), "\" alt=\"").concat(FX.esc(businessName), "\" loading=\"lazy\" decoding=\"async\" onerror=\"this.remove()\">") : "<span>".concat(FX.esc(initials), "</span>");
+                                            verifiedMarkup = ad.business_verified ? '<span class="fx-ad-verified" title="Verified advertiser" aria-label="Verified advertiser"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.4 12.2 3l2.7-.1 1 2.5 2.2 1.6-.7 2.6.7 2.6-2.2 1.6-1 2.5-2.7-.1L10 18.4l-2.2-1.6-2.7.1-1-2.5-2.2-1.6.7-2.6-.7-2.6 2.2-1.6 1-2.5 2.7.1L10 1.4Z"/><path d="m6.2 10.1 2.4 2.3 5-5" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' : '';
+                                            mediaContents = media ? (ad.media_type === 'video' ? "<video class=\"fx-sponsored-video\" src=\"".concat(FX.esc(media), "\" controls playsinline preload=\"metadata\" aria-label=\"Sponsored video from ").concat(FX.esc(businessName), "\"></video>") : "<img src=\"".concat(FX.esc(media), "\" alt=\"").concat(FX.esc(ad.headline || 'Sponsored advertisement'), "\" loading=\"lazy\" decoding=\"async\">")) : '';
+                                            mediaMarkup = media ? (ad.media_type === 'video' ? "<div class=\"fx-sponsored-media fx-sponsored-media-video\">".concat(mediaContents, "</div>") : (destination ? "<a class=\"fx-sponsored-media\" data-ad-click=\"".concat(id, "\" data-ad-creative=\"").concat(creative, "\" href=\"").concat(FX.esc(destination), "\" target=\"_blank\" rel=\"noopener noreferrer\">").concat(mediaContents, "</a>") : "<div class=\"fx-sponsored-media\">".concat(mediaContents, "</div>"))) : "<div class=\"fx-ad-no-media\"><span>Sponsored by ".concat(FX.esc(businessName), "</span></div>");
+                                            websiteMarkup = destination ? "<div class=\"fx-ad-link-preview\"><div class=\"fx-ad-link-domain\"><span class=\"fx-ad-link-icon\" aria-hidden=\"true\">\u2197</span><span><small>VISIT WEBSITE</small><b>".concat(FX.esc(destinationHost || 'External website'), "</b></span></div><a class=\"fx-sponsored-cta\" data-ad-click=\"").concat(id, "\" data-ad-creative=\"").concat(creative, "\" href=\"").concat(FX.esc(destination), "\" target=\"_blank\" rel=\"noopener noreferrer\">").concat(FX.esc(ad.call_to_action || 'Learn more'), " <span aria-hidden=\"true\">\u2197</span></a></div>") : '';
+                                            return [2 /*return*/, "<article id=\"fx-ad-".concat(id, "\" class=\"post-card fx-sponsored-ad\" data-ad-card=\"").concat(id, "\" data-ad-creative=\"").concat(creative, "\" data-ad-destination=\"").concat(destinationKey_1, "\">\n    <header class=\"fx-ad-header\">\n     <div class=\"fx-ad-advertiser\">\n      <span class=\"fx-ad-avatar\">").concat(avatarMarkup, "</span>\n      <span class=\"fx-ad-identity\"><span class=\"fx-ad-name-row\"><b>").concat(FX.esc(businessName), "</b>").concat(verifiedMarkup, "</span><small>Sponsored <span aria-hidden=\"true\">\u00B7</span> <span class=\"fx-ad-public-label\"><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"6.5\"/><path d=\"M1.8 8h12.4M8 1.5c1.6 1.8 2.3 4 2.3 6.5S9.6 12.7 8 14.5C6.4 12.7 5.7 10.5 5.7 8S6.4 3.3 8 1.5Z\"/></svg> Public</span></small></span>\n     </div>\n     <div class=\"fx-ad-more-wrap\"><button type=\"button\" class=\"fx-ad-more-button\" data-fx-ad-more aria-label=\"Advertisement options\" aria-expanded=\"false\">\u2022\u2022\u2022</button><div class=\"fx-ad-menu\" data-fx-ad-menu hidden><button type=\"button\" data-fx-ad-why><span class=\"fx-ad-menu-icon\">\u24D8</span>Why am I seeing this ad?</button><button type=\"button\" data-fx-ad-save=\"").concat(id, "\" aria-pressed=\"false\"><span class=\"fx-ad-menu-icon\">\u2606</span>Save advertisement <span class=\"fx-ad-save-count\" data-fx-ad-count=\"saves\">0</span></button><button type=\"button\" data-fx-ad-hide><span class=\"fx-ad-menu-icon\">\u25CC</span>Hide advertisement</button><button type=\"button\" data-fx-ad-report><span class=\"fx-ad-menu-icon\">\u2691</span>Report advertisement</button></div></div>\n    </header>\n    <div class=\"fx-ad-copy\"><h3>").concat(FX.esc(ad.headline || 'Sponsored update'), "</h3>").concat(ad.body ? "<p>".concat(FX.esc(ad.body), "</p>") : '', "</div>\n    ").concat(mediaMarkup, "\n    ").concat(websiteMarkup, "\n    <div class=\"fx-ad-why\" data-fx-ad-why-detail hidden>This sponsored post was approved by Frnxup and selected for this feed. Advertisers may choose audience settings, while Frnxup applies campaign review and delivery rules. You can hide or report an advertisement at any time.</div>\n    <div class=\"fx-ad-social-proof\" aria-live=\"polite\"><span class=\"fx-ad-reaction-proof\"><i aria-hidden=\"true\">\uD83D\uDC4D</i> <b data-fx-ad-count=\"likes\">0</b></span><span><b data-fx-ad-count=\"comments\">0</b> comments <span aria-hidden=\"true\">\u00B7</span> <b data-fx-ad-count=\"shares\">0</b> shares</span></div>\n    <div class=\"fx-ad-actions\" role=\"group\" aria-label=\"Advertisement reactions\">\n     <button type=\"button\" class=\"fx-ad-action\" data-fx-ad-like=\"").concat(id, "\" aria-label=\"Like this advertisement\" aria-pressed=\"false\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M7 10v11H3V10h4Zm0 10h10.2a2 2 0 0 0 1.95-1.55l1.5-6.5A2 2 0 0 0 18.7 9H14l.7-3.2A2.3 2.3 0 0 0 12.45 3L7 10v10Z\"/></svg><span>Like</span></button>\n     <button type=\"button\" class=\"fx-ad-action\" data-comment=\"").concat(id, "\" data-comment-type=\"ad\" aria-label=\"Comment on this advertisement\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M20.5 11.5a8.5 8.5 0 0 1-8.5 8.5 8.8 8.8 0 0 1-4.1-1l-4.4 1 1.1-4.1a8.5 8.5 0 1 1 15.9-4.4Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/></svg><span>Comment</span></button>\n     <button type=\"button\" class=\"fx-ad-action\" data-fx-ad-share=\"").concat(id, "\" aria-label=\"Share this advertisement\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M14 4.5 21 11l-7 6.5v-4c-5.1 0-8.1 1.7-10 5.5.4-6.7 3.5-10 10-10V4.5Z\"/></svg><span>Share</span></button>\n    </div>\n   </article>")];
                                     }
                                 });
                             }); }))];
@@ -911,22 +952,20 @@ var __values = (this && this.__values) || function(o) {
                         articles_1 = [];
                         cards.forEach(function (html) { var wrap = document.createElement('div'); wrap.innerHTML = html.trim(); var article = wrap.firstElementChild; if (article)
                             articles_1.push(article); });
-                        children = Array.from(host.children), anchor_1 = children[Math.min(3, children.length)] || null;
-                        monetizedContext_1 = null;
-                        if (destinationKey_1 === 'creator_feeds') {
-                            anchorIndex = anchor_1 ? children.indexOf(anchor_1) : children.length;
-                            for (i = anchorIndex - 1; i >= 0; i--) {
-                                candidate = children[i];
-                                if (candidate.dataset.monetizationContentPage && candidate.dataset.monetizationContentPost) {
-                                    monetizedContext_1 = { page: candidate.dataset.monetizationContentPage, post: candidate.dataset.monetizationContentPost };
-                                    break;
+                        articles_1.forEach(function (article, index) {
+                            var slot = slots_1[index], anchor = organicNodes_1[slot] || null;
+                            if (destinationKey_1 === 'creator_feeds') {
+                                for (var i = Math.min(slot - 1, organicNodes_1.length - 1); i >= 0; i--) {
+                                    var candidate = organicNodes_1[i];
+                                    if (candidate.dataset.monetizationContentPage && candidate.dataset.monetizationContentPost) {
+                                        article.dataset.monetizationContextPage = candidate.dataset.monetizationContentPage;
+                                        article.dataset.monetizationContextPost = candidate.dataset.monetizationContentPost;
+                                        break;
+                                    }
                                 }
                             }
-                        }
-                        articles_1.forEach(function (article) { if (monetizedContext_1) {
-                            article.dataset.monetizationContextPage = monetizedContext_1.page;
-                            article.dataset.monetizationContextPost = monetizedContext_1.post;
-                        } host.insertBefore(article, anchor_1); });
+                            host.insertBefore(article, anchor);
+                        });
                         (_b = window.FXAdInteractions) === null || _b === void 0 ? void 0 : _b.hydrate(host, destinationKey_1);
                         recordAdImpression_1 = function (el) { return FX.client.rpc('frnxup_ads_record_impression', {
                             p_campaign_id: el.dataset.adCard, p_creative_id: el.dataset.adCreative, p_destination: destinationKey_1,
@@ -977,7 +1016,7 @@ var __values = (this && this.__values) || function(o) {
     }
     function safeFeedMediaUrl(path) {
         return __awaiter(this, void 0, void 0, function () {
-            var value, _5;
+            var value, _6;
             return __generator(this, function (_a) {
                 switch (_a.label) {
                     case 0:
@@ -992,7 +1031,7 @@ var __values = (this && this.__values) || function(o) {
                         return [4 /*yield*/, FX.mediaUrl(value)];
                     case 2: return [2 /*return*/, (_a.sent()) || ''];
                     case 3:
-                        _5 = _a.sent();
+                        _6 = _a.sent();
                         return [2 /*return*/, ''];
                     case 4: return [2 /*return*/];
                 }
@@ -1211,7 +1250,7 @@ var __values = (this && this.__values) || function(o) {
                         (mediaResult.error ? [] : (mediaResult.data || [])).forEach(function (row) { if (!mediaByMessage_1.has(row.room_message_id))
                             mediaByMessage_1.set(row.room_message_id, []); mediaByMessage_1.get(row.room_message_id).push(row); });
                         return [4 /*yield*/, Promise.all(messages_1.map(function (message) { return __awaiter(_this, void 0, void 0, function () {
-                                var profile, room, author, roomName, avatar, _6, rows, items, mediaBlock, error_8, item, actions, roomHref, authorHref, timestamp;
+                                var profile, room, author, roomName, avatar, _7, rows, items, mediaBlock, error_8, item, actions, roomHref, authorHref, timestamp;
                                 var _this = this;
                                 var _a;
                                 return __generator(this, function (_b) {
@@ -1231,13 +1270,13 @@ var __values = (this && this.__values) || function(o) {
                                             avatar = (_b.sent()) || '';
                                             return [3 /*break*/, 4];
                                         case 3:
-                                            _6 = _b.sent();
+                                            _7 = _b.sent();
                                             avatar = '';
                                             return [3 /*break*/, 4];
                                         case 4:
                                             rows = mediaByMessage_1.get(message.id) || [];
                                             return [4 /*yield*/, Promise.all(rows.map(function (row) { return __awaiter(_this, void 0, void 0, function () {
-                                                    var url, _7, type;
+                                                    var url, _8, type;
                                                     return __generator(this, function (_a) {
                                                         switch (_a.label) {
                                                             case 0:
@@ -1250,7 +1289,7 @@ var __values = (this && this.__values) || function(o) {
                                                                 url = (_a.sent()) || '';
                                                                 return [3 /*break*/, 4];
                                                             case 3:
-                                                                _7 = _a.sent();
+                                                                _8 = _a.sent();
                                                                 url = '';
                                                                 return [3 /*break*/, 4];
                                                             case 4:
@@ -1821,7 +1860,7 @@ var __values = (this && this.__values) || function(o) {
     document.addEventListener('visibilitychange', function () { if (document.hidden)
         document.querySelectorAll('[data-feed-video]').forEach(function (video) { return video.pause(); }); });
     document.addEventListener('DOMContentLoaded', function () { return __awaiter(void 0, void 0, void 0, function () {
-        var initError_1, creatorPage, composerName, composerInitial, composerAvatarUrl, _8, next_1, openCreatePost;
+        var initError_1, creatorPage, composerName, composerInitial, composerAvatarUrl, _9, next_1, openCreatePost;
         var _a, _b, _c;
         return __generator(this, function (_d) {
             switch (_d.label) {
@@ -1900,7 +1939,7 @@ var __values = (this && this.__values) || function(o) {
                     composerAvatarUrl = (_d.sent()) || '';
                     return [3 /*break*/, 10];
                 case 9:
-                    _8 = _d.sent();
+                    _9 = _d.sent();
                     composerAvatarUrl = '';
                     return [3 /*break*/, 10];
                 case 10:

@@ -144,7 +144,16 @@
     var like = event.target.closest('[data-fx-ad-like]');
     if (like) { event.preventDefault(); toggleTable('ad_reactions', like.getAttribute('data-fx-ad-like'), like, 'Like'); return; }
     var save = event.target.closest('[data-fx-ad-save]');
-    if (save) { event.preventDefault(); toggleTable('ad_saves', save.getAttribute('data-fx-ad-save'), save, 'Save'); return; }
+    if (save) {
+      event.preventDefault();
+      var saveMenu = save.closest('[data-fx-ad-menu]');
+      var saveMore = save.closest('.fx-ad-more-wrap') && save.closest('.fx-ad-more-wrap').querySelector('[data-fx-ad-more]');
+      toggleTable('ad_saves', save.getAttribute('data-fx-ad-save'), save, 'Save').then(function () {
+        if (saveMenu) saveMenu.hidden = true;
+        if (saveMore) saveMore.setAttribute('aria-expanded', 'false');
+      });
+      return;
+    }
     var share = event.target.closest('[data-fx-ad-share]');
     if (share) { event.preventDefault(); shareAd(share.getAttribute('data-fx-ad-share'), share); return; }
     var more = event.target.closest('[data-fx-ad-more]');
