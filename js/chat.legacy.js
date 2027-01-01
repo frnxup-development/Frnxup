@@ -2202,8 +2202,14 @@ var __values = (this && this.__values) || function(o) {
         document.body.classList.remove('fx-media-share-open');
         mediaShareContext = null;
     }
+    function isAudioMessage(message) {
+        var type = String((message === null || message === void 0 ? void 0 : message.media_type) || '').toLowerCase();
+        return type === 'audio' || type.indexOf('audio/') === 0 || type === 'voice' || type === 'voice_note';
+    }
     function mediaKindLabel(type) {
-        return ({ image: 'Photo', video: 'Video', audio: 'Audio', document: 'Document' })[type] || 'Media';
+        var normalized = String(type || '').toLowerCase();
+        if (normalized === 'audio' || normalized.indexOf('audio/') === 0 || normalized === 'voice' || normalized === 'voice_note') return 'Audio';
+        return ({ image: 'Photo', video: 'Video', document: 'Document' })[normalized] || 'Media';
     }
     function renderMediaShareFriends() {
         var layer = ensureMediaShareLayer();
@@ -3572,7 +3578,7 @@ var __values = (this && this.__values) || function(o) {
             return 'Photo attachment';
         if ((message === null || message === void 0 ? void 0 : message.media_type) === 'video')
             return 'Video attachment';
-        if ((message === null || message === void 0 ? void 0 : message.media_type) === 'audio')
+        if (isAudioMessage(message))
             return 'Voice message';
         if ((message === null || message === void 0 ? void 0 : message.media_type) === 'document')
             return messageFileName(message.media_path);
@@ -3586,7 +3592,7 @@ var __values = (this && this.__values) || function(o) {
         var summary = summarizeReplyText(message);
         var thumbnail = message.media_type === 'image' && mediaUrl
             ? "<img class=\"message-reply-preview-thumb\" src=\"".concat(FX.esc(mediaUrl), "\" alt=\"\" loading=\"lazy\">")
-            : "<span class=\"message-reply-preview-thumb is-icon\" aria-hidden=\"true\">".concat(message.media_type === 'video' ? '▶' : message.media_type === 'audio' ? '♫' : message.media_type === 'document' ? '▤' : '↳', "</span>");
+            : "<span class=\"message-reply-preview-thumb is-icon\" aria-hidden=\"true\">".concat(message.media_type === 'video' ? '▶' : isAudioMessage(message) ? '♫' : message.media_type === 'document' ? '▤' : '↳', "</span>");
         return "<button type=\"button\" class=\"message-reply-preview\" data-jump-to-message=\"".concat(FX.esc(message.id), "\" aria-label=\"View original message from ").concat(FX.esc(author), "\">\n      ").concat(thumbnail, "<span class=\"message-reply-preview-copy\"><b>").concat(FX.esc(author), "</b><small>").concat(FX.esc(summary), "</small></span><span class=\"message-reply-preview-arrow\" aria-hidden=\"true\">View \u2197</span>\n    </button>");
     }
     function setupReplyNavigation(host) {
@@ -3941,6 +3947,36 @@ var __values = (this && this.__values) || function(o) {
         var _this = this;
         if (!host)
             return;
+        host.querySelectorAll('video.fx-chat-message-video').forEach(function (video) {
+            var source = video.getAttribute('src') || '';
+            if (!/\.webm(?:[?#]|$)/i.test(source) || video.dataset.fxAudioProbe === 'true' || typeof fetch !== 'function')
+                return;
+            video.dataset.fxAudioProbe = 'true';
+            video.classList.add('fx-chat-audio-probing');
+            fetch(source, { method: 'HEAD' }).then(function (response) {
+                var contentType = String(response.headers.get('content-type') || '').toLowerCase();
+                if (response.ok && contentType.indexOf('audio/') === 0) {
+                    var wrapper = document.createElement('div');
+                    wrapper.innerHTML = renderVoiceMessageMarkup(source);
+                    var voiceCard = wrapper.firstElementChild;
+                    var bubble = video.closest('.message-bubble');
+                    if (bubble) {
+                        bubble.classList.add('has-voice-message');
+                        bubble.setAttribute('data-media-type', 'audio');
+                    }
+                    var row = video.closest('.fx-chat-message-row');
+                    var shareButton = row && row.querySelector('[data-media-share]');
+                    if (shareButton) {
+                        shareButton.setAttribute('aria-label', 'Share audio with friends');
+                        shareButton.setAttribute('title', 'Share audio with friends');
+                    }
+                    if (voiceCard && video.parentNode)
+                        video.parentNode.replaceChild(voiceCard, video);
+                    setupVoiceMessagePlayers(host);
+                }
+                else video.classList.remove('fx-chat-audio-probing');
+            }).catch(function () { video.classList.remove('fx-chat-audio-probing'); });
+        });
         host.querySelectorAll('.fx-chat-voice-message-audio').forEach(function (audio) {
             if (audio.dataset.fxVoiceReady === 'true')
                 return;
@@ -4102,11 +4138,11 @@ var __values = (this && this.__values) || function(o) {
                             var cardHtml = rawCard ? "<div class=\"fx-system-card\" style=\"--card-accent:".concat(FX.esc(/^#[0-9A-Fa-f]{6}$/.test(rawCard.accent || '') ? rawCard.accent : '#76519B'), "\"><div class=\"fx-system-label\">").concat(FX.esc(message.system_label || 'Frnxup Celebration'), "</div>").concat(cardMedia ? "<img src=\"".concat(cardMedia, "\" alt=\"").concat(FX.esc(rawCard.title || 'Celebration greeting'), "\" loading=\"lazy\">") : '', "<h4>").concat(FX.esc(rawCard.emoji || '🎉'), " ").concat(FX.esc(rawCard.title || 'A special greeting'), "</h4><p>").concat(FX.esc(rawCard.body || text || ''), "</p></div>") : '';
                             var linkPreviews = !rawCard && !message.deleted_at && !message.link_previews_disabled ? extractMessageUrls(text).map(makeLinkPreviewMarkup).join('') : '';
                             var messageMediaUrl = mediaUrlById.get(message.id) || '';
-                            var mediaMarkup = messageMediaUrl && !message.deleted_at ? (message.media_type === 'video' ? "<video class=\"fx-chat-message-video\" src=\"".concat(FX.esc(messageMediaUrl), "\" controls playsinline preload=\"metadata\"></video>") : message.media_type === 'audio' ? renderVoiceMessageMarkup(messageMediaUrl) : message.media_type === 'document' ? "<a class=\"fx-chat-document\" href=\"".concat(FX.esc(messageMediaUrl), "\" target=\"_blank\" rel=\"noopener\" download><span class=\"fx-chat-document-icon\" aria-hidden=\"true\">\u21A7</span><span><b>").concat(FX.esc(messageFileName(message.media_path)), "</b><small>Open document</small></span></a>") : "<img src=\"".concat(FX.esc(messageMediaUrl), "\" alt=\"Message attachment\" loading=\"lazy\">")) : '';
+                            var mediaMarkup = messageMediaUrl && !message.deleted_at ? (message.media_type === 'video' ? "<video class=\"fx-chat-message-video\" src=\"".concat(FX.esc(messageMediaUrl), "\" controls playsinline preload=\"metadata\"></video>") : isAudioMessage(message) ? renderVoiceMessageMarkup(messageMediaUrl) : message.media_type === 'document' ? "<a class=\"fx-chat-document\" href=\"".concat(FX.esc(messageMediaUrl), "\" target=\"_blank\" rel=\"noopener\" download><span class=\"fx-chat-document-icon\" aria-hidden=\"true\">\u21A7</span><span><b>").concat(FX.esc(messageFileName(message.media_path)), "</b><small>Open document</small></span></a>") : "<img src=\"".concat(FX.esc(messageMediaUrl), "\" alt=\"Message attachment\" loading=\"lazy\">")) : '';
                             var bodyMarkup = cardHtml || (text ? renderMessageBodyMarkup(text) : '');
                             var imageWithText = message.media_type === 'image' && Boolean(messageMediaUrl) && Boolean(text) && !cardHtml;
                             var shareableMedia = Boolean(message.media_path && message.media_type && messageMediaUrl && !message.deleted_at && !rawCard);
-                            var bubbleMarkup = "<article class=\"message-bubble ".concat(own ? 'mine' : '', " ").concat(rawCard ? 'fx-message-card-bubble' : '', "\" data-message-id=\"").concat(FX.esc(message.id), "\" data-message-author=\"").concat(FX.esc(author), "\" data-message-mine=\"").concat(own ? 'true' : 'false', "\" data-message-deleted=\"").concat(message.deleted_at ? 'true' : 'false', "\" data-media-path=\"").concat(shareableMedia ? FX.esc(message.media_path) : '', "\" data-media-type=\"").concat(shareableMedia ? FX.esc(message.media_type) : '', "\" style=\"align-self:").concat(own ? 'flex-end' : 'flex-start', "\">\n        ").concat(!rawCard ? "<b class=\"message-author\">".concat(FX.esc(own ? 'You' : author), "</b>") : '', "\n        ").concat(replyPreview, "\n        ").concat(imageWithText ? "".concat(mediaMarkup).concat(bodyMarkup) : "".concat(bodyMarkup).concat(mediaMarkup), "\n        ").concat(linkPreviews ? "<div class=\"fx-message-link-previews\">".concat(linkPreviews, "</div>") : '', "\n        <small class=\"message-time\"><span>").concat(FX.esc(FX.relative(message.created_at))).concat(message.edited_at ? ' · edited' : '', "</span>").concat(statusMarkup).concat(partialSeen, "</small>\n      </article>");
+                            var bubbleMarkup = "<article class=\"message-bubble ".concat(own ? 'mine' : '', " ").concat(isAudioMessage(message) ? 'has-voice-message' : '', " ").concat(rawCard ? 'fx-message-card-bubble' : '', "\" data-message-id=\"").concat(FX.esc(message.id), "\" data-message-author=\"").concat(FX.esc(author), "\" data-message-mine=\"").concat(own ? 'true' : 'false', "\" data-message-deleted=\"").concat(message.deleted_at ? 'true' : 'false', "\" data-media-path=\"").concat(shareableMedia ? FX.esc(message.media_path) : '', "\" data-media-type=\"").concat(shareableMedia ? FX.esc(message.media_type) : '', "\" style=\"align-self:").concat(own ? 'flex-end' : 'flex-start', "\">\n        ").concat(!rawCard ? "<b class=\"message-author\">".concat(FX.esc(own ? 'You' : author), "</b>") : '', "\n        ").concat(replyPreview, "\n        ").concat(imageWithText ? "".concat(mediaMarkup).concat(bodyMarkup) : "".concat(bodyMarkup).concat(mediaMarkup), "\n        ").concat(linkPreviews ? "<div class=\"fx-message-link-previews\">".concat(linkPreviews, "</div>") : '', "\n        <small class=\"message-time\"><span>").concat(FX.esc(FX.relative(message.created_at))).concat(message.edited_at ? ' · edited' : '', "</span>").concat(statusMarkup).concat(partialSeen, "</small>\n      </article>");
                             if (!shareableMedia)
                                 return bubbleMarkup;
                             var shareLabel = "Share ".concat(mediaKindLabel(message.media_type).toLowerCase(), " with friends");
@@ -4135,10 +4171,9 @@ var __values = (this && this.__values) || function(o) {
     function messageMediaType(file) {
         var type = String((file === null || file === void 0 ? void 0 : file.type) || '').toLowerCase();
         var name = String((file === null || file === void 0 ? void 0 : file.name) || '').toLowerCase();
-        if (type.startsWith('video/') || /\.(mp4|mov|webm|m4v|3gp)$/i.test(name))
-            return 'video';
-        if (type.startsWith('audio/') || /\.(mp3|m4a|aac|wav|ogg|oga|opus)$/i.test(name))
-            return 'audio';
+        if (type.startsWith('video/')) return 'video';
+        if (type.startsWith('audio/') || /^voice[-_]/i.test(name) || /\.(mp3|m4a|aac|wav|ogg|oga|opus)$/i.test(name)) return 'audio';
+        if (/\.(mp4|mov|webm|m4v|3gp)$/i.test(name)) return 'video';
         if (type.startsWith('image/') || /\.(png|jpe?g|gif|webp|heic|heif|avif)$/i.test(name))
             return 'image';
         if (/\.(pdf|doc|docx|xls|xlsx|ppt|pptx|txt|csv|odt|ods|odp)$/i.test(name))

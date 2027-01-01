@@ -1324,8 +1324,14 @@
     mediaShareContext = null;
   }
 
+  function isAudioMessage(message) {
+    const type = String(message?.media_type || '').toLowerCase();
+    return type === 'audio' || type.startsWith('audio/') || type === 'voice' || type === 'voice_note';
+  }
   function mediaKindLabel(type) {
-    return ({ image: 'Photo', video: 'Video', audio: 'Audio', document: 'Document' })[type] || 'Media';
+    const normalized = String(type || '').toLowerCase();
+    if (normalized === 'audio' || normalized.startsWith('audio/') || normalized === 'voice' || normalized === 'voice_note') return 'Audio';
+    return ({ image: 'Photo', video: 'Video', document: 'Document' })[normalized] || 'Media';
   }
 
   function renderMediaShareFriends() {
@@ -2193,7 +2199,7 @@
     }
     if (message?.media_type === 'image') return 'Photo attachment';
     if (message?.media_type === 'video') return 'Video attachment';
-    if (message?.media_type === 'audio') return 'Voice message';
+    if (isAudioMessage(message)) return 'Voice message';
     if (message?.media_type === 'document') return messageFileName(message.media_path);
     return 'Attachment';
   }
@@ -2204,7 +2210,7 @@
     const summary = summarizeReplyText(message);
     const thumbnail = message.media_type === 'image' && mediaUrl
       ? `<img class="message-reply-preview-thumb" src="${FX.esc(mediaUrl)}" alt="" loading="lazy">`
-      : `<span class="message-reply-preview-thumb is-icon" aria-hidden="true">${message.media_type === 'video' ? '▶' : message.media_type === 'audio' ? '♫' : message.media_type === 'document' ? '▤' : '↳'}</span>`;
+      : `<span class="message-reply-preview-thumb is-icon" aria-hidden="true">${message.media_type === 'video' ? '▶' : isAudioMessage(message) ? '♫' : message.media_type === 'document' ? '▤' : '↳'}</span>`;
     return `<button type="button" class="message-reply-preview" data-jump-to-message="${FX.esc(message.id)}" aria-label="View original message from ${FX.esc(author)}">
       ${thumbnail}<span class="message-reply-preview-copy"><b>${FX.esc(author)}</b><small>${FX.esc(summary)}</small></span><span class="message-reply-preview-arrow" aria-hidden="true">View ↗</span>
     </button>`;
@@ -2524,6 +2530,27 @@
 
   function setupVoiceMessagePlayers(host) {
     if (!host) return;
+    host.querySelectorAll('video.fx-chat-message-video').forEach(video => {
+      const source = video.getAttribute('src') || '';
+      if (!/\.webm(?:[?#]|$)/i.test(source) || video.dataset.fxAudioProbe === 'true' || typeof fetch !== 'function') return;
+      video.dataset.fxAudioProbe = 'true';
+      video.classList.add('fx-chat-audio-probing');
+      fetch(source, { method: 'HEAD' }).then(response => {
+        const contentType = String(response.headers.get('content-type') || '').toLowerCase();
+        if (response.ok && contentType.startsWith('audio/')) {
+          const wrapper = document.createElement('div');
+          wrapper.innerHTML = renderVoiceMessageMarkup(source);
+          const voiceCard = wrapper.firstElementChild;
+          const bubble = video.closest('.message-bubble');
+          if (bubble) { bubble.classList.add('has-voice-message'); bubble.setAttribute('data-media-type', 'audio'); }
+          const row = video.closest('.fx-chat-message-row');
+          const shareButton = row?.querySelector('[data-media-share]');
+          if (shareButton) { shareButton.setAttribute('aria-label', 'Share audio with friends'); shareButton.setAttribute('title', 'Share audio with friends'); }
+          if (voiceCard && video.parentNode) video.parentNode.replaceChild(voiceCard, video);
+          setupVoiceMessagePlayers(host);
+        } else video.classList.remove('fx-chat-audio-probing');
+      }).catch(() => video.classList.remove('fx-chat-audio-probing'));
+    });
     host.querySelectorAll('.fx-chat-voice-message-audio').forEach(audio => {
       if (audio.dataset.fxVoiceReady === 'true') return;
       audio.dataset.fxVoiceReady = 'true';
@@ -2611,11 +2638,11 @@
       const cardHtml=rawCard?`<div class="fx-system-card" style="--card-accent:${FX.esc(/^#[0-9A-Fa-f]{6}$/.test(rawCard.accent||'')?rawCard.accent:'#76519B')}"><div class="fx-system-label">${FX.esc(message.system_label||'Frnxup Celebration')}</div>${cardMedia?`<img src="${cardMedia}" alt="${FX.esc(rawCard.title||'Celebration greeting')}" loading="lazy">`:''}<h4>${FX.esc(rawCard.emoji||'🎉')} ${FX.esc(rawCard.title||'A special greeting')}</h4><p>${FX.esc(rawCard.body||text||'')}</p></div>`:'';
       const linkPreviews = !rawCard && !message.deleted_at && !message.link_previews_disabled ? extractMessageUrls(text).map(makeLinkPreviewMarkup).join('') : '';
       const messageMediaUrl = mediaUrlById.get(message.id) || '';
-      const mediaMarkup = messageMediaUrl && !message.deleted_at ? (message.media_type === 'video' ? `<video class="fx-chat-message-video" src="${FX.esc(messageMediaUrl)}" controls playsinline preload="metadata"></video>` : message.media_type === 'audio' ? renderVoiceMessageMarkup(messageMediaUrl) : message.media_type === 'document' ? `<a class="fx-chat-document" href="${FX.esc(messageMediaUrl)}" target="_blank" rel="noopener" download><span class="fx-chat-document-icon" aria-hidden="true">↧</span><span><b>${FX.esc(messageFileName(message.media_path))}</b><small>Open document</small></span></a>` : `<img src="${FX.esc(messageMediaUrl)}" alt="Message attachment" loading="lazy">`) : '';
+      const mediaMarkup = messageMediaUrl && !message.deleted_at ? (message.media_type === 'video' ? `<video class="fx-chat-message-video" src="${FX.esc(messageMediaUrl)}" controls playsinline preload="metadata"></video>` : isAudioMessage(message) ? renderVoiceMessageMarkup(messageMediaUrl) : message.media_type === 'document' ? `<a class="fx-chat-document" href="${FX.esc(messageMediaUrl)}" target="_blank" rel="noopener" download><span class="fx-chat-document-icon" aria-hidden="true">↧</span><span><b>${FX.esc(messageFileName(message.media_path))}</b><small>Open document</small></span></a>` : `<img src="${FX.esc(messageMediaUrl)}" alt="Message attachment" loading="lazy">`) : '';
       const bodyMarkup = cardHtml || (text ? renderMessageBodyMarkup(text) : '');
       const imageWithText = message.media_type === 'image' && Boolean(messageMediaUrl) && Boolean(text) && !cardHtml;
       const shareableMedia = Boolean(message.media_path && message.media_type && messageMediaUrl && !message.deleted_at && !rawCard);
-      const bubbleMarkup = `<article class="message-bubble ${own ? 'mine' : ''} ${rawCard?'fx-message-card-bubble':''}" data-message-id="${FX.esc(message.id)}" data-message-author="${FX.esc(author)}" data-message-mine="${own ? 'true' : 'false'}" data-message-deleted="${message.deleted_at ? 'true' : 'false'}" data-media-path="${shareableMedia ? FX.esc(message.media_path) : ''}" data-media-type="${shareableMedia ? FX.esc(message.media_type) : ''}" style="align-self:${own ? 'flex-end' : 'flex-start'}">
+      const bubbleMarkup = `<article class="message-bubble ${own ? 'mine' : ''} ${isAudioMessage(message) ? 'has-voice-message' : ''} ${rawCard?'fx-message-card-bubble':''}" data-message-id="${FX.esc(message.id)}" data-message-author="${FX.esc(author)}" data-message-mine="${own ? 'true' : 'false'}" data-message-deleted="${message.deleted_at ? 'true' : 'false'}" data-media-path="${shareableMedia ? FX.esc(message.media_path) : ''}" data-media-type="${shareableMedia ? FX.esc(message.media_type) : ''}" style="align-self:${own ? 'flex-end' : 'flex-start'}">
         ${!rawCard?`<b class="message-author">${FX.esc(own ? 'You' : author)}</b>`:''}
         ${replyPreview}
         ${imageWithText ? `${mediaMarkup}${bodyMarkup}` : `${bodyMarkup}${mediaMarkup}`}
@@ -2644,8 +2671,9 @@
   function messageMediaType(file) {
     const type = String(file?.type || '').toLowerCase();
     const name = String(file?.name || '').toLowerCase();
-    if (type.startsWith('video/') || /\.(mp4|mov|webm|m4v|3gp)$/i.test(name)) return 'video';
-    if (type.startsWith('audio/') || /\.(mp3|m4a|aac|wav|ogg|oga|opus)$/i.test(name)) return 'audio';
+    if (type.startsWith('video/')) return 'video';
+        if (type.startsWith('audio/') || /^voice[-_]/i.test(name) || /\.(mp3|m4a|aac|wav|ogg|oga|opus)$/i.test(name)) return 'audio';
+        if (/\.(mp4|mov|webm|m4v|3gp)$/i.test(name)) return 'video';
     if (type.startsWith('image/') || /\.(png|jpe?g|gif|webp|heic|heif|avif)$/i.test(name)) return 'image';
     if (/\.(pdf|doc|docx|xls|xlsx|ppt|pptx|txt|csv|odt|ods|odp)$/i.test(name)) return 'document';
     throw new Error('Choose an image, video, audio file, GIF or supported document.');
