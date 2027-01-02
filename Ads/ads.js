@@ -56,6 +56,7 @@
       $('#campaign-form').querySelectorAll('input,select,textarea,button').forEach(x => { x.disabled = true; });
       showAlert('Register your business first. Frnxup will review your business profile before campaigns can be submitted.','info');
     }
+    syncCtaPicker();
   }
   async function loadSummary() {
     const {data,error} = await FX.client.rpc('frnxup_ads_business_summary');
@@ -170,6 +171,100 @@
     previewObjectUrl = null;
     const host = $('#creative-preview'); if (host) host.replaceChildren();
   }
+  function syncCtaPicker() {
+    const select = $('#campaign-cta-select');
+    const host = $('#ads-cta-picker');
+    if (!select || !host || !window.FXAdCta) return;
+    host.querySelectorAll('[data-cta-value]').forEach(button => {
+      const selected = button.dataset.ctaValue === select.value;
+      button.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      button.classList.toggle('is-selected', selected);
+      button.disabled = select.disabled;
+    });
+  }
+  function initCtaPicker() {
+    const select = $('#campaign-cta-select');
+    const host = $('#ads-cta-picker');
+    if (!select || !host || !window.FXAdCta) return;
+    const current = select.value || 'Learn more';
+    select.innerHTML = window.FXAdCta.options.map(item => `<option value="${window.FXAdCta.escapeHtml(item.label)}">${window.FXAdCta.escapeHtml(item.label)}</option>`).join('');
+    select.value = window.FXAdCta.options.some(item => item.label === current) ? current : 'Learn more';
+    host.replaceChildren();
+    window.FXAdCta.options.forEach(item => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'fx-ads-cta-option';
+      button.dataset.ctaValue = item.label;
+      button.setAttribute('aria-label', item.label);
+      button.setAttribute('aria-pressed', item.label === select.value ? 'true' : 'false');
+      button.innerHTML = window.FXAdCta.buttonMarkup(item.label, 'fx-ads-picker');
+      button.addEventListener('click', () => {
+        if (select.disabled) return;
+        select.value = item.label;
+        syncCtaPicker();
+        renderCreativePreview();
+      });
+      host.append(button);
+    });
+    syncCtaPicker();
+  }
+  function createPreviewDevice(device, mediaUrl, mediaType, form, label) {
+    const pane = document.createElement('section');
+    pane.className = `fx-ads-preview-device fx-ads-preview-device--${device}`;
+    const heading = document.createElement('h4');
+    heading.textContent = device === 'desktop' ? 'Desktop feed preview' : 'Mobile feed preview';
+    pane.append(heading);
+    const frame = document.createElement('div');
+    frame.className = device === 'mobile' ? 'fx-ads-preview-phone' : 'fx-ads-preview-desktop-frame';
+    const card = document.createElement('article');
+    card.className = `fx-ads-feed-preview fx-ads-feed-preview--${device}`;
+    const top = document.createElement('div');
+    top.className = 'fx-ads-feed-preview-head';
+    const identity = document.createElement('div');
+    identity.className = 'fx-ads-preview-identity';
+    const businessName = document.createElement('b');
+    businessName.textContent = business?.business_name || 'Your business';
+    const sponsored = document.createElement('small');
+    sponsored.textContent = 'Sponsored · Public';
+    identity.append(businessName, sponsored);
+    const more = document.createElement('span');
+    more.className = 'fx-ads-preview-more';
+    more.textContent = '•••';
+    top.append(identity, more);
+    card.append(top);
+    if (mediaUrl) {
+      const media = document.createElement(mediaType === 'video' ? 'video' : 'img');
+      media.src = mediaUrl;
+      media.className = 'fx-ads-preview-media';
+      if (media.tagName === 'VIDEO') { media.controls = true; media.playsInline = true; }
+      else media.alt = 'Advertisement creative preview';
+      card.append(media);
+    } else {
+      const placeholder = document.createElement('div');
+      placeholder.className = 'fx-ads-preview-placeholder';
+      placeholder.textContent = 'Your advertisement image or video will appear here';
+      card.append(placeholder);
+    }
+    const copy = document.createElement('div');
+    copy.className = 'fx-ads-feed-preview-copy';
+    const headline = document.createElement('b');
+    headline.textContent = form.elements.headline.value.trim() || 'Your advertisement headline';
+    const body = document.createElement('p');
+    body.textContent = form.elements.body.value.trim() || 'Your advertisement text will appear here.';
+    copy.append(headline, body);
+    card.append(copy);
+    const cta = document.createElement('span');
+    cta.className = 'fx-ads-feed-preview-cta';
+    cta.innerHTML = window.FXAdCta ? window.FXAdCta.buttonMarkup(label, 'fx-ads-preview-cta') : label;
+    card.append(cta);
+    const actions = document.createElement('div');
+    actions.className = 'fx-ads-preview-actions';
+    actions.innerHTML = '<span>♡ Like</span><span>Comment</span><span>Share</span>';
+    card.append(actions);
+    frame.append(card);
+    pane.append(frame);
+    return pane;
+  }
   function renderCreativePreview() {
     const host = $('#creative-preview'); if (!host) return;
     if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
@@ -184,25 +279,23 @@
       mediaUrl = previewObjectUrl;
       mediaType = file.type.startsWith('video/') ? 'video' : 'image';
     }
-    const card = document.createElement('article'); card.className = 'fx-ads-feed-preview';
-    const top = document.createElement('div'); top.className = 'fx-ads-feed-preview-head';
-    const businessName = document.createElement('b'); businessName.textContent = business?.business_name || 'Your business';
-    const sponsored = document.createElement('small'); sponsored.textContent = 'Sponsored · Advertisement';
-    top.append(businessName,sponsored); card.append(top);
-    if (mediaUrl) {
-      const media = document.createElement(mediaType === 'video' ? 'video' : 'img');
-      media.src = mediaUrl; media.className = 'fx-ads-preview-media';
-      if (media.tagName === 'VIDEO') { media.controls = true; media.playsInline = true; }
-      else media.alt = 'Advertisement creative preview';
-      card.append(media);
+    const label = form.elements.call_to_action.value || 'Learn more';
+    const previews = document.createElement('div');
+    previews.className = 'fx-ads-preview-duo';
+    previews.append(
+      createPreviewDevice('desktop', mediaUrl, mediaType, form, label),
+      createPreviewDevice('mobile', mediaUrl, mediaType, form, label)
+    );
+    host.append(previews);
+    const foot = document.createElement('small');
+    foot.className = 'fx-ads-preview-caption';
+    foot.textContent = 'Live preview · Changes to your headline, text, media and button are reflected here. This preview does not publish or charge you.';
+    host.append(foot);
+    if (file && file.size) {
+      const name = document.createElement('small');
+      name.textContent = `${file.name} · ${(file.size / 1024 / 1024).toFixed(1)} MB`;
+      host.append(name);
     }
-    const copy = document.createElement('div'); copy.className = 'fx-ads-feed-preview-copy';
-    const headline = document.createElement('b'); headline.textContent = form.elements.headline.value.trim() || 'Your advertisement headline';
-    const body = document.createElement('p'); body.textContent = form.elements.body.value.trim() || 'Your advertisement text will appear here.';
-    copy.append(headline,body); card.append(copy);
-    const cta = document.createElement('span'); cta.className = 'fx-ads-feed-preview-cta'; cta.textContent = form.elements.call_to_action.value || 'Learn more'; card.append(cta);
-    const foot = document.createElement('small'); foot.className = 'fx-ads-preview-caption'; foot.textContent = 'Preview only — the advert will not be published until payment and Frnxup review are complete.'; host.append(card,foot);
-    if (file && file.size) { const name = document.createElement('small'); name.textContent = `${file.name} · ${(file.size / 1024 / 1024).toFixed(1)} MB`; host.append(name); }
   }
   function previewCreativeFile() {
     const file = $('#creative-file')?.files?.[0];
@@ -272,8 +365,10 @@
     const start = f.get('starts_at') ? new Date(f.get('starts_at') + 'T00:00:00').toISOString() : null;
     const end = f.get('ends_at') ? new Date(f.get('ends_at') + 'T23:59:59').toISOString() : null;
     if (start && end && new Date(end) <= new Date(start)) { toast('End date must be after start date.'); return; }
+    const ctaLabel = String(f.get('call_to_action') || 'Learn more');
     const url = safeUrl(String(f.get('destination_url') || ''));
-    if (f.get('destination_url') && !url) { toast('Destination URL must use HTTPS.'); return; }
+    const ctaIssue = window.FXAdCta ? window.FXAdCta.validateDestination(ctaLabel, url) : (!url ? 'Add an HTTPS destination URL for this ad button.' : '');
+    if (ctaIssue) { toast(ctaIssue); $('#campaign-form [name=destination_url]').focus(); return; }
     const file = f.get('creative_file');
     let mediaPath = String(f.get('media_path') || '').trim();
     let mediaType = String(f.get('media_type') || 'image');
@@ -322,7 +417,7 @@
         $('#promote-post-banner').hidden = true;
         const next = new URL(location.href); next.searchParams.delete('promote_post'); next.searchParams.delete('page_id'); history.replaceState({},'',next.pathname + next.search);
       }
-      form.reset(); promotedMediaUrl = ''; clearCreativePreview();
+      form.reset(); promotedMediaUrl = ''; syncCtaPicker(); renderCreativePreview();
       $('#creative-upload-progress').hidden = true;
       toast('Campaign draft saved. Submit it when ready.');
     } catch (e) {
@@ -474,11 +569,14 @@
         } else showAlert('Payment return received without a reference. Use Check payment status in your campaign card or contact Frnxup support.','info');
       }
       await Promise.all([loadSummary(),loadCampaigns()]);
+      initCtaPicker();
+      renderCreativePreview();
       $('#business-form').addEventListener('submit',saveBusiness);
       $('#business-close').addEventListener('click',closeBusiness);
       $('#campaign-form').addEventListener('submit',createCampaign);
       $('#creative-file').addEventListener('change',previewCreativeFile);
-      ['headline','body','call_to_action','media_type'].forEach(name => $('#campaign-form').elements[name].addEventListener('input',renderCreativePreview));
+      ['headline','body','media_type'].forEach(name => $('#campaign-form').elements[name].addEventListener('input',renderCreativePreview));
+      $('#campaign-form').elements.call_to_action.addEventListener('change',()=>{syncCtaPicker();renderCreativePreview();});
       $('#payment-form').addEventListener('submit',startSecureCheckout);
       $('#payment-method').addEventListener('change',e=>{const o=e.target.options[e.target.selectedIndex];$('#payment-method-description').textContent=o?.dataset?.description||'Payment method details will be provided by the selected payment provider.';});
       $('#payment-form').elements.payment_amount.addEventListener('input',()=>{const increase=$('#payment-form').elements.budget_increase.value==='true';$('#payment-continue').textContent=increase?'Continue to secure top-up':'Continue to secure payment';});
