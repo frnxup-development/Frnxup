@@ -82,3 +82,15 @@
 .dark .fx-sponsored-ad .fx-ad-no-media{background:linear-gradient(135deg,#30243b,#241c2c);color:#e3cafa}
 .dark .fx-sponsored-ad .fx-ad-link-preview{background:#211b29;border-color:#5a426d}
 .dark .fx-sponsored-ad .fx-ad-link-icon{background:#3a2949;color:#e0c5fb}
+
+
+/* Branded CTA action buttons beneath sponsored media. */
+.fx-sponsored-ad .fx-sponsored-cta{display:flex;box-sizing:border-box;width:calc(100% - 28px);min-height:46px;align-items:center;justify-content:center;gap:8px;margin:0 14px 14px;padding:10px 14px;border:0;border-radius:11px;background:linear-gradient(110deg,#5d16b2,#9226e9 45%,#6b1dcd,#a52fea);background-size:220% 100%;color:#fff!important;font-size:14px;font-weight:850;line-height:1.2;text-align:center;text-decoration:none!important;white-space:normal;box-shadow:0 5px 14px rgba(106,30,172,.22);animation:fxSponsoredCtaGlow 4.5s ease-in-out infinite}
+.fx-sponsored-ad .fx-sponsored-cta:hover{color:#fff!important;text-decoration:none!important;filter:brightness(1.08);transform:translateY(-1px)}
+.fx-sponsored-ad .fx-sponsored-cta:focus-visible{outline:3px solid #c79aff;outline-offset:3px}
+.fx-sponsored-ad .fx-ad-cta-icon{display:grid;width:20px;height:20px;flex:0 0 20px;place-items:center}
+.fx-sponsored-ad .fx-ad-cta-icon .fx-ad-cta-svg{display:block;width:20px;height:20px;fill:currentColor}
+.fx-sponsored-ad .fx-ad-cta-label{min-width:0;overflow:hidden;text-overflow:ellipsis}
+@keyframes fxSponsoredCtaGlow{0%,100%{background-position:0% 50%;box-shadow:0 4px 12px rgba(106,30,172,.2)}50%{background-position:100% 50%;box-shadow:0 6px 20px rgba(148,37,229,.42)}}
+@media(max-width:420px){.fx-sponsored-ad .fx-sponsored-cta{width:calc(100% - 24px);margin:0 12px 12px;min-height:45px}}
+@media(prefers-reduced-motion:reduce){.fx-sponsored-ad .fx-sponsored-cta{animation:none}}
