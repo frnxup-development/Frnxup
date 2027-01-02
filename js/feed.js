@@ -214,8 +214,6 @@ async function appendSponsoredAds(host){
    if(ad.media_path){try{media=/^(https?:|data:|blob:)/i.test(ad.media_path)?ad.media_path:await FX.mediaUrl(ad.media_path);}catch(_){media='';}}
    if(ad.business_avatar_path){try{avatarUrl=/^(https?:|data:|blob:)/i.test(ad.business_avatar_path)?ad.business_avatar_path:await FX.mediaUrl(ad.business_avatar_path);}catch(_){avatarUrl='';}}
    const destination=/^https:\/\//i.test(ad.destination_url||'')?ad.destination_url:'';
-   let destinationHost='';
-   if(destination){try{destinationHost=new URL(destination).hostname.replace(/^www\./i,'');}catch(_){destinationHost='';}}
    const id=FX.esc(ad.campaign_id),creative=FX.esc(ad.creative_id);
    const businessName=String(ad.business_name||'Sponsored advertiser').trim();
    const initials=(businessName.slice(0,2)||'AD').toUpperCase();
@@ -223,7 +221,9 @@ async function appendSponsoredAds(host){
    const verifiedMarkup=ad.business_verified?'<span class="fx-ad-verified" title="Verified advertiser" aria-label="Verified advertiser"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.4 12.2 3l2.7-.1 1 2.5 2.2 1.6-.7 2.6.7 2.6-2.2 1.6-1 2.5-2.7-.1L10 18.4l-2.2-1.6-2.7.1-1-2.5-2.2-1.6.7-2.6-.7-2.6 2.2-1.6 1-2.5 2.7.1L10 1.4Z"/><path d="m6.2 10.1 2.4 2.3 5-5" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>':'';
    const mediaContents=media?(ad.media_type==='video'?`<video class="fx-sponsored-video" src="${FX.esc(media)}" controls playsinline preload="metadata" aria-label="Sponsored video from ${FX.esc(businessName)}"></video>`:`<img src="${FX.esc(media)}" alt="${FX.esc(ad.headline||'Sponsored advertisement')}" loading="lazy" decoding="async">`):'';
    const mediaMarkup=media?(ad.media_type==='video'?`<div class="fx-sponsored-media fx-sponsored-media-video">${mediaContents}</div>`:(destination?`<a class="fx-sponsored-media" data-ad-click="${id}" data-ad-creative="${creative}" href="${FX.esc(destination)}" target="_blank" rel="noopener noreferrer">${mediaContents}</a>`:`<div class="fx-sponsored-media">${mediaContents}</div>`)):`<div class="fx-ad-no-media"><span>Sponsored by ${FX.esc(businessName)}</span></div>`;
-   const websiteMarkup=destination?`<div class="fx-ad-link-preview"><div class="fx-ad-link-domain"><span class="fx-ad-link-icon" aria-hidden="true">↗</span><span><small>VISIT WEBSITE</small><b>${FX.esc(destinationHost||'External website')}</b></span></div><a class="fx-sponsored-cta" data-ad-click="${id}" data-ad-creative="${creative}" href="${FX.esc(destination)}" target="_blank" rel="noopener noreferrer">${FX.esc(ad.call_to_action||'Learn more')} <span aria-hidden="true">↗</span></a></div>`:'';
+   const ctaLabel=String(ad.call_to_action||'Learn more');
+   const ctaMarkup=window.FXAdCta?window.FXAdCta.buttonMarkup(ctaLabel,'fx-ad-cta'):FX.esc(ctaLabel);
+   const websiteMarkup=destination?`<a class="fx-sponsored-cta" data-ad-click="${id}" data-ad-creative="${creative}" href="${FX.esc(destination)}" target="_blank" rel="noopener noreferrer" aria-label="${FX.esc(ctaLabel)}">${ctaMarkup}</a>`:'';
    return `<article id="fx-ad-${id}" class="post-card fx-sponsored-ad" data-ad-card="${id}" data-ad-creative="${creative}" data-ad-destination="${destinationKey}" data-ad-delivery-token="${FX.esc(ad.delivery_token||'')}">
     <header class="fx-ad-header">
      <div class="fx-ad-advertiser">
