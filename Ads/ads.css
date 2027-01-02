@@ -158,3 +158,21 @@ body.fx-ads-page {
 .fx-ads-billing-progress{display:block;margin-top:10px;padding:9px 11px;border-radius:10px;background:rgba(116,74,174,.08);color:var(--muted,#665d70);font-size:.82rem;line-height:1.55}.fx-ads-form small{display:block;color:var(--muted,#766d7d);font-size:.78rem;margin-top:4px}
 
 .fx-ads-ledger-history{margin-top:8px;font-size:.82rem}.fx-ads-ledger-history summary{cursor:pointer;color:var(--accent,#744aae);font-weight:600}.fx-ads-ledger-history small{display:block;padding:4px 0;border-bottom:1px solid rgba(120,100,140,.12)}.fx-ads-inline-check{display:flex;align-items:center;gap:9px}.fx-ads-inline-check input{width:auto}
+
+
+/* Phase 6: exhausted-budget state and paid campaign top-ups. */
+.fx-ads-budget-alert{display:grid;gap:9px;margin:12px 0 4px;padding:13px 14px;border:1px solid #b42318;border-left:5px solid #b42318;border-radius:12px;background:#fff1f0;color:#7a1711;font-size:13px;line-height:1.5}
+.fx-ads-budget-alert strong{font-size:14px;font-weight:850;color:#991b1b}
+.fx-ads-budget-alert p{margin:0;color:#7a1711}
+.fx-ads-budget-alert a{justify-self:start;color:#8c1d18;font-weight:800;text-decoration:underline}
+.fx-ads-budget-topup{justify-self:start;background:#b42318!important;border-color:#b42318!important;color:#fff!important}
+.fx-ads-budget-topup:hover{background:#8f1d16!important}
+.fx-ads-pill.budget-exhausted{background:#fee4e2!important;border:1px solid #fda29b!important;color:#b42318!important}
+.fx-ads-campaign.is-budget-exhausted{border-color:#fda29b}
+.fx-ads-manual-pause-note{display:block;margin-top:8px;color:var(--muted);font-size:12px;line-height:1.45}
+#payment-amount{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font:inherit}
+#payment-amount[readonly]{background:var(--surface-2);color:var(--muted)}
+.dark .fx-ads-budget-alert{background:#3b1717;border-color:#f97066;color:#fee4e2}
+.dark .fx-ads-budget-alert strong,.dark .fx-ads-budget-alert p,.dark .fx-ads-budget-alert a{color:#fee4e2}
+.dark .fx-ads-pill.budget-exhausted{background:#4a1b1b!important;border-color:#f97066!important;color:#fecaca!important}
+@media(max-width:560px){.fx-ads-budget-alert{padding:12px}.fx-ads-budget-topup{width:100%}}

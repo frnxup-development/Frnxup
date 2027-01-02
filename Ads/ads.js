@@ -7,7 +7,7 @@
   const safeUrl = value => { if (!value) return null; try { const u = new URL(value); return u.protocol === 'https:' ? u.href : null; } catch (_) { return null; } };
   const allowedImageTypes = ['image/jpeg','image/png','image/webp','image/gif'];
   const allowedVideoTypes = ['video/mp4','video/webm','video/quicktime'];
-  let business = null, campaigns = [], promotedPost = null, previewObjectUrl = null, promotedMediaUrl = '', billingRates = { NGN: 50000, USD: 500 };
+  let business = null, campaigns = [], promotedPost = null, previewObjectUrl = null, promotedMediaUrl = '', billingRates = { NGN: 50000, USD: 500 }, campaignMinimums = { NGN: 100000, USD: 1000 };
 
   function showAlert(message, kind = 'info') { const el = $('#ads-alert'); if (!el) return; el.textContent = message; el.className = 'fx-ads-alert ' + kind; }
   function setBusinessForm(row) {
@@ -24,6 +24,7 @@
     if (error) { $('#payment-instructions').textContent = 'Payment instructions are currently unavailable.'; return; }
     $('#payment-instructions').textContent = data?.payment_instructions || 'Contact Frnxup support for current advertising payment instructions.';
     billingRates = { NGN: Number(data?.cpm_rate_ngn_kobo_per_1000 || 50000), USD: Number(data?.cpm_rate_usd_cents_per_1000 || 500) };
+    campaignMinimums = { NGN: Number(data?.minimum_campaign_kobo || 100000), USD: Number(data?.minimum_campaign_usd_cents || 1000) };
     if (data?.ads_cpm_billing_enabled === false) showAlert('Ads can be delivered and viewable impressions measured without charge. CPM billing remains disabled until Frnxup enables it.','info');
     const input = $('#campaign-form [name=total_budget]');
     if (input && data?.minimum_campaign_kobo) input.min = Math.ceil(data.minimum_campaign_kobo / 100);
@@ -67,38 +68,43 @@
   }
   async function loadCampaigns() {
     const host = $('#campaign-list');
-    // This server-side reconciliation uses verified provider transactions and admin-confirmed funding;
-    // the browser never gets to mark a campaign paid by itself.
+    // Server-side payment reconciliation and budget-state sync are authoritative.
     const {error:syncError} = await FX.client.rpc('frnxup_ads_sync_my_campaign_payment_statuses');
     if (syncError) throw new Error(syncError.message || 'Payment status could not be refreshed. Apply the Frnxup Ads payment-status migration.');
     const {data,error} = await FX.client.from('ad_campaigns')
-      .select('id,campaign_name,total_budget_kobo,daily_budget_kobo,cpm_rate_minor_per_1000,currency_code,status,objective,ad_format,created_at,admin_notes,source_post_id,ad_creatives(review_status,review_notes),ad_campaign_payments(id,status,amount_kobo,currency_code,payment_method,created_at,reviewed_at)')
+      .select('id,campaign_name,total_budget_kobo,daily_budget_kobo,cpm_rate_minor_per_1000,currency_code,status,objective,ad_format,created_at,admin_notes,source_post_id,ad_creatives(review_status,review_notes),ad_campaign_payments(id,status,amount_kobo,currency_code,payment_method,payment_reference,created_at,reviewed_at)')
       .order('created_at',{ascending:false});
     if (error) throw error;
-    const {data: billingData,error:billingError} = await FX.client.rpc('frnxup_ads_business_billing_summary');
+    const {data:billingData,error:billingError} = await FX.client.rpc('frnxup_ads_business_billing_summary');
     if (billingError) throw billingError;
     const billingByCampaign = new Map((billingData?.campaigns || []).map(x => [x.campaign_id,x]));
-    campaigns = data || [];
+    campaigns = (data || []).map(c => {
+      const billing = billingByCampaign.get(c.id) || {};
+      return { ...c, status: billing.status || c.status, pause_reason: billing.pause_reason || null, billing };
+    });
     if (!campaigns.length) { host.innerHTML = '<p class="fx-ads-muted">You have not created any campaigns yet.</p>'; return; }
     host.innerHTML = campaigns.map(c => {
       const payments = (c.ad_campaign_payments || []).slice().sort((a,b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
       const currency = c.currency_code || 'NGN';
-      const confirmed = payments.filter(p => p.status === 'confirmed' && (p.currency_code || currency) === currency)
-        .reduce((sum,p) => sum + Number(p.amount_kobo || 0), 0);
-      const remaining = Math.max(0, Number(c.total_budget_kobo || 0) - confirmed);
-      const billing = billingByCampaign.get(c.id) || {};
+      const billing = c.billing || {};
+      const confirmed = Number(billing.funded_minor ?? payments.filter(p => p.status === 'confirmed' && (p.currency_code || currency) === currency)
+        .reduce((sum,p) => sum + Number(p.amount_kobo || 0), 0));
+      const fundingGap = Number(billing.funding_gap_minor ?? Math.max(0, Number(c.total_budget_kobo || 0) - confirmed));
       const ledger = billing.recent_entries || [];
       const spent = Number(billing.spent_minor || 0), available = Number(billing.available_minor || 0);
       const todaySpent = Number(billing.today_spent_minor || 0);
       const dailyCap = Number(c.daily_budget_kobo ?? billing.daily_budget_minor ?? 0);
       const cpmRate = Number(c.cpm_rate_minor_per_1000 || billing.cpm_rate_minor_per_1000 || billingRates[currency] || 0);
       const billedViews = Number(billing.billed_impressions || 0);
-      const billingLine = `<small class="fx-ads-billing-progress">Spent: ${money(spent,currency)} · Available: ${money(available,currency)} · Billed views: ${billedViews.toLocaleString()} · Today: ${money(todaySpent,currency)}${dailyCap > 0 ? ` / daily cap ${money(dailyCap,currency)}` : ' · No daily cap'} · CPM: ${money(cpmRate,currency)} / 1,000 verified views</small>`;
+      const budgetRemaining = Number(billing.budget_remaining_minor ?? Math.max(0,Number(c.total_budget_kobo || 0)-spent));
+      const billingLine = `<small class="fx-ads-billing-progress">Spent: ${money(spent,currency)} · Available: ${money(available,currency)} · Budget remaining: ${money(budgetRemaining,currency)} · Billed views: ${billedViews.toLocaleString()} · Today: ${money(todaySpent,currency)}${dailyCap > 0 ? ` / daily cap ${money(dailyCap,currency)}` : ' · No daily cap'} · CPM: ${money(cpmRate,currency)} / 1,000 verified views</small>`;
       const historyRows = ledger.map(x => `<small>${FX.esc(x.entry_type)} · ${new Date(x.created_at).toLocaleString()} · ${money(x.amount_minor,x.currency_code || currency)}${x.description ? ` · ${FX.esc(x.description)}` : ''}</small>`).join('');
       const historyBlock = ledger.length ? `<details class="fx-ads-ledger-history"><summary>Recent financial history (last ${ledger.length})</summary>${historyRows}</details>` : '';
       const latest = payments[0];
-      let paymentLabel = statusLabel(c.status);
-      if (c.status === 'pending_payment') {
+      const budgetPaused = c.pause_reason === 'budget_exhausted';
+      const manualPaused = c.status === 'paused' && !budgetPaused;
+      let paymentLabel = budgetPaused ? 'Out of budget · Paused' : statusLabel(c.status);
+      if (!budgetPaused && c.status === 'pending_payment') {
         if (latest?.status === 'under_review') paymentLabel = 'Payment under review';
         else if (confirmed > 0) paymentLabel = 'Partially funded · payment verified';
         else if (latest?.status === 'submitted') paymentLabel = 'Payment submitted · awaiting confirmation';
@@ -107,15 +113,25 @@
         else paymentLabel = 'Awaiting payment';
       }
       const hasProtectedPayment = payments.some(p => ['under_review','confirmed','refunded'].includes(p.status));
-      const paymentAction = c.status === 'pending_payment' && latest?.status !== 'under_review'
-        ? `<button class="button subtle" data-pay-campaign="${c.id}">${latest?.status === 'submitted' ? 'Continue payment' : 'Start payment'}</button>` : '';
+      const hasOpenPayment = payments.some(p => ['submitted','under_review'].includes(p.status));
+      const paymentAction = c.status === 'pending_payment' && fundingGap > 0
+        ? (hasOpenPayment ? `<button class="button subtle" type="button" disabled>Payment processing</button>` : `<button class="button subtle" data-pay-campaign="${c.id}">${latest?.status === 'failed' || latest?.status === 'expired' ? 'Try payment again' : 'Start payment'}</button>`)
+        : '';
       const verifyAction = latest && ['submitted','under_review','expired','failed'].includes(latest.status)
-        ? `<button class="button subtle" data-verify-payment="${latest.id}">Check payment status</button>` : '';
+        ? `<button class="button subtle" data-verify-payment="${latest.id}">Refresh payment status</button>` : '';
       const cancelAction = c.status === 'pending_payment' && !hasProtectedPayment
         ? `<button class="button fx-ads-danger-button fx-ads-cancel-payment" data-cancel-payment="${c.id}">Cancel payment process</button>` : '';
       const fundingLine = confirmed > 0 && c.status === 'pending_payment'
-        ? `<small class="fx-ads-funding-progress">Verified funding: ${money(confirmed,currency)} · Remaining: ${money(remaining,currency)}</small>` : '';
-      return `<article class="fx-ads-campaign"><div><h3>${FX.esc(c.campaign_name)}</h3><p>${FX.esc(c.objective)} · ${FX.esc(String(c.ad_format || '').replaceAll('_',' '))} · ${new Date(c.created_at).toLocaleDateString()}</p>${c.source_post_id ? '<span class="fx-ads-source-tag">Promoted Page post</span>' : ''}${c.admin_notes ? `<small class="fx-ads-campaign-note">Frnxup review: ${FX.esc(c.admin_notes)}</small>` : ''}${(c.ad_creatives||[]).filter(x=>x.review_notes).map(x=>`<small class="fx-ads-campaign-note">Creative review: ${FX.esc(x.review_notes)}</small>`).join('')}${fundingLine}${billingLine}${historyBlock}</div><div class="fx-ads-campaign-side"><b>${money(c.total_budget_kobo,currency)}</b><span class="fx-ads-pill ${FX.esc(c.status)}">${FX.esc(paymentLabel)}</span>${c.status === 'draft' || c.status === 'rejected' ? `<button class="button subtle" data-submit-campaign="${c.id}">Submit campaign</button>` : ''}${verifyAction}${paymentAction}${cancelAction}${['active','approved','pending_review'].includes(c.status) ? `<button class="button subtle" data-pause-campaign="${c.id}">Pause campaign</button>` : ''}</div></article>`;
+        ? `<small class="fx-ads-funding-progress">Verified funding: ${money(confirmed,currency)} · Still required: ${money(fundingGap,currency)}</small>` : '';
+      const canTopUp = ['active','approved','paused','pending_review'].includes(c.status);
+      const topUpButton = canTopUp && !budgetPaused
+        ? `<button class="button subtle" data-topup-campaign="${c.id}" ${hasOpenPayment ? 'disabled title="A payment is already awaiting confirmation"' : ''}>${hasOpenPayment ? 'Payment processing' : 'Increase budget'}</button>` : '';
+      const budgetAlert = budgetPaused
+        ? `<div class="fx-ads-budget-alert" role="alert"><strong>Out of budget · Ads paused</strong><p>Your campaign has no spendable budget remaining. Top up the campaign to increase its budget and automatically resume delivery after provider confirmation, provided the campaign is still approved, in date and eligible.</p><button class="button fx-ads-budget-topup" data-topup-campaign="${c.id}" ${hasOpenPayment ? 'disabled' : ''}>${hasOpenPayment ? 'Top-up awaiting confirmation' : 'Top up & resume ads'}</button><a href="#campaign-form">Or create a new campaign with a new budget</a></div>` : '';
+      const manualPauseNote = manualPaused
+        ? `<small class="fx-ads-manual-pause-note">This campaign was paused manually. Adding funds will increase its budget, but it will remain paused until Frnxup reactivates it.</small>` : '';
+      const statusClass = budgetPaused ? 'budget-exhausted' : c.status;
+      return `<article class="fx-ads-campaign ${budgetPaused ? 'is-budget-exhausted' : ''}"><div><h3>${FX.esc(c.campaign_name)}</h3><p>${FX.esc(c.objective)} · ${FX.esc(String(c.ad_format || '').replaceAll('_',' '))} · ${new Date(c.created_at).toLocaleDateString()}</p>${c.source_post_id ? '<span class="fx-ads-source-tag">Promoted Page post</span>' : ''}${c.admin_notes ? `<small class="fx-ads-campaign-note">Frnxup review: ${FX.esc(c.admin_notes)}</small>` : ''}${(c.ad_creatives||[]).filter(x=>x.review_notes).map(x=>`<small class="fx-ads-campaign-note">Creative review: ${FX.esc(x.review_notes)}</small>`).join('')}${fundingLine}${manualPauseNote}${billingLine}${budgetAlert}${historyBlock}</div><div class="fx-ads-campaign-side"><b>${money(c.total_budget_kobo,currency)}</b><span class="fx-ads-pill ${FX.esc(statusClass)}">${FX.esc(paymentLabel)}</span>${c.status === 'draft' || c.status === 'rejected' ? `<button class="button subtle" data-submit-campaign="${c.id}">Submit campaign</button>` : ''}${verifyAction}${paymentAction}${topUpButton}${cancelAction}${['active','approved','pending_review'].includes(c.status) ? `<button class="button subtle" data-pause-campaign="${c.id}">Pause campaign</button>` : ''}</div></article>`;
     }).join('');
   }
   async function saveBusiness(event) {
@@ -335,28 +351,54 @@
     $('#payment-method-description').textContent = 'Choose a secure provider checkout. Available methods are limited to the selected currency.';
   }
   async function verifyCampaignPayment(input) {
-    const {data,error} = await FX.client.functions.invoke('frnxup-ads-payment-verify',{body:input});
-    if (error) throw error;
-    if (data?.error) throw new Error(data.error);
     await Promise.all([loadSummary(),loadCampaigns()]);
-    if (data?.verified) {
-      showAlert(data.campaign_status === 'pending_review'
-        ? 'Payment verified successfully. Your campaign is now awaiting Frnxup campaign and creative approval.'
-        : 'Payment verified successfully. Your campaign funding has been updated.', 'success');
-    } else if (data?.status === 'under_review') {
-      showAlert(data.message || 'The provider reports a payment, but the amount or currency needs finance review.', 'error');
-    } else {
-      showAlert(data?.message || 'The provider has not confirmed this payment yet. Check again shortly.', 'info');
+    const wantedId = input?.payment_id ? String(input.payment_id) : '';
+    const wantedReference = input?.reference ? String(input.reference) : '';
+    let payment = null;
+    for (const campaign of campaigns) {
+      payment = (campaign.ad_campaign_payments || []).find(p =>
+        (wantedId && p.id === wantedId) || (wantedReference && p.payment_reference === wantedReference));
+      if (payment) break;
     }
-    return data;
+    if (payment?.status === 'confirmed') {
+      showAlert('Payment confirmed by Frnxup. Your campaign funding and budget have been updated.','success');
+      toast('Campaign payment confirmed.');
+      return { verified: true, status: 'confirmed' };
+    }
+    if (payment?.status === 'under_review') {
+      showAlert('The provider response needs finance review. The campaign budget has not been increased yet.','error');
+      return { verified: false, status: 'under_review' };
+    }
+    if (payment?.status === 'failed' || payment?.status === 'expired' || payment?.status === 'rejected') {
+      showAlert('This payment was not confirmed. You can start another secure checkout from the campaign card.','error');
+      return { verified: false, status: payment.status };
+    }
+    showAlert('We have not received provider confirmation yet. Your campaign budget will update automatically after the signed provider confirmation is processed. Refresh again shortly.','info');
+    return { verified: false, status: payment?.status || 'pending' };
   }
 
-  function openPayment(id) {
+  function openPayment(id, increaseBudget = false) {
     const c = campaigns.find(x => x.id === id); if (!c) return;
     const form = $('#payment-form'); form.reset(); form.elements.campaign_id.value = id;
+    form.elements.budget_increase.value = increaseBudget ? 'true' : 'false';
     const currency = c.currency_code || 'NGN';
-    $('#payment-campaign-label').textContent = `${c.campaign_name} · ${money(c.total_budget_kobo,currency)}`;
+    const billing = c.billing || {};
+    const minMinor = Number(campaignMinimums[currency] || (currency === 'USD' ? 1000 : 100000));
+    const fundingGap = Number(billing.funding_gap_minor ?? Math.max(0,Number(c.total_budget_kobo || 0)-Number(billing.funded_minor || 0)));
+    const amountInput = form.elements.payment_amount;
+    const amountMinor = increaseBudget ? minMinor : fundingGap;
+    amountInput.value = (amountMinor / 100).toFixed(2);
+    amountInput.min = (minMinor / 100).toFixed(2);
+    amountInput.step = '0.01';
+    amountInput.readOnly = !increaseBudget;
+    $('#payment-modal-title').textContent = increaseBudget ? 'Increase campaign budget' : 'Secure campaign payment';
+    $('#payment-amount-label').textContent = increaseBudget ? `Amount to add (${currency})` : `Remaining campaign funding (${currency})`;
+    $('#payment-budget-note').textContent = increaseBudget
+      ? `After Frnxup verifies the payment, this amount is added to the campaign budget and available funding. Minimum top-up: ${money(minMinor,currency)}. A campaign paused for budget exhaustion resumes automatically once its funding is confirmed and it remains eligible. A manually paused campaign stays paused.`
+      : `The exact outstanding amount needed to fully fund this campaign. This initial payment does not increase the campaign budget beyond the amount already selected.`;
+    $('#payment-campaign-label').textContent = `${c.campaign_name} · Current budget ${money(c.total_budget_kobo,currency)}`;
     $('#payment-continue').disabled = true;
+    $('#payment-continue').textContent = increaseBudget ? 'Continue to secure top-up' : 'Continue to secure payment';
     $('#ads-modal').hidden = false;
     loadPaymentMethods(currency).catch(e => { $('#payment-method').innerHTML = '<option value="">Methods unavailable</option>'; $('#payment-method-description').textContent = e.message || 'Payment methods could not be loaded.'; toast(e.message || 'Payment methods could not be loaded.'); });
   }
@@ -383,14 +425,26 @@
   }
   async function startSecureCheckout(event) {
     event.preventDefault();
-    const form = event.currentTarget, campaignId = form.elements.campaign_id.value, selected = String(form.elements.payment_method.value || ''), button = $('#payment-continue');
+    const form = event.currentTarget;
+    const campaignId = form.elements.campaign_id.value;
+    const selected = String(form.elements.payment_method.value || '');
+    const button = $('#payment-continue');
     const campaign = campaigns.find(x => x.id === campaignId);
+    const currency = campaign?.currency_code || 'NGN';
+    const amountMajor = Number(form.elements.payment_amount.value);
+    const amountMinor = Math.round(amountMajor * 100);
+    const increaseBudget = form.elements.budget_increase.value === 'true';
     if (!campaign || !selected) { toast('Choose an available payment method.'); return; }
+    if (!Number.isFinite(amountMajor) || !Number.isSafeInteger(amountMinor) || amountMinor <= 0) { toast('Enter a valid campaign payment amount.'); return; }
+    if (increaseBudget && amountMinor < Number(campaignMinimums[currency] || (currency === 'USD' ? 1000 : 100000))) { toast('The top-up amount is below the minimum campaign funding amount.'); return; }
+    if (!increaseBudget && amountMinor !== Number(campaign.billing?.funding_gap_minor || 0)) { toast('The initial payment amount must match the remaining campaign funding. Refresh the campaign and try again.'); return; }
     const parts = selected.split(':');
     if (parts.length !== 2) { toast('The selected payment method is invalid.'); return; }
     button.disabled = true; button.textContent = 'Connecting securely…';
     try {
-      const {data,error} = await FX.client.functions.invoke('frnxup-ads-checkout',{body:{campaign_id:campaignId,provider:parts[0],method:parts[1]}});
+      const {data,error} = await FX.client.functions.invoke('frnxup-ads-campaign-checkout',{body:{
+        campaign_id:campaignId,amount_minor:amountMinor,budget_increase:increaseBudget,provider:parts[0],method:parts[1]
+      }});
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       const checkoutUrl = safeUrl(data?.checkout_url);
@@ -398,10 +452,9 @@
       location.href = checkoutUrl;
     } catch (e) {
       toast(e.message || 'Secure payment could not be started.');
-      button.disabled = false; button.textContent = 'Continue to secure payment';
+      button.disabled = false; button.textContent = increaseBudget ? 'Continue to secure top-up' : 'Continue to secure payment';
     }
   }
-
 
   document.addEventListener('DOMContentLoaded', async () => {
     try {
@@ -415,7 +468,7 @@
       if (returnParams.get('payment') === 'return') {
         const returnReference = returnParams.get('ref');
         if (returnReference) {
-          showAlert('Checking your payment directly with the provider…','info');
+          showAlert('Checking the provider-confirmed payment status…','info');
           try { await verifyCampaignPayment({reference:returnReference}); }
           catch (verifyError) { showAlert(verifyError.message || 'Payment verification could not complete. Use Check payment status in your campaign card to retry.','error'); }
         } else showAlert('Payment return received without a reference. Use Check payment status in your campaign card or contact Frnxup support.','info');
@@ -428,12 +481,14 @@
       ['headline','body','call_to_action','media_type'].forEach(name => $('#campaign-form').elements[name].addEventListener('input',renderCreativePreview));
       $('#payment-form').addEventListener('submit',startSecureCheckout);
       $('#payment-method').addEventListener('change',e=>{const o=e.target.options[e.target.selectedIndex];$('#payment-method-description').textContent=o?.dataset?.description||'Payment method details will be provided by the selected payment provider.';});
+      $('#payment-form').elements.payment_amount.addEventListener('input',()=>{const increase=$('#payment-form').elements.budget_increase.value==='true';$('#payment-continue').textContent=increase?'Continue to secure top-up':'Continue to secure payment';});
       $('#campaign-currency').addEventListener('change',e=>{const c=e.target.value;const input=$('#campaign-form [name=total_budget]');$('#campaign-budget-label').textContent='Total campaign budget ('+c+')';input.min=c==='USD'?Number(input.dataset.minimumUsd||1000)/100:1000;input.placeholder=c==='USD'?'e.g. 50.00':'e.g. 50000';input.step=c==='USD'?'0.01':'100';});
       $('#ads-refresh').addEventListener('click',async () => { await loadBusiness(); await Promise.all([loadSummary(),loadCampaigns()]); toast('Advertising workspace refreshed.'); });
       $('#campaign-list').addEventListener('click',e => {
-        const submit = e.target.closest('[data-submit-campaign]'), pay = e.target.closest('[data-pay-campaign]'), pause = e.target.closest('[data-pause-campaign]'), cancel = e.target.closest('[data-cancel-payment]'), verify = e.target.closest('[data-verify-payment]');
+        const submit = e.target.closest('[data-submit-campaign]'), pay = e.target.closest('[data-pay-campaign]'), topup = e.target.closest('[data-topup-campaign]'), pause = e.target.closest('[data-pause-campaign]'), cancel = e.target.closest('[data-cancel-payment]'), verify = e.target.closest('[data-verify-payment]');
         if (submit) submitCampaign(submit.dataset.submitCampaign);
-        if (pay) openPayment(pay.dataset.payCampaign);
+        if (pay) openPayment(pay.dataset.payCampaign,false);
+        if (topup && !topup.disabled) openPayment(topup.dataset.topupCampaign,true);
         if (pause) pauseCampaign(pause.dataset.pauseCampaign);
         if (cancel) cancelCampaignPayment(cancel.dataset.cancelPayment);
         if (verify) { verify.disabled = true; verifyCampaignPayment({payment_id:verify.dataset.verifyPayment}).catch(err => showAlert(err.message || 'Payment verification failed.','error')).finally(() => { verify.disabled = false; }); }
