@@ -230,23 +230,30 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         });
     }
     function loadPerformance() {
-        return __awaiter(this, void 0, void 0, function () { var _a, im, cl, ca, error, counts; return __generator(this, function (_b) {
-            switch (_b.label) {
-                case 0: return [4 /*yield*/, Promise.all([FX.client.from('ad_impressions').select('campaign_id,created_at,billing_status,is_viewable').limit(10000), FX.client.from('ad_clicks').select('campaign_id,created_at').limit(10000), FX.client.from('ad_campaigns').select('id,campaign_name')])];
-                case 1:
-                    _a = __read.apply(void 0, [_b.sent(), 3]), im = _a[0], cl = _a[1], ca = _a[2];
-                    error = im.error || cl.error || ca.error;
-                    if (error)
-                        throw error;
-                    counts = new Map();
-                    (ca.data || []).forEach(function (c) { return counts.set(c.id, { name: c.campaign_name, impressions: 0, excluded: 0, clicks: 0 }); });
-                    (im.data || []).forEach(function (x) { if (counts.has(x.campaign_id)) { if (x.billing_status === 'billed') counts.get(x.campaign_id).impressions++; else if (x.is_viewable && x.billing_status === 'excluded') counts.get(x.campaign_id).excluded++; } });
-                    (cl.data || []).forEach(function (x) { if (counts.has(x.campaign_id))
-                        counts.get(x.campaign_id).clicks++; });
-                    $('#ad-admin-performance').innerHTML = table(['Campaign', 'Billed impressions', 'Excluded verified views', 'Clicks', 'CTR'], __spreadArray([], __read(counts.values()), false).map(function (x) { return "<tr><td>".concat(esc(x.name), "</td><td>").concat(x.impressions.toLocaleString(), "</td><td>").concat(x.excluded.toLocaleString(), "</td><td>").concat(x.clicks.toLocaleString(), "</td><td>").concat(x.impressions ? ((x.clicks / x.impressions) * 100).toFixed(2) + '%' : '—', "</td></tr>"); }).join('')); 
-                    return [2 /*return*/];
-            }
-        }); });
+        return FX.client.rpc('frnxup_ads_admin_phase4_performance').then(function (result) {
+            if (result.error) throw result.error;
+            var rows = result.data && result.data.campaigns || [];
+            var html = rows.map(function (x) {
+                var generalViews = Number(x.general_views || 0);
+                var creatorViews = Number(x.creator_views || 0);
+                var generalClicks = Number(x.general_clicks || 0);
+                var creatorClicks = Number(x.creator_clicks || 0);
+                var generalCtr = generalViews ? (generalClicks / generalViews * 100).toFixed(2) + '%' : '—';
+                var creatorCtr = creatorViews ? (creatorClicks / creatorViews * 100).toFixed(2) + '%' : '—';
+                return '<tr><td><b>' + esc(x.campaign_name || '—') + '</b><br><small>' + esc(x.business_name || '') + ' · ' + esc(x.status || '') + '</small></td>' +
+                    '<td>' + Number(x.general_tokens || 0).toLocaleString() + '</td><td>' + Number(x.creator_tokens || 0).toLocaleString() + '</td>' +
+                    '<td>' + generalViews.toLocaleString() + '</td><td>' + creatorViews.toLocaleString() + '</td>' +
+                    '<td>' + generalClicks.toLocaleString() + '</td><td>' + creatorClicks.toLocaleString() + '</td>' +
+                    '<td>' + generalCtr + '</td><td>' + creatorCtr + '</td></tr>';
+            }).join('');
+            $('#ad-admin-performance').innerHTML = table(
+                ['Campaign / advertiser', 'General tokens', 'Creator tokens', 'General verified views', 'Creator verified views', 'General clicks', 'Creator clicks', 'General CTR', 'Creator CTR'],
+                html
+            );
+        }).catch(function (error) {
+            console.warn('Phase 4 ad performance report could not be loaded.', error && error.message || error);
+            throw error;
+        });
     }
     function loadBillingReport() {
         return __awaiter(this, void 0, void 0, function () {
@@ -276,6 +283,32 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             });
         });
     }
+    function loadBillingReconciliation() {
+        return FX.client.rpc('frnxup_ads_admin_billing_reconciliation').then(function (result) {
+            if (result.error) throw result.error;
+            var report = result.data || {};
+            var issues = report.issues || [];
+            var status = report.status === 'healthy' ? 'No billing integrity issues detected.' : 'Review required: billing integrity exceptions were found.';
+            var rows = issues.map(function (x) {
+                return '<tr><td><b>' + esc(x.severity || '—') + '</b></td><td>' + esc(x.issue_code || '—') + '</td>' +
+                    '<td>' + (x.campaign_id ? '<code>' + esc(x.campaign_id) + '</code>' : '—') + '</td>' +
+                    '<td>' + (x.impression_id ? '<code>' + esc(x.impression_id) + '</code>' : '—') + '</td>' +
+                    '<td>' + (x.ledger_id ? '<code>' + esc(x.ledger_id) + '</code>' : '—') + '</td>' +
+                    '<td><code>' + esc(JSON.stringify(x.details || {})) + '</code></td></tr>';
+            }).join('');
+            $('#ad-admin-reconciliation').innerHTML = '<div class="fx-ads-stats"><article><small>Audit status</small><b>' + esc(report.status || 'Unavailable') + '</b></article>' +
+                '<article><small>Total exceptions</small><b>' + Number(report.issue_count || 0).toLocaleString() + '</b></article>' +
+                '<article><small>Critical</small><b>' + Number(report.critical_count || 0).toLocaleString() + '</b></article>' +
+                '<article><small>Warnings</small><b>' + Number(report.warning_count || 0).toLocaleString() + '</b></article></div>' +
+                '<p class="fx-ads-note">' + status + ' Generated: ' + (report.generated_at ? new Date(report.generated_at).toLocaleString() : '—') +
+                '. This report is read-only; it never changes balances, ledger entries or impression records.</p>' +
+                table(['Severity', 'Exception', 'Campaign', 'Impression', 'Ledger entry', 'Details'], rows);
+        }).catch(function (error) {
+            console.warn('Phase 5 billing reconciliation could not be loaded.', error && error.message || error);
+            $('#ad-admin-reconciliation').textContent = 'Billing reconciliation unavailable. Apply the Phase 5 SQL migration and refresh this page.';
+            throw error;
+        });
+    }
     function refresh() {
         return __awaiter(this, void 0, void 0, function () { var _a, data, error, v; return __generator(this, function (_b) {
             switch (_b.label) {
@@ -286,7 +319,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         throw error;
                     v = data || {};
                     $('#ad-admin-stats').innerHTML = "<article><small>Open businesses</small><b>".concat(v.businesses || 0, " <small>(").concat(v.pending_businesses || 0, " pending)</small></b></article><article><small>Closed businesses</small><b>").concat(v.closed_businesses || 0, " <small>(").concat(v.businesses_needing_financial_review || 0, " financial reviews)</small></b></article><article><small>Campaigns / pending review</small><b>").concat(v.pending_campaigns || 0, "</b></article><article><small>Pending payments</small><b>").concat(v.payments_pending || 0, "</b></article><article><small>Confirmed funding \u00B7 NGN</small><b>").concat(money(v.confirmed_funding_ngn_minor || v.confirmed_funding_kobo, 'NGN'), "</b></article><article><small>Confirmed funding \u00B7 USD</small><b>").concat(money(v.confirmed_funding_usd_cents || 0, 'USD'), "</b></article><article><small>Media cleanup queued</small><b>").concat(v.media_cleanup_pending || 0, "</b></article>");
-                    return [4 /*yield*/, Promise.all([loadSettings(), loadBusinesses(), loadCampaigns(), loadCreatives(), loadPayments(), loadPerformance(), loadBillingReport()])];
+                    return [4 /*yield*/, Promise.all([loadSettings(), loadBusinesses(), loadCampaigns(), loadCreatives(), loadPayments(), loadPerformance(), loadBillingReport(), loadBillingReconciliation()])];
                 case 2:
                     _b.sent();
                     return [2 /*return*/];
